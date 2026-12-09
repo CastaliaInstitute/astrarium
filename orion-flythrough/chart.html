@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roman Orion in 3D · Astrarium</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui,sans-serif; background: #090d15; color: #eef2fa; }
+    body { margin: 0; }
+    main { width: min(72rem, calc(100% - 2rem)); margin: 1.5rem auto 3rem; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.5rem); margin: .5rem 0 1rem; }
+    canvas { display: block; width: 100%; height: clamp(300px, 61vh, 680px); background: #03060c; border-radius: .65rem; cursor: crosshair; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: .9rem 0; }
+    .position { flex: 1 1 250px; display: grid; grid-template-columns: 1fr auto; gap: .25rem; }
+    .position input { grid-column: 1 / -1; width: 100%; margin: 0; }
+    button { font: inherit; min-height: 2.6rem; padding: .45rem .8rem; border: 1px solid #376080; border-radius: .4rem; color: #eef2fa; background: #162d43; }
+    button:disabled { opacity: .45; }
+    p { color: #bbc6da; line-height: 1.55; }
+    a { color: #91d7ff; }
+    #details { min-height: 2.5em; }
+  </style>
+  <script type="module" src="chart.js"></script>
+</head>
+<body>
+  <main>
+    <a href="./">← Orion flythrough video</a>
+    <h1>Roman Orion in 3D</h1>
+    <canvas id="sky" aria-label="Perspective star chart of Roman detections with Gaia distances"></canvas>
+    <div class="controls">
+      <button id="play" disabled>Fly from Earth</button>
+      <button id="home" disabled>Reset to Earth</button>
+      <label class="position">Distance from Earth <output id="distance">0 ly</output>
+        <input id="depth" type="range" min="0" max="1800" value="0" step="0.1" disabled>
+      </label>
+      <label><input id="image" type="checkbox" checked> Roman image plane</label>
+    </div>
+    <p id="details" aria-live="polite">Loading the Roman and Gaia crossmatch…</p>
+    <p>Each plotted star is a Roman detection matched to a Gaia DR3 source with a usable parallax. Select a star for its distance and Roman filters. The optional Roman image is an observation plane at approximately 1,400 light-years. The dust and gas in that image have no measured depth here.</p>
+    <p><a href="roman-orion-3d.json">Catalog and matching criteria</a> · <a href="https://science.nasa.gov/asset/roman/orion-nebula/">NASA Roman release</a></p>
+  </main>
+</body>
+</html>
