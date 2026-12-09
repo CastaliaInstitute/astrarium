@@ -1,0 +1,27 @@
+{
+  "grid": [
+    132,
+    132,
+    188
+  ],
+  "lowerPc": [
+    -66,
+    -66,
+    -115
+  ],
+  "upperPc": [
+    66,
+    66,
+    73
+  ],
+  "layout": "R8, x fastest westward, y northward, z toward Earth; gzip",
+  "source": "https://doi.org/10.5281/zenodo.7061955",
+  "citation": "Dharmawardena et al. (2023), MNRAS 519, 228\u2013247",
+  "license": "CC BY 4.0",
+  "nativeGridSpacingPc": [
+    1.1770658673015078,
+    1.0974753653401308,
+    0.7271919211845557
+  ],
+  "display": "Median inferred dust density, reprojected with trilinear interpolation, density stretch and edge taper; neutral display tone."
+}
