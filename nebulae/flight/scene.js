@@ -9,26 +9,27 @@ const asset = new URL('../observations/volumes/', import.meta.url);
 const renderer = new THREE.WebGLRenderer({canvas, antialias: false});
 renderer.autoClear = false;
 const camera = new THREE.PerspectiveCamera(48, 1, 0.002, 45000);
-camera.position.set(0, 0, 1.5);
+renderer.setClearColor(0x070b13);
 const clipCamera = new THREE.Camera();
 const backdrop = new THREE.Scene();
+const volumes = new Map();
 const starScene = new THREE.Scene();
 const rotation = new THREE.Euler(0, 0, 0, 'YXZ');
-const forward = new THREE.Vector3();
-let textures = [];
 let target;
 let manifest;
-let stars;
-let loadId = 0;
-let flightStart = null;
-let routeOrigin = null;
-let fieldWidthLy = 1;
+let worldBasis;
+let route = [];
+let motion = null;
+const velocity = new THREE.Vector3();
+let wheelImpulse = 0;
 let previous = performance.now();
 const held = new Set();
 let pointer = null;
 
 const gas = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
   depthWrite: false,
   depthTest: false,
   uniforms: {
@@ -36,8 +37,8 @@ const gas = new THREE.ShaderMaterial({
     second: {value: null},
     blend: {value: 0},
     inverseProjection: {value: camera.projectionMatrixInverse},
-    cameraTransform: {value: camera.matrixWorld},
-    cameraOrigin: {value: camera.position},
+    cameraTransform: {value: new THREE.Matrix4()},
+    cameraOrigin: {value: new THREE.Vector3()},
     depthSize: {value: 0.8},
   },
   vertexShader: `
@@ -59,7 +60,6 @@ const gas = new THREE.ShaderMaterial({
     in vec2 screen;
     out vec4 pixel;
     void main() {
-      vec3 sky = vec3(0.008, 0.012, 0.027);
       vec4 view = inverseProjection * vec4(screen, 1.0, 1.0);
       vec3 ray = normalize((cameraTransform * vec4(view.xyz / view.w, 0.0)).xyz);
       vec3 halfSize = vec3(0.5, 0.5, 0.5 * depthSize);
@@ -71,7 +71,7 @@ const gas = new THREE.ShaderMaterial({
       float entry = max(0.0, max(lo.x, max(lo.y, lo.z)));
       float exitAt = min(hi.x, min(hi.y, hi.z));
       if (exitAt <= entry) {
-        pixel = vec4(sky, 1.0);
+        pixel = vec4(0.0);
         return;
       }
       float stepSize = (exitAt - entry) / 88.0;
@@ -85,11 +85,15 @@ const gas = new THREE.ShaderMaterial({
         vec4 d = texture(second, uv);
         vec3 light = mix(c.rgb * c.a, d.rgb * d.a, blend);
         float density = mix(c.a, d.a, blend);
+        vec3 edge = smoothstep(vec3(0.0), vec3(0.025), min(uv, 1.0 - uv));
+        float feather = edge.x * edge.y * edge.z;
+        light *= feather;
+        density *= feather;
         float ds = stepSize * 80.0 / depthSize;
         emission += transmission * light * ds * 0.68;
         transmission *= exp(-density * ds * 0.49);
       }
-      pixel = vec4(sky * transmission + 1.0 - exp(-emission), 1.0);
+      pixel = vec4(1.0 - exp(-emission), 1.0);
     }
   `,
 });
@@ -123,23 +127,16 @@ function basis(selection) {
   return {east, north, radial};
 }
 
-function toLocal(world) {
-  const {east, north, radial} = basis(target);
-  return new THREE.Vector3(east.dot(world), north.dot(world), target.distanceLy - radial.dot(world)).divideScalar(fieldWidthLy);
-}
-
-function toWorld(local) {
-  const {east, north, radial} = basis(target);
-  return radial.multiplyScalar(target.distanceLy - local.z * fieldWidthLy)
-    .addScaledVector(east, local.x * fieldWidthLy)
-    .addScaledVector(north, local.y * fieldWidthLy);
+function worldPosition(icrs) {
+  const {east, north, radial} = worldBasis;
+  return new THREE.Vector3(east.dot(icrs), north.dot(icrs), -radial.dot(icrs));
 }
 
 function makeStars(rows) {
   const positions = [], colors = [];
   for (const row of rows) {
     const xyz = new THREE.Vector3(...row.positionLy);
-    positions.push(...toLocal(xyz).toArray());
+    positions.push(...worldPosition(xyz).toArray());
     const warm = Math.max(0, Math.min(1, (row.bpRp ?? 0.6)/2));
     const flux = Math.max(0.26, Math.min(0.95, 1.4 - (row.gMag ?? 18)*0.045));
     colors.push(flux, flux*(1-warm*0.16), flux*(1-warm*0.42));
@@ -151,89 +148,102 @@ function makeStars(rows) {
   return new THREE.Points(geometry, material);
 }
 
-function viewpoint(x, y, z, look) {
-  flightStart = null;
-  camera.position.set(x, y, z);
-  camera.lookAt(...look);
-  rotation.setFromQuaternion(camera.quaternion);
+function point(volume, x, y, z) {
+  return new THREE.Vector3(x, y, z).multiplyScalar(volume.width)
+    .applyMatrix4(volume.localToWorld);
 }
 
-function selectLayer() {
-  const mode = telescopeSelect.value;
-  gas.uniforms.first.value = textures[mode === '1' ? 1 : 0];
-  gas.uniforms.second.value = textures[1];
-  gas.uniforms.blend.value = mode === 'mix' ? 0.5 : 0;
+function leg(position, look, duration) {
+  return {position, look, duration};
 }
 
-async function selectTarget() {
-  const priorPosition = target ? toWorld(camera.position) : null;
-  const id = ++loadId;
-  const selection = manifest.targets[targetSelect.value];
-  status.textContent = `Loading ${selection.name}…`;
-  get('fly').disabled = telescopeSelect.disabled = true;
-  flightStart = null;
-  try {
-    const [newTextures, rows] = await Promise.all([
-      Promise.all(selection.layers.map(loadTexture)),
-      readJSON(new URL(selection.stars, asset)),
-    ]);
-    if (id !== loadId) {
-      newTextures.forEach(texture => texture.dispose());
-      return;
-    }
-    textures.forEach(texture => texture.dispose());
-    textures = newTextures;
-    target = selection;
-    fieldWidthLy = 2 * target.distanceLy * Math.tan(THREE.MathUtils.degToRad(target.fieldArcsec / 7200));
-    camera.fov = 48;
-    camera.updateProjectionMatrix();
-    if (stars) {
-      starScene.remove(stars);
-      stars.geometry.dispose();
-      stars.material.dispose();
-    }
-    stars = makeStars(rows);
-    starScene.add(stars);
-    telescopeSelect.replaceChildren(...selection.layers.map((layer, index) => new Option(layer.name, index)), new Option('Blend telescopes', 'mix'));
-    selectLayer();
-    gas.uniforms.depthSize.value = selection.depthWidthRatio;
-    if (priorPosition) {
-      routeOrigin = toLocal(priorPosition);
-      flightStart = performance.now();
-    } else {
-      viewpoint(0, 0, 1.45, [0, 0, 0]);
-    }
-    status.textContent = `${rows.length.toLocaleString()} stars with Gaia distance estimates · ${selection.layers.map(layer => layer.name).join(' and ')}`;
-    get('geometry').textContent = `${selection.geometry} Line-of-sight thickness is modeled.`;
-    get('refs').replaceChildren(...selection.layers.map(layer => {
-      const link = document.createElement('a');
-      link.href = new URL(layer.image, asset);
-      link.textContent = `Compare the ${layer.name} image`;
-      link.style.marginRight = '1.2rem';
-      return link;
-    }));
-    get('fly').disabled = telescopeSelect.disabled = false;
-  } catch (error) {
-    if (id === loadId) status.textContent = error.message;
-  }
+function play(legs) {
+  route = legs;
+  motion = null;
+  velocity.set(0, 0, 0);
+  wheelImpulse = 0;
+}
+
+function stop() {
+  route = [];
+  motion = null;
+}
+
+function front(volume) {
+  return point(volume, 0, 0, 1.45);
+}
+
+function localFlight() {
+  const {width, center} = target;
+  return [
+    leg(point(target, 0.16, 0.06, 0.48), center, 2200),
+    leg(point(target, 0.025, 0.03, -0.12), point(target, 0.12, 0.02, -0.85), 4500),
+    leg(point(target, -0.15, 0, -1.06), point(target, -0.15, 0, -1.7), 4200),
+  ].map(step => ({...step, duration: step.duration * Math.max(0.8, Math.min(1.4, width / 2))}));
+}
+
+function describeTarget(volume) {
+  target = volume;
+  const {selection, stars, mode} = volume;
+  telescopeSelect.replaceChildren(...selection.layers.map((layer, index) => new Option(layer.name, index)), new Option('Blend telescopes', 'mix'));
+  telescopeSelect.value = mode;
+  status.textContent = `${stars.toLocaleString()} stars with Gaia distance estimates · ${selection.layers.map(layer => layer.name).join(' and ')}`;
+  get('geometry').textContent = `${selection.geometry} Line-of-sight thickness is modeled.`;
+  get('refs').replaceChildren(...selection.layers.map(layer => {
+    const link = document.createElement('a');
+    link.href = new URL(layer.image, asset);
+    link.textContent = `Compare the ${layer.name} image`;
+    link.style.marginRight = '1.2rem';
+    return link;
+  }));
+}
+
+async function loadVolume(selection) {
+  const [textures, rows] = await Promise.all([
+    Promise.all(selection.layers.map(loadTexture)),
+    readJSON(new URL(selection.stars, asset)),
+  ]);
+  const {east, north, radial} = basis(selection);
+  const width = 2 * selection.distanceLy * Math.tan(THREE.MathUtils.degToRad(selection.fieldArcsec / 7200));
+  const center = worldPosition(radial.clone().multiplyScalar(selection.distanceLy));
+  const localToWorld = new THREE.Matrix4().makeBasis(worldPosition(east), worldPosition(north), worldPosition(radial.negate()));
+  localToWorld.setPosition(center);
+  const worldToLocal = localToWorld.clone().invert();
+  starScene.add(makeStars(rows));
+  return {selection, textures, stars: rows.length, width, center, localToWorld, worldToLocal,
+    mode: '0', blend: 0, blendTo: 0};
+}
+
+function moveTo(position, look) {
+  const duration = Math.min(11000, Math.max(1400, Math.log1p(camera.position.distanceTo(position)) * 1150));
+  play([leg(position, look, duration)]);
 }
 
 get('controls').addEventListener('submit', event => event.preventDefault());
-get('earth').onclick = () => viewpoint(0, 0, 1.45, [0, 0, 0]);
-get('side').onclick = () => viewpoint(1.3, 0.12, 0.08, [0, 0, 0]);
-function startFlight(fromEarth) {
-  routeOrigin = fromEarth ? toLocal(new THREE.Vector3()) : null;
-  flightStart = performance.now();
-}
-get('fly').onclick = () => startFlight(false);
-get('journey').onclick = () => { if (target) startFlight(true); };
-telescopeSelect.onchange = selectLayer;
-targetSelect.onchange = selectTarget;
+get('earth').onclick = () => { if (target) moveTo(front(target), target.center); };
+get('side').onclick = () => { if (target) moveTo(point(target, 1.3, 0.12, 0.08), target.center); };
+get('fly').onclick = () => {
+  if (target) {
+    const approach = camera.position.distanceTo(front(target)) > 0.45 ? [leg(front(target), target.center, 2800)] : [];
+    play([...approach, ...localFlight()]);
+  }
+};
+get('journey').onclick = () => {
+  if (target) play([leg(new THREE.Vector3(), target.center, 4500), leg(front(target), target.center, 10500), ...localFlight()]);
+};
+telescopeSelect.onchange = () => {
+  target.mode = telescopeSelect.value;
+  target.blendTo = target.mode === 'mix' ? 0.5 : Number(target.mode);
+};
+targetSelect.onchange = () => {
+  describeTarget(volumes.get(targetSelect.value));
+  moveTo(front(target), target.center);
+};
 canvas.addEventListener('pointerdown', event => {
   canvas.focus();
   canvas.setPointerCapture(event.pointerId);
   pointer = [event.clientX, event.clientY];
-  flightStart = null;
+  stop();
 });
 canvas.addEventListener('pointermove', event => {
   if (!pointer || !canvas.hasPointerCapture(event.pointerId)) return;
@@ -245,14 +255,13 @@ canvas.addEventListener('pointermove', event => {
 canvas.addEventListener('lostpointercapture', () => { pointer = null; });
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
-  flightStart = null;
-  camera.getWorldDirection(forward);
-  camera.position.addScaledVector(forward, Math.sign(event.deltaY) * 0.045);
+  stop();
+  if (target) wheelImpulse += Math.sign(event.deltaY) * target.width * 0.13;
 }, {passive: false});
 canvas.addEventListener('keydown', event => {
   if (!'wasdqe'.includes(event.key.toLowerCase()) || event.key.length !== 1) return;
   event.preventDefault();
-  flightStart = null;
+  stop();
   held.add(event.key.toLowerCase());
 });
 window.addEventListener('keyup', event => held.delete(event.key.toLowerCase()));
@@ -265,47 +274,82 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
 }).observe(canvas);
 
+const pose = new THREE.PerspectiveCamera();
+const cameraRotation = new THREE.Matrix4();
+const movement = new THREE.Vector3();
+const origin = new THREE.Vector3();
+const easing = t => t ** 3 * (10 + t * (-15 + 6*t));
+
 renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.05, (now - previous) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
   previous = now;
-  if (!textures.length) return;
-  if (flightStart !== null) {
-    const elapsed = now - flightStart;
-    if (routeOrigin && elapsed < 10500) {
-      const approach = elapsed / 10500;
-      const weight = (0.001 ** approach - 0.001) / 0.999;
-      camera.position.set(0, 0, 1.45).lerp(routeOrigin, weight);
-      camera.lookAt(0, 0, 0);
-      rotation.setFromQuaternion(camera.quaternion);
-    } else {
-      const t = Math.min(1, (elapsed - (routeOrigin ? 10500 : 0)) / 15500);
-      const z = 1.45 - 2.65 * t;
-      const x = 0.24 * Math.sin(t * Math.PI * 2);
-      camera.position.set(x, 0.12 * Math.sin(t * Math.PI), z);
-      camera.lookAt(x + 0.13 * Math.sin(t * Math.PI), 0, z - 0.6);
-      rotation.setFromQuaternion(camera.quaternion);
-      if (t === 1) flightStart = null;
-    }
+  if (!target) return;
+  if (!motion && route.length) {
+    const next = route.shift();
+    pose.position.copy(next.position);
+    pose.lookAt(next.look);
+    const span = camera.position.distanceTo(next.position);
+    motion = {...next, start: now, from: camera.position.clone(),
+      compression: span > target.width * 25 ? Math.log1p(span / target.width) : 0,
+      fromRotation: camera.quaternion.clone(), toRotation: pose.quaternion.clone()};
   }
-  camera.translateX((Number(held.has('d')) - Number(held.has('a'))) * dt * 0.55);
-  camera.translateY((Number(held.has('e')) - Number(held.has('q'))) * dt * 0.55);
-  camera.translateZ((Number(held.has('s')) - Number(held.has('w'))) * dt * 0.55);
+  if (motion) {
+    const t = Math.min(1, (now - motion.start) / motion.duration);
+    const progress = easing(t);
+    // A logarithmic approach spends time near the destination instead of
+    // covering the last few light-years in a single display frame.
+    const travel = motion.compression
+      ? Math.expm1(-motion.compression * progress) / Math.expm1(-motion.compression)
+      : progress;
+    camera.position.lerpVectors(motion.from, motion.position, travel);
+    camera.quaternion.slerpQuaternions(motion.fromRotation, motion.toRotation, progress);
+    rotation.setFromQuaternion(camera.quaternion);
+    if (t === 1) motion = null;
+  }
+  movement.set(Number(held.has('d')) - Number(held.has('a')),
+    Number(held.has('e')) - Number(held.has('q')),
+    Number(held.has('s')) - Number(held.has('w')))
+    .multiplyScalar(target.width * 0.65);
+  movement.z -= wheelImpulse * 7;
+  wheelImpulse *= Math.exp(-dt * 7);
+  velocity.lerp(movement, 1 - Math.exp(-dt * 8));
+  camera.translateX(velocity.x * dt);
+  camera.translateY(velocity.y * dt);
+  camera.translateZ(velocity.z * dt);
   camera.updateMatrixWorld();
-  const fromEarth = Math.hypot(camera.position.x * fieldWidthLy, camera.position.y * fieldWidthLy,
-                              target.distanceLy - camera.position.z * fieldWidthLy);
-  const fromCenter = camera.position.length() * fieldWidthLy;
+  const fromEarth = camera.position.length();
+  const fromCenter = camera.position.distanceTo(target.center);
   get('position').textContent = `From Earth: ${fromEarth.toLocaleString(undefined, {maximumFractionDigits: 1})} ly · From nebula center: ${fromCenter.toLocaleString(undefined, {maximumFractionDigits: 2})} ly`;
   renderer.clear();
-  renderer.render(backdrop, clipCamera);
+  for (const volume of volumes.values()) {
+    volume.blend += (volume.blendTo - volume.blend) * (1 - Math.exp(-dt * 5));
+    gas.uniforms.first.value = volume.textures[0];
+    gas.uniforms.second.value = volume.textures[1];
+    gas.uniforms.blend.value = volume.blend;
+    gas.uniforms.depthSize.value = volume.selection.depthWidthRatio;
+    origin.copy(camera.position).applyMatrix4(volume.worldToLocal).divideScalar(volume.width);
+    gas.uniforms.cameraOrigin.value.copy(origin);
+    cameraRotation.multiplyMatrices(volume.worldToLocal, camera.matrixWorld);
+    gas.uniforms.cameraTransform.value.copy(cameraRotation);
+    renderer.render(backdrop, clipCamera);
+  }
   if (get('stars').checked) renderer.render(starScene, camera);
 });
 
 try {
   manifest = await readJSON(new URL('manifest.json', asset));
-  for (const [key, value] of Object.entries(manifest.targets)) targetSelect.add(new Option(value.name, key));
+  worldBasis = basis(manifest.targets.orion);
+  const entries = await Promise.all(Object.entries(manifest.targets).map(async ([key, value]) => [key, await loadVolume(value)]));
+  for (const [key, volume] of entries) {
+    volumes.set(key, volume);
+    targetSelect.add(new Option(volume.selection.name, key));
+  }
   const destination = new URLSearchParams(location.search).get('target');
-  if (Object.hasOwn(manifest.targets, destination)) targetSelect.value = destination;
-  await selectTarget();
+  if (volumes.has(destination)) targetSelect.value = destination;
+  describeTarget(volumes.get(targetSelect.value));
+  camera.position.copy(front(target));
+  camera.lookAt(target.center);
+  rotation.setFromQuaternion(camera.quaternion);
 } catch (error) {
   status.textContent = error.message;
 }
