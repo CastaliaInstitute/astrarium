@@ -1,0 +1,62 @@
+{
+  "grid": [
+    160,
+    160,
+    80
+  ],
+  "encoding": "RGBA8 gzip; X then Y north-to-south then Z from far to near",
+  "targets": {
+    "orion": {
+      "name": "Orion Nebula",
+      "distanceLy": 1400,
+      "fieldArcsec": 240,
+      "center": [
+        83.8134232525,
+        -5.3730811989
+      ],
+      "depthWidthRatio": 0.8,
+      "geometry": "Modeled curved emission layers. Roman and Webb constrain the Earth-view projection.",
+      "layers": [
+        {
+          "name": "Roman WFI",
+          "file": "orion-roman.rgba.gz",
+          "image": "../imported/orion-roman-wfi-first-light.png",
+          "fieldArcsec": 240
+        },
+        {
+          "name": "Webb NIRCam",
+          "file": "orion-webb.rgba.gz",
+          "image": "../imported/orion-nebula-m42-independent-2026-re-reduction-jwst-f277w-f300m-f335m-f360m-f444w-f470n-palette-rgb.png",
+          "fieldArcsec": 60
+        }
+      ],
+      "stars": "orion-stars.json"
+    },
+    "m16": {
+      "name": "Pillars of Creation",
+      "distanceLy": 6500,
+      "fieldArcsec": 200,
+      "center": [
+        274.721587,
+        -13.841549
+      ],
+      "depthWidthRatio": 0.8,
+      "geometry": "Depth near the pillars follows the STScI visualization mesh, with modeled thickness and diffuse surroundings.",
+      "layers": [
+        {
+          "name": "Webb NIRCam",
+          "file": "m16-webb.rgba.gz",
+          "image": "../m16-jwst/highres/m16-nircam-mast-composite.png",
+          "fieldArcsec": 200
+        },
+        {
+          "name": "Hubble WFC3/UVIS",
+          "file": "m16-hubble.rgba.gz",
+          "image": "../m16-hst/m16-wfc3uvis-mast-composite.png",
+          "fieldArcsec": 200
+        }
+      ],
+      "stars": "m16-stars.json"
+    }
+  }
+}
