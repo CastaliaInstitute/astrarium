@@ -15,6 +15,7 @@
     h1 { margin: 0 0 1rem; font-size: clamp(1.8rem, 5vw, 3.3rem); line-height: 1.08; }
     video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #03050a; border-radius: .75rem; }
     p { color: #bbc6da; line-height: 1.55; max-width: 65ch; }
+    [hidden] { display: none !important; }
     a { color: #91d7ff; text-underline-offset: .18em; }
     nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
   </style>
@@ -23,17 +24,28 @@
   <main>
     <h1>Orion Nebula Flythrough</h1>
     <video controls playsinline preload="metadata" poster="poster.jpg?v=4" aria-label="Orion Nebula flythrough">
-      <source src="orion-flythrough.mp4?v=4" type="video/mp4">
-      <a href="orion-flythrough.mp4?v=4">Download the flythrough</a>
+      <source src="orion-compatible.mp4" type='video/mp4; codecs="avc1.42C01F"'>
+      <source src="orion-compatible.webm" type='video/webm; codecs="vp9"'>
+      <a href="orion-compatible.mp4">Open the video directly</a>
     </video>
+    <p id="playback-error" hidden>The embedded player couldn’t start. <a href="orion-compatible.mp4">Open the MP4 directly</a> or <a href="orion-compatible.webm">try WebM</a>.</p>
     <p>Start under Earth’s night sky and locate the Orion Nebula beneath Orion’s Belt. The 31-second video zooms through the registered Roman mosaic to the Trapezium core. Open the interactive chart to fly past Roman-detected stars at their Gaia-estimated distances. Constellation artwork is from Stellarium’s Western sky culture.</p>
     <nav aria-label="Flythrough resources">
       <a href="../nebulae/flight/?target=orion">Fly through the 3D nebula</a>
       <a href="chart.html">Explore the Roman star catalog</a>
-      <a href="orion-flythrough.mp4?v=4" download>Download MP4</a>
+      <a href="orion-compatible.mp4">Open MP4 directly</a>
+      <a href="orion-compatible.webm">Open WebM</a>
+      <a href="orion-flythrough.mp4?v=4" download>Download 1080p MP4</a>
       <a href="https://science.nasa.gov/asset/roman/orion-nebula/">NASA’s Orion release</a>
       <a href="../">Astrarium</a>
     </nav>
   </main>
+  <script>
+    const player = document.querySelector('video');
+    const message = document.getElementById('playback-error');
+    player.addEventListener('error', () => { message.hidden = false; });
+    player.querySelector('source:last-of-type').addEventListener('error', () => { message.hidden = false; });
+    player.addEventListener('playing', () => { message.hidden = true; });
+  </script>
 </body>
 </html>
