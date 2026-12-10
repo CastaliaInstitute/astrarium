@@ -136,6 +136,41 @@ function start() {
     return new Float32Array(result);
   }
 
+  function asteroidVertices(sphere, profile) {
+    const axes = [
+      [1.13, 0.99, 0.85], [1.08, 1.13, 0.83], [0.89, 1.12, 1.04], [1.05, 0.87, 1.10],
+      [1.32, 0.90, 0.69], [0.76, 1.25, 0.88], [0.92, 0.68, 1.33], [1.24, 0.77, 0.96],
+      [1.36, 0.82, 0.73], [0.71, 1.17, 1.04], [1.19, 1.02, 0.72], [0.84, 1.29, 0.76],
+    ][profile];
+    const angle = profile * 2.399963;
+    const impact = unit([Math.cos(angle), Math.sin(angle), 0.47]);
+    const ridgeStrength = profile < 4 ? 0.11 : 0.18;
+    const vertices = new Float32Array(sphere.length);
+    for (let offset = 0; offset < sphere.length; offset += 3) {
+      const x = sphere[offset], y = sphere[offset + 1], z = sphere[offset + 2];
+      const alignment = x * impact[0] + y * impact[1] + z * impact[2];
+      const bowl = 0.20 * Math.exp((alignment - 1) * 12);
+      const rim = 0.05 * Math.exp(-(((alignment - 0.82) / 0.064) ** 2));
+      const lobes = ridgeStrength * Math.sin(x * 4.2 + z * 3.7 + angle) * Math.cos(y * 3.4 - z * 2.0);
+      const ridges = 0.032 * Math.sin(x * 11 - y * 5 + z * 4 + angle) * Math.cos(y * 9 + z * 7);
+      const radial = 1 - bowl + rim + lobes + ridges;
+      vertices[offset] = x * axes[0] * radial;
+      vertices[offset + 1] = y * axes[1] * radial;
+      vertices[offset + 2] = z * axes[2] * radial;
+    }
+    let volume = 0;
+    for (let offset = 0; offset < vertices.length; offset += 9) {
+      const a = vertices.subarray(offset, offset + 3);
+      const b = vertices.subarray(offset + 3, offset + 6);
+      const c = vertices.subarray(offset + 6, offset + 9);
+      volume += dot(a, cross(b, c)) / 6;
+    }
+    // One unit of radius still means the catalog's volume-equivalent radius.
+    const normalizeVolume = Math.cbrt((4 * Math.PI / 3) / volume);
+    for (let offset = 0; offset < vertices.length; offset++) vertices[offset] *= normalizeVolume;
+    return vertices;
+  }
+
   function shader(type, source) {
     const compiled = gl.createShader(type);
     gl.shaderSource(compiled, source);
@@ -222,33 +257,45 @@ function start() {
     ["right", "up", "forward", "camera", "focal", "nearDistance", "materialMode", "planetColor", "planetMap"]
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
-  const mesh = sphereTriangles();
-  const rockGeometry = gl.createVertexArray();
-  gl.bindVertexArray(rockGeometry);
-  const shape = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, shape);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  const normals = new Float32Array(mesh.length);
-  for (let offset = 0; offset < mesh.length; offset += 9) {
-    const a = Array.from(mesh.subarray(offset, offset + 3));
-    const ab = subtract(Array.from(mesh.subarray(offset + 3, offset + 6)), a);
-    const ac = subtract(Array.from(mesh.subarray(offset + 6, offset + 9)), a);
-    const normal = unit(cross(ab, ac));
-    for (let vertex = 0; vertex < 3; vertex++) normals.set(normal, offset + vertex * 3);
-  }
-  const normalBuffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, normals, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(2);
-  gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
   const instances = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, instances);
   gl.bufferData(gl.ARRAY_BUFFER, visible.byteLength, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
-  gl.vertexAttribDivisor(1, 1);
+  function meshGeometry(vertices) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    const normals = new Float32Array(vertices.length);
+    let maxRadius = 0;
+    for (let offset = 0; offset < vertices.length; offset += 9) {
+      const a = vertices.subarray(offset, offset + 3);
+      const b = vertices.subarray(offset + 3, offset + 6);
+      const c = vertices.subarray(offset + 6, offset + 9);
+      const normal = unit(cross(subtract(b, a), subtract(c, a)));
+      for (let vertex = 0; vertex < 3; vertex++) normals.set(normal, offset + vertex * 3);
+      maxRadius = Math.max(maxRadius, Math.hypot(...a), Math.hypot(...b), Math.hypot(...c));
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, normals, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(1, 1);
+    return {vao, vertices, maxRadius, visible: []};
+  }
+  const sphere = sphereTriangles();
+  const planetGeometry = meshGeometry(sphere);
+  const asteroidGeometry = Array.from({length: 12}, (_, profile) => meshGeometry(asteroidVertices(sphere, profile)));
+  const shapeByAsteroid = Uint8Array.from({length: metadata.count}, (_, index) => {
+    if (index === metadata.tourLanding) return 0;
+    const seed = Math.imul(index + 1, 0x9e3779b1) >>> 16;
+    return catalog.getFloat64(index * 80, true) * 149597870.7 >= 75
+      ? seed % 4 : 4 + seed % 8;
+  });
   const starProgram = gl.createProgram();
   gl.attachShader(starProgram, shader(gl.VERTEX_SHADER, `#version 300 es
     layout(location = 0) in vec3 direction;
@@ -370,7 +417,7 @@ function start() {
     manual = true;
   }
 
-  function surfaceHit(origin, direction) {
+  function surfaceHit(mesh, origin, direction) {
     let hit;
     let closest = Infinity;
     for (let offset = 0; offset < mesh.length; offset += 9) {
@@ -414,13 +461,14 @@ function start() {
     for (let index = first; index < last; index++) {
       const radius = positions[index * 4 + 3];
       if (!radius) continue;
+      const shape = asteroidGeometry[shapeByAsteroid[index]];
       const relative = subtract(pose.position, center(index));
       if (dot(relative, relative) > (24 * radius) ** 2) continue;
       const origin = scale(relative, 1 / radius);
       const along = dot(origin, pose.forward);
-      const discriminant = along ** 2 - dot(origin, origin) + 1;
+      const discriminant = along ** 2 - dot(origin, origin) + shape.maxRadius ** 2;
       if (along >= 0 || discriminant < 0) continue;
-      const hit = surfaceHit(origin, pose.forward);
+      const hit = surfaceHit(shape.vertices, origin, pose.forward);
       if (!hit) continue;
       const range = Math.hypot(...subtract(hit.point, origin)) * radius;
       if (range < bestRange) {
@@ -527,12 +575,14 @@ function start() {
     const [ux, uy, uz] = cross([rx, ry, rz], forward);
     const focal = Math.min(canvas.width, canvas.height) * 0.85;
     const edgeX = canvas.width / 2 / focal, edgeY = canvas.height / 2 / focal;
-    let count = 0;
+    for (const shape of asteroidGeometry) shape.visible.length = 0;
     let closest = Infinity;
     let closestSurface = Infinity;
     for (let slot = 0; slot < visible.length; slot += 4) {
       const radius = positions[slot + 3];
       if (!radius) continue;
+      const shape = asteroidGeometry[shapeByAsteroid[slot / 4]];
+      const bound = radius * shape.maxRadius;
       const x = positions[slot] - cx;
       const y = positions[slot + 1] - cy;
       const z = positions[slot + 2] - cz;
@@ -542,22 +592,18 @@ function start() {
         nearestIndex = slot / 4;
       }
       const depth = x * fx + y * fy + z * fz;
-      if (depth + radius <= 0 || radius * focal < 0.15 * depth) continue;
+      if (depth + bound <= 0 || bound * focal < 0.15 * depth) continue;
       const horizontal = x * rx + y * ry + z * rz;
       const vertical = x * ux + y * uy + z * uz;
-      if (Math.abs(horizontal) > edgeX * (depth + radius) + radius ||
-          Math.abs(vertical) > edgeY * (depth + radius) + radius) continue;
-      closestSurface = Math.min(closestSurface, Math.sqrt(distanceSquared) - radius);
-      visible[count++] = x;
-      visible[count++] = y;
-      visible[count++] = z;
-      visible[count++] = radius;
+      if (Math.abs(horizontal) > edgeX * (depth + bound) + bound ||
+          Math.abs(vertical) > edgeY * (depth + bound) + bound) continue;
+      closestSurface = Math.min(closestSurface, Math.sqrt(distanceSquared) - bound);
+      shape.visible.push(x, y, z, radius);
     }
     nearest = Math.sqrt(closest);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const planets = drawSky([rx, ry, rz], [ux, uy, uz], forward, focal, position);
     gl.useProgram(program);
-    gl.bindVertexArray(rockGeometry);
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
     gl.uniform3f(uniforms.right, rx, ry, rz);
     gl.uniform3f(uniforms.up, ux, uy, uz);
@@ -569,14 +615,20 @@ function start() {
     for (const {radius, distance} of planets) closestSurface = Math.min(closestSurface, distance - radius);
     const minimumNear = landing ? landing.deckHeight * 0.05 : 1e-14;
     gl.uniform1f(uniforms.nearDistance, Math.max(minimumNear, Math.min(1e-6, closestSurface * 0.02)));
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, visible.subarray(0, count));
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.length / 3, count / 4);
+    for (const shape of asteroidGeometry) {
+      if (!shape.visible.length) continue;
+      gl.bindVertexArray(shape.vao);
+      visible.set(shape.visible);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, visible.subarray(0, shape.visible.length));
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, shape.vertices.length / 3, shape.visible.length / 4);
+    }
+    gl.bindVertexArray(planetGeometry.vao);
     for (const {planet, relative, radius} of planets) {
       gl.uniform1i(uniforms.materialMode, planet.name === "sun" ? 3 : planet.texture ? 2 : 1);
       gl.uniform3fv(uniforms.planetColor, planet.color);
       gl.bindTexture(gl.TEXTURE_2D, planet.texture || baseTexture);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([...relative, radius]));
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.length / 3, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, planetGeometry.vertices.length / 3, 1);
     }
   }
 
@@ -613,10 +665,16 @@ function start() {
         const body = center(reference);
         const radial = subtract(pose.position, body);
         const radius = positions[reference * 4 + 3];
-        if (Math.hypot(...radial) < radius) {
-          pose.position = add(body, scale(unit(radial), radius));
+        const shape = asteroidGeometry[shapeByAsteroid[reference]];
+        const distance = Math.hypot(...radial);
+        if (distance < radius * shape.maxRadius) {
+          const direction = distance > 0 ? scale(radial, 1 / distance) : scale(pose.forward, -1);
+          const hit = surfaceHit(shape.vertices, scale(direction, shape.maxRadius + 0.01), scale(direction, -1));
+          if (hit && distance < radius * Math.hypot(...hit.point)) {
+            pose.position = add(body, scale(hit.point, radius * 1.000001));
+          }
         }
-        if (Math.hypot(...radial) > 64 * radius) reference = -1;
+        if (distance > 64 * radius) reference = -1;
       }
     } else if (departureElapsed < departureSeconds) {
       departureElapsed = Math.min(departureSeconds, departureElapsed + elapsed);
