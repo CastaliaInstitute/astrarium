@@ -100,7 +100,7 @@ function cameraPath(t) {
   const travel = t ** 3;
   const angle = earthAngle - 0.00009 + 2.3 * travel;
   const radius = earthRadius - 0.00015 + 3.6 * travel;
-  const height = earthZ + 0.000021 + 0.8 * t ** 4;
+  const height = earthZ + 0.000052 + 0.8 * t ** 4;
   return [radius * Math.cos(angle), radius * Math.sin(angle), height];
 }
 
@@ -108,8 +108,10 @@ function draw() {
   const [cx, cy, cz] = cameraPath(progress);
   const [lx, ly, lz] = cameraPath(progress + 0.20);
   const horizontal = Math.hypot(lx - cx, ly - cy);
-  const length = Math.hypot(horizontal, lz - cz);
-  const fx = (lx - cx) / length, fy = (ly - cy) / length, fz = (lz - cz) / length;
+  const departureTilt = 0.25 * Math.max(0, 1 - Math.max(0, progress - 0.07) / 0.14);
+  const vertical = lz - cz - departureTilt * horizontal;
+  const length = Math.hypot(horizontal, vertical);
+  const fx = (lx - cx) / length, fy = (ly - cy) / length, fz = vertical / length;
   const rx = (ly - cy) / horizontal, ry = -(lx - cx) / horizontal;
   const focal = Math.min(width, height) * 0.85;
   context.fillStyle = "#070b16";
