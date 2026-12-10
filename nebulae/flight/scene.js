@@ -469,12 +469,18 @@ try {
     volumes.set(key, volume);
     targetSelect.add(new Option(volume.selection.name, key));
   }
-  const destination = new URLSearchParams(location.search).get('target');
+  const mission = new URLSearchParams(location.search);
+  const destination = mission.get('target');
   if (volumes.has(destination)) targetSelect.value = destination;
   describeTarget(volumes.get(targetSelect.value));
-  camera.position.copy(front(target));
+  const journeyFromEarth = mission.get('journey') === 'earth';
+  if (journeyFromEarth) camera.position.set(0, 0, 0);
+  else camera.position.copy(front(target));
   camera.lookAt(target.center);
   rotation.setFromQuaternion(camera.quaternion);
+  if (journeyFromEarth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    play([leg(front(target), target.center, 10500), ...localFlight()]);
+  }
 } catch (error) {
   status.textContent = error.message;
 }
