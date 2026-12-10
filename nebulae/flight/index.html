@@ -502,6 +502,7 @@ function start() {
     uniform vec3 planetColor;
     uniform sampler2D planetMap;
     uniform vec3 launchLight;
+    uniform mat3 modelRotation;
     out vec4 color;
     float stoneGrain(vec3 position, float frequency) {
       vec3 p = position * frequency;
@@ -548,12 +549,20 @@ function start() {
           color = vec4(planetColor, 1.0);
           return;
         }
-        if (materialMode == 5 || materialMode == 7) {
-          float diffuse = max(0.0, dot(surfaceNormal, hardwareLight));
-          float reflection = pow(max(0.0, dot(reflect(-hardwareLight, surfaceNormal), viewDirection)), 34.0);
-          float rim = pow(1.0 - max(0.0, dot(surfaceNormal, viewDirection)), 3.0);
+        if (materialMode == 5 || materialMode == 7 || materialMode == 14) {
           vec3 hullPosition = rockSurface * (radiusKm / 0.052);
           float azimuth = atan(hullPosition.y, hullPosition.x);
+          vec3 normal = surfaceNormal;
+          if (materialMode == 7 || materialMode == 14) {
+            vec3 face = transpose(modelRotation) * surfaceNormal;
+            vec2 radial = length(hullPosition.xy) > 0.00001 ? normalize(hullPosition.xy) : vec2(1.0, 0.0);
+            vec3 curved = vec3(radial * length(face.xy), face.z);
+            float smoothSide = smoothstep(0.84, 0.98, dot(radial, normalize(face.xy + vec2(0.00001))));
+            normal = normalize(mix(surfaceNormal, modelRotation * curved, smoothSide));
+          }
+          float diffuse = max(0.0, dot(normal, hardwareLight));
+          float reflection = pow(max(0.0, dot(reflect(-hardwareLight, normal), viewDirection)), 34.0);
+          float rim = pow(1.0 - max(0.0, dot(normal, viewDirection)), 3.0);
           vec3 finish = planetColor;
           if (materialMode == 7) {
             vec2 tile = vec2(azimuth * 18.0, hullPosition.z * 220.0);
@@ -783,7 +792,7 @@ function start() {
       jet("e", [sign * 3.71, -sign * 2.56, 16], [0, -sign, 0]);
     }
     return [
-      {mesh: meshGeometry(new Float32Array(steel)), color: [0.78, 0.82, 0.87]},
+      {mesh: meshGeometry(new Float32Array(steel)), color: [0.78, 0.82, 0.87], brushedHull: true},
       {mesh: meshGeometry(new Float32Array(tiles)), color: [0.13, 0.15, 0.17], tiles: true},
       {mesh: meshGeometry(new Float32Array(engines)), color: [0.49, 0.52, 0.58]},
       {mesh: meshGeometry(new Float32Array(flame)), color: [0.52, 0.74, 1.0], plume: true},
@@ -798,7 +807,7 @@ function start() {
 
   function buildLaunchHardware() {
     const steel = [], tower = [], dark = [], pad = [], dotted = [], marsh = [], water = [];
-    const booster = [], boosterFire = [[], [], []], stagingRing = [], arms = [];
+    const booster = [], boosterFire = [[], [], []], boosterDetails = [], stagingRing = [], arms = [];
     const terrain = [];
     function quad(mesh, a, b, c, d) { mesh.push(...a, ...b, ...c, ...a, ...c, ...d); }
     function box(mesh, origin, size, basis = [[1,0,0],[0,1,0],[0,0,1]]) {
@@ -898,11 +907,25 @@ function start() {
     lathe(booster, [[35.7,4.76],[35.9,0.06]]);
     for (let i = 0; i < 4; i++) {
       const angle = i * Math.PI / 2;
-      const normal = [Math.cos(angle),Math.sin(angle),0];
-      const tangent = [-normal[1],normal[0],0];
-      box(booster, add(scale(normal,5.48),[0,0,-30.3]), [2.11,0.36,2.65], [normal,tangent,[0,0,1]]);
-      for (let bar = -1; bar <= 1; bar++) box(booster, add(scale(normal,5.51),[0,0,-30.3+bar*0.72]),
-        [2.14,0.46,0.19], [normal,tangent,[0,0,1]]);
+      const normal = [Math.cos(angle), Math.sin(angle), 0];
+      const tangent = [-normal[1], normal[0], 0];
+      const axial = [0, 0, 1];
+      const frame = [normal, tangent, axial];
+      const anchor = add(scale(normal, 5.27), [0, 0, -30.3]);
+      for (const offset of [-1.22, 1.22]) {
+        box(boosterDetails, add(anchor, scale(tangent, offset)), [2.04, 0.17, 2.63], frame);
+      }
+      for (const z of [-1.22, 1.22]) {
+        box(boosterDetails, add(anchor, scale(axial, z)), [2.04, 2.53, 0.17], frame);
+      }
+      for (let cell = -2; cell <= 2; cell++) {
+        box(boosterDetails, add(anchor, scale(tangent, cell * 0.40)), [1.96, 0.08, 2.38], frame);
+        box(boosterDetails, add(anchor, scale(axial, cell * 0.40)), [1.96, 2.38, 0.08], frame);
+      }
+      const chineAngle = angle + Math.PI / 4;
+      const chine = [Math.cos(chineAngle), Math.sin(chineAngle), 0];
+      const chineTangent = [-chine[1], chine[0], 0];
+      box(boosterDetails, add(scale(chine, 4.43), [0,0,3]), [0.23,0.36,33.3], [chine,chineTangent,axial]);
     }
     for (const [ring, [count, radius]] of [[3,0.9],[10,2.24],[20,3.73]].entries()) for (let i = 0; i < count; i++) {
       const x = radius * Math.cos(i * 2 * Math.PI / count);
@@ -922,6 +945,7 @@ function start() {
       arms: arms.map(mesh => part(mesh,[0.45,0.55,0.62])),
       stagingRing: part(stagingRing,[0.40,0.43,0.46]),
       booster: part(booster,[0.69,0.72,0.77]),
+      boosterDetails: part(boosterDetails,[0.38,0.43,0.48]),
       exhaust: boosterFire.map(ring => part(ring,[1,0.73,0.42])),
     };
   }
@@ -2096,7 +2120,8 @@ function start() {
         const basis = rollBasis(boosterNose, north, 0);
         const boosterRotation = [...basis.right, ...basis.up, ...scale(boosterNose, -1)];
         place(boosterPosition, boosterRotation, 0.001);
-        drawPart(launchHardware.booster, 5);
+        drawPart(launchHardware.booster, 14);
+        drawPart(launchHardware.boosterDetails, 5);
         drawPart(launchHardware.stagingRing, 5);
         const {boosterRings} = launchEngines(seconds);
         for (let ring = 0; ring < boosterRings; ring++) drawPart(launchHardware.exhaust[ring], 6);
@@ -2107,12 +2132,12 @@ function start() {
     const exhaust = powered || (!manual && !landing && progress < 1 && pose.guidance?.powered) || upperLaunchBurn ||
       (landing?.automatic && landing.elapsed > ascentStart);
     const braking = !manual && !landing && progress < 1 && pose.guidance?.braking;
-    for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, key} of starship) {
+    for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, brushedHull, key} of starship) {
       if ((plume && !exhaust) || (vacuumPlume && !upperLaunchBurn) || (brakePlume && !braking)) continue;
       if (key && (!manual || landing || !held.has(key))) continue;
       const hot = upperLaunchBurn && (plume || vacuumPlume);
       drawPart({mesh, color: hot ? [1, 0.79, 0.53] : color},
-        plume || vacuumPlume || brakePlume || key ? 6 : tiles ? 7 : 5);
+        plume || vacuumPlume || brakePlume || key ? 6 : tiles ? 7 : brushedHull ? 14 : 5);
     }
     gl.uniform3f(uniforms.launchLight, 0, 0, 0);
   }
