@@ -86,7 +86,7 @@ const gas = new THREE.ShaderMaterial({
     in vec2 screen;
     out vec4 pixel;
     void main() {
-      vec4 view = inverseProjection * vec4(screen, 1.0, 1.0);
+      vec4 view = inverseProjection * vec4(screen, 0.0, 1.0);
       vec3 ray = normalize((cameraTransform * vec4(view.xyz / view.w, 0.0)).xyz);
       vec3 halfSize = vec3(0.5, 0.5, 0.5 * depthSize);
       vec3 safeRay = mix(ray, vec3(0.000001), lessThan(abs(ray), vec3(0.000001)));
@@ -198,7 +198,34 @@ function starPoints(positions, colors) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const material = new THREE.PointsMaterial({vertexColors: true, size: 1.6, sizeAttenuation: false, depthTest: false});
+  // At the working resolution multiple catalog stars can land on the
+  // same pixel. Use the brightest contribution to avoid saturating the field.
+  const material = new THREE.ShaderMaterial({
+    vertexColors: true,
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.MaxEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    vertexShader: `
+      varying vec3 tint;
+      void main() {
+        tint = color;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = 2.1;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 tint;
+      void main() {
+        float r = length(gl_PointCoord - 0.5);
+        float falloff = exp(-12.0 * r * r) * (1.0 - smoothstep(0.34, 0.5, r));
+        gl_FragColor = vec4(tint * falloff * 0.72, 1.0);
+      }
+    `,
+  });
   return new THREE.Points(geometry, material);
 }
 
