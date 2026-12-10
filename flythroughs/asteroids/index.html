@@ -187,7 +187,7 @@ function start() {
     const origin = center(earth.index);
     const direction = metadata.encounters.length
       ? unit(subtract(center(metadata.encounters[0]), origin)) : unit(origin);
-    const offset = add(scale(direction, -0.00023), scale(cameraRight(direction), 0.000098));
+    const offset = add(scale(direction, 0.00059), scale(cameraRight(direction), 0.00024));
     return {position: add(origin, offset), origin, offset};
   }
 
@@ -214,9 +214,10 @@ function start() {
     const approach = subtract(entrance, legDeparture);
     const distance = Math.hypot(...approach);
     const startOfFlyby = 0.61;
+    const approachTime = leg === 0 ? (t / startOfFlyby) ** 2.5 : t / startOfFlyby;
     const position = t < startOfFlyby
       ? mix(legDeparture, entrance, 1 - Math.expm1(
-        Math.log1p(distance / (16 * radius)) * (1 - t / startOfFlyby)
+        Math.log1p(distance / (16 * radius)) * (1 - approachTime)
       ) * (16 * radius) / distance)
       : mix(entrance, exit, (t - startOfFlyby) / (1 - startOfFlyby));
     let forward = unit(subtract(target, position));
@@ -620,7 +621,9 @@ function start() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ascentToOrbit = 5;
   const flybyEnd = 8;
-  const departureSeconds = 13;
+  const earthRetreatEnd = 17;
+  const earthPanStart = 14;
+  const departureSeconds = 20;
   const kmPerAu = 149597870.7;
   const descentSeconds = 1.6;
   const surfaceSeconds = 6;
@@ -685,12 +688,14 @@ function start() {
       const position = add(origin, flyby);
       return {position, forward: unit(subtract(station.position, position))};
     }
-    const climb = smooth((departureElapsed - flybyEnd) / (departureSeconds - flybyEnd));
-    const radial = unit(mix(unit(flyby), unit(offset), climb));
+    const climb = smooth((departureElapsed - flybyEnd) / (earthRetreatEnd - flybyEnd));
+    const radial = blendDirection(unit(flyby), unit(offset), climb);
     const distance = (1 - climb) * Math.hypot(...flyby) + climb * Math.hypot(...offset);
     const position = add(origin, scale(radial, distance));
-    const lookBack = unit(mix(unit(subtract(station.local, flyby)), scale(radial, -1), smooth(climb * 5)));
-    const forward = unit(mix(lookBack, guided(0).forward, smooth((climb - 0.55) / 0.45)));
+    const lookBack = blendDirection(unit(subtract(station.local, flyby)), scale(radial, -1),
+      smooth((departureElapsed - flybyEnd) / 1.25));
+    const turn = smooth((departureElapsed - earthPanStart) / (departureSeconds - earthPanStart));
+    const forward = blendDirection(lookBack, guided(0).forward, turn);
     return {position, forward};
   }
 
@@ -793,6 +798,10 @@ function start() {
     const rejection = subtract(target, scale(current, cosine));
     const tangent = Math.hypot(...rejection) > 1e-6 ? unit(rejection) : cameraRight(current);
     return add(scale(current, Math.cos(radians)), scale(tangent, Math.sin(radians)));
+  }
+
+  function blendDirection(current, target, weight) {
+    return turnToward(current, target, Math.acos(Math.max(-1, Math.min(1, dot(current, target)))) * weight);
   }
 
   function surfaceClearance(position) {
@@ -1131,20 +1140,23 @@ function start() {
     if (landing) verticalAxis = unit(mix(upAxis, landing.normal, surfaceBlend()));
     else if (!manual && departureElapsed < departureSeconds) {
       const radial = unit(subtract(pose.position, center(earth.index)));
-      verticalAxis = unit(mix(radial, upAxis, smooth((departureElapsed - flybyEnd) / (departureSeconds - flybyEnd))));
+      verticalAxis = unit(mix(radial, upAxis, smooth((departureElapsed - flybyEnd) / 1.35)));
     }
     let shipPosition = pose.position;
     let nose = direction;
     if (landing) {
       const blend = surfaceBlend();
-      nose = turnToward(direction, landing.normal, Math.acos(
-        Math.max(-1, Math.min(1, dot(direction, landing.normal)))) * blend);
+      nose = blendDirection(direction, landing.normal, blend);
       shipPosition = add(shipPosition, scale(landing.normal, shipHalfKm * blend / kmPerAu));
     } else if (!manual && departureElapsed < ascentToOrbit) {
       const radial = unit(subtract(pose.position, center(earth.index)));
       const upright = 1 - smooth(departureElapsed / ascentToOrbit);
       nose = unit(mix(direction, radial, upright));
       shipPosition = add(shipPosition, scale(radial, shipHalfKm * upright / kmPerAu));
+    } else if (!manual && departureElapsed >= flybyEnd && departureElapsed < departureSeconds) {
+      const radial = unit(subtract(pose.position, center(earth.index)));
+      const outbound = blendDirection(radial, guided(0).forward, smooth((departureElapsed - flybyEnd) / 6));
+      nose = blendDirection(direction, outbound, smooth((departureElapsed - flybyEnd) / 1.25));
     }
     const view = rollBasis(direction, verticalAxis, 0);
     const offset = add(scale(direction, -0.088), add(scale(view.right, 0.056), scale(view.up, 0.028)));
