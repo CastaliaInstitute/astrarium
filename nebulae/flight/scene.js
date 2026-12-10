@@ -461,18 +461,14 @@ renderer.setAnimationLoop(now => {
 try {
   manifest = await readJSON(new URL('manifest.json', asset));
   worldBasis = basis(manifest.targets.orion);
-  const [entries] = await Promise.all([
-    Promise.all(Object.entries(manifest.targets).map(async ([key, value]) => [key, await loadVolume(value)])),
-    loadPackedStars(manifest.allSkyStars, gaiaScene),
-  ]);
-  for (const [key, volume] of entries) {
-    volumes.set(key, volume);
-    targetSelect.add(new Option(volume.selection.name, key));
-  }
   const mission = new URLSearchParams(location.search);
   const destination = mission.get('target');
-  if (volumes.has(destination)) targetSelect.value = destination;
-  describeTarget(volumes.get(targetSelect.value));
+  const initial = Object.hasOwn(manifest.targets, destination) ? destination : 'orion';
+  const first = await loadVolume(manifest.targets[initial]);
+  volumes.set(initial, first);
+  targetSelect.add(new Option(first.selection.name, initial));
+  targetSelect.value = initial;
+  describeTarget(first);
   const journeyFromEarth = mission.get('journey') === 'earth';
   if (journeyFromEarth) camera.position.set(0, 0, 0);
   else camera.position.copy(front(target));
@@ -481,6 +477,15 @@ try {
   if (journeyFromEarth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     play([leg(front(target), target.center, 10500), ...localFlight()]);
   }
+  const neighbors = Object.entries(manifest.targets).filter(([key]) => key !== initial);
+  void Promise.allSettled([
+    loadPackedStars(manifest.allSkyStars, gaiaScene),
+    ...neighbors.map(async ([key, selection]) => {
+      const volume = await loadVolume(selection);
+      volumes.set(key, volume);
+      targetSelect.add(new Option(volume.selection.name, key));
+    }),
+  ]);
 } catch (error) {
   status.textContent = error.message;
 }
