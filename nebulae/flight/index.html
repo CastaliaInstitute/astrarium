@@ -40,6 +40,9 @@
   .viewport-data dt { color: #abd4e9; font-size: .85em; }
   .viewport-data dd { margin: 3px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .viewport-data .primary-reading dd { font-size: 1.23em; font-weight: bold; }
+  .viewport-data[data-mission="orion"] { grid-template-columns: 1fr 1fr; }
+  .viewport-data[data-mission="orion"] .solar-reading { display: none; }
+  .viewport-data[data-mission="orion"] #viewport-nav { font-size: 1.23em; font-weight: bold; }
   .viewport-data .mission-milestones { grid-column: 1 / -1; }
   .mission-milestones progress { width: 100%; height: 3px; accent-color: #8edcff; display: block; margin-bottom: 4px; }
   .mission-milestones dd { display: flex; gap: 5px 12px; justify-content: space-between; }
@@ -103,16 +106,16 @@
         <dt><progress id="mission-ascent-progress" max="489" value="0" aria-label="Ascent progress"></progress></dt>
         <dd><strong id="mission-current"></strong><span id="mission-upcoming"></span></dd>
       </div>
-      <div class="primary-reading"><dt>Speed</dt><dd id="viewport-speed"></dd></div>
-      <div class="primary-reading"><dt>Earth altitude</dt><dd id="viewport-altitude"></dd></div>
-      <div class="primary-reading"><dt>Engines</dt><dd id="viewport-engines"></dd></div>
-      <div class="primary-reading"><dt>Flight clock</dt><dd id="viewport-clock"></dd></div>
-      <div><dt>Vertical rate</dt><dd id="viewport-vertical"></dd></div>
-      <div><dt>Pitch</dt><dd id="viewport-pitch"></dd></div>
-      <div><dt>Mach</dt><dd id="viewport-mach"></dd></div>
-      <div><dt>Acceleration</dt><dd id="viewport-acceleration"></dd></div>
+      <div class="primary-reading solar-reading"><dt>Speed</dt><dd id="viewport-speed"></dd></div>
+      <div class="primary-reading solar-reading"><dt>Earth altitude</dt><dd id="viewport-altitude"></dd></div>
+      <div class="primary-reading solar-reading"><dt>Engines</dt><dd id="viewport-engines"></dd></div>
+      <div class="primary-reading"><dt id="viewport-clock-label">Flight clock</dt><dd id="viewport-clock"></dd></div>
+      <div class="solar-reading"><dt>Vertical rate</dt><dd id="viewport-vertical"></dd></div>
+      <div class="solar-reading"><dt>Pitch</dt><dd id="viewport-pitch"></dd></div>
+      <div class="solar-reading"><dt>Mach</dt><dd id="viewport-mach"></dd></div>
+      <div class="solar-reading"><dt>Acceleration</dt><dd id="viewport-acceleration"></dd></div>
       <div><dt>Navigation</dt><dd id="viewport-nav"></dd></div>
-      <div><dt>Throttle</dt><dd id="viewport-throttle"></dd></div>
+      <div class="solar-reading"><dt>Throttle</dt><dd id="viewport-throttle"></dd></div>
       <div id="viewport-booster-row" hidden><dt>Super Heavy</dt><dd id="viewport-booster"></dd></div>
       <div id="viewport-ship-row" hidden><dt>Starship</dt><dd id="viewport-ship"></dd></div>
       <div class="earth-imagery-status"><dt>Earth imagery</dt><dd id="earth-imagery-status">NASA Blue Marble</dd></div>
@@ -1478,6 +1481,7 @@ function start() {
   const hudButton = document.querySelector("#toggle-hud");
   const viewportData = document.querySelector("#viewport-data");
   const viewportDataButton = document.querySelector("#toggle-viewport-data");
+  const viewportClockLabel = document.querySelector("#viewport-clock-label");
   const missionMilestones = document.querySelector("#mission-milestones");
   const missionAscentProgress = document.querySelector("#mission-ascent-progress");
   const missionCurrent = document.querySelector("#mission-current");
@@ -1605,10 +1609,13 @@ function start() {
       relativeSpeed >= 1 ? `${relativeSpeed.toFixed(2)} km/s` : `${(relativeSpeed * 1000).toFixed(1)} m/s`;
     bridgeThrottle.textContent = manual && !landing ? `${Math.round(throttle * 100)}%` :
       guidance ? (guidance.braking ? "BRAKING" : guidance.powered ? "THRUST" : "COAST") : "AUTO";
-    bridgeClockLabel.textContent = liveMode ? "UTC" : launching ? "Mission elapsed" : orionMission ? "Mission phase" : "Tour clock";
+    bridgeClockLabel.textContent = liveMode ? "UTC" : launching ? "Mission elapsed" :
+      orionState ? "Range to Orion" : orionMission ? "Mission phase" : "Tour clock";
+    viewportData.dataset.mission = orionState ? "orion" : "solar";
+    viewportClockLabel.textContent = orionState ? "Range to Orion" : "Flight clock";
     const elapsedMission = launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : missionSeconds;
     bridgeClock.textContent = launching ? missionClock(elapsedMission) : orionMission && !manual ?
-      (orionState ? `${orionState.distanceToTarget.toFixed(1)} ly to Orion` : "Earth departure") :
+      (orionState ? `${orionState.distanceToTarget.toFixed(orionState.distanceToTarget < 2 ? 2 : 1)} ly` : "Earth departure") :
       new Date(metadata.satellites.epochMillis + days * 86400000).toISOString().slice(11, 19);
     missionMilestones.hidden = !launching;
     if (launching && !viewportData.hidden) {
@@ -2567,7 +2574,10 @@ function start() {
         .forEach((value, index) => { viewportReadouts[index].textContent = value; });
       for (const readout of stageReadouts) readout.hidden = !launching;
     }
-    const metrics = [
+    const metrics = orionState ? [
+      ["Destination", "Orion Nebula"], ["Imaging", "Roman WFI"],
+      ["Navigation", bridgeMode.textContent], ["Range to Orion", bridgeClock.textContent],
+    ] : [
       ["Speed", speed], ["Earth altitude", altitude], ["Vertical rate", vertical], ["Pitch", pitch],
       ["Mach", mach], ["Accel.", acceleration], ["Engines", data.engines], ["Throttle", bridgeThrottle.textContent],
       ["Navigation", bridgeMode.textContent], [bridgeClockLabel.textContent, bridgeClock.textContent],
