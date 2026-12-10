@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Nebula Flight · Astrarium</title>
+<title>Space Flight · Astrarium</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#080b15;color:#eaf0ff}
 body{margin:0} main{max-width:88rem;margin:auto;padding:1rem}
 h1{margin:.5rem 0 1rem} form{display:flex;flex-wrap:wrap;gap:.65rem 1rem;align-items:center;margin-bottom:.75rem}
+input[type=number]{width:7rem;font:inherit;color:inherit;background:#111b30;border:1px solid #425778;border-radius:.3rem;padding:.4rem}
+#direction-pad{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0} #direction-pad button{touch-action:none}
 label{display:flex;gap:.4rem;align-items:center} button,select{font:inherit;color:inherit;background:#1a2740;border:1px solid #425778;border-radius:.35rem;padding:.45rem .6rem}
 canvas{display:block;width:100%;height:clamp(330px,63vh,750px);background:#010209;touch-action:none;cursor:grab;border-radius:.5rem}
 canvas:active{cursor:grabbing} p{color:#b7c6df;line-height:1.5} a{color:#91d7ff} #status{min-height:1.5em} #geometry{margin-bottom:0}
 </style>
-<script type="module" src="scene.js?v=2"></script>
+<script type="module" src="scene.js?v=3"></script>
 </head>
 <body><main>
-<h1>Nebula Flight</h1>
+<h1>Space Flight</h1>
 <form id="controls">
 <label>Target <select id="target"></select></label>
 <label>Telescope <select id="telescope"></select></label>
@@ -24,12 +26,27 @@ canvas:active{cursor:grabbing} p{color:#b7c6df;line-height:1.5} a{color:#91d7ff}
 <button type="button" id="fly">Fly through</button>
 <button type="button" id="side">Side view</button>
 <button type="button" id="earth">Front view</button>
+<button type="button" id="origin">Earth</button>
+<label>Speed <select id="speed"><option value="auto">Adaptive</option><option value="0.1">0.1 ly/s</option><option value="1">1 ly/s</option><option value="10">10 ly/s</option><option value="100">100 ly/s</option><option value="1000">1,000 ly/s</option></select></label>
+<label>Field of view <select id="fov"><option value="48">48°</option><option value="30">30°</option><option value="64">64°</option><option value="85">85°</option></select></label>
 <label><input id="stars" type="checkbox" checked> Gaia stars</label>
 </form>
-<canvas id="scene" aria-label="Three-dimensional nebula with navigable camera" tabindex="0"></canvas>
+<canvas id="scene" aria-label="Navigable three-dimensional star chart" tabindex="0"></canvas>
 <p id="status" role="status">Loading observations…</p>
-<p>Drag to look around. Scroll to move forward or back. Use W/A/S/D and Q/E to fly, or choose <strong>Fly through</strong>.</p>
+<p>Drag to look around. Use W/A/S/D and Q/E, scroll, or hold a direction button to fly.</p>
+<div id="direction-pad" role="group" aria-label="Manual flight">
+<button type="button" data-key="w">Forward</button><button type="button" data-key="s">Back</button>
+<button type="button" data-key="a">Left</button><button type="button" data-key="d">Right</button>
+<button type="button" data-key="e">Up</button><button type="button" data-key="q">Down</button>
+</div>
 <p id="position"></p>
+<form id="coordinates" aria-label="Fly to coordinates">
+<label>X <input id="x" type="number" step="any" required value="0"></label>
+<label>Y <input id="y" type="number" step="any" required value="0"></label>
+<label>Z <input id="z" type="number" step="any" required value="0"></label>
+<button type="submit">Fly to ICRS coordinates</button>
+</form>
+<p>Coordinates are in light-years from the Solar System. The scene shows surveyed Gaia stars and modeled destinations.</p>
 <p id="geometry"></p>
 <p id="refs"></p>
 </main></body></html>

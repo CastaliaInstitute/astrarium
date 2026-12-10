@@ -57,6 +57,68 @@
         }
       ],
       "stars": "m16-stars.json"
+    },
+    "carina": {
+      "name": "Carina Cosmic Cliffs",
+      "distanceLy": 7600,
+      "center": [
+        159.2126,
+        -58.62
+      ],
+      "fieldArcsec": 360,
+      "depthWidthRatio": 0.65,
+      "grid": [
+        192,
+        192,
+        88
+      ],
+      "geometry": "Roman F146 and F213 constrain the projected emission. Cloud depth is modeled.",
+      "layers": [
+        {
+          "name": "Roman F146 / F213",
+          "file": "carina-roman.rgba.gz"
+        }
+      ],
+      "packedGaia": "carina-gaia.bin.gz",
+      "packedRoman": "carina-roman.bin.gz"
+    },
+    "m13": {
+      "name": "Hercules Globular Cluster",
+      "distanceLy": 25000,
+      "center": [
+        250.4235,
+        36.4613
+      ],
+      "fieldArcsec": 1440,
+      "depthWidthRatio": 1,
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "geometry": "Roman stellar directions and brightness with modeled individual depths. Gaia provides the wider field.",
+      "layers": [],
+      "packedGaia": "m13-gaia.bin.gz",
+      "packedRoman": "m13-roman.bin.gz"
+    },
+    "pleiades": {
+      "name": "Pleiades",
+      "distanceLy": 442.5610031676277,
+      "center": [
+        56.75,
+        24.12
+      ],
+      "fieldArcsec": 16200.0,
+      "depthWidthRatio": 1,
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "geometry": "Cluster members and field stars use Gaia distance estimates.",
+      "layers": [],
+      "packedGaia": "pleiades-gaia.bin.gz"
     }
-  }
+  },
+  "allSkyStars": "gaia-all-sky.bin.gz"
 }
