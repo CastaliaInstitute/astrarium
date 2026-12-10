@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene');
+const cockpitFeed = new URLSearchParams(location.search).get('embed') === 'starship';
 const status = get('status');
 const targetSelect = get('target');
 const telescopeSelect = get('telescope');
@@ -372,12 +373,16 @@ canvas.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => held.delete(event.key.toLowerCase()));
 canvas.addEventListener('blur', () => held.clear());
 window.addEventListener('blur', () => held.clear());
-new ResizeObserver(() => {
-  const {width, height} = canvas.getBoundingClientRect();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+function resizeScene(width, height, ratio) {
+  renderer.setPixelRatio(ratio);
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+}
+if (cockpitFeed) resizeScene(960, 540, 1);
+else new ResizeObserver(() => {
+  const {width, height} = canvas.getBoundingClientRect();
+  resizeScene(width, height, Math.min(window.devicePixelRatio || 1, 1.25));
 }).observe(canvas);
 
 const pose = new THREE.PerspectiveCamera();
@@ -395,7 +400,7 @@ function flightSpeed() {
 }
 const easing = t => t ** 3 * (10 + t * (-15 + 6*t));
 
-renderer.setAnimationLoop(now => {
+function renderScene(now) {
   const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
   previous = now;
   if (!target) return;
@@ -456,7 +461,8 @@ renderer.setAnimationLoop(now => {
   }
   if (starsToggle.checked) renderer.render(gaiaScene, camera);
   renderer.render(romanScene, camera);
-});
+}
+if (!cockpitFeed) renderer.setAnimationLoop(renderScene);
 
 try {
   manifest = await readJSON(new URL('manifest.json', asset));
@@ -464,7 +470,8 @@ try {
   const mission = new URLSearchParams(location.search);
   const destination = mission.get('target');
   const initial = Object.hasOwn(manifest.targets, destination) ? destination : 'orion';
-  const first = await loadVolume(manifest.targets[initial]);
+  const selection = manifest.targets[initial];
+  const first = await loadVolume(cockpitFeed ? {...selection, layers: selection.layers.slice(0, 1)} : selection);
   volumes.set(initial, first);
   targetSelect.add(new Option(first.selection.name, initial));
   targetSelect.value = initial;
@@ -477,15 +484,47 @@ try {
   if (journeyFromEarth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     play([leg(front(target), target.center, 10500), ...localFlight()]);
   }
-  const neighbors = Object.entries(manifest.targets).filter(([key]) => key !== initial);
-  void Promise.allSettled([
-    loadPackedStars(manifest.allSkyStars, gaiaScene),
-    ...neighbors.map(async ([key, selection]) => {
-      const volume = await loadVolume(selection);
-      volumes.set(key, volume);
-      targetSelect.add(new Option(volume.selection.name, key));
-    }),
-  ]);
+  if (cockpitFeed) {
+    starsToggle.checked = true;
+    if (typeof loadPackedStars === 'function') {
+      await loadPackedStars(manifest.allSkyStars, gaiaScene).catch(() => {});
+    }
+    let started = false;
+    window.astrariumOrion = {
+      canvas,
+      reset() {
+        stop();
+        started = false;
+      },
+      frame(elapsed, reduced) {
+        if (!started) {
+          if (reduced) camera.position.copy(front(target));
+          else camera.position.set(0, 0, 0);
+          camera.lookAt(target.center);
+          rotation.setFromQuaternion(camera.quaternion);
+          previous = elapsed;
+          if (!reduced) play([leg(front(target), target.center, 10500), ...localFlight()]);
+          started = true;
+        }
+        renderScene(elapsed);
+        return {
+          targetDistance: target.selection.distanceLy,
+          distanceToTarget: camera.position.distanceTo(target.center),
+        };
+      },
+    };
+  } else {
+    const neighbors = Object.entries(manifest.targets).filter(([key]) => key !== initial);
+    void Promise.allSettled([
+      loadPackedStars(manifest.allSkyStars, gaiaScene),
+      ...neighbors.map(async ([key, selection]) => {
+        const volume = await loadVolume(selection);
+        volumes.set(key, volume);
+        targetSelect.add(new Option(volume.selection.name, key));
+      }),
+    ]);
+  }
 } catch (error) {
   status.textContent = error.message;
+  if (cockpitFeed) window.astrariumOrion = {error: error.message};
 }
