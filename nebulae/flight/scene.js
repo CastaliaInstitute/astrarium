@@ -400,6 +400,41 @@ function flightSpeed() {
 }
 const easing = t => t ** 3 * (10 + t * (-15 + 6*t));
 
+// Argo Navis artwork and ICRS anchors from Stellarium's Western sky culture.
+const constellationScene = new THREE.Scene();
+const artPath = new URL('argonavis.png', import.meta.url);
+let carinaArt;
+
+function addCarinaArt() {
+  const anchors = [
+    [138.3, -69.717, 202, 455], [153.684, -42.122, 62, 216], [121.886, -24.304, 298, 22],
+  ];
+  const directions = anchors.map(([ra, dec]) => {
+    const a = THREE.MathUtils.degToRad(ra), d = THREE.MathUtils.degToRad(dec);
+    return worldPosition(new THREE.Vector3(Math.cos(a) * Math.cos(d), Math.sin(a) * Math.cos(d), Math.sin(d)));
+  });
+  const normal = directions.reduce((sum, direction) => sum.add(direction), new THREE.Vector3()).normalize();
+  const [origin, second, third] = directions.map(direction => direction.multiplyScalar(120 / normal.dot(direction)));
+  const u = second.sub(origin), v = third.sub(origin);
+  const [, , x0, y0] = anchors[0], [, , x1, y1] = anchors[1], [, , x2, y2] = anchors[2];
+  const determinant = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const positions = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
+  for (let i = 0; i < positions.count; i++) {
+    const x = 512 * uv.getX(i) - x0, y = 512 * (1 - uv.getY(i)) - y0;
+    const point = origin.clone()
+      .addScaledVector(u, (x * (y2 - y0) - y * (x2 - x0)) / determinant)
+      .addScaledVector(v, (y * (x1 - x0) - x * (y1 - y0)) / determinant);
+    positions.setXYZ(i, point.x, point.y, point.z);
+  }
+  const texture = new THREE.TextureLoader().load(artPath.href);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshBasicMaterial({map: texture, color: 0xb1cff9, transparent: true,
+    opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false});
+  carinaArt = new THREE.Mesh(geometry, material);
+  constellationScene.add(carinaArt);
+}
+
 function renderScene(now) {
   const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
   previous = now;
@@ -459,6 +494,12 @@ function renderScene(now) {
     gas.uniforms.cameraTransform.value.copy(cameraRotation);
     renderer.render(backdrop, clipCamera);
   }
+  if (carinaArt) {
+    const remaining = camera.position.distanceTo(target.center) / target.selection.distanceLy;
+    carinaArt.position.copy(camera.position);
+    carinaArt.material.opacity = 0.85 * THREE.MathUtils.smoothstep(remaining, 0.48, 0.85);
+    if (carinaArt.material.opacity > 0) renderer.render(constellationScene, camera);
+  }
   if (starsToggle.checked) renderer.render(gaiaScene, camera);
   renderer.render(romanScene, camera);
 }
@@ -485,6 +526,7 @@ try {
     play([leg(front(target), target.center, 10500), ...localFlight()]);
   }
   if (cockpitFeed) {
+    if (initial === "carina") addCarinaArt();
     starsToggle.checked = true;
     if (typeof loadPackedStars === 'function') {
       await loadPackedStars(manifest.allSkyStars, gaiaScene).catch(() => {});
