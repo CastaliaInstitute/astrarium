@@ -87,33 +87,42 @@
     padding: 6px 9px; font: inherit; cursor: pointer; text-decoration: none; }
   .bridge-buttons button[aria-pressed=true] { background: #264e67; border-color: #9acced; }
   .bridge-buttons :focus-visible { outline: 2px solid #c0e6ff; }
-  .flight-telemetry { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
-    margin: 0; display: grid; grid-template-columns: max-content minmax(7rem, 1fr); gap: .17rem .85rem;
-    padding: .72rem .9rem; border: 1px solid #58748a; border-radius: .45rem; background: #081522de;
-    color: #f3faff; font: 13px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
-  .flight-telemetry[hidden] { display: none; }
-  .flight-telemetry dt { color: #abc6dc; }
-  .flight-telemetry dd { margin: 0; font-weight: 650; }
-  .flight-telemetry canvas { position: static; inset: auto; grid-column: 1 / -1; display: block;
-    width: 100%; max-width: 260px; height: auto; margin-top: .25rem; border-top: 1px solid #385269; }
-  .flight-telemetry .reference-reading { margin-top: .35rem; font-size: .72rem; }
-  .flight-telemetry .reference-reading[hidden] { display: none; }
+  .flight-telemetry { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: 50%;
+    transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 10px;
+    padding: 3px 9px; border: 1px solid #58748a; border-radius: .4rem; background: #081522ed;
+    color: #f3faff; font: 12px/1.25 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .flight-telemetry[hidden], .flight-telemetry dl > div[hidden] { display: none; }
+  .flight-telemetry dl { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center;
+    justify-content: center; gap: 5px 10px; margin: 0; min-width: 0; }
+  .flight-telemetry dl > div { min-width: 0; }
+  .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
+  .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; }
+  .flight-telemetry canvas { position: static; inset: auto; flex: none; display: block;
+    width: 232px; max-width: 100%; height: auto; border-left: 1px solid #385269; }
+  @media (max-width: 600px) {
+    .flight-telemetry { gap: 2px; width: calc(100% - 12px); padding-top: 6px; }
+    .flight-telemetry dl { flex-basis: 100%; gap: 5px 9px; }
+    .flight-telemetry canvas { border-left: 0; }
+  }
   @media (max-width: 640px) { .console { inset-inline: 2%; } }
 </style>
 </head>
 <body>
 <canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
 
-<dl class="flight-telemetry" id="exterior-telemetry" aria-label="Flight telemetry" hidden>
-  <dt>Mission elapsed</dt><dd id="external-clock"></dd>
-  <dt>Phase</dt><dd id="external-phase"></dd>
-  <dt>Speed</dt><dd id="external-speed"></dd>
-  <dt>Thrust</dt><dd id="external-thrust"></dd>
-  <dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd>
-  <dt id="external-observation-label" hidden>Observations</dt><dd id="external-observation" hidden></dd>
-  <dt class="reference-reading" id="reference-label" hidden>Flight 14 reference</dt><dd class="reference-reading" id="reference-value" hidden></dd>
-  <canvas id="exterior-engines" width="520" height="150" aria-label="Engine state"></canvas>
-</dl>
+<section class="flight-telemetry" id="exterior-telemetry" aria-label="Flight telemetry" hidden>
+  <dl>
+    <div><dt>Mission elapsed</dt><dd id="external-clock"></dd></div>
+    <div><dt>Phase</dt><dd id="external-phase"></dd></div>
+    <div><dt>Speed</dt><dd id="external-speed"></dd></div>
+    <div><dt>Thrust</dt><dd id="external-thrust"></dd></div>
+    <div><dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd></div>
+    <div id="external-observation-row" hidden><dt>Observations</dt><dd id="external-observation"></dd></div>
+    <div id="reference-row" hidden><dt>Flight 14 reference</dt><dd id="reference-value"></dd></div>
+  </dl>
+  <canvas id="exterior-engines" width="520" height="120" aria-label="Engine state"></canvas>
+</section>
 <canvas id="bridge-mesh" aria-hidden="true" hidden></canvas>
 <section id="bridge" aria-label="Starship bridge" hidden>
   <div class="viewscreen-hud" aria-label="Digital viewport overlays" hidden>
@@ -1652,18 +1661,18 @@ function start() {
   const viewportRange = document.querySelector("#viewport-range");
   const exteriorEngines = document.querySelector("#exterior-engines");
   const engineContext = exteriorEngines.getContext("2d");
-  const observationLabel = document.querySelector("#external-observation-label");
+  const observationRow = document.querySelector("#external-observation-row");
   const observationValue = document.querySelector("#external-observation");
-  const referenceLabel = document.querySelector("#reference-label");
+  const referenceRow = document.querySelector("#reference-row");
   const referenceValue = document.querySelector("#reference-value");
 
-  function drawEngineDiagram(ctx, x, y, width, height, launching) {
+  function drawEngineDiagram(ctx, x, y, width, height, launching, compact = false) {
     const stage = launching ? launchEngines(launchSecondsAt(launchElapsed)) : null;
     const booster = stage?.booster ?? 0;
     const ship = stage ? stage.upper ? 6 : 0 : (pose.maneuver?.flame ?? 0) > 0.045 ? 6 : 0;
     ctx.save();
     ctx.translate(x, y);
-    const factor = Math.min(width / 520, height / 150);
+    const factor = Math.min(width / 520, height / (compact ? 120 : 150));
     ctx.translate((width - 520 * factor) / 2, (height - 150 * factor) / 2);
     ctx.scale(factor, factor);
     const units = [
@@ -1734,15 +1743,15 @@ function start() {
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });
       const observation = orionState?.observation;
-      observationLabel.hidden = observationValue.hidden = !observation;
+      observationRow.hidden = !observation;
       if (observation) observationValue.textContent = observation;
       const inAscent = launchElapsed < launchDuration;
       const reference = inAscent ? launchReference.findLast(event => launchSecondsAt(launchElapsed) >= event.time) : null;
-      referenceLabel.hidden = referenceValue.hidden = !reference;
+      referenceRow.hidden = !reference;
       if (reference) referenceValue.textContent = `${reference.label} · ${reference.speed.toLocaleString()} km/h · ${reference.altitude} km`;
       engineContext.clearRect(0, 0, exteriorEngines.width, exteriorEngines.height);
       exteriorEngines.setAttribute("aria-label",
-        drawEngineDiagram(engineContext, 0, 0, exteriorEngines.width, exteriorEngines.height, inAscent));
+        drawEngineDiagram(engineContext, 0, 0, exteriorEngines.width, exteriorEngines.height, inAscent, true));
     }
     if (!bridgeOpen) return;
     const goal = Number(captainStation);
