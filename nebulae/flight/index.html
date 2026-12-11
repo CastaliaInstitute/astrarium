@@ -1655,7 +1655,7 @@ function start() {
   let departureState;
   let angularVelocity = [0, 0, 0];
   let previousHeading;
-  let missionElapsed = 0;
+  let missionElapsed = reducedMotion && !liveMode ? launchDuration : 0;
 
   function prepareOrion() {
     if (!deepSkyMission || orionFrame) return;
@@ -1883,9 +1883,23 @@ function start() {
     }
   }
 
+  function escapeElapsed(missionTime) {
+    return Math.max(0, missionTime - launchDuration);
+  }
+
+  function escapeSimulationTime(elapsed) {
+    // Integral of the smoothstep rate ramp. Use the same elapsed time for
+    // the trajectory, ephemerides and mission clock, regardless of frame rate.
+    const ramp = Math.min(1, elapsed / attitudeDuration);
+    const acceleratedTime = attitudeDuration * ramp ** 3 * (1 - ramp / 2) +
+      Math.max(0, elapsed - attitudeDuration);
+    return elapsed + (transferClockRate - 1) * acceleratedTime;
+  }
+
   function missionElapsedSeconds() {
-    return launchElapsed < launchDuration ? launchElapsed - countdownSeconds :
-      departureSecondsAfterLaunch + Math.max(0, missionElapsed - launchDuration) * (deepSkyMission ? transferClockRate : 1);
+    if (launchElapsed < launchDuration) return launchElapsed - countdownSeconds;
+    const elapsed = escapeElapsed(missionElapsed);
+    return departureSecondsAfterLaunch + (deepSkyMission ? escapeSimulationTime(elapsed) : elapsed);
   }
 
   function missionReadings(launching, now) {
@@ -2164,16 +2178,16 @@ function start() {
         speed: Math.hypot(...airVelocity)}};
   }
 
-  function deepSkyDeparturePose(elapsed) {
+  function deepSkyDeparturePose(elapsed, flightSeconds) {
     if (!departureState) {
-      const origin = center(earth.index);
-      const radial = unit(subtract(pose.position, origin));
+      const position = launchDynamics?.position ?? scale(subtract(pose.position, center(earth.index)), kmPerAu);
+      const radial = unit(position);
       const outward = dot(destinationDirection, radial);
       const tangent = subtract(destinationDirection, scale(radial, outward));
       const heading = outward >= 0.28 ? destinationDirection :
         unit(add(Math.hypot(...tangent) > 1e-8 ? unit(tangent) : cameraRight(radial), scale(radial, 0.35)));
       const inertial = launchDynamics?.velocity ?? [0, 0, 0];
-      departureState = {pose, heading, position: scale(subtract(pose.position, origin), kmPerAu), velocity: inertial};
+      departureState = {pose, heading, position, velocity: inertial};
       if (orionState) deepSkyRenderer().setDeparture(heading);
     }
     const start = departureState;
@@ -2190,7 +2204,7 @@ function start() {
     // the additional displacement in the same ecliptic coordinate frame.
     const radial = add(start.position, scale(nearby, kmPerAu));
     const radius = Math.hypot(...radial);
-    const dt = elapsed * transferClockRate;
+    const dt = flightSeconds;
     const gravity = scale(radial, -398600.4355 / radius ** 3);
     start.position = add(add(start.position, scale(start.velocity, dt)), scale(gravity, dt ** 2 / 2));
     start.velocity = add(start.velocity, scale(gravity, dt));
@@ -2199,7 +2213,7 @@ function start() {
     return {position, forward, maneuver: {torque,
       flame: (orionState?.flame ?? 0) * alignment,
       force: orionState ? scale(deepSkyRenderer().toEcliptic(orionState.force), orionState.thrust) : [0, 0, 0],
-      speed: Math.hypot(...start.velocity)}};
+      speed: Math.hypot(...subtract(start.velocity, scale(cross(launchPole, start.position), earthSpinRate)))}};
   }
 
   function transferPose() {
@@ -2344,7 +2358,7 @@ function start() {
 
   function flightClockRate(launching) {
     return manual && !landing ? manualClockRate() :
-      deepSkyMission && !launching ? transferClockRate :
+      deepSkyMission && !launching ? 1 + (transferClockRate - 1) * smooth(escapeElapsed(missionElapsed) / attitudeDuration) :
       !landing && progress < 1 ? (pose.guidance?.clockRate ?? 60) : 60;
   }
 
@@ -2719,7 +2733,8 @@ function start() {
     let verticalAxis = upAxis;
     if (launch) verticalAxis = launch.up;
     else if (deepSkyMission && !manual && !landing) {
-      verticalAxis = blendDirection(launchState().up, upAxis, easeMotion(transferElapsed / attitudeTransferDuration));
+      const radial = unit(subtract(pose.position, center(earth.index)));
+      verticalAxis = blendDirection(radial, upAxis, easeMotion(transferElapsed / attitudeTransferDuration));
     } else if (landing) verticalAxis = unit(mix(upAxis, landing.normal, surfaceBlend()));
     else if (!manual && departureElapsed < departureSeconds) {
       const radial = unit(subtract(pose.position, center(earth.index)));
@@ -3131,8 +3146,10 @@ function start() {
     const [rx, ry, rz] = cameraRight(forward, verticalAxis);
     const [ux, uy, uz] = cross([rx, ry, rz], forward);
     const focal = Math.min(canvas.width, canvas.height) * 0.85;
-    const launchStarExposure = view.launch ?
-      1 - Math.exp(-Math.max(0, view.launch.altitude - 24) / 32) : 1;
+    const launchAltitude = view.launch?.altitude ??
+      (deepSkyMission && !manual && transferElapsed < attitudeDuration ?
+        (Math.hypot(...subtract(view.shipPosition, center(earth.index))) - positions[earth.index * 4 + 3]) * kmPerAu : Infinity);
+    const launchStarExposure = 1 - Math.exp(-Math.max(0, launchAltitude - 24) / 32);
     const renderer = deepSkyMission && !manual ? deepSkyRenderer() : null;
     let gaiaBlend = 0;
     if (renderer?.allSkyStarCount) {
@@ -3530,10 +3547,13 @@ function start() {
     const launching = !manual && !liveMode && launchElapsed < launchDuration;
     const missionStep = awaitingFlightAssets() ? 0 :
       launching ? Math.min(wallElapsed, launchDuration - launchElapsed) : elapsed;
+    const previousMissionTime = missionElapsed;
     if (!liveMode) missionElapsed += missionStep;
     if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + missionStep);
     if (manual && !landing) changeReference(flightReference());
-    const flightSeconds = elapsed * flightClockRate(launching);
+    const flightSeconds = deepSkyMission && !manual && !liveMode && !launching ?
+      escapeSimulationTime(escapeElapsed(missionElapsed)) - escapeSimulationTime(escapeElapsed(previousMissionTime)) :
+      elapsed * flightClockRate(launching);
     if ((elapsed || liveMode) && (orionState?.traveled ?? 0) < 0.1) {
       const oldCenter = reference >= 0 ? center(reference) : null;
       // Keep a controllable approach speed, then let a landed observer ride a faster clock.
@@ -3557,7 +3577,7 @@ function start() {
       if (transferElapsed >= attitudeDuration) {
         updateDeepSky(Math.max(0, elapsed - Math.max(0, attitudeDuration - previousTransfer)));
       }
-      pose = deepSkyDeparturePose(elapsed);
+      pose = deepSkyDeparturePose(elapsed, flightSeconds);
     } else if (transferElapsed < transferDuration) {
       transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
       pose = transferPose();
