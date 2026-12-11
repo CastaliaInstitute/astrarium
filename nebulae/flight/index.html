@@ -1426,7 +1426,8 @@ function start() {
     [20.0, 260, 150, 465, 84], [24.0, 511, 195, 1640, 90],
   ];
   const launchDuration = launchTimeline.at(-1)[0];
-  const transferDuration = deepSkyMission ? 10 : 7;
+  const transferDuration = 7;
+  const attitudeTransferDuration = 10;
   const attitudeDuration = 5.5;
   const transferClockRate = 24;
   const auPerLightYear = 63241.077;
@@ -1439,7 +1440,7 @@ function start() {
   let days = liveMode ? wallClockDays() : 0;
   updatePositions(days);
   let launchElapsed = liveMode || reducedMotion ? launchDuration : 0;
-  let transferElapsed = liveMode || reducedMotion ? transferDuration : 0;
+  let transferElapsed = liveMode || reducedMotion ? (deepSkyMission ? attitudeTransferDuration : transferDuration) : 0;
   let departureElapsed = liveMode || reducedMotion ? departureSeconds : ascentToOrbit;
   let progress = reducedMotion ? 0.25 : 0;
   let pose = liveMode ? livePose() : reducedMotion && !deepSkyMission ? guided(progress) : launchState().pose;
@@ -1526,7 +1527,7 @@ function start() {
     orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=continuous`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=release-filters`;
     document.body.append(orionFrame);
   }
 
@@ -1640,11 +1641,12 @@ function start() {
     }
     imageryStatus.parentElement.hidden = Boolean(orionState);
     drawDashboard(launching);
-    const [x, y, z] = orionState ? destinationDirection : vehicleView().forward;
+    const [x, y, z] = vehicleView().forward;
     const azimuth = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     const elevation = Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI;
     hudHeading.textContent = `AZ ${azimuth.toFixed(1)}° · EL ${elevation.toFixed(1)}°`;
-    hudFeed.textContent = orionState ? "ROMAN WFI" : launchFeed() ?? viewscreenFeed.toUpperCase();
+    hudFeed.textContent = orionState ? missionDestination.observations.toUpperCase() :
+      launchFeed() ?? viewscreenFeed.toUpperCase();
   }
 
   function selectChair(enabled) {
@@ -1724,7 +1726,7 @@ function start() {
     const heading = orionState ? deepSkyRenderer().toEcliptic(orionState.direction) : forward;
     // Rebase the near render once the solar system is beyond visible angular size.
     // Deep-sky position continues in light-years in the same coordinate frame.
-    const coastPosition = add(start.pose.position, scale(start.velocity, transferElapsed + Math.max(0, cruiseElapsed - (transferDuration - attitudeDuration))));
+    const coastPosition = add(start.pose.position, scale(start.velocity, transferElapsed + Math.max(0, cruiseElapsed - (attitudeTransferDuration - attitudeDuration))));
     const nearPosition = add(coastPosition, scale(destinationDirection, Math.min(travel, 0.1) * auPerLightYear));
     return {
       position: nearPosition,
@@ -2234,7 +2236,7 @@ function start() {
     let verticalAxis = upAxis;
     if (launch) verticalAxis = launch.up;
     else if (deepSkyMission && !manual && !landing) {
-      verticalAxis = blendDirection(launchState().up, upAxis, easeMotion(Math.min(1, transferElapsed / transferDuration)));
+      verticalAxis = blendDirection(launchState().up, upAxis, easeMotion(transferElapsed / attitudeTransferDuration));
     } else if (landing) verticalAxis = unit(mix(upAxis, landing.normal, surfaceBlend()));
     else if (!manual && departureElapsed < departureSeconds) {
       const radial = unit(subtract(pose.position, center(earth.index)));
@@ -2898,7 +2900,7 @@ function start() {
       pose = launchState().pose;
     } else if (deepSkyMission) {
       const previousTransfer = transferElapsed;
-      transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
+      transferElapsed = Math.min(attitudeTransferDuration, transferElapsed + elapsed);
       if (transferElapsed >= attitudeDuration) {
         updateDeepSky(Math.max(0, elapsed - Math.max(0, attitudeDuration - previousTransfer)));
       }

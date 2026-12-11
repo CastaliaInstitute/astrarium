@@ -72,11 +72,11 @@
         192,
         88
       ],
-      "geometry": "Calibrated Hubble F673N, Webb F770W and Roman F146/F213 constrain a shared angular grid. Color represents relative intensity by wavelength. Cloud depth is modeled.",
+      "geometry": "Calibrated measurements from the Hubble NGC 3324, Webb NIRCam Cosmic Cliffs and Roman Carina releases share one angular grid. The color assignments follow the releases. Cloud depth is modeled.",
       "layers": [
         {
-          "name": "Hubble / Webb / Roman",
-          "file": "carina-hubble-webb-roman.rgba.gz"
+          "name": "Hubble / Webb / Roman release filters",
+          "file": "carina-release-filters.rgba.gz"
         },
         {
           "name": "Roman F146 / F213",
@@ -88,23 +88,225 @@
       "registration": {
         "frame": "ICRS",
         "pixelScaleArcsec": 1.875,
-        "method": "FITS WCS to Roman tangent grid",
+        "method": "FITS WCS and Roman GWCS on a shared tangent grid",
         "coverage": {
-          "hubble": 0.370361328125,
-          "webb": 0.3350694444444444,
-          "hubbleWebbOverlap": 0.228759765625
+          "hubble": 0.5349934895833334,
+          "webb": 0.7447645399305556,
+          "roman": 0.9724663628472222,
+          "threeObservatoryOverlap": 0.4273817274305556
         },
-        "maxWcsRoundTripArcsec": {
-          "hubble": 1.6246791768403754e-10,
-          "webb": 1.6248484678544584e-10
+        "filters": {
+          "hubble": {
+            "F502N": {
+              "coverage": 0.3705783420138889,
+              "products": [
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f502n_v1_drz.fits",
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f502n_v1_wht.fits"
+              ],
+              "rgbWeight": [
+                0,
+                0,
+                1
+              ]
+            },
+            "F658N": {
+              "coverage": 0.5349934895833334,
+              "products": [
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_acs-wfc_33_f658n_v1_drz.fits",
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_acs-wfc_33_f658n_v1_wht.fits"
+              ],
+              "rgbWeight": [
+                0,
+                1,
+                0
+              ]
+            },
+            "F673N": {
+              "coverage": 0.370361328125,
+              "products": [
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_drz.fits",
+                "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_wht.fits"
+              ],
+              "rgbWeight": [
+                1,
+                0,
+                0
+              ]
+            }
+          },
+          "webb": {
+            "F090W": {
+              "coverage": 0.7440321180555556,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_clear-f090w_i2d.fits"
+              ],
+              "rgbWeight": [
+                0,
+                0,
+                1
+              ]
+            },
+            "F187N": {
+              "coverage": 0.7440049913194444,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_clear-f187n_i2d.fits"
+              ],
+              "rgbWeight": [
+                0,
+                1,
+                1
+              ]
+            },
+            "F200W": {
+              "coverage": 0.7442220052083334,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_clear-f200w_i2d.fits"
+              ],
+              "rgbWeight": [
+                0,
+                1,
+                0
+              ]
+            },
+            "F335M": {
+              "coverage": 0.7365451388888888,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_clear-f335m_i2d.fits"
+              ],
+              "rgbWeight": [
+                1,
+                0.45,
+                0
+              ]
+            },
+            "F444W": {
+              "coverage": 0.7365180121527778,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_clear-f444w_i2d.fits"
+              ],
+              "rgbWeight": [
+                1,
+                0,
+                0
+              ]
+            },
+            "F470N": {
+              "coverage": 0.7367078993055556,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/jwst/public/jw02731/L3/t/o001/jw02731-o001_t017_nircam_f444w-f470n_i2d.fits"
+              ],
+              "rgbWeight": [
+                1,
+                1,
+                0
+              ]
+            }
+          },
+          "roman": {
+            "F062": {
+              "coverage": 0.9724663628472222,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001001002_160m57x55y30_f062_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001001002_160m57x55y31_f062_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001001002_160m57x56y30_f062_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001001002_160m57x56y31_f062_coadd.asdf"
+              ],
+              "rgbWeight": [
+                0,
+                0,
+                1
+              ]
+            },
+            "F087": {
+              "coverage": 0.9724663628472222,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001002002_160m57x55y30_f087_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001002002_160m57x55y31_f087_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001002002_160m57x56y30_f087_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001002002_160m57x56y31_f087_coadd.asdf"
+              ],
+              "rgbWeight": [
+                0,
+                0,
+                1
+              ]
+            },
+            "F106": {
+              "coverage": 0.9724663628472222,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001003002_160m57x55y30_f106_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001003002_160m57x55y31_f106_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001003002_160m57x56y30_f106_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001003002_160m57x56y31_f106_coadd.asdf"
+              ],
+              "rgbWeight": [
+                0,
+                1,
+                0
+              ]
+            },
+            "F129": {
+              "coverage": 0.9724663628472222,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001004002_160m57x55y30_f129_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001004002_160m57x55y31_f129_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001004002_160m57x56y30_f129_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001004002_160m57x56y31_f129_coadd.asdf"
+              ],
+              "rgbWeight": [
+                0,
+                1,
+                0
+              ]
+            },
+            "F158": {
+              "coverage": 0.9724392361111112,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001005002_160m57x55y30_f158_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001005002_160m57x55y31_f158_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001005002_160m57x56y30_f158_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001005002_160m57x56y31_f158_coadd.asdf"
+              ],
+              "rgbWeight": [
+                1,
+                0,
+                0
+              ]
+            },
+            "F184": {
+              "coverage": 0.9724392361111112,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001006002_160m57x55y30_f184_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001006002_160m57x55y31_f184_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001006002_160m57x56y30_f184_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001006002_160m57x56y31_f184_coadd.asdf"
+              ],
+              "rgbWeight": [
+                1,
+                0,
+                0
+              ]
+            },
+            "F213": {
+              "coverage": 0.9724392361111112,
+              "products": [
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001007002_160m57x55y30_f213_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001007002_160m57x55y31_f213_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001007002_160m57x56y30_f213_coadd.asdf",
+                "https://stpubdata.s3.amazonaws.com/roman/public/1059/L3/r01059_p_v01001001007002_160m57x56y31_f213_coadd.asdf"
+              ],
+              "rgbWeight": [
+                1,
+                0,
+                0
+              ]
+            }
+          }
         },
-        "sources": {
-          "hubble": [
-            "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_drz.fits",
-            "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_wht.fits"
-          ],
-          "webb": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:JWST/product/jw02731-o002_t017_miri_f770w_i2d.fits",
-          "roman": "https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets/image-mosaics-datasets"
+        "references": {
+          "hubble": "https://science.nasa.gov/asset/hubble/hubble-image-of-ngc-3324/",
+          "webb": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+          "roman": "https://science.nasa.gov/asset/roman/carina-nebula-complex/"
         }
       }
     },
