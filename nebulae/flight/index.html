@@ -780,6 +780,8 @@ function start() {
   function buildStarship() {
     const steel = [], tiles = [], engines = [], flame = [], vacuumFlame = [], brakeFlame = [];
     const jets = new Map();
+    const outlets = {main: [], vacuum: [], brake: []};
+    const jetOutlets = new Map();
     function triangle(mesh, a, b, c) {
       for (const vertex of [a, b, c]) for (const axis of vertex) mesh.push(axis / shipLengthMeters);
     }
@@ -830,6 +832,7 @@ function start() {
       revolve([[25.23, 0.33], [25.52, 0.44], [26, bell], [26, bell - 0.10],
         [25.59, 0.31]], () => engines, x, y, 12);
       const exhaustRadius = nozzle < 3 ? 0.52 : 0.78;
+      outlets[nozzle < 3 ? "main" : "vacuum"].push({mount: [x, y, 26], axis: [0, 0, 1], radius: exhaustRadius});
       revolve([[26, exhaustRadius], [28, exhaustRadius * 1.12], [32, exhaustRadius * 0.80],
         [37, exhaustRadius * 0.50], [43, 0.02]], () => nozzle < 3 ? flame : vacuumFlame, x, y, 16);
     }
@@ -841,6 +844,7 @@ function start() {
       const right = unit(cross(radial, axis)), up = cross(axis, right);
       const mount = add(scale(radial, 4.42), [0, 0, -12]);
       const transform = ([x, y, z]) => add(mount, add(scale(right, x), add(scale(up, y), scale(axis, z))));
+      outlets.brake.push({mount: add(mount, scale(axis, 0.46)), axis, radius: 0.22});
       revolve([[0, 0.24], [0.45, 0.32], [0.52, 0.24], [0.30, 0.16]],
         () => engines, 0, 0, 16, transform);
       revolve([[0.46, 0.22], [1.9, 0.36], [5, 0.23], [8.5, 0.02]],
@@ -853,6 +857,9 @@ function start() {
       const vertices = jets.get(key) ?? [];
       revolve([[0.29, 0.10], [0.63, 0.23], [2.5, 0.13], [4.5, 0.01]], () => vertices, 0, 0, 12, transform);
       jets.set(key, vertices);
+      const group = jetOutlets.get(key) ?? [];
+      group.push({mount: add(mount, scale(outward, 0.29)), axis: outward, radius: 0.10});
+      jetOutlets.set(key, group);
     }
     for (const z of [-10, 18]) {
       jet("a", [4.43, 0, z], [1, 0, 0]);
@@ -875,11 +882,11 @@ function start() {
       {mesh: meshGeometry(new Float32Array(steel)), color: [0.78, 0.82, 0.87], brushedHull: true},
       {mesh: meshGeometry(new Float32Array(tiles)), color: [0.13, 0.15, 0.17], tiles: true},
       {mesh: meshGeometry(new Float32Array(engines)), color: [0.49, 0.52, 0.58]},
-      {mesh: meshGeometry(new Float32Array(flame)), color: [0.52, 0.74, 1.0], plume: true},
-      {mesh: meshGeometry(new Float32Array(vacuumFlame)), color: [0.68, 0.81, 1.0], vacuumPlume: true},
-      {mesh: meshGeometry(new Float32Array(brakeFlame)), color: [0.58, 0.76, 1.0], brakePlume: true},
+      {mesh: meshGeometry(new Float32Array(flame)), color: [0.52, 0.74, 1.0], plume: true, outlets: outlets.main},
+      {mesh: meshGeometry(new Float32Array(vacuumFlame)), color: [0.68, 0.81, 1.0], vacuumPlume: true, outlets: outlets.vacuum},
+      {mesh: meshGeometry(new Float32Array(brakeFlame)), color: [0.58, 0.76, 1.0], brakePlume: true, outlets: outlets.brake},
       ...Array.from(jets, ([key, vertices]) => ({
-        mesh: meshGeometry(new Float32Array(vertices)), color: [0.66, 0.80, 1.0], key,
+        mesh: meshGeometry(new Float32Array(vertices)), color: [0.66, 0.80, 1.0], key, outlets: jetOutlets.get(key),
       })),
     ];
   }
@@ -1120,8 +1127,15 @@ function start() {
     in vec2 uv;
     in vec4 pigment;
     flat in float seed;
+    uniform bool vacuum;
     out vec4 color;
     void main() {
+      if (vacuum) {
+        float rr = dot(uv, uv);
+        float haze = exp(-3.9 * rr) * (1.0 - smoothstep(0.36, 1.0, rr));
+        color = vec4(pigment.rgb, pigment.a * haze);
+        return;
+      }
       vec2 p = uv * 4.2;
       float scallop = sin(p.x * 2.2 + seed) * sin(p.y * 1.65 - seed) * 0.11
         + sin(p.y * 3.8 + p.x * 2.6) * 0.045;
@@ -1132,11 +1146,11 @@ function start() {
   `));
   gl.linkProgram(plumeProgram);
   if (!gl.getProgramParameter(plumeProgram, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(plumeProgram));
-  const plumeUniforms = Object.fromEntries(["right", "up", "forward", "focal", "nearDistance"]
+  const plumeUniforms = Object.fromEntries(["right", "up", "forward", "focal", "nearDistance", "vacuum"]
     .map(name => [name, gl.getUniformLocation(plumeProgram, name)]));
   const plumeVao = gl.createVertexArray();
   const plumeBuffer = gl.createBuffer();
-  const plumeData = new Float32Array(220 * 8);
+  const plumeData = new Float32Array(512 * 8);
   gl.bindVertexArray(plumeVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, plumeBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, plumeData.byteLength, gl.DYNAMIC_DRAW);
@@ -1160,13 +1174,14 @@ function start() {
     const east = launch.siteRotation.slice(0, 3);
     const north = launch.siteRotation.slice(3, 6);
     const particles = [];
+    const atmosphere = 1 - vacuumFraction(view);
     const smoke = [0.79, 0.82, 0.82], steam = [0.90, 0.92, 0.92];
     function cloud(origin, offsetMeters, radius, color, alpha) {
-      if (alpha <= 0 || radius <= 0) return;
+      if (alpha <= 0 || radius <= 0 || atmosphere === 0) return;
       const relative = add(subtract(origin, position), scale(offsetMeters, 0.001 / kmPerAu));
       const depth = dot(relative, forward);
       if (depth < 0.0005 / kmPerAu) return;
-      particles.push({depth, values: [...relative, radius * 0.001 / kmPerAu, ...color, alpha]});
+      particles.push({depth, values: [...relative, radius * 0.001 / kmPerAu, ...color, alpha * atmosphere]});
     }
 
     if (launch.altitude < 2.5) {
@@ -1217,10 +1232,46 @@ function start() {
           0.24 * shock * (1 - smooth((launch.separation - 2) / 9)));
       }
     }
+    paintExhaust(view, particles, false);
+  }
+
+  function vacuumFraction(view) {
+    const altitude = view.launch?.altitude ??
+      (Math.hypot(...subtract(view.shipPosition, center(earth.index))) - positions[earth.index * 4 + 3]) * kmPerAu;
+    return smooth((altitude - 18) / 60);
+  }
+
+  function addVacuumPlume(particles, view, origin, orientation, outlet, length, spread, power, color, axisOverride) {
+    const metersToAu = 0.001 / kmPerAu;
+    const transform = ([x, y, z]) => [
+      x * orientation[0] + y * orientation[3] + z * orientation[6],
+      x * orientation[1] + y * orientation[4] + z * orientation[7],
+      x * orientation[2] + y * orientation[5] + z * orientation[8],
+    ];
+    const axis = axisOverride ?? transform(outlet.axis);
+    const mouth = add(subtract(origin, view.position), scale(transform(outlet.mount), metersToAu));
+    const core = mix(color, [0.98, 0.99, 1.0], 0.62);
+    for (let i = 0; i < 14; i++) {
+      const t = (i / 13) ** 1.28;
+      const distance = length * t;
+      const relative = add(mouth, scale(axis, distance * metersToAu));
+      const depth = dot(relative, view.forward);
+      if (depth <= 0.0005 / kmPerAu) continue;
+      const radius = (outlet.radius + distance * spread) * metersToAu;
+      const alpha = power * (1 - t) ** 2;
+      particles.push({depth, values: [...relative, radius * 1.45, ...color, 0.32 * alpha]});
+      if (t < 0.34) particles.push({depth, values: [...relative, radius * 0.43, ...core, 0.85 * alpha * (1 - t / 0.34)]});
+    }
+  }
+
+  function paintExhaust(view, particles, vacuum) {
     if (!particles.length) return;
     particles.sort((a, b) => b.depth - a.depth);
     particles.forEach(({values}, index) => plumeData.set(values, index * 8));
+    const {forward, verticalAxis} = view;
+    const right = cameraRight(forward, verticalAxis), up = cross(right, forward);
     gl.useProgram(plumeProgram);
+    gl.uniform1i(plumeUniforms.vacuum, vacuum ? 1 : 0);
     gl.bindVertexArray(plumeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, plumeBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, plumeData.subarray(0, particles.length * 8));
@@ -1231,7 +1282,7 @@ function start() {
     gl.uniform2f(plumeUniforms.focal, 2 * focal / canvas.width, 2 * focal / canvas.height);
     gl.uniform1f(plumeUniforms.nearDistance, 0.0005 / kmPerAu);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFunc(gl.SRC_ALPHA, vacuum ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.CULL_FACE);
     gl.depthMask(false);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, particles.length);
@@ -2591,6 +2642,8 @@ function start() {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0,
         new Float32Array([...subtract(origin, view.position), scaleKm / kmPerAu]));
     }
+    const vacuum = vacuumFraction(view);
+    const vacuumParticles = [];
     if (view.launch) {
       const {altitude, site, siteRotation, seconds, separation, north} = view.launch;
       const east = siteRotation.slice(0, 3);
@@ -2649,7 +2702,21 @@ function start() {
         drawPart(launchHardware.boosterDetails, 5);
         drawPart(launchHardware.stagingRing, 5);
         const {boosterRings} = launchEngines(seconds);
-        for (let ring = 0; ring < boosterRings; ring++) drawPart(launchHardware.exhaust[ring], 6);
+        if (boosterRings && vacuum) {
+          addVacuumPlume(vacuumParticles, view, boosterPosition, boosterRotation,
+            {mount: [0, 0, 36.6], axis: [0, 0, 1], radius: boosterRings === 1 ? 1.1 : 3.4},
+            70, 0.32, vacuum * 0.94, [0.62, 0.79, 1.0]);
+        }
+        if (boosterRings && vacuum < 1) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.depthMask(false);
+          gl.uniform1f(uniforms.engineOpacity, 1 - vacuum);
+          for (let ring = 0; ring < boosterRings; ring++) drawPart(launchHardware.exhaust[ring], 6);
+          gl.uniform1f(uniforms.engineOpacity, 1);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
       }
     }
     place(view.shipPosition, view.orientation, shipLengthMeters / 1000);
@@ -2668,7 +2735,7 @@ function start() {
       ["rcs-x-1", Math.max(0, -yaw)], ["rcs-x--1", Math.max(0, yaw)],
       ["rcs-y-1", Math.max(0, pitch)], ["rcs-y--1", Math.max(0, -pitch)],
     ]);
-    for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, brushedHull, key} of starship) {
+    for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, brushedHull, key, outlets} of starship) {
       const translationJet = key?.startsWith("translate-");
       const attitudeJet = key?.startsWith("rcs-");
       const direction = translationJet ? key.startsWith("translate-x") ? sway : lift : 0;
@@ -2680,20 +2747,34 @@ function start() {
       if (key && (steeringJet ? strength < 0.015 : !manual || landing || !held.has(key))) continue;
       const hot = upperLaunchBurn && (plume || vacuumPlume);
       const warpPlume = warp > 0 && (plume || vacuumPlume);
-      if (warpPlume || steeringJet) {
+      const thrust = warpPlume ? warp : steeringJet ? strength : 1;
+      if (outlets && vacuum) {
+        const exhaustColor = warpPlume ? [0.69, 0.39, 1.0] : hot ? [0.60, 0.80, 1.0] : color;
+        const main = plume || vacuumPlume;
+        const force = maneuver?.thrust;
+        const gimbal = main && hot && force && Math.hypot(...force) > 0 ? scale(unit(force), -1) : undefined;
+        for (const outlet of outlets) {
+          addVacuumPlume(vacuumParticles, view, view.shipPosition, view.orientation, outlet,
+            main ? (vacuumPlume ? 47 : 33) : brakePlume ? 13 : 7,
+            main ? 0.23 : 0.33, vacuum * thrust, exhaustColor, gimbal);
+        }
+      }
+      if (outlets && vacuum === 1) continue;
+      if (outlets) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         gl.depthMask(false);
-        gl.uniform1f(uniforms.engineOpacity, warpPlume ? warp * 0.85 : strength * 0.9);
+        gl.uniform1f(uniforms.engineOpacity, thrust * (1 - vacuum));
       }
       drawPart({mesh, color: warpPlume ? [0.63, 0.20, 1.0] : hot ? [1, 0.79, 0.53] : color},
-        plume || vacuumPlume || brakePlume || key ? 6 : tiles ? 7 : brushedHull ? 14 : 5);
-      if (warpPlume || steeringJet) {
+        outlets ? 6 : tiles ? 7 : brushedHull ? 14 : 5);
+      if (outlets) {
         gl.uniform1f(uniforms.engineOpacity, 1);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
     }
+    paintExhaust(view, vacuumParticles, true);
     gl.uniform3f(uniforms.launchLight, 0, 0, 0);
   }
 
