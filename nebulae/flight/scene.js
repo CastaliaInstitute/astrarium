@@ -551,11 +551,18 @@ try {
     const midpoint = Math.exp(23);
     const odds = Math.expm1(compression);
     const end = odds / (odds + midpoint);
-    const distanceAt = fraction => {
+    const flipDuration = 3.8;
+    const flipStart = cruiseDuration * 23 / compression;
+    const flipEnd = flipStart + flipDuration;
+    const arrivalTime = cruiseDuration + flipDuration;
+    const cruiseProgress = fraction => {
       const progress = Math.expm1(compression * fraction);
-      return (joinDistance / end) * progress / (progress + midpoint);
+      return progress / (progress + midpoint);
     };
-    const compressedScale = (joinDistance / end) * midpoint * compression *
+    const coastRate = compression * Math.exp(23) * midpoint /
+      ((Math.expm1(23) + midpoint) ** 2 * cruiseDuration);
+    const distanceScale = joinDistance / (end + coastRate * flipDuration);
+    const compressedScale = distanceScale * midpoint * compression *
       Math.exp(compression) / ((odds + midpoint) ** 2 * cruiseDuration);
     const remaining = localLength - joinTravel;
     const localDuration = 2 * remaining / compressedScale;
@@ -572,23 +579,38 @@ try {
     const departureOffset = new THREE.Vector3();
     const tangent = new THREE.Vector3();
     const turnDistance = 0.00001;
+    const flipAxis = new THREE.Vector3(0, 1, 0).cross(direction);
+    if (flipAxis.lengthSq() < 1e-6) flipAxis.set(1, 0, 0).cross(direction);
+    flipAxis.normalize();
+    const attitude = new THREE.Vector3();
     let elapsed = 0;
     let flightTime = 0;
-    function waypoint(seconds, position) {
+    function routeTime(seconds) {
       const ramp = THREE.MathUtils.clamp(seconds / 3, 0, 1);
-      const travelTime = seconds < 3 ? 3 * (ramp ** 3 - 0.5 * ramp ** 4) : seconds - 1.5;
-      const fraction = travelTime / cruiseDuration;
-      if (fraction < 1) {
-        const distance = distanceAt(fraction);
+      return seconds < 3 ? 3 * (ramp ** 3 - 0.5 * ramp ** 4) : seconds - 1.5;
+    }
+    function waypoint(seconds, position) {
+      const travelTime = routeTime(seconds);
+      if (travelTime < arrivalTime) {
+        const coast = THREE.MathUtils.clamp(travelTime - flipStart, 0, flipDuration);
+        const fraction = (travelTime - coast) / cruiseDuration;
+        const distance = distanceScale * (cruiseProgress(fraction) + coastRate * coast);
         const span = distance / turnDistance;
         const weight = Math.exp(-span);
         position.copy(direction).multiplyScalar(distance).addScaledVector(departureOffset, distance * weight);
         return tangent.copy(direction).addScaledVector(departureOffset, (1 - span) * weight).normalize();
       }
-      const t = Math.min(1, (travelTime - cruiseDuration) / localDuration);
+      const t = Math.min(1, (travelTime - arrivalTime) / localDuration);
       const arc = (joinTravel + remaining * (2 * t - t * t)) / localLength;
       local.getPointAt(arc, position);
       return local.getTangentAt(arc);
+    }
+    function commandedHeading(heading, seconds) {
+      const travelTime = routeTime(seconds);
+      const t = THREE.MathUtils.clamp((travelTime - flipStart) / flipDuration, 0, 1);
+      if (t === 1) return attitude.copy(heading).negate();
+      const turn = t ** 3 * (10 + t * (-15 + 6 * t));
+      return attitude.copy(heading).applyAxisAngle(flipAxis, Math.PI * turn);
     }
     const smoothThrust = acceleration => 1 - Math.exp(-Math.sqrt(acceleration) * 1.15);
     function integrateThrust(seconds, nose) {
@@ -605,7 +627,10 @@ try {
           .addScaledVector(point.sub(shipPosition).addScaledVector(shipVelocity, -dt / 2), 36);
         const axialThrust = command.dot(nose);
         lateralThrust.copy(command).addScaledVector(nose, -axialThrust).clampLength(0, 140);
-        command.copy(nose).multiplyScalar(THREE.MathUtils.clamp(axialThrust, -3200, 3200)).add(lateralThrust);
+        const travelTime = routeTime(midpoint);
+        const coasting = travelTime > flipStart && travelTime < flipEnd;
+        command.copy(nose).multiplyScalar(coasting ? 0 : THREE.MathUtils.clamp(axialThrust, 0, 3200))
+          .add(lateralThrust);
         shipPosition.addScaledVector(shipVelocity, dt).addScaledVector(command, dt * dt / 2);
         shipVelocity.addScaledVector(command, dt);
         flightTime += dt;
@@ -629,7 +654,8 @@ try {
       },
       travel(seconds, reduced, forward) {
         elapsed = seconds * 1000;
-        const heading = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, point).clone();
+        const travelDirection = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, point).clone();
+        const heading = reduced ? travelDirection : commandedHeading(travelDirection, seconds);
         const nose = forward ? ecliptic(forward).normalize() : heading;
         if (reduced) {
           local.getPointAt(interiorArc, camera.position);
@@ -639,8 +665,13 @@ try {
         }
         const thrust = reduced ? 0 : command.length();
         const axial = command.dot(nose);
-        return {direction: heading.toArray(), position: camera.position.toArray(), traveled: camera.position.length(),
-          flame: smoothThrust(Math.max(0, axial)), braking: smoothThrust(Math.max(0, -axial)),
+        const travelTime = routeTime(seconds);
+        const flipping = travelTime > flipStart && travelTime < flipEnd;
+        const accelerationAlongVelocity = shipVelocity.lengthSq() ? axial * nose.dot(shipVelocity) / shipVelocity.length() : 0;
+        return {direction: heading.toArray(), velocity: shipVelocity.toArray(),
+          position: camera.position.toArray(), traveled: camera.position.length(),
+          flame: smoothThrust(Math.max(0, axial)), braking: smoothThrust(Math.max(0, -accelerationAlongVelocity)),
+          flipping,
           force: thrust ? command.clone().divideScalar(thrust).toArray() : [0, 0, 0],
           thrust, speed: shipVelocity.length(), targetDistance: target.selection.distanceLy, approachDistance,
           distanceToTarget: camera.position.distanceTo(target.center)};
