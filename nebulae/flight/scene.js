@@ -506,7 +506,7 @@ function renderScene(now, showArt = true) {
 if (!cockpitFeed) renderer.setAnimationLoop(renderScene);
 
 try {
-  manifest = await readJSON(new URL('manifest.json', asset));
+  manifest = await readJSON(new URL('manifest.json?v=carina-joint', asset));
   worldBasis = basis(manifest.targets.orion);
   const mission = new URLSearchParams(location.search);
   const destination = mission.get('target');
@@ -541,6 +541,8 @@ try {
     const join = entry;
     const joinTravel = local.getLengths()[40];
     const localLength = local.getLength();
+    const interiorArc = local.getLengths()[160] / localLength;
+    const approachDistance = target.width * 0.75;
     const joinDistance = join.length();
     const cruiseDuration = 16;
     // Ease out of the solar system, compress interstellar transit, then
@@ -577,14 +579,14 @@ try {
         if (fraction < 1 && !reduced) {
           const traveled = distanceAt(fraction);
           camera.position.copy(direction).multiplyScalar(traveled);
-          return {direction: direction.toArray(), traveled, flame: ramp ** 2 * (3 - 2 * ramp), targetDistance: target.selection.distanceLy,
+          return {direction: direction.toArray(), traveled, flame: ramp ** 2 * (3 - 2 * ramp), targetDistance: target.selection.distanceLy, approachDistance,
             distanceToTarget: camera.position.distanceTo(target.center)};
         }
         const t = reduced ? 0 : Math.min(1, (travelTime - cruiseDuration) / localDuration);
-        const arc = (joinTravel + remaining * (2 * t - t * t)) / localLength;
+        const arc = reduced ? interiorArc : (joinTravel + remaining * (2 * t - t * t)) / localLength;
         local.getPointAt(arc, camera.position);
-        return {direction: local.getTangentAt(arc).toArray(), traveled: camera.position.length(), flame: 1 - t * t * (3 - 2 * t),
-          targetDistance: target.selection.distanceLy, distanceToTarget: camera.position.distanceTo(target.center)};
+        return {direction: local.getTangentAt(arc).toArray(), traveled: camera.position.length(), flame: reduced ? 0 : 1 - t * t * (3 - 2 * t),
+          targetDistance: target.selection.distanceLy, approachDistance, distanceToTarget: camera.position.distanceTo(target.center)};
       },
       frame(forward, up, width, height, focal, showArt) {
         const aspect = width / height;
