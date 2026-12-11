@@ -88,13 +88,14 @@
   .bridge-buttons button[aria-pressed=true] { background: #264e67; border-color: #9acced; }
   .bridge-buttons :focus-visible { outline: 2px solid #c0e6ff; }
   .flight-telemetry { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: 50%;
-    transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px);
+    transform: translateX(-50%); box-sizing: border-box; width: min(1060px, calc(100% - 16px));
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 10px;
     padding: 3px 9px; border: 1px solid #58748a; border-radius: .4rem; background: #081522ed;
     color: #f3faff; font: 12px/1.25 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
   .flight-telemetry[hidden], .flight-telemetry dl > div[hidden] { display: none; }
-  .flight-telemetry dl { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center;
-    justify-content: center; gap: 5px 10px; margin: 0; min-width: 0; }
+  .flight-telemetry dl { display: grid; flex: 1 1 0; align-items: start;
+    grid-template-columns: .8fr 1.4fr 1fr 1.15fr .8fr .8fr 1.55fr;
+    gap: 4px 8px; margin: 0; min-width: 0; }
   .flight-telemetry dl > div { min-width: 0; }
   .flight-telemetry .mission-rail { flex: 0 0 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
     width: 100%; padding: 3px 0 4px; border-bottom: 1px solid #385269; margin: 0; list-style: none; }
@@ -112,7 +113,12 @@
     .mission-rail li:not(:last-child)::after { top: 7px; left: calc(50% + 12px); width: calc(100% - 24px); }
   }
   .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
-  .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; }
+  .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; height: 2lh; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  @media (max-width: 860px) {
+    .flight-telemetry dl { flex-basis: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
+    .flight-telemetry > canvas { border-left: 0; }
+  }
   .flight-telemetry canvas { position: static; inset: auto; flex: none; display: block;
     width: 232px; max-width: 100%; height: auto; border-left: 1px solid #385269; }
   @media (max-width: 600px) {
@@ -146,8 +152,8 @@
     <div><dt>Speed</dt><dd id="external-speed"></dd></div>
     <div><dt>Thrust</dt><dd id="external-thrust"></dd></div>
     <div><dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd></div>
-    <div id="external-observation-row" hidden><dt>Observations</dt><dd id="external-observation"></dd></div>
-    <div id="reference-row" hidden><dt>Flight 14 reference</dt><dd id="reference-value"></dd></div>
+    <div id="external-observation-row"><dt>Observations</dt><dd id="external-observation"></dd></div>
+    <div id="reference-row"><dt>Flight 14 reference</dt><dd id="reference-value"></dd></div>
   </dl>
   <canvas id="exterior-engines" width="520" height="120" aria-label="Engine state"></canvas>
 </section>
@@ -1740,9 +1746,7 @@ function start() {
   const viewportRange = document.querySelector("#viewport-range");
   const exteriorEngines = document.querySelector("#exterior-engines");
   const engineContext = exteriorEngines.getContext("2d");
-  const observationRow = document.querySelector("#external-observation-row");
   const observationValue = document.querySelector("#external-observation");
-  const referenceRow = document.querySelector("#reference-row");
   const referenceValue = document.querySelector("#reference-value");
 
   function drawEngineDiagram(ctx, x, y, width, height, launching, compact = false) {
@@ -1875,12 +1879,11 @@ function start() {
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });
       const observation = orionState?.observation;
-      observationRow.hidden = !observation;
-      if (observation) observationValue.textContent = observation;
+      observationValue.textContent = observation ?? "—";
       const inAscent = launchElapsed < launchDuration;
       const reference = inAscent ? launchReference.findLast(event => launchSecondsAt(launchElapsed) >= event.time) : null;
-      referenceRow.hidden = !reference;
-      if (reference) referenceValue.textContent = `${reference.label} · ${reference.speed.toLocaleString()} km/h · ${reference.altitude} km`;
+      referenceValue.textContent = reference ?
+        `${reference.label} · ${reference.speed.toLocaleString()} km/h · ${reference.altitude} km` : "—";
       engineContext.clearRect(0, 0, exteriorEngines.width, exteriorEngines.height);
       exteriorEngines.setAttribute("aria-label",
         drawEngineDiagram(engineContext, 0, 0, exteriorEngines.width, exteriorEngines.height, inAscent, true));
@@ -1906,13 +1909,14 @@ function start() {
       guidance ? (guidance.braking ? "BRAKING" : guidance.powered ? "THRUST" : "COAST") : "AUTO";
     bridgeClockLabel.textContent = liveMode ? "UTC" : launching ? "Mission elapsed" :
       orionState ? `Range to ${missionDestination.name}` : deepSkyMission ? "Mission phase" : "Tour clock";
-    viewportData.dataset.mission = orionState ? "orion" : "solar";
+    const fixedMissionLayout = deepSkyMission && !manual && !liveMode;
+    viewportData.dataset.mission = fixedMissionLayout ? "deep" : orionState ? "orion" : "solar";
     viewportClockLabel.textContent = orionState ? `Range to ${missionDestination.name}` : "Flight clock";
     const elapsedMission = launchElapsed - countdownSeconds;
     bridgeClock.textContent = launching ? missionClock(elapsedMission) : deepSkyMission && !manual ?
       (orionState ? `${orionState.distanceToTarget.toFixed(orionState.distanceToTarget < 2 ? 2 : 1)} ly` : "Earth departure") :
       new Date(metadata.satellites.epochMillis + days * 86400000).toISOString().slice(11, 19);
-    missionMilestones.hidden = !launching;
+    missionMilestones.hidden = !launching && !fixedMissionLayout;
     if (launching && !viewportData.hidden) {
       const next = ascentMilestones.findIndex(([time]) => time > elapsedMission);
       missionCurrent.textContent = next === 0 ? "Countdown" :
@@ -1920,6 +1924,11 @@ function start() {
       missionUpcoming.textContent = next === -1 ? "Ascent complete" :
         `Next · ${ascentMilestones[next][1]} · ${missionClock(ascentMilestones[next][0])}`;
       missionAscentProgress.value = Math.max(0, elapsedMission);
+    }
+    if (!launching && fixedMissionLayout) {
+      missionCurrent.textContent = "Ascent complete";
+      missionUpcoming.textContent = bridgeMode.textContent;
+      missionAscentProgress.value = missionAscentProgress.max;
     }
     if (deepSkyMission && !manual) {
       const readings = missionReadings(launching, time);
@@ -1929,9 +1938,10 @@ function start() {
       bridgeThrottle.textContent = readings.thrust;
       if (awaitingFlightAssets()) bridgeMode.textContent = readings.phase;
     }
-    viewportRangeRow.hidden = !orionState;
-    if (orionState) viewportRange.textContent = missionReadings(false, time).range;
-    imageryStatus.parentElement.hidden = Boolean(orionState);
+    viewportRangeRow.hidden = !orionState && !fixedMissionLayout;
+    viewportRange.textContent = orionState ? missionReadings(false, time).range : "—";
+    imageryStatus.parentElement.hidden = Boolean(orionState) && !fixedMissionLayout;
+    imageryStatus.parentElement.style.visibility = orionState && fixedMissionLayout ? "hidden" : "";
     drawDashboard(launching);
     const [x, y, z] = vehicleView().forward;
     const azimuth = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
@@ -3130,13 +3140,16 @@ function start() {
       [speed, altitude, data.engines, bridgeClock.textContent, vertical, pitch, mach, acceleration,
         bridgeMode.textContent, bridgeThrottle.textContent, data.booster ?? "—", data.ship ?? "—"]
         .forEach((value, index) => { viewportReadouts[index].textContent = value; });
-      for (const readout of stageReadouts) readout.hidden = !launching;
+      for (const readout of stageReadouts) readout.hidden = !launching && viewportData.dataset.mission !== "deep";
     }
-    const metrics = orionState ? [
-      ["Destination", missionDestination.title], ["Observations", orionState.observation ?? missionDestination.observations],
-      ["Navigation", bridgeMode.textContent], ["Mission elapsed", bridgeClock.textContent],
-      [`Range to ${missionDestination.name}`, missionReadings(false, performance.now()).range], ["Thrust", bridgeThrottle.textContent],
-      ["Speed", bridgeSpeed.textContent], ["Flight mode", "Warp · simulated"],
+    const missionDashboard = viewportData.dataset.mission === "deep";
+    const metrics = missionDashboard ? [
+      ["Mission elapsed", bridgeClock.textContent], ["Navigation", bridgeMode.textContent],
+      ["Speed", speed], ["Thrust", bridgeThrottle.textContent],
+      ["Earth altitude", altitude], ["Destination range", viewportRange.textContent],
+      ["Vertical rate", vertical], ["Pitch", pitch],
+      ["Mach", mach], ["Accel.", acceleration],
+      ["Engines", data.engines], ["Observations", orionState?.observation ?? (orionState ? missionDestination.observations : "—")],
     ] : [
       ["Speed", speed], ["Earth altitude", altitude], ["Vertical rate", vertical], ["Pitch", pitch],
       ["Mach", mach], ["Accel.", acceleration], ["Engines", data.engines], ["Throttle", bridgeThrottle.textContent],
@@ -3144,16 +3157,17 @@ function start() {
     ];
     const showEngines = deepSkyMission || launching;
     const metricsHeight = showEngines ? height - 84 : height;
-    const cell = width / 2, rowHeight = metricsHeight / (metrics.length / 2);
+    const columns = missionDashboard ? 3 : 2;
+    const cell = width / columns, rowHeight = metricsHeight / (metrics.length / columns);
     ctx.fillStyle = "#091725";
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = "#284156";
     ctx.lineWidth = 2;
-    ctx.strokeRect(cell, 10, 0, metricsHeight - 10);
+    for (let column = 1; column < columns; column++) ctx.strokeRect(cell * column, 10, 0, metricsHeight - 10);
     for (let i = 0; i < metrics.length; i++) {
       const [label, value] = metrics[i];
-      const x = (i % 2) * cell, y = Math.floor(i / 2) * rowHeight;
-      if (i && i % 2 === 0) ctx.strokeRect(10, y, width - 20, 0);
+      const x = (i % columns) * cell, y = Math.floor(i / columns) * rowHeight;
+      if (i && i % columns === 0) ctx.strokeRect(10, y, width - 20, 0);
       ctx.fillStyle = "#a6c6df";
       ctx.font = showEngines ? "18px system-ui" : "22px system-ui";
       ctx.fillText(label, x + 17, y + (showEngines ? 19 : 25), cell - 32);
