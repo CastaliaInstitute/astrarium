@@ -87,12 +87,26 @@
     padding: 6px 9px; font: inherit; cursor: pointer; text-decoration: none; }
   .bridge-buttons button[aria-pressed=true] { background: #264e67; border-color: #9acced; }
   .bridge-buttons :focus-visible { outline: 2px solid #c0e6ff; }
+  .flight-telemetry { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+    margin: 0; display: grid; grid-template-columns: max-content minmax(7rem, 1fr); gap: .17rem .85rem;
+    padding: .72rem .9rem; border: 1px solid #58748a; border-radius: .45rem; background: #081522de;
+    color: #f3faff; font: 13px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .flight-telemetry[hidden] { display: none; }
+  .flight-telemetry dt { color: #abc6dc; }
+  .flight-telemetry dd { margin: 0; font-weight: 650; }
   @media (max-width: 640px) { .console { inset-inline: 2%; } }
 </style>
 </head>
 <body>
 <canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
 
+<dl class="flight-telemetry" id="exterior-telemetry" aria-label="Flight telemetry" hidden>
+  <dt>Mission elapsed</dt><dd id="external-clock"></dd>
+  <dt>Phase</dt><dd id="external-phase"></dd>
+  <dt>Speed</dt><dd id="external-speed"></dd>
+  <dt>Thrust</dt><dd id="external-thrust"></dd>
+  <dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd>
+</dl>
 <canvas id="bridge-mesh" aria-hidden="true" hidden></canvas>
 <section id="bridge" aria-label="Starship bridge" hidden>
   <div class="viewscreen-hud" aria-label="Digital viewport overlays" hidden>
@@ -106,7 +120,7 @@
         <dt><progress id="mission-ascent-progress" max="489" value="0" aria-label="Ascent progress"></progress></dt>
         <dd><strong id="mission-current"></strong><span id="mission-upcoming"></span></dd>
       </div>
-      <div class="primary-reading solar-reading"><dt>Speed</dt><dd id="viewport-speed"></dd></div>
+      <div class="primary-reading"><dt>Speed</dt><dd id="viewport-speed"></dd></div>
       <div class="primary-reading solar-reading"><dt>Earth altitude</dt><dd id="viewport-altitude"></dd></div>
       <div class="primary-reading solar-reading"><dt>Engines</dt><dd id="viewport-engines"></dd></div>
       <div class="primary-reading"><dt id="viewport-clock-label">Flight clock</dt><dd id="viewport-clock"></dd></div>
@@ -115,7 +129,8 @@
       <div class="solar-reading"><dt>Mach</dt><dd id="viewport-mach"></dd></div>
       <div class="solar-reading"><dt>Acceleration</dt><dd id="viewport-acceleration"></dd></div>
       <div><dt>Navigation</dt><dd id="viewport-nav"></dd></div>
-      <div class="solar-reading"><dt>Throttle</dt><dd id="viewport-throttle"></dd></div>
+      <div><dt>Thrust</dt><dd id="viewport-throttle"></dd></div>
+      <div id="viewport-range-row" hidden><dt>Destination range</dt><dd id="viewport-range"></dd></div>
       <div id="viewport-booster-row" hidden><dt>Super Heavy</dt><dd id="viewport-booster"></dd></div>
       <div id="viewport-ship-row" hidden><dt>Starship</dt><dd id="viewport-ship"></dd></div>
       <div class="earth-imagery-status"><dt>Earth imagery</dt><dd id="earth-imagery-status">NASA Blue Marble</dd></div>
@@ -833,7 +848,10 @@ function start() {
     for (const [axis, outward] of [["x", [1, 0, 0]], ["y", [0, 1, 0]]]) {
       for (const sign of [-1, 1]) for (const end of [-1, 1]) {
         const direction = scale(outward, sign * end);
-        jet(`rcs-${axis}-${sign}`, add(scale(direction, 4.25), [0, 0, end < 0 ? -14 : 19]), direction);
+        const z = end < 0 ? -14 : 19;
+        jet(`rcs-${axis}-${sign}`, add(scale(direction, 4.25), [0, 0, z]), direction);
+        const side = scale(outward, -sign);
+        jet(`translate-${axis}-${sign}`, add(scale(side, 4.25), [0, 0, z]), side);
       }
     }
     return [
@@ -1155,13 +1173,15 @@ function start() {
       const length = staging ? 36 + 170 * smooth((launch.altitude - 56) / 120) : 22 + 90 * smooth(launch.altitude / 70);
       const cloudCount = staging ? 75 : 88;
       const axialOrigin = staging ? 25.8 : 98.7;
-      const jetSide = cameraRight(nose, localUp);
-      const jetUp = cross(jetSide, nose);
+      const force = pose.maneuver?.thrust;
+      const thrustAxis = force && dot(force, nose) > 0 ? turnToward(nose, unit(force), 0.15) : nose;
+      const jetSide = cameraRight(thrustAxis, localUp);
+      const jetUp = cross(jetSide, thrustAxis);
       for (let i = 0; i < cloudCount; i++) {
         const age = (cloudRandom(i + 131) + launchElapsed * (staging ? 1.85 : 2.4)) % 1;
         const angle = cloudRandom(i + 201) * 2 * Math.PI;
         const spread = (2 + 10 * age + (staging ? 8 : 0) * age) * cloudRandom(i + 321);
-        const offset = add(scale(nose, -axialOrigin - length * age), add(
+        const offset = add(add(scale(nose, -axialOrigin), scale(thrustAxis, -length * age)), add(
           scale(jetSide, Math.cos(angle) * spread), scale(jetUp, Math.sin(angle) * spread)));
         const hot = age < 0.44;
         const tint = hot ? (staging ? [1.0, 0.77, 0.48] : [1.0, 0.66, 0.32]) : smoke;
@@ -1519,6 +1539,10 @@ function start() {
   let orionFrame, orionState, orionImage, orionTimeout, gaiaReadyAt;
   let cruiseElapsed = 0;
   let departureState;
+  let launchDynamics;
+  let angularVelocity = [0, 0, 0];
+  let previousHeading;
+  let missionElapsed = 0;
 
   function prepareOrion() {
     if (!deepSkyMission || orionFrame) return;
@@ -1527,14 +1551,16 @@ function start() {
     orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=release-filters`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=thrust-guidance`;
     document.body.append(orionFrame);
   }
 
   function resetOrion() {
     orionState = orionImage = orionTimeout = gaiaReadyAt = undefined;
     cruiseElapsed = 0;
-    departureState = undefined;
+    departureState = launchDynamics = previousHeading = undefined;
+    angularVelocity = [0, 0, 0];
+    missionElapsed = 0;
     if (deepSkyMission) orionFrame?.contentWindow?.astrariumOrion?.reset?.();
     else {
       orionFrame?.remove();
@@ -1557,11 +1583,13 @@ function start() {
       viewscreenFeed = "viewport";
       for (const option of feedButtons) option.setAttribute("aria-pressed", String(option.dataset.feed === "viewport"));
     }
+    if (!orionState && departureState) renderer.setDeparture(departureState.heading);
     cruiseElapsed += elapsed;
-    orionState = renderer.travel(cruiseElapsed, reducedMotion);
+    orionState = renderer.travel(cruiseElapsed, reducedMotion, pose.forward);
   }
 
   function deepSkyNavigation(now) {
+    if (orionState && !reducedMotion && orionState.traveled < 0.001) return "Earth departure";
     if (orionState) return orionState.distanceToTarget > (orionState.approachDistance ?? 2) ?
       `Transit to ${missionDestination.name}` : `${missionDestination.title} flythrough`;
     if (orionFrame?.contentWindow?.astrariumOrion?.error || now >= orionTimeout) return `${missionDestination.name} camera unavailable`;
@@ -1602,7 +1630,44 @@ function start() {
     flightModeButton.textContent = liveMode ? "Asteroid tour" : "Live simulator";
   }
 
+  const exteriorTelemetry = document.querySelector("#exterior-telemetry");
+  const externalFields = ["clock", "phase", "speed", "thrust", "range-label", "range"]
+    .map(field => document.querySelector(`#external-${field}`));
+  const viewportRangeRow = document.querySelector("#viewport-range-row");
+  const viewportRange = document.querySelector("#viewport-range");
+  let nextExteriorReadout = 0;
+
+  function missionReadings(launching, now) {
+    const seconds = launchProfile(launchElapsed)[0];
+    const clock = missionClock(launching ? (launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : seconds) :
+      launchTimeline.at(-1)[1] + Math.max(0, missionElapsed - launchDuration) * transferClockRate);
+    const phase = launching ? launchElapsed < 2.4 ? "Countdown" :
+      seconds < launchEvents.boosterCutoff ? "Booster ascent" :
+      seconds < launchEvents.staging ? "Booster MECO" :
+      seconds < 153 ? "Hot staging" : seconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO" :
+      deepSkyMission ? deepSkyNavigation(now) : "Guided flight";
+    const altitude = Math.max(0, Math.hypot(...subtract(pose.position, center(earth.index))) * kmPerAu -
+      positions[earth.index * 4 + 3] * kmPerAu);
+    const speed = orionState ? `${(orionState.speed / transferClockRate).toFixed(3)} ly/s · warp` :
+      `${(pose.maneuver?.speed ?? 0).toFixed(2)} km/s`;
+    const steering = Math.hypot(...(pose.maneuver?.torque ?? [0, 0, 0])) > 0.004;
+    const engineMode = orionState?.braking > 0.045 ? "Retro thrust" :
+      pose.maneuver?.flame > 0.045 ? "Warp thrust" : pose.maneuver?.gimbal ? "Engine gimbal" : "";
+    const thrust = [engineMode, steering && !pose.maneuver?.gimbal ? "RCS" : ""].filter(Boolean).join(" + ") || "Coast";
+    const range = orionState ? `${orionState.distanceToTarget.toLocaleString(undefined, {maximumFractionDigits: 2})} ly` :
+      `${altitude.toLocaleString(undefined, {maximumFractionDigits: 1})} km`;
+    return {clock, phase, speed, thrust, range, rangeLabel: orionState ? `Range to ${missionDestination.name}` : "Earth altitude"};
+  }
+
   function updateBridge(elapsed, time) {
+    const showExterior = !bridgeOpen && deepSkyMission && !manual;
+    exteriorTelemetry.hidden = !showExterior;
+    if (showExterior && time >= nextExteriorReadout) {
+      nextExteriorReadout = time + 120;
+      const values = missionReadings(launchElapsed < launchDuration, time);
+      [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
+        .forEach((value, index) => { externalFields[index].textContent = value; });
+    }
     if (!bridgeOpen) return;
     const goal = Number(captainStation);
     chairPosition += (goal - chairPosition) * Math.min(1, elapsed * 6);
@@ -1639,6 +1704,15 @@ function start() {
         `Next · ${ascentMilestones[next][1]} · ${missionClock(ascentMilestones[next][0])}`;
       missionAscentProgress.value = Math.max(0, elapsedMission);
     }
+    if (deepSkyMission && !manual) {
+      const readings = missionReadings(launching, time);
+      bridgeClockLabel.textContent = viewportClockLabel.textContent = "Mission elapsed";
+      bridgeClock.textContent = readings.clock;
+      bridgeSpeed.textContent = readings.speed;
+      bridgeThrottle.textContent = readings.thrust;
+    }
+    viewportRangeRow.hidden = !orionState;
+    if (orionState) viewportRange.textContent = missionReadings(false, time).range;
     imageryStatus.parentElement.hidden = Boolean(orionState);
     drawDashboard(launching);
     const [x, y, z] = vehicleView().forward;
@@ -1710,30 +1784,118 @@ function start() {
       scale(north, separation * 0.008));
   }
 
-  function deepSkyDeparturePose() {
+  function bounded(vector, limit) {
+    const magnitude = Math.hypot(...vector);
+    return magnitude > limit ? scale(vector, limit / magnitude) : vector;
+  }
+
+  function rotationError(from, to) {
+    const axis = cross(from, to);
+    const sine = Math.hypot(...axis);
+    const cosine = dot(from, to);
+    if (sine < 1e-9) return cosine < 0 ? scale(cameraRight(from), Math.PI) : [0, 0, 0];
+    return scale(axis, Math.atan2(sine, cosine) / sine);
+  }
+
+  function guideAttitude(target, elapsed, maxTorque) {
+    let forward = pose.forward;
+    if (reducedMotion) return {forward: target, torque: [0, 0, 0]};
+    const desiredRate = elapsed && previousHeading ? scale(rotationError(previousHeading, target), 1 / elapsed) : [0, 0, 0];
+    previousHeading = target;
+    let torque = [0, 0, 0];
+    for (let left = elapsed; left > 0;) {
+      const dt = Math.min(left, 1 / 120);
+      torque = bounded(add(scale(rotationError(forward, target), 28),
+        scale(subtract(desiredRate, angularVelocity), 10)), maxTorque);
+      const turn = scale(add(angularVelocity, scale(torque, dt * 0.5)), dt);
+      const angle = Math.hypot(...turn);
+      if (angle > 1e-10) {
+        const axis = scale(turn, 1 / angle);
+        forward = unit(add(add(scale(forward, Math.cos(angle)), scale(cross(axis, forward), Math.sin(angle))),
+          scale(axis, dot(axis, forward) * (1 - Math.cos(angle)))));
+      }
+      angularVelocity = add(angularVelocity, scale(torque, dt));
+      left -= dt;
+    }
+    return {forward, torque};
+  }
+
+  function guidedLaunch(elapsed) {
+    const state = launchState();
+    const earthCenter = center(earth.index);
+    const reference = scale(subtract(state.pose.position, earthCenter), kmPerAu);
+    if (launchElapsed <= 2.4 || !launchDynamics) {
+      launchDynamics = {position: reference, velocity: [0, 0, 0], thrust: [0, 0, 0], rate: 1};
+    }
+    const dynamics = launchDynamics;
+    const engines = launchEngines(state.seconds);
+    const firing = engines.upper || (engines.booster && state.seconds < launchEvents.staging);
+    const {forward, torque} = guideAttitude(state.pose.forward, elapsed, 1.2);
+    if (launchElapsed > 2.4 && elapsed) {
+      const sample = 0.02;
+      const targetAt = time => scale(subtract(launchState(time).pose.position, earthCenter), kmPerAu);
+      const earlier = Math.max(2.4, launchElapsed - sample);
+      const later = Math.min(launchDuration, launchElapsed + sample);
+      const desiredVelocity = scale(subtract(targetAt(later), targetAt(earlier)), 1 / (later - earlier));
+      const before = targetAt(Math.max(2.4, earlier - sample));
+      const rate = (launchProfile(later)[0] - launchProfile(earlier)[0]) / (later - earlier);
+      const desiredAcceleration = earlier > 2.4 ?
+        scale(subtract(desiredVelocity, scale(subtract(targetAt(earlier), before), 1 / sample)), 2 / (later - earlier + sample)) :
+        [0, 0, 0];
+      for (let left = elapsed; left > 0;) {
+        const dt = Math.min(left, 1 / 120);
+        const radius = Math.hypot(...dynamics.position);
+        const gravity = scale(dynamics.position, -398600.4355 * rate ** 2 / radius ** 3);
+        const correction = add(scale(subtract(reference, dynamics.position), 30),
+          scale(subtract(desiredVelocity, dynamics.velocity), 11));
+        dynamics.thrust = firing ? bounded(subtract(add(desiredAcceleration, correction), gravity), 220) : [0, 0, 0];
+        const acceleration = add(gravity, dynamics.thrust);
+        dynamics.position = add(add(dynamics.position, scale(dynamics.velocity, dt)), scale(acceleration, dt ** 2 / 2));
+        dynamics.velocity = add(dynamics.velocity, scale(acceleration, dt));
+        left -= dt;
+      }
+      dynamics.rate = Math.max(1, rate);
+    }
+    return {position: add(earthCenter, scale(dynamics.position, 1 / kmPerAu)), forward,
+      maneuver: {torque, gimbal: firing, thrust: dynamics.thrust, speed: Math.hypot(...dynamics.velocity) / dynamics.rate}};
+  }
+
+  function deepSkyDeparturePose(elapsed) {
     if (!departureState) {
-      const start = launchState(launchDuration);
-      const previous = launchState(launchDuration - 0.01);
-      departureState = {...start, velocity: scale(subtract(start.pose.position, previous.pose.position), 100)};
+      const origin = center(earth.index);
+      const radial = unit(subtract(pose.position, origin));
+      const outward = dot(destinationDirection, radial);
+      const tangent = subtract(destinationDirection, scale(radial, outward));
+      const heading = outward >= 0.28 ? destinationDirection :
+        unit(add(Math.hypot(...tangent) > 1e-8 ? unit(tangent) : cameraRight(radial), scale(radial, 0.35)));
+      const inertial = launchDynamics ? scale(launchDynamics.velocity, 1 / launchDynamics.rate) : [0, 0, 0];
+      departureState = {pose, heading, position: scale(subtract(pose.position, origin), kmPerAu), velocity: inertial};
+      if (orionState) deepSkyRenderer().setDeparture(heading);
     }
     const start = departureState;
     const turn = Math.min(1, transferElapsed / attitudeDuration);
-    const forward = blendDirection(start.pose.forward, destinationDirection, easeMotion(turn));
-    const angle = Math.acos(Math.max(-1, Math.min(1, dot(start.pose.forward, destinationDirection))));
-    const torqueAxis = cross(start.pose.forward, destinationDirection);
-    const angularAcceleration = 60 * turn * (1 - turn) * (1 - 2 * turn) / attitudeDuration ** 2;
+    const target = orionState ? deepSkyRenderer().toEcliptic(orionState.direction) :
+      blendDirection(start.pose.forward, start.heading, easeMotion(turn));
+    const {forward, torque} = guideAttitude(target, elapsed, 2.5);
     const travel = orionState?.traveled ?? 0;
-    const heading = orionState ? deepSkyRenderer().toEcliptic(orionState.direction) : forward;
-    // Rebase the near render once the solar system is beyond visible angular size.
-    // Deep-sky position continues in light-years in the same coordinate frame.
-    const coastPosition = add(start.pose.position, scale(start.velocity, transferElapsed + Math.max(0, cruiseElapsed - (attitudeTransferDuration - attitudeDuration))));
-    const nearPosition = add(coastPosition, scale(destinationDirection, Math.min(travel, 0.1) * auPerLightYear));
-    return {
-      position: nearPosition,
-      forward: heading,
-      maneuver: {torque: scale(torqueAxis, angle * angularAcceleration / (Math.hypot(...torqueAxis) || 1)),
-        flame: orionState?.flame ?? 0},
-    };
+    const earthCenter = center(earth.index);
+    const displacement = orionState ? deepSkyRenderer().toEcliptic(orionState.position) : [0, 0, 0];
+    const localScale = Math.min(1, 0.1 / (travel || 1));
+    const nearby = scale(displacement, localScale * auPerLightYear);
+    // Integrate Earth gravity on the inertial coast. The warp solver supplies
+    // the additional displacement in the same ecliptic coordinate frame.
+    const radial = add(start.position, scale(nearby, kmPerAu));
+    const radius = Math.hypot(...radial);
+    const dt = elapsed * transferClockRate;
+    const gravity = scale(radial, -398600.4355 / radius ** 3);
+    start.position = add(add(start.position, scale(start.velocity, dt)), scale(gravity, dt ** 2 / 2));
+    start.velocity = add(start.velocity, scale(gravity, dt));
+    const position = add(add(earthCenter, scale(start.position, 1 / kmPerAu)), nearby);
+    const alignment = Math.max(0, dot(forward, target));
+    return {position, forward, maneuver: {torque,
+      flame: (orionState?.flame ?? 0) * alignment, braking: orionState?.braking ?? 0,
+      force: orionState ? scale(deepSkyRenderer().toEcliptic(orionState.force), orionState.thrust) : [0, 0, 0],
+      speed: Math.hypot(...start.velocity)}};
   }
 
   function transferPose() {
@@ -2260,12 +2422,12 @@ function start() {
     }
     const chaseHeading = !manual && !landing && pose.guidance ? nose : direction;
     const view = rollBasis(chaseHeading, verticalAxis, 0);
-    const offset = add(scale(chaseHeading, -0.088), add(scale(view.right, 0.056), scale(view.up, 0.028)));
+    const body = rollBasis(nose, verticalAxis, roll);
+    const offset = add(scale(nose, -0.145), add(scale(body.right, 0.042), scale(body.up, 0.024)));
     const chase = add(shipPosition, scale(offset, 1 / kmPerAu));
     let camera = (manual && !landing ? surfaceClearance(chase)?.position : null) ?? chase;
-    const look = add(scale(chaseHeading, 0.16), scale(view.up, 0.013));
+    const look = add(scale(chaseHeading, 0.031), scale(view.up, 0.008));
     const forward = unit(subtract(add(shipPosition, scale(look, 1 / kmPerAu)), camera));
-    const body = rollBasis(nose, verticalAxis, roll);
     const orientation = [...body.right, ...body.up, ...scale(nose, -1)];
     if (interior) {
       if (launch && launchFeed()) return {...vehicleView(false), externalFeed: true};
@@ -2285,21 +2447,17 @@ function start() {
     if (launch) {
       const coast = smooth((launchElapsed - 21.5) / (launchDuration - 21.5));
       const side = launch.north;
-      const opening = add(scale(side, 0.195), add(scale(launch.up, -0.050), scale(cameraRight(side, launch.up), -0.064)));
-      const trailing = add(scale(direction, -0.177), scale(side, 0.139));
+      const opening = add(scale(direction, -0.102), scale(side, 0.17));
+      const trailing = add(scale(direction, -0.185), scale(side, 0.11));
       const lift = smooth(launch.altitude / 0.35);
-      const tracking = add(shipPosition, scale(mix(opening, trailing, lift), 1 / kmPerAu));
-      const aim = add(shipPosition, scale(add(scale(direction, 0.031 * lift),
-        scale(launch.up, -0.032 * (1 - lift))), 1 / kmPerAu));
+      const tracking = mix(opening, trailing, lift);
       const staging = smooth((launchElapsed - 12.2) / 0.55) * (1 - smooth((launchElapsed - 15.6) / 2));
       const spacing = boosterOffset(direction, launch.north, launch.separation);
-      const midpoint = add(shipPosition, scale(spacing, 0.5 / kmPerAu));
-      const wideShot = add(midpoint, scale(add(scale(side, 0.105 + Math.hypot(...spacing) * 1.12),
-        scale(launch.up, 0.039)), 1 / kmPerAu));
-      const launchCamera = mix(tracking, wideShot, staging);
-      const launchAim = mix(aim, shipPosition, staging);
+      const wideShot = add(scale(direction, -0.13 - Math.hypot(...spacing)),
+        add(scale(side, 0.14), scale(launch.up, 0.03)));
+      const launchCamera = add(shipPosition, scale(mix(tracking, wideShot, staging), 1 / kmPerAu));
       camera = mix(launchCamera, camera, coast);
-      return {position: camera, forward: blendDirection(unit(subtract(launchAim, launchCamera)), forward, coast),
+      return {position: camera, forward: blendDirection(unit(subtract(shipPosition, launchCamera)), forward, coast),
         verticalAxis, shipPosition, orientation, launch};
     }
     return {position: camera, forward, verticalAxis, shipPosition, orientation, launch};
@@ -2390,31 +2548,38 @@ function start() {
     const exhaust = powered || (!manual && !landing && progress < 1 && pose.guidance?.powered) || upperLaunchBurn ||
       (landing?.automatic && landing.elapsed > ascentStart);
     const braking = !manual && !landing && progress < 1 && pose.guidance?.braking;
-    const maneuver = !manual && !view.launch ? pose.maneuver : null;
+    const maneuver = !manual ? pose.maneuver : null;
     const warp = maneuver?.flame ?? 0;
-    const torque = maneuver?.torque ?? [0, 0, 0];
-    const pitch = dot(torque, view.orientation.slice(0, 3));
-    const yaw = dot(torque, view.orientation.slice(3, 6));
+    const torque = maneuver?.gimbal ? [0, 0, 0] : maneuver?.torque ?? [0, 0, 0];
+    const right = view.orientation.slice(0, 3), up = view.orientation.slice(3, 6);
+    const pitch = dot(torque, right), yaw = dot(torque, up);
+    const force = maneuver?.force ?? [0, 0, 0];
+    const sway = dot(force, right), lift = dot(force, up);
     const jets = new Map([
       ["rcs-x-1", Math.max(0, -yaw)], ["rcs-x--1", Math.max(0, yaw)],
       ["rcs-y-1", Math.max(0, pitch)], ["rcs-y--1", Math.max(0, -pitch)],
     ]);
     for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, brushedHull, key} of starship) {
+      const translationJet = key?.startsWith("translate-");
       const attitudeJet = key?.startsWith("rcs-");
-      const strength = attitudeJet ? Math.min(1, (jets.get(key) ?? 0) * 5) : 0;
-      if ((plume && !exhaust && !warp) || (vacuumPlume && !upperLaunchBurn && !warp) || (brakePlume && !braking)) continue;
-      if (key && (attitudeJet ? !strength : !manual || landing || !held.has(key))) continue;
+      const direction = translationJet ? key.startsWith("translate-x") ? sway : lift : 0;
+      const translation = Math.max(0, key?.endsWith("--1") ? -direction : direction);
+      const steeringJet = attitudeJet || translationJet;
+      const strength = translationJet ? 1 - Math.exp(-Math.sqrt(translation)) :
+        attitudeJet ? Math.min(1, (jets.get(key) ?? 0) * 5) : 0;
+      if ((plume && !exhaust && !warp) || (vacuumPlume && !upperLaunchBurn && !warp) || (brakePlume && !braking && !maneuver?.braking)) continue;
+      if (key && (steeringJet ? strength < 0.015 : !manual || landing || !held.has(key))) continue;
       const hot = upperLaunchBurn && (plume || vacuumPlume);
       const warpPlume = warp > 0 && (plume || vacuumPlume);
-      if (warpPlume || attitudeJet) {
+      if (warpPlume || steeringJet || (brakePlume && maneuver?.braking)) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         gl.depthMask(false);
-        gl.uniform1f(uniforms.engineOpacity, warpPlume ? warp * 0.85 : strength * 0.9);
+        gl.uniform1f(uniforms.engineOpacity, warpPlume ? warp * 0.85 : brakePlume ? maneuver.braking * 0.75 : strength * 0.9);
       }
       drawPart({mesh, color: warpPlume ? [0.63, 0.20, 1.0] : hot ? [1, 0.79, 0.53] : color},
         plume || vacuumPlume || brakePlume || key ? 6 : tiles ? 7 : brushedHull ? 14 : 5);
-      if (warpPlume || attitudeJet) {
+      if (warpPlume || steeringJet || (brakePlume && maneuver?.braking)) {
         gl.uniform1f(uniforms.engineOpacity, 1);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
@@ -2653,7 +2818,7 @@ function start() {
   }
 
   function dashboardTelemetry(launching) {
-    if (orionState) return {altitude: null, speed: null, engines: "—"};
+    if (orionState) return {altitude: null, speed: null, engines: bridgeThrottle.textContent};
     const altitude = Math.max(0, (Math.hypot(...subtract(pose.position, center(earth.index))) -
       positions[earth.index * 4 + 3]) * kmPerAu);
     if (!launching) {
@@ -2662,7 +2827,7 @@ function start() {
         (guidance?.powered || powered ? "3 / 6" : "0 / 6");
       return {altitude, speed: null, engines};
     }
-    const [seconds, height, , pitch] = launchProfile(launchElapsed);
+    const [seconds, height] = launchProfile(launchElapsed);
     function verticalAndDownrange(t) {
       const before = launchProfile(Math.max(0, t - 0.035));
       const after = launchProfile(Math.min(launchDuration, t + 0.035));
@@ -2680,7 +2845,12 @@ function start() {
     const stage = launchEngines(seconds);
     const booster = `${stage.booster} / 33`, ship = `${stage.upper ? 6 : 0} / 6`;
     const engines = seconds < launchEvents.staging ? booster : ship;
-    return {altitude: height, vertical, pitch: 90 - pitch, mach, acceleration, speed, engines, booster, ship};
+    const measuredVertical = launchDynamics ? dot(launchDynamics.velocity, unit(launchDynamics.position)) / launchDynamics.rate : vertical;
+    const measuredSpeed = pose.maneuver?.speed ?? speed;
+    const measuredAcceleration = launchDynamics ? Math.hypot(...launchDynamics.thrust) * 1000 / launchDynamics.rate ** 2 : acceleration;
+    const measuredPitch = Math.asin(Math.max(-1, Math.min(1, dot(pose.forward, unit(subtract(pose.position, center(earth.index))))))) * 180 / Math.PI;
+    return {altitude, vertical: measuredVertical, pitch: measuredPitch, mach: mach === null ? null :
+      measuredSpeed * 1000 / Math.sqrt(1.4 * 287.05 * temperature), acceleration: measuredAcceleration, speed: measuredSpeed, engines, booster, ship};
   }
 
   function drawDashboard(launching) {
@@ -2705,7 +2875,9 @@ function start() {
     }
     const metrics = orionState ? [
       ["Destination", missionDestination.title], ["Observations", missionDestination.observations],
-      ["Navigation", bridgeMode.textContent], [`Range to ${missionDestination.name}`, bridgeClock.textContent],
+      ["Navigation", bridgeMode.textContent], ["Mission elapsed", bridgeClock.textContent],
+      [`Range to ${missionDestination.name}`, missionReadings(false, performance.now()).range], ["Thrust", bridgeThrottle.textContent],
+      ["Speed", bridgeSpeed.textContent], ["Flight mode", "Warp · simulated"],
     ] : [
       ["Speed", speed], ["Earth altitude", altitude], ["Vertical rate", vertical], ["Pitch", pitch],
       ["Mach", mach], ["Accel.", acceleration], ["Engines", data.engines], ["Throttle", bridgeThrottle.textContent],
@@ -2873,6 +3045,7 @@ function start() {
     animation = undefined;
     const elapsed = previous === undefined ? 0 : Math.min(100, time - previous) / 1000;
     previous = time;
+    if (!liveMode) missionElapsed += elapsed;
     const launching = !manual && !liveMode && launchElapsed < launchDuration;
     if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + elapsed);
     if (manual && !landing) changeReference(flightReference());
@@ -2897,14 +3070,14 @@ function start() {
     } else if (liveMode) {
       pose = livePose();
     } else if (launching) {
-      pose = launchState().pose;
+      pose = guidedLaunch(elapsed);
     } else if (deepSkyMission) {
       const previousTransfer = transferElapsed;
       transferElapsed = Math.min(attitudeTransferDuration, transferElapsed + elapsed);
       if (transferElapsed >= attitudeDuration) {
         updateDeepSky(Math.max(0, elapsed - Math.max(0, attitudeDuration - previousTransfer)));
       }
-      pose = deepSkyDeparturePose();
+      pose = deepSkyDeparturePose(elapsed);
     } else if (transferElapsed < transferDuration) {
       transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
       pose = transferPose();

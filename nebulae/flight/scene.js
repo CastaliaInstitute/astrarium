@@ -561,32 +561,89 @@ try {
     const localDuration = 2 * remaining / compressedScale;
     const ecliptic = ([x, y, z]) => worldPosition(new THREE.Vector3(x,
       0.917482 * y - 0.397777 * z, 0.397777 * y + 0.917482 * z));
+    const shipPosition = new THREE.Vector3();
+    const shipVelocity = new THREE.Vector3();
+    const command = new THREE.Vector3();
+    const point = new THREE.Vector3();
+    const before = new THREE.Vector3();
+    const after = new THREE.Vector3();
+    const desiredVelocity = new THREE.Vector3();
+    const lateralThrust = new THREE.Vector3();
+    const departureOffset = new THREE.Vector3();
+    const tangent = new THREE.Vector3();
+    const turnDistance = 0.00001;
     let elapsed = 0;
+    let flightTime = 0;
+    function waypoint(seconds, position) {
+      const ramp = THREE.MathUtils.clamp(seconds / 3, 0, 1);
+      const travelTime = seconds < 3 ? 3 * (ramp ** 3 - 0.5 * ramp ** 4) : seconds - 1.5;
+      const fraction = travelTime / cruiseDuration;
+      if (fraction < 1) {
+        const distance = distanceAt(fraction);
+        const span = distance / turnDistance;
+        const weight = Math.exp(-span);
+        position.copy(direction).multiplyScalar(distance).addScaledVector(departureOffset, distance * weight);
+        return tangent.copy(direction).addScaledVector(departureOffset, (1 - span) * weight).normalize();
+      }
+      const t = Math.min(1, (travelTime - cruiseDuration) / localDuration);
+      const arc = (joinTravel + remaining * (2 * t - t * t)) / localLength;
+      local.getPointAt(arc, position);
+      return local.getTangentAt(arc);
+    }
+    const smoothThrust = acceleration => 1 - Math.exp(-Math.sqrt(acceleration) * 1.15);
+    function integrateThrust(seconds, nose) {
+      const sample = 0.008;
+      while (flightTime < seconds) {
+        const dt = Math.min(seconds - flightTime, 1 / 120);
+        const midpoint = flightTime + dt / 2;
+        waypoint(midpoint, point);
+        waypoint(Math.max(0, midpoint - sample), before);
+        waypoint(midpoint + sample, after);
+        desiredVelocity.subVectors(after, before).multiplyScalar(1 / (2 * sample));
+        command.copy(before).add(after).addScaledVector(point, -2).multiplyScalar(1 / sample ** 2)
+          .addScaledVector(desiredVelocity.sub(shipVelocity), 12)
+          .addScaledVector(point.sub(shipPosition).addScaledVector(shipVelocity, -dt / 2), 36);
+        const axialThrust = command.dot(nose);
+        lateralThrust.copy(command).addScaledVector(nose, -axialThrust).clampLength(0, 140);
+        command.copy(nose).multiplyScalar(THREE.MathUtils.clamp(axialThrust, -3200, 3200)).add(lateralThrust);
+        shipPosition.addScaledVector(shipVelocity, dt).addScaledVector(command, dt * dt / 2);
+        shipVelocity.addScaledVector(command, dt);
+        flightTime += dt;
+      }
+    }
     camera.position.set(0, 0, 0);
     window.astrariumOrion = {
       canvas,
       allSkyStarCount,
       reset() {
         stop();
+        shipPosition.set(0, 0, 0);
+        shipVelocity.set(0, 0, 0);
+        command.set(0, 0, 0);
+        departureOffset.set(0, 0, 0);
         camera.position.set(0, 0, 0);
-        previous = elapsed = 0;
+        previous = elapsed = flightTime = 0;
       },
-      travel(seconds, reduced) {
+      setDeparture(forward) {
+        departureOffset.copy(ecliptic(forward)).normalize().sub(direction);
+      },
+      travel(seconds, reduced, forward) {
         elapsed = seconds * 1000;
-        const ramp = THREE.MathUtils.clamp(seconds / 3, 0, 1);
-        const travelTime = seconds < 3 ? 3 * (ramp ** 3 - 0.5 * ramp ** 4) : seconds - 1.5;
-        const fraction = travelTime / cruiseDuration;
-        if (fraction < 1 && !reduced) {
-          const traveled = distanceAt(fraction);
-          camera.position.copy(direction).multiplyScalar(traveled);
-          return {direction: direction.toArray(), traveled, flame: ramp ** 2 * (3 - 2 * ramp), targetDistance: target.selection.distanceLy, approachDistance,
-            distanceToTarget: camera.position.distanceTo(target.center)};
+        const heading = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, point).clone();
+        const nose = forward ? ecliptic(forward).normalize() : heading;
+        if (reduced) {
+          local.getPointAt(interiorArc, camera.position);
+        } else {
+          integrateThrust(seconds, nose);
+          camera.position.copy(shipPosition);
         }
-        const t = reduced ? 0 : Math.min(1, (travelTime - cruiseDuration) / localDuration);
-        const arc = reduced ? interiorArc : (joinTravel + remaining * (2 * t - t * t)) / localLength;
-        local.getPointAt(arc, camera.position);
-        return {direction: local.getTangentAt(arc).toArray(), traveled: camera.position.length(), flame: reduced ? 0 : 1 - t * t * (3 - 2 * t),
-          targetDistance: target.selection.distanceLy, approachDistance, distanceToTarget: camera.position.distanceTo(target.center)};
+        const thrust = reduced ? 0 : command.length();
+        const axial = command.dot(nose);
+        return {direction: heading.toArray(), position: camera.position.toArray(), traveled: camera.position.length(),
+          flame: smoothThrust(Math.max(0, axial)), braking: smoothThrust(Math.max(0, -axial)),
+          force: thrust ? command.clone().divideScalar(thrust).toArray() : [0, 0, 0],
+          thrust, speed: shipVelocity.length(), targetDistance: target.selection.distanceLy, approachDistance,
+          distanceToTarget: camera.position.distanceTo(target.center)};
       },
       frame(forward, up, width, height, focal, showArt) {
         const aspect = width / height;
