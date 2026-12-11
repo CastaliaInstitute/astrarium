@@ -96,6 +96,20 @@
   .flight-telemetry dl { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center;
     justify-content: center; gap: 5px 10px; margin: 0; min-width: 0; }
   .flight-telemetry dl > div { min-width: 0; }
+  .flight-telemetry .mission-rail { flex: 0 0 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+    width: 100%; padding: 3px 0 4px; border-bottom: 1px solid #385269; margin: 0; list-style: none; }
+  .mission-rail li { position: relative; display: grid; justify-items: center; gap: 1px;
+    color: #9eb0c1; text-align: center; font-size: 10px; line-height: 1.1; }
+  .mission-rail li:not(:last-child)::after { content: ""; position: absolute; top: 9px; left: calc(50% + 17px);
+    width: calc(100% - 34px); border-top: 1px solid #385269; }
+  .mission-rail li[data-state="done"] { color: #8dd2c4; }
+  .mission-rail li[aria-current="step"] { color: #e6fff9; font-weight: 700; }
+  .flight-telemetry .mission-rail canvas { width: 32px; border: 0; }
+  .mission-rail li[aria-current="step"] canvas { border-radius: 4px; background: #2a514f; }
+  @media (max-width: 600px) {
+    .flight-telemetry .mission-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 5px; }
+    .mission-rail li:nth-child(4)::after { display: none; }
+  }
   .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
   .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; }
   .flight-telemetry canvas { position: static; inset: auto; flex: none; display: block;
@@ -112,6 +126,16 @@
 <canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
 
 <section class="flight-telemetry" id="exterior-telemetry" aria-label="Flight telemetry" hidden>
+  <ol class="mission-rail" id="mission-rail" aria-label="Mission phases">
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Launch</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Staging</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Ship ascent</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Orbital escape</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Warp</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Brake</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Approach</span></li>
+    <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Flythrough</span></li>
+  </ol>
   <dl>
     <div><dt>Mission elapsed</dt><dd id="external-clock"></dd></div>
     <div><dt>Phase</dt><dd id="external-phase"></dd></div>
@@ -1621,7 +1645,7 @@ function start() {
     orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=carina-close-approach`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=mission-phases`;
     document.body.append(orionFrame);
   }
 
@@ -1759,6 +1783,58 @@ function start() {
 
   let nextExteriorReadout = 0;
 
+  const missionSteps = Array.from(document.querySelectorAll("#mission-rail li"), step =>
+    ({element: step, context: step.querySelector("canvas").getContext("2d")}));
+  let lastMissionStep = -1;
+  const phaseLines = [
+    [[[6, 16], [26, 16]], [[16, 13], [16, 3], [12, 7]], [[16, 3], [20, 7]]],
+    [[[5, 12], [11, 12], [13, 10], [11, 8], [5, 8], [5, 12]],
+      [[19, 12], [25, 12], [28, 10], [25, 8], [19, 8], [19, 12]]],
+    [[[7, 15], [14, 8], [24, 4], [20, 9], [24, 4], [18, 4]], [[5, 12], [9, 8]]],
+    [[[4, 15], [9, 10], [16, 7], [23, 6], [28, 3], [27, 7]], [[28, 3], [24, 3]]],
+    [[[5, 11], [19, 11]], [[11, 6], [24, 6], [28, 10], [24, 14]], [[11, 16], [19, 16]]],
+    [[[26, 10], [9, 10], [13, 6]], [[9, 10], [13, 14]], [[22, 6], [26, 4]], [[22, 14], [26, 16]]],
+    [[[3, 13], [15, 9], [21, 9], [17, 6]], [[21, 9], [17, 12]], [[25, 5], [27, 9], [25, 13]]],
+    [[[3, 13], [11, 8], [21, 12], [29, 7], [25, 7]], [[29, 7], [27, 11]],
+      [[5, 5], [9, 4]], [[17, 16], [22, 16]]],
+  ];
+
+  function updateMissionRail() {
+    const seconds = launchSecondsAt(launchElapsed);
+    const stage = launchElapsed < launchDuration && seconds < launchEvents.boosterCutoff ? 0 :
+      launchElapsed < launchDuration && seconds < 153 ? 1 :
+      launchElapsed < launchDuration && seconds < launchEvents.upperCutoff ? 2 :
+      !orionState || orionState.traveled < 0.001 ? 3 :
+      orionState.flightPhase === "warp" ? 4 : orionState.flightPhase === "brake" ? 5 :
+      !orionState.passed && orionState.distanceToTarget > orionState.approachDistance ? 6 : 7;
+    if (stage === lastMissionStep) return;
+    lastMissionStep = stage;
+    for (const [index, {element, context}] of missionSteps.entries()) {
+      const active = stage === index;
+      if (active) element.setAttribute("aria-current", "step");
+      else element.removeAttribute("aria-current");
+      element.dataset.state = stage > index ? "done" : active ? "current" : "upcoming";
+      context.clearRect(0, 0, 64, 40);
+      context.save();
+      context.scale(2, 2);
+      context.strokeStyle = active ? "#abffe7" : stage > index ? "#7bb8af" : "#879eb2";
+      context.lineWidth = 1.3;
+      context.lineCap = context.lineJoin = "round";
+      if (index === 3) {
+        context.beginPath();
+        context.arc(15.5, 13, 3.3, 0, Math.PI * 2);
+        context.stroke();
+      }
+      for (const line of phaseLines[index]) {
+        context.beginPath();
+        context.moveTo(...line[0]);
+        for (const point of line.slice(1)) context.lineTo(...point);
+        context.stroke();
+      }
+      context.restore();
+    }
+  }
+
   function missionReadings(launching, now) {
     const seconds = launchSecondsAt(launchElapsed);
     const clock = missionClock(launching ? launchElapsed - countdownSeconds :
@@ -1790,6 +1866,7 @@ function start() {
     exteriorTelemetry.hidden = !showExterior;
     if (showExterior && time >= nextExteriorReadout) {
       nextExteriorReadout = time + 120;
+      updateMissionRail();
       const values = missionReadings(launchElapsed < launchDuration, time);
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });

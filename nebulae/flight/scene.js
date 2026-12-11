@@ -717,6 +717,8 @@ try {
           position: camera.position.toArray(), traveled: camera.position.length(),
           flame: smoothThrust(Math.max(0, axial)), braking: smoothThrust(Math.max(0, -accelerationAlongVelocity)),
           flipping, observation, passed,
+          flightPhase: travelTime < flipStart ? "warp" :
+            travelTime < arrivalTime + approachFlipDuration ? "brake" : "arrival",
           force: thrust ? command.clone().divideScalar(thrust).toArray() : [0, 0, 0],
           thrust, speed: shipVelocity.length(), targetDistance: target.selection.distanceLy, approachDistance,
           distanceToTarget};
