@@ -1573,6 +1573,10 @@ function start() {
     return orionFrame?.contentWindow?.astrariumOrion;
   }
 
+  function awaitingFlightAssets() {
+    return deepSkyMission && !manual && !reducedMotion && launchElapsed === 0 && !deepSkyRenderer()?.travel;
+  }
+
   function updateDeepSky(elapsed) {
     const renderer = deepSkyRenderer();
     if (!renderer?.travel) {
@@ -1641,7 +1645,9 @@ function start() {
     const seconds = launchProfile(launchElapsed)[0];
     const clock = missionClock(launching ? (launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : seconds) :
       launchTimeline.at(-1)[1] + Math.max(0, missionElapsed - launchDuration) * transferClockRate);
-    const phase = launching ? launchElapsed < 2.4 ? "Countdown" :
+    const phase = awaitingFlightAssets() ?
+      (deepSkyRenderer()?.error ? `${missionDestination.name} observations unavailable` : `Loading ${missionDestination.name} observations`) :
+      launching ? launchElapsed < 2.4 ? "Countdown" :
       seconds < launchEvents.boosterCutoff ? "Booster ascent" :
       seconds < launchEvents.staging ? "Booster MECO" :
       seconds < 153 ? "Hot staging" : seconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO" :
@@ -1710,6 +1716,7 @@ function start() {
       bridgeClock.textContent = readings.clock;
       bridgeSpeed.textContent = readings.speed;
       bridgeThrottle.textContent = readings.thrust;
+      if (awaitingFlightAssets()) bridgeMode.textContent = readings.phase;
     }
     viewportRangeRow.hidden = !orionState;
     if (orionState) viewportRange.textContent = missionReadings(false, time).range;
@@ -3045,9 +3052,10 @@ function start() {
     animation = undefined;
     const elapsed = previous === undefined ? 0 : Math.min(100, time - previous) / 1000;
     previous = time;
-    if (!liveMode) missionElapsed += elapsed;
+    const missionStep = awaitingFlightAssets() ? 0 : elapsed;
+    if (!liveMode) missionElapsed += missionStep;
     const launching = !manual && !liveMode && launchElapsed < launchDuration;
-    if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + elapsed);
+    if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + missionStep);
     if (manual && !landing) changeReference(flightReference());
     const flightSeconds = elapsed * (manual && !landing ? manualClockRate() :
       deepSkyMission && !launching ? transferClockRate :
@@ -3070,7 +3078,7 @@ function start() {
     } else if (liveMode) {
       pose = livePose();
     } else if (launching) {
-      pose = guidedLaunch(elapsed);
+      pose = guidedLaunch(missionStep);
     } else if (deepSkyMission) {
       const previousTransfer = transferElapsed;
       transferElapsed = Math.min(attitudeTransferDuration, transferElapsed + elapsed);
