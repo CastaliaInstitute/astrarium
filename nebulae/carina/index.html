@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carina Nebula Tour · Astrarium</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#0b101a;color:#edf2fb}
+main{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+h1{font-size:clamp(2rem,5vw,3.5rem);margin:0 0 .6rem}
+h2{margin:.9rem 0 .35rem}
+p{max-width:65ch;line-height:1.55;color:#beccdf}
+nav{display:flex;flex-wrap:wrap;gap:.55rem;margin:1.25rem 0}
+button,.flight{font:inherit;border:1px solid #57708d;border-radius:.4rem;padding:.55rem .8rem;background:#172336;color:#edf2fb;cursor:pointer}
+button[aria-pressed=true]{background:#275270;border-color:#96cdeb}
+a{color:#a7dcff}
+figure{margin:0;background:#070b13}
+img{display:block;width:100%;height:clamp(17rem,62vh,48rem);object-fit:contain}
+figcaption{padding:.55rem .75rem;font-size:.85rem;color:#beccdf}
+.flight{display:inline-block;text-decoration:none;margin:.5rem 0}
+</style>
+<main>
+<h1>Carina Nebula Tour</h1>
+<p>Start with Roman’s wide survey, then visit two stellar nurseries up close. Each stop uses a published telescope image and shows its own field of view.</p>
+<nav aria-label="Tour stops">
+<button data-stop="roman" aria-pressed="true">Roman · Carina Complex</button>
+<button data-stop="webb" aria-pressed="false">Webb · Cosmic Cliffs</button>
+<button data-stop="hubble" aria-pressed="false">Hubble · Mystic Mountain</button>
+</nav>
+<section id="roman">
+<figure><img src="roman.jpg" alt="Roman’s wide mosaic of the Carina Nebula Complex"><figcaption>NASA, STScI, Caltech/IPAC</figcaption></figure>
+<h2>Roman WFI · Carina Nebula Complex</h2>
+<p>Take in the wide field around Gum 31. Look for the bright cavity, dusty ridges, and the Little Jewel Box cluster. Roman puts the compact star-forming regions in the context of the larger complex.</p>
+<p><a href="https://science.nasa.gov/asset/roman/carina-nebula-complex/">Roman image, filters, and observing proposal</a></p>
+</section>
+<section id="webb" hidden>
+<figure><img src="webb.jpg" alt="Webb’s infrared image of rugged gas and dust along the Cosmic Cliffs"><figcaption>NASA, ESA, CSA, and STScI</figcaption></figure>
+<h2>Webb NIRCam · Cosmic Cliffs</h2>
+<p>Zoom in on the edge of the cavity in NGC 3324. Webb’s near-infrared view reveals young stars and outflows along the gas and dust wall.</p>
+<p><a href="https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/">Webb image, filters, and observing proposal</a></p>
+</section>
+<section id="hubble" hidden>
+<figure><img src="hubble.jpg" alt="Hubble’s visible-light view of the Mystic Mountain pillars"><figcaption>NASA, ESA, and the Hubble SM4 ERO Team</figcaption></figure>
+<h2>Hubble WFC3 · Mystic Mountain</h2>
+<p>Visit a separate field in the Carina complex. Dense pillars resist erosion by nearby stars, and jets emerging near the tips reveal stars forming inside.</p>
+<p><a href="https://science.nasa.gov/image-detail/amf-pia15985/">Hubble image and credits</a></p>
+</section>
+<button id="next">Next stop</button>
+<a class="flight" href="https://astrarium.castalia.institute/nebulae/flight/?target=carina&amp;journey=earth">Fly through Carina in 3D</a>
+<p>The flight uses Astrarium’s Roman-based volume. Its cloud depth is modeled. The Hubble and Webb stops use the published images above.</p>
+</main>
+<script>
+const stops = Array.from(document.querySelectorAll('[data-stop]'));
+let current = 0;
+function showStop(index) {
+  current = index;
+  stops.forEach((button, i) => {
+    button.setAttribute('aria-pressed', String(i === current));
+    document.getElementById(button.dataset.stop).hidden = i !== current;
+  });
+  document.querySelector('#next').textContent = current === stops.length - 1 ? 'Restart tour' : 'Next stop';
+}
+stops.forEach((button, index) => button.addEventListener('click', () => showStop(index)));
+document.querySelector('#next').addEventListener('click', () => showStop((current + 1) % stops.length));
+</script>
+</html>
