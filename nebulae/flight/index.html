@@ -107,8 +107,9 @@
   .flight-telemetry .mission-rail canvas { width: 32px; border: 0; }
   .mission-rail li[aria-current="step"] canvas { border-radius: 4px; background: #2a514f; }
   @media (max-width: 600px) {
-    .flight-telemetry .mission-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 5px; }
-    .mission-rail li:nth-child(4)::after { display: none; }
+    .mission-rail li { font-size: 8px; align-content: start; }
+    .flight-telemetry .mission-rail canvas { width: 23px; }
+    .mission-rail li:not(:last-child)::after { top: 7px; left: calc(50% + 12px); width: calc(100% - 24px); }
   }
   .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
   .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; }
@@ -117,7 +118,7 @@
   @media (max-width: 600px) {
     .flight-telemetry { gap: 2px; width: calc(100% - 12px); padding-top: 6px; }
     .flight-telemetry dl { flex-basis: 100%; gap: 5px 9px; }
-    .flight-telemetry canvas { border-left: 0; }
+    .flight-telemetry > canvas { width: 190px; border-left: 0; }
   }
   @media (max-width: 640px) { .console { inset-inline: 2%; } }
 </style>
