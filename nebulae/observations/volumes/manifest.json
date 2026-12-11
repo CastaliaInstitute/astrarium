@@ -76,7 +76,7 @@
       "layers": [
         {
           "name": "Hubble / Webb / Roman release filters",
-          "file": "carina-hubble-approach.rgba.gz"
+          "file": "carina-hubble-approach-feathered.rgba.gz"
         },
         {
           "name": "Roman F146 / F213",
@@ -312,15 +312,15 @@
       "flightLayers": [
         {
           "name": "Roman",
-          "file": "carina-roman-approach.rgba.gz"
+          "file": "carina-roman-approach-feathered.rgba.gz"
         },
         {
           "name": "Webb",
-          "file": "carina-webb-approach.rgba.gz"
+          "file": "carina-webb-approach-feathered.rgba.gz"
         },
         {
           "name": "Hubble",
-          "file": "carina-hubble-approach.rgba.gz"
+          "file": "carina-hubble-approach-feathered.rgba.gz"
         }
       ],
       "flightContext": {
@@ -339,7 +339,7 @@
         "layers": [
           {
             "name": "Roman release filters \u00b7 wide context",
-            "file": "carina-roman-context.rgba.gz"
+            "file": "carina-roman-context-feathered.rgba.gz"
           }
         ],
         "filters": {

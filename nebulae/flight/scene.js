@@ -522,7 +522,7 @@ function renderScene(now, showArt = true) {
 if (!cockpitFeed) renderer.setAnimationLoop(renderScene);
 
 try {
-  manifest = await readJSON(new URL('manifest.json?v=carina-close-approach', asset));
+  manifest = await readJSON(new URL('manifest.json?v=carina-feathered', asset));
   worldBasis = basis(manifest.targets.orion);
   const mission = new URLSearchParams(location.search);
   const destination = mission.get('target');
