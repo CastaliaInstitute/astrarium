@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   build-and-publish:
+    outputs:
+      changed: ${{ steps.update-pages.outputs.changed }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the book source
@@ -52,6 +54,7 @@ jobs:
           cp -a "$GITHUB_WORKSPACE/docs/_build/html/." pages/time-travel-book/
 
       - name: Commit and push the Pages update
+        id: update-pages
         working-directory: pages
         run: |
           git config user.name "github-actions[bot]"
@@ -63,3 +66,13 @@ jobs:
           fi
           git commit -m "Publish interactive time-travel book"
           git push origin HEAD:gh-pages
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build-and-publish
+    if: needs.build-and-publish.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
