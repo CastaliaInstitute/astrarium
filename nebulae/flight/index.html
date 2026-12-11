@@ -89,45 +89,46 @@
   .bridge-buttons :focus-visible { outline: 2px solid #c0e6ff; }
   .flight-telemetry { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: 50%;
     transform: translateX(-50%); box-sizing: border-box; width: min(1060px, calc(100% - 16px));
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 10px;
-    padding: 3px 9px; border: 1px solid #58748a; border-radius: .4rem; background: #081522ed;
-    color: #f3faff; font: 12px/1.25 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px;
+    padding: 2px 7px; border: 1px solid #58748a; border-radius: .4rem; background: #081522ed;
+    color: #f3faff; font: 11px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
   .flight-telemetry[hidden], .flight-telemetry dl > div[hidden] { display: none; }
   .flight-telemetry dl { display: grid; flex: 1 1 0; align-items: start;
     grid-template-columns: .8fr 1.4fr 1fr 1.15fr .8fr .8fr 1.55fr;
-    gap: 4px 8px; margin: 0; min-width: 0; }
+    gap: 2px 6px; margin: 0; min-width: 0; }
   .flight-telemetry dl > div { min-width: 0; }
   .flight-telemetry .mission-rail { flex: 0 0 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
-    width: 100%; padding: 3px 0 4px; border-bottom: 1px solid #385269; margin: 0; list-style: none; }
+    width: 100%; padding: 0 0 2px; border-bottom: 1px solid #385269; margin: 0; list-style: none; }
   .mission-rail li { position: relative; display: grid; justify-items: center; gap: 1px;
     color: #9eb0c1; text-align: center; font-size: 10px; line-height: 1.1; }
-  .mission-rail li:not(:last-child)::after { content: ""; position: absolute; top: 9px; left: calc(50% + 17px);
-    width: calc(100% - 34px); border-top: 1px solid #385269; }
+  .mission-rail li:not(:last-child)::after { content: ""; position: absolute; top: 8px; left: calc(50% + 14px);
+    width: calc(100% - 28px); border-top: 1px solid #385269; }
   .mission-rail li[data-state="done"] { color: #8dd2c4; }
   .mission-rail li[aria-current="step"] { color: #e6fff9; font-weight: 700; }
-  .flight-telemetry .mission-rail canvas { width: 32px; border: 0; }
+  .flight-telemetry .mission-rail canvas { width: 26px; border: 0; }
   .mission-rail li[aria-current="step"] canvas { border-radius: 4px; background: #2a514f; }
   @media (max-width: 600px) {
     .mission-rail li { font-size: 8px; align-content: start; }
-    .flight-telemetry .mission-rail canvas { width: 23px; }
-    .mission-rail li:not(:last-child)::after { top: 7px; left: calc(50% + 12px); width: calc(100% - 24px); }
+    .mission-rail li span { block-size: 2lh; }
+    .flight-telemetry .mission-rail canvas { width: 20px; }
+    .mission-rail li:not(:last-child)::after { top: 6px; left: calc(50% + 11px); width: calc(100% - 22px); }
   }
   .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
-  .flight-telemetry dd { margin: 2px 0 0; font-weight: 650; height: 2lh; overflow: hidden; overflow-wrap: anywhere;
+  .flight-telemetry dd { margin: 0; font-weight: 650; height: 2lh; overflow: hidden; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .flight-telemetry > canvas { width: 190px; }
   @media (max-width: 860px) {
     .flight-telemetry dl { flex-basis: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
-    .flight-telemetry > canvas { border-left: 0; }
+    .flight-telemetry #reference-row { grid-column: span 2; }
+    .flight-telemetry > canvas { width: 176px; border-left: 0; }
   }
   .flight-telemetry canvas { position: static; inset: auto; flex: none; display: block;
-    width: 232px; max-width: 100%; height: auto; border-left: 1px solid #385269; }
+    max-width: 100%; height: auto; }
   @media (max-width: 600px) {
-    .flight-telemetry { gap: 2px; width: calc(100% - 12px); padding-top: 6px; }
-    .flight-telemetry dl { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      text-align: center; gap: 3px 5px; }
+    .flight-telemetry { width: calc(100% - 8px); padding-inline: 4px; }
     .flight-telemetry dt { font-size: 9px; }
-    .flight-telemetry dd { font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; }
-    .flight-telemetry > canvas { width: 190px; border-left: 0; }
+    .flight-telemetry dd { font-size: 10px; }
+    .flight-telemetry > canvas { width: 156px; }
   }
   @media (max-width: 640px) { .console { inset-inline: 2%; } }
 </style>
