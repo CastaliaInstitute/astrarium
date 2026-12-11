@@ -653,6 +653,17 @@ try {
     const isFlipping = time => (time > flipStart && time < flipEnd) ||
       (flightPass && time >= arrivalTime && time < arrivalTime + approachFlipDuration);
     const smoothThrust = acceleration => 1 - Math.exp(-Math.sqrt(acceleration) * 1.15);
+    function guidanceHeading(travelDirection, seconds) {
+      if (shipVelocity.lengthSq() <= 1e-16) return commandedHeading(travelDirection, seconds);
+      // Follow the flight vector on the straight leg. Anticipate the turns
+      // on the local spline so the engines can actually bend the trajectory.
+      const splineGuidance = flightPass ?
+        THREE.MathUtils.smoothstep(routeTime(seconds), arrivalTime + approachFlipDuration,
+          arrivalTime + approachFlipDuration + 1.5) : 0;
+      const directionOfTravel = shipVelocity.clone().normalize().lerp(travelDirection, splineGuidance).normalize();
+      return commandedHeading(directionOfTravel, seconds);
+    }
+
     function integrateThrust(seconds, nose) {
       const sample = 0.008;
       while (flightTime < seconds) {
@@ -696,14 +707,14 @@ try {
       travel(seconds, reduced, forward) {
         elapsed = seconds * 1000;
         const travelDirection = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, samplePosition).clone();
-        const heading = reduced ? travelDirection : commandedHeading(travelDirection, seconds);
-        const nose = forward ? ecliptic(forward).normalize() : heading;
+        const nose = forward ? ecliptic(forward).normalize() : guidanceHeading(travelDirection, seconds);
         if (reduced) {
           local.getPointAt(interiorArc, camera.position);
         } else {
           integrateThrust(seconds, nose);
           camera.position.copy(shipPosition);
         }
+        const heading = reduced ? travelDirection : guidanceHeading(travelDirection, seconds);
         const thrust = reduced ? 0 : command.length();
         const axial = command.dot(nose);
         const travelTime = routeTime(seconds);

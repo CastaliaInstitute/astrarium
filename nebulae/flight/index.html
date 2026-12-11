@@ -1652,7 +1652,7 @@ function start() {
     orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=carina-feathered`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=velocity-heading`;
     document.body.append(orionFrame);
   }
 
@@ -1695,6 +1695,8 @@ function start() {
 
   function deepSkyNavigation(now) {
     if (orionState && !reducedMotion && orionState.traveled < 0.001) return "Earth departure";
+    if (orionState?.flipping) return orionState.flightPhase === "arrival" ? "Turn prograde" : "Flip to brake";
+    if (orionState?.flightPhase === "brake") return "Retrograde braking";
     if (orionState?.passed && orionState.distanceToTarget > orionState.approachDistance) return `Beyond ${missionDestination.name}`;
     if (orionState) return orionState.distanceToTarget > (orionState.approachDistance ?? 2) ?
       `Transit to ${missionDestination.name}` : `${missionDestination.title} flythrough`;
