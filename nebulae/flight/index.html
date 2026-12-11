@@ -16,8 +16,6 @@
   body { margin: 0; background: #070b16; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
   #bridge-mesh { pointer-events: none; }
-  #enter-bridge { position: fixed; right: 1rem; bottom: 1rem; padding: .65rem .95rem;
-    color: #eaf2ff; background: #132236; border: 1px solid #586e84; border-radius: .4rem; cursor: pointer; }
   #orion-renderer { position: fixed; inset: 0 auto auto 0; width: 2px; height: 2px;
     opacity: 0; pointer-events: none; border: 0; }
   #flight.bridge-view { opacity: 0; cursor: grab; }
@@ -93,10 +91,9 @@
 </style>
 </head>
 <body>
-<canvas id="flight" aria-label="Starship simulator. Drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
+<canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
 
 <canvas id="bridge-mesh" aria-hidden="true" hidden></canvas>
-<button id="enter-bridge" type="button" hidden>Captain’s chair</button>
 <section id="bridge" aria-label="Starship bridge" hidden>
   <div class="viewscreen-hud" aria-label="Digital viewport overlays" hidden>
     <div id="piloting-hud">
@@ -236,8 +233,8 @@ function start() {
   const gravityBodies = metadata.planets.map(({index, name}) => ({index, gm: planetGM[name]}));
   const mode = new URLSearchParams(location.search);
   const missionDestination = mode.get("mission") === "carina"
-    ? {id: "carina", name: "Carina", title: "Carina Cosmic Cliffs", distance: 7600, ra: 159.2126, dec: -58.62}
-    : {id: "orion", name: "Orion", title: "Orion Nebula", distance: 1400, ra: 83.8134232525, dec: -5.3730811989};
+    ? {id: "carina", name: "Carina", title: "Carina Cosmic Cliffs", observations: "Hubble / Webb / Roman", distance: 7600, ra: 159.2126, dec: -58.62}
+    : {id: "orion", name: "Orion", title: "Orion Nebula", observations: "Roman WFI", distance: 1400, ra: 83.8134232525, dec: -5.3730811989};
   let deepSkyMission = ["orion", "carina"].includes(mode.get("mission")) ||
     !["tour", "live", "seat", "bridge", "view"].some(key => mode.has(key));
   let liveMode = !deepSkyMission && !["asteroids", "1"].includes(mode.get("tour")) && mode.get("live") !== "0";
@@ -532,6 +529,7 @@ function start() {
     uniform sampler2D planetMap;
     uniform sampler2D earthObservationMap;
     uniform vec3 launchLight;
+    uniform float engineOpacity;
     uniform float earthRotation;
     uniform mat3 modelRotation;
     out vec4 color;
@@ -577,7 +575,7 @@ function start() {
           return;
         }
         if (materialMode == 6) {
-          color = vec4(planetColor, 1.0);
+          color = vec4(planetColor, engineOpacity);
           return;
         }
         if (materialMode == 5 || materialMode == 7 || materialMode == 14) {
@@ -662,7 +660,7 @@ function start() {
   gl.useProgram(program);
   const uniforms = Object.fromEntries(
     ["right", "up", "forward", "camera", "focal", "nearDistance", "materialMode", "planetColor", "planetMap", "modelRotation", "launchLight",
-      "launchShadowPlane", "launchShadowSun", "earthRotation", "earthObservationMap"]
+      "launchShadowPlane", "launchShadowSun", "earthRotation", "earthObservationMap", "engineOpacity"]
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
   const instances = gl.createBuffer();
@@ -831,6 +829,12 @@ function start() {
     for (const sign of [-1, 1]) {
       jet("q", [sign * 3.71, sign * 2.56, 16], [0, sign, 0]);
       jet("e", [sign * 3.71, -sign * 2.56, 16], [0, -sign, 0]);
+    }
+    for (const [axis, outward] of [["x", [1, 0, 0]], ["y", [0, 1, 0]]]) {
+      for (const sign of [-1, 1]) for (const end of [-1, 1]) {
+        const direction = scale(outward, sign * end);
+        jet(`rcs-${axis}-${sign}`, add(scale(direction, 4.25), [0, 0, end < 0 ? -14 : 19]), direction);
+      }
     }
     return [
       {mesh: meshGeometry(new Float32Array(steel)), color: [0.78, 0.82, 0.87], brushedHull: true},
@@ -1422,7 +1426,11 @@ function start() {
     [20.0, 260, 150, 465, 84], [24.0, 511, 195, 1640, 90],
   ];
   const launchDuration = launchTimeline.at(-1)[0];
-  const transferDuration = 7;
+  const transferDuration = deepSkyMission ? 10 : 7;
+  const attitudeDuration = 5.5;
+  const transferClockRate = 24;
+  const auPerLightYear = 63241.077;
+  const easeMotion = t => t ** 3 * (10 + t * (-15 + 6 * t));
   const destinationDirection = (() => {
     const ra = missionDestination.ra * Math.PI / 180, dec = missionDestination.dec * Math.PI / 180;
     const y = Math.sin(ra) * Math.cos(dec), z = Math.sin(dec);
@@ -1507,23 +1515,25 @@ function start() {
   let bridgeLoading;
   let exteriorVisible = true;
   let nextExteriorFrame = 0;
-  const enterBridge = document.querySelector("#enter-bridge");
-  let orionFrame, orionStart, orionState, orionImage, nextOrionFrame = 0, orionTimeout;
+  let orionFrame, orionState, orionImage, orionTimeout, gaiaReadyAt;
+  let cruiseElapsed = 0;
+  let departureState;
 
   function prepareOrion() {
     if (!deepSkyMission || orionFrame) return;
     orionFrame = document.createElement("iframe");
     orionFrame.id = "orion-renderer";
-    orionFrame.title = `Roman ${missionDestination.name} camera`;
+    orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=cockpit`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=continuous`;
     document.body.append(orionFrame);
   }
 
   function resetOrion() {
-    orionStart = orionState = orionImage = orionTimeout = undefined;
-    nextOrionFrame = 0;
+    orionState = orionImage = orionTimeout = gaiaReadyAt = undefined;
+    cruiseElapsed = 0;
+    departureState = undefined;
     if (deepSkyMission) orionFrame?.contentWindow?.astrariumOrion?.reset?.();
     else {
       orionFrame?.remove();
@@ -1532,35 +1542,30 @@ function start() {
     prepareOrion();
   }
 
-  function drawOrionFrame(now) {
-    if (!deepSkyMission || manual || launchElapsed < launchDuration || transferElapsed < transferDuration) return 0;
-    const renderer = orionFrame?.contentWindow?.astrariumOrion;
-    if (!renderer?.frame) {
-      orionTimeout ??= now + 25000;
-      return 0;
+  function deepSkyRenderer() {
+    return orionFrame?.contentWindow?.astrariumOrion;
+  }
+
+  function updateDeepSky(elapsed) {
+    const renderer = deepSkyRenderer();
+    if (!renderer?.travel) {
+      orionTimeout ??= performance.now() + 25000;
+      return;
     }
-    if (orionStart === undefined) {
-      orionStart = now;
-      if (viewscreenFeed === "aft" || viewscreenFeed === "earth") {
-        viewscreenFeed = "viewport";
-        for (const option of feedButtons) option.setAttribute("aria-pressed", String(option.dataset.feed === "viewport"));
-      }
+    if (!orionState && (viewscreenFeed === "aft" || viewscreenFeed === "earth")) {
+      viewscreenFeed = "viewport";
+      for (const option of feedButtons) option.setAttribute("aria-pressed", String(option.dataset.feed === "viewport"));
     }
-    if (now >= nextOrionFrame) {
-      nextOrionFrame = now + 1000 / 30;
-      orionState = renderer.frame(now - orionStart, reducedMotion);
-      orionImage = renderer.canvas;
-      gl.bindTexture(gl.TEXTURE_2D, deepSkyTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, orionImage);
-    }
-    return reducedMotion ? 1 : smooth((now - orionStart) / 3000);
+    cruiseElapsed += elapsed;
+    orionState = renderer.travel(cruiseElapsed, reducedMotion);
   }
 
   function deepSkyNavigation(now) {
     if (orionState) return orionState.distanceToTarget > (orionState.approachDistance ?? 2) ?
-      `Transit to ${missionDestination.name}` : `Roman ${missionDestination.name} flythrough`;
+      `Transit to ${missionDestination.name}` : `${missionDestination.title} flythrough`;
     if (orionFrame?.contentWindow?.astrariumOrion?.error || now >= orionTimeout) return `${missionDestination.name} camera unavailable`;
-    return transferElapsed < transferDuration ? "Earth departure" : `Loading Roman ${missionDestination.name}`;
+    return transferElapsed < attitudeDuration ? "Turning on attitude thrusters" :
+      `Loading ${missionDestination.name} observations`;
   }
 
 
@@ -1582,7 +1587,6 @@ function start() {
   function showBridge(enabled) {
     bridgeOpen = enabled;
     bridge.hidden = !enabled;
-    enterBridge.hidden = enabled || !deepSkyMission;
     bridgeCanvas.hidden = !enabled;
     if (!enabled) {
       canvas.classList.remove("bridge-view");
@@ -1612,7 +1616,7 @@ function start() {
         missionSeconds < 153 ? "Hot staging" : missionSeconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO") :
         deepSkyMission ? deepSkyNavigation(time) : transferElapsed < transferDuration ? "Orbit transfer" : "Guided tour";
     const guidance = !liveMode && !manual && !landing ? pose.guidance : null;
-    const relativeSpeed = manual ? Math.hypot(...velocity) : guidance?.speed;
+    const relativeSpeed = manual ? Math.hypot(...velocity) : pose.maneuver?.speed ?? guidance?.speed;
     bridgeSpeed.textContent = landing ? "0 m/s" : relativeSpeed === undefined ? "—" :
       relativeSpeed >= 1 ? `${relativeSpeed.toFixed(2)} km/s` : `${(relativeSpeed * 1000).toFixed(1)} m/s`;
     bridgeThrottle.textContent = manual && !landing ? `${Math.round(throttle * 100)}%` :
@@ -1678,8 +1682,8 @@ function start() {
       (3*t2 - 2*t3) * second[column] + (t3 - t2) * width * slope(index+1, column));
   }
 
-  function launchState() {
-    const [seconds, altitude, range, pitch] = launchProfile(launchElapsed);
+  function launchState(elapsed = launchElapsed) {
+    const [seconds, altitude, range, pitch] = launchProfile(elapsed);
     const pole = [0, 0.397777, 0.917482];
     const site = unit(metadata.satellites.starbaseDirection);
     const rotation = days * 2 * Math.PI * 1.0027378;
@@ -1705,13 +1709,28 @@ function start() {
   }
 
   function deepSkyDeparturePose() {
-    const start = launchState().pose;
-    const origin = center(earth.index);
-    const radial = unit(subtract(start.position, origin));
-    const blend = smooth(transferElapsed / transferDuration);
+    if (!departureState) {
+      const start = launchState(launchDuration);
+      const previous = launchState(launchDuration - 0.01);
+      departureState = {...start, velocity: scale(subtract(start.pose.position, previous.pose.position), 100)};
+    }
+    const start = departureState;
+    const turn = Math.min(1, transferElapsed / attitudeDuration);
+    const forward = blendDirection(start.pose.forward, destinationDirection, easeMotion(turn));
+    const angle = Math.acos(Math.max(-1, Math.min(1, dot(start.pose.forward, destinationDirection))));
+    const torqueAxis = cross(start.pose.forward, destinationDirection);
+    const angularAcceleration = 60 * turn * (1 - turn) * (1 - 2 * turn) / attitudeDuration ** 2;
+    const travel = orionState?.traveled ?? 0;
+    const heading = orionState ? deepSkyRenderer().toEcliptic(orionState.direction) : forward;
+    // Rebase the near render once the solar system is beyond visible angular size.
+    // Deep-sky position continues in light-years in the same coordinate frame.
+    const coastPosition = add(start.pose.position, scale(start.velocity, transferElapsed + Math.max(0, cruiseElapsed - (transferDuration - attitudeDuration))));
+    const nearPosition = add(coastPosition, scale(destinationDirection, Math.min(travel, 0.1) * auPerLightYear));
     return {
-      position: add(start.position, scale(radial, 18000 * blend / kmPerAu)),
-      forward: blendDirection(start.forward, destinationDirection, blend),
+      position: nearPosition,
+      forward: heading,
+      maneuver: {torque: scale(torqueAxis, angle * angularAcceleration / (Math.hypot(...torqueAxis) || 1)),
+        flame: orionState?.flame ?? 0},
     };
   }
 
@@ -2215,7 +2234,7 @@ function start() {
     let verticalAxis = upAxis;
     if (launch) verticalAxis = launch.up;
     else if (deepSkyMission && !manual && !landing) {
-      verticalAxis = blendDirection(launchState().up, upAxis, smooth(transferElapsed / transferDuration));
+      verticalAxis = blendDirection(launchState().up, upAxis, easeMotion(Math.min(1, transferElapsed / transferDuration)));
     } else if (landing) verticalAxis = unit(mix(upAxis, landing.normal, surfaceBlend()));
     else if (!manual && departureElapsed < departureSeconds) {
       const radial = unit(subtract(pose.position, center(earth.index)));
@@ -2276,7 +2295,7 @@ function start() {
       const wideShot = add(midpoint, scale(add(scale(side, 0.105 + Math.hypot(...spacing) * 1.12),
         scale(launch.up, 0.039)), 1 / kmPerAu));
       const launchCamera = mix(tracking, wideShot, staging);
-      const launchAim = mix(aim, midpoint, staging);
+      const launchAim = mix(aim, shipPosition, staging);
       camera = mix(launchCamera, camera, coast);
       return {position: camera, forward: blendDirection(unit(subtract(launchAim, launchCamera)), forward, coast),
         verticalAxis, shipPosition, orientation, launch};
@@ -2290,6 +2309,7 @@ function start() {
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
     gl.uniform1f(uniforms.nearDistance, 0.0005 / kmPerAu);
+    gl.uniform1f(uniforms.engineOpacity, 1);
     function drawPart({mesh, color}, material) {
       gl.bindVertexArray(mesh.vao);
       gl.uniform1i(uniforms.materialMode, material);
@@ -2368,12 +2388,35 @@ function start() {
     const exhaust = powered || (!manual && !landing && progress < 1 && pose.guidance?.powered) || upperLaunchBurn ||
       (landing?.automatic && landing.elapsed > ascentStart);
     const braking = !manual && !landing && progress < 1 && pose.guidance?.braking;
+    const maneuver = !manual && !view.launch ? pose.maneuver : null;
+    const warp = maneuver?.flame ?? 0;
+    const torque = maneuver?.torque ?? [0, 0, 0];
+    const pitch = dot(torque, view.orientation.slice(0, 3));
+    const yaw = dot(torque, view.orientation.slice(3, 6));
+    const jets = new Map([
+      ["rcs-x-1", Math.max(0, -yaw)], ["rcs-x--1", Math.max(0, yaw)],
+      ["rcs-y-1", Math.max(0, pitch)], ["rcs-y--1", Math.max(0, -pitch)],
+    ]);
     for (const {mesh, color, plume, vacuumPlume, brakePlume, tiles, brushedHull, key} of starship) {
-      if ((plume && !exhaust) || (vacuumPlume && !upperLaunchBurn) || (brakePlume && !braking)) continue;
-      if (key && (!manual || landing || !held.has(key))) continue;
+      const attitudeJet = key?.startsWith("rcs-");
+      const strength = attitudeJet ? Math.min(1, (jets.get(key) ?? 0) * 5) : 0;
+      if ((plume && !exhaust && !warp) || (vacuumPlume && !upperLaunchBurn && !warp) || (brakePlume && !braking)) continue;
+      if (key && (attitudeJet ? !strength : !manual || landing || !held.has(key))) continue;
       const hot = upperLaunchBurn && (plume || vacuumPlume);
-      drawPart({mesh, color: hot ? [1, 0.79, 0.53] : color},
+      const warpPlume = warp > 0 && (plume || vacuumPlume);
+      if (warpPlume || attitudeJet) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.depthMask(false);
+        gl.uniform1f(uniforms.engineOpacity, warpPlume ? warp * 0.85 : strength * 0.9);
+      }
+      drawPart({mesh, color: warpPlume ? [0.63, 0.20, 1.0] : hot ? [1, 0.79, 0.53] : color},
         plume || vacuumPlume || brakePlume || key ? 6 : tiles ? 7 : brushedHull ? 14 : 5);
+      if (warpPlume || attitudeJet) {
+        gl.uniform1f(uniforms.engineOpacity, 1);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
     }
     gl.uniform3f(uniforms.launchLight, 0, 0, 0);
   }
@@ -2435,14 +2478,30 @@ function start() {
     gl.uniform2f(uniforms.focal, 2 * focal / canvas.width, 2 * focal / canvas.height);
   }
 
-  function drawFlight(view, exterior = false, romanMix = 0) {
+  function drawFlight(view, exterior = false) {
     const {position, forward, verticalAxis} = view;
     const [cx, cy, cz] = position;
     const [fx, fy, fz] = forward;
     const [rx, ry, rz] = cameraRight(forward, verticalAxis);
     const [ux, uy, uz] = cross([rx, ry, rz], forward);
     const focal = Math.min(canvas.width, canvas.height) * 0.85;
-    if (romanMix === 1) {
+    const launchStarExposure = view.launch ?
+      1 - Math.exp(-Math.max(0, view.launch.altitude - 24) / 32) : 1;
+    const renderer = deepSkyMission && !manual ? deepSkyRenderer() : null;
+    let gaiaBlend = 0;
+    if (renderer?.allSkyStarCount) {
+      const now = performance.now();
+      gaiaReadyAt ??= now;
+      gaiaBlend = smooth((now - gaiaReadyAt) / 950);
+    }
+    const deepVisibility = launchStarExposure * gaiaBlend;
+    if (deepVisibility) {
+      renderer.frame(forward, [ux, uy, uz], canvas.width, canvas.height, focal, Boolean(orionState));
+      orionImage = renderer.canvas;
+      gl.bindTexture(gl.TEXTURE_2D, deepSkyTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, orionImage);
+    }
+    if (orionState?.traveled >= 0.1 && deepVisibility === 1) {
       drawDeepSkyBackground(1);
       if (exterior || !bridgeOpen) {
         setFlightCamera([rx, ry, rz], [ux, uy, uz], forward, position, focal);
@@ -2479,10 +2538,9 @@ function start() {
     const haze = view.launch ? Math.exp(-view.launch.altitude / 13) : 0;
     gl.clearColor(0.018, 0.024, 0.046, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (deepVisibility) drawDeepSkyBackground(deepVisibility);
     if (view.launch && haze > 0.001) drawLaunchAtmosphere(view.launch, [rx, ry, rz], [ux, uy, uz], forward, focal, haze);
-    const launchStarExposure = view.launch ?
-      1 - Math.exp(-Math.max(0, view.launch.altitude - 24) / 32) : 1;
-    const {planets, stations, modeledSlots} = drawSky([rx, ry, rz], [ux, uy, uz], forward, focal, position, launchStarExposure);
+    const {planets, stations, modeledSlots} = drawSky([rx, ry, rz], [ux, uy, uz], forward, focal, position, launchStarExposure * (1 - gaiaBlend));
     setFlightCamera([rx, ry, rz], [ux, uy, uz], forward, position, focal);
     gl.uniformMatrix3fv(uniforms.modelRotation, false, identityRotation);
     gl.uniform1i(uniforms.materialMode, 0);
@@ -2529,7 +2587,6 @@ function start() {
     }
     drawCatalogSatellites([rx, ry, rz], [ux, uy, uz], forward, focal, position, nearDistance,
       modeledSlots, launchStarExposure);
-    if (romanMix > 0) drawDeepSkyBackground(romanMix);
     if (exterior || !bridgeOpen || view.externalFeed) {
       drawStarship(view);
       if (view.launch) drawLaunchExhaust(view);
@@ -2645,7 +2702,7 @@ function start() {
       for (const readout of stageReadouts) readout.hidden = !launching;
     }
     const metrics = orionState ? [
-      ["Destination", missionDestination.title], ["Imaging", "Roman WFI"],
+      ["Destination", missionDestination.title], ["Observations", missionDestination.observations],
       ["Navigation", bridgeMode.textContent], [`Range to ${missionDestination.name}`, bridgeClock.textContent],
     ] : [
       ["Speed", speed], ["Earth altitude", altitude], ["Vertical rate", vertical], ["Pitch", pitch],
@@ -2684,7 +2741,7 @@ function start() {
       ctx.fillRect(0, 0, width, height);
       ctx.font = "bold 26px system-ui";
       ctx.fillStyle = "#d2e6f8";
-      ctx.fillText(`Route to Roman ${missionDestination.name}`, 16, 33);
+      ctx.fillText(`Route to ${missionDestination.name}`, 16, 33);
       ctx.strokeStyle = "#e9bd6b";
       ctx.lineWidth = 4;
       ctx.setLineDash([11, 8]);
@@ -2780,14 +2837,13 @@ function start() {
 
   function draw() {
     const now = performance.now();
-    const romanMix = drawOrionFrame(now);
     const refreshExterior = bridgeOpen && exteriorVisible && now >= nextExteriorFrame;
     if (refreshExterior) {
-      drawFlight(vehicleView(false), true, romanMix);
+      drawFlight(vehicleView(false), true);
       copyDisplay(canvas, exteriorContext);
       nextExteriorFrame = now + 66;
     }
-    drawFlight(vehicleView(), false, romanMix);
+    drawFlight(vehicleView());
     const refreshRoute = bridgeOpen && bridgeModel && now >= nextRouteFrame;
     if (refreshRoute) {
       nextRouteFrame = now + 200;
@@ -2819,8 +2875,9 @@ function start() {
     if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + elapsed);
     if (manual && !landing) changeReference(flightReference());
     const flightSeconds = elapsed * (manual && !landing ? manualClockRate() :
+      deepSkyMission && !launching ? transferClockRate :
       !landing && progress < 1 ? (pose.guidance?.clockRate ?? 60) : 60);
-    if ((elapsed || liveMode) && !orionState) {
+    if ((elapsed || liveMode) && (orionState?.traveled ?? 0) < 0.1) {
       const oldCenter = reference >= 0 ? center(reference) : null;
       // Keep a controllable approach speed, then let a landed observer ride a faster clock.
       const onSurface = landing?.elapsed >= descentSeconds &&
@@ -2839,9 +2896,16 @@ function start() {
       pose = livePose();
     } else if (launching) {
       pose = launchState().pose;
+    } else if (deepSkyMission) {
+      const previousTransfer = transferElapsed;
+      transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
+      if (transferElapsed >= attitudeDuration) {
+        updateDeepSky(Math.max(0, elapsed - Math.max(0, attitudeDuration - previousTransfer)));
+      }
+      pose = deepSkyDeparturePose();
     } else if (transferElapsed < transferDuration) {
       transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
-      pose = deepSkyMission ? deepSkyDeparturePose() : transferPose();
+      pose = transferPose();
     } else if (!deepSkyMission && departureElapsed < departureSeconds) {
       departureElapsed = Math.min(departureSeconds, departureElapsed + elapsed);
       pose = openingPose();
@@ -2929,10 +2993,29 @@ function start() {
   addEventListener("keyup", event => held.delete(event.key.toLowerCase()));
   addEventListener("blur", () => held.clear());
 
+  function hitsStarship(x, y) {
+    const {position, orientation, shipPosition, forward, verticalAxis} = vehicleView(false);
+    const nose = scale(orientation.slice(6, 9), -1);
+    const right = cameraRight(forward, verticalAxis), up = cross(right, forward);
+    const rect = canvas.getBoundingClientRect(), focal = Math.min(rect.width, rect.height) * 0.85;
+    const relative = subtract(shipPosition, position);
+    const depth = dot(relative, forward);
+    if (depth <= shipHalfKm / kmPerAu) return false;
+    const project = offset => {
+      const point = add(relative, scale(nose, offset * shipHalfKm / kmPerAu));
+      const z = dot(point, forward);
+      return [rect.left + rect.width / 2 + focal * dot(point, right) / z,
+        rect.top + rect.height / 2 - focal * dot(point, up) / z];
+    };
+    const [ax, ay] = project(-1), [bx, by] = project(1);
+    const dx = bx - ax, dy = by - ay;
+    const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / Math.max(1, dx * dx + dy * dy)));
+    return Math.hypot(x - ax - along * dx, y - ay - along * dy) < Math.max(12, focal * 0.008 / kmPerAu / depth);
+  }
+
   canvas.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
-    if (!bridgeOpen && !orionState) takeControl();
-    pointer = {interior: bridgeOpen, id: event.pointerId, x: event.clientX, y: event.clientY,
+    pointer = {interior: bridgeOpen, ship: !bridgeOpen && hitsStarship(event.clientX, event.clientY), id: event.pointerId, x: event.clientX, y: event.clientY,
       touch: event.pointerType === "touch", travel: 0, started: event.timeStamp};
     canvas.setPointerCapture(event.pointerId);
     awaken();
@@ -2949,7 +3032,9 @@ function start() {
       awaken();
       return;
     }
-    if (orionState) return;
+    if (orionState || (deepSkyMission && !manual)) return;
+    if (pointer.travel <= 10) return;
+    takeControl();
     const forward = pose.forward;
     const yaw = Math.atan2(forward[1], forward[0]) + dx * 0.003;
     const pitch = Math.max(-1.54, Math.min(1.54, Math.asin(forward[2]) + dy * 0.003));
@@ -2961,6 +3046,10 @@ function start() {
   });
   canvas.addEventListener("pointerup", event => {
     if (event.pointerId !== pointer?.id || pointer.travel > 10) return;
+    if (pointer.ship && hitsStarship(event.clientX, event.clientY)) {
+      selectChair(true);
+      return;
+    }
     if (pointer.interior) {
       const display = bridgeModel?.displayAt(event.clientX, event.clientY);
       if (display) {
@@ -2996,7 +3085,6 @@ function start() {
     for (const option of feedButtons) option.setAttribute("aria-pressed", String(option === button));
     awaken();
   });
-  enterBridge.addEventListener("click", () => selectChair(true));
   chairButton.addEventListener("click", () => selectChair(!captainStation));
   for (const [button, overlay] of [[hudButton, pilotingHud], [viewportDataButton, viewportData]]) {
     button.addEventListener("click", () => {

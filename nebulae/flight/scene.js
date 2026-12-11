@@ -435,7 +435,7 @@ function addCarinaArt() {
   constellationScene.add(carinaArt);
 }
 
-function renderScene(now) {
+function renderScene(now, showArt = true) {
   const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
   previous = now;
   if (!target) return;
@@ -494,7 +494,7 @@ function renderScene(now) {
     gas.uniforms.cameraTransform.value.copy(cameraRotation);
     renderer.render(backdrop, clipCamera);
   }
-  if (carinaArt) {
+  if (carinaArt && showArt) {
     const remaining = camera.position.distanceTo(target.center) / target.selection.distanceLy;
     carinaArt.position.copy(camera.position);
     carinaArt.material.opacity = 0.85 * THREE.MathUtils.smoothstep(remaining, 0.48, 0.85);
@@ -528,31 +528,81 @@ try {
   if (cockpitFeed) {
     if (initial === "carina") addCarinaArt();
     starsToggle.checked = true;
-    if (typeof loadPackedStars === 'function') {
-      await loadPackedStars(manifest.allSkyStars, gaiaScene).catch(() => {});
-    }
-    let started = false;
+    const allSkyStarCount = await loadPackedStars(manifest.allSkyStars, gaiaScene);
+    const entry = front(target);
+    const direction = entry.clone().normalize();
+    // Start with a straight spline segment so the join preserves heading.
+    const local = new THREE.CatmullRomCurve3([
+      entry.clone().addScaledVector(direction, -target.width * 0.35),
+      entry,
+      entry.clone().addScaledVector(direction, target.width * 0.35),
+      ...localFlight().map(step => step.position),
+    ]);
+    const join = entry;
+    const joinTravel = local.getLengths()[40];
+    const localLength = local.getLength();
+    const joinDistance = join.length();
+    const cruiseDuration = 16;
+    // Ease out of the solar system, compress interstellar transit, then
+    // approach the volume with a speed that matches the spline.
+    const compression = 30;
+    const midpoint = Math.exp(23);
+    const odds = Math.expm1(compression);
+    const end = odds / (odds + midpoint);
+    const distanceAt = fraction => {
+      const progress = Math.expm1(compression * fraction);
+      return (joinDistance / end) * progress / (progress + midpoint);
+    };
+    const compressedScale = (joinDistance / end) * midpoint * compression *
+      Math.exp(compression) / ((odds + midpoint) ** 2 * cruiseDuration);
+    const remaining = localLength - joinTravel;
+    const localDuration = 2 * remaining / compressedScale;
+    const ecliptic = ([x, y, z]) => worldPosition(new THREE.Vector3(x,
+      0.917482 * y - 0.397777 * z, 0.397777 * y + 0.917482 * z));
+    let elapsed = 0;
+    camera.position.set(0, 0, 0);
     window.astrariumOrion = {
       canvas,
+      allSkyStarCount,
       reset() {
         stop();
-        started = false;
+        camera.position.set(0, 0, 0);
+        previous = elapsed = 0;
       },
-      frame(elapsed, reduced) {
-        if (!started) {
-          if (reduced) camera.position.copy(front(target));
-          else camera.position.set(0, 0, 0);
-          camera.lookAt(target.center);
-          rotation.setFromQuaternion(camera.quaternion);
-          previous = elapsed;
-          if (!reduced) play([leg(front(target), target.center, 10500), ...localFlight()]);
-          started = true;
+      travel(seconds, reduced) {
+        elapsed = seconds * 1000;
+        const ramp = THREE.MathUtils.clamp(seconds / 3, 0, 1);
+        const travelTime = seconds < 3 ? 3 * (ramp ** 3 - 0.5 * ramp ** 4) : seconds - 1.5;
+        const fraction = travelTime / cruiseDuration;
+        if (fraction < 1 && !reduced) {
+          const traveled = distanceAt(fraction);
+          camera.position.copy(direction).multiplyScalar(traveled);
+          return {direction: direction.toArray(), traveled, flame: ramp ** 2 * (3 - 2 * ramp), targetDistance: target.selection.distanceLy,
+            distanceToTarget: camera.position.distanceTo(target.center)};
         }
-        renderScene(elapsed);
-        return {
-          targetDistance: target.selection.distanceLy,
-          distanceToTarget: camera.position.distanceTo(target.center),
-        };
+        const t = reduced ? 0 : Math.min(1, (travelTime - cruiseDuration) / localDuration);
+        const arc = (joinTravel + remaining * (2 * t - t * t)) / localLength;
+        local.getPointAt(arc, camera.position);
+        return {direction: local.getTangentAt(arc).toArray(), traveled: camera.position.length(), flame: 1 - t * t * (3 - 2 * t),
+          targetDistance: target.selection.distanceLy, distanceToTarget: camera.position.distanceTo(target.center)};
+      },
+      frame(forward, up, width, height, focal, showArt) {
+        const aspect = width / height;
+        const fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * focal)));
+        if (camera.aspect !== aspect || camera.fov !== fov) {
+          renderer.setSize(960, Math.round(960 / aspect), false);
+          camera.aspect = aspect;
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
+        camera.up.copy(ecliptic(up));
+        camera.lookAt(ecliptic(forward).add(camera.position));
+        renderScene(elapsed, showArt);
+      },
+      toEcliptic([x, y, z]) {
+        const icrs = worldBasis.east.clone().multiplyScalar(x).addScaledVector(worldBasis.north, y)
+          .addScaledVector(worldBasis.radial, -z);
+        return [icrs.x, 0.917482 * icrs.y + 0.397777 * icrs.z, -0.397777 * icrs.y + 0.917482 * icrs.z];
       },
     };
   } else {

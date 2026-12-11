@@ -72,15 +72,41 @@
         192,
         88
       ],
-      "geometry": "Roman F146 and F213 constrain the projected emission. Cloud depth is modeled.",
+      "geometry": "Calibrated Hubble F673N, Webb F770W and Roman F146/F213 constrain a shared angular grid. Color represents relative intensity by wavelength. Cloud depth is modeled.",
       "layers": [
+        {
+          "name": "Hubble / Webb / Roman",
+          "file": "carina-hubble-webb-roman.rgba.gz"
+        },
         {
           "name": "Roman F146 / F213",
           "file": "carina-roman.rgba.gz"
         }
       ],
       "packedGaia": "carina-gaia.bin.gz",
-      "packedRoman": "carina-roman.bin.gz"
+      "packedRoman": "carina-roman.bin.gz",
+      "registration": {
+        "frame": "ICRS",
+        "pixelScaleArcsec": 1.875,
+        "method": "FITS WCS to Roman tangent grid",
+        "coverage": {
+          "hubble": 0.370361328125,
+          "webb": 0.3350694444444444,
+          "hubbleWebbOverlap": 0.228759765625
+        },
+        "maxWcsRoundTripArcsec": {
+          "hubble": 1.6246791768403754e-10,
+          "webb": 1.6248484678544584e-10
+        },
+        "sources": {
+          "hubble": [
+            "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_drz.fits",
+            "https://archive.stsci.edu/pub/hlsp/carina/hlsp_carina_hst_wfpc2_33_f673n_v1_wht.fits"
+          ],
+          "webb": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:JWST/product/jw02731-o002_t017_miri_f770w_i2d.fits",
+          "roman": "https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets/image-mosaics-datasets"
+        }
+      }
     },
     "m13": {
       "name": "Hercules Globular Cluster",
