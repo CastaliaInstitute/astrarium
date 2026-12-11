@@ -232,9 +232,12 @@ function start() {
     uranus: 5794556.4, neptune: 6836527.1006};
   const gravityBodies = metadata.planets.map(({index, name}) => ({index, gm: planetGM[name]}));
   const mode = new URLSearchParams(location.search);
-  let orionMission = mode.get("mission") === "orion" ||
+  const missionDestination = mode.get("mission") === "carina"
+    ? {id: "carina", name: "Carina", title: "Carina Cosmic Cliffs", distance: 7600, ra: 159.2126, dec: -58.62}
+    : {id: "orion", name: "Orion", title: "Orion Nebula", distance: 1400, ra: 83.8134232525, dec: -5.3730811989};
+  let deepSkyMission = ["orion", "carina"].includes(mode.get("mission")) ||
     !["tour", "live", "seat", "bridge", "view"].some(key => mode.has(key));
-  let liveMode = !orionMission && !["asteroids", "1"].includes(mode.get("tour")) && mode.get("live") !== "0";
+  let liveMode = !deepSkyMission && !["asteroids", "1"].includes(mode.get("tour")) && mode.get("live") !== "0";
   const catalogStepSeconds = 30;
   const satelliteFrames = new Map();
   let pendingFrame = null;
@@ -1417,9 +1420,8 @@ function start() {
   ];
   const launchDuration = launchTimeline.at(-1)[0];
   const transferDuration = 7;
-  const orionDistance = 1400;
-  const orionDirection = (() => {
-    const ra = 83.8134232525 * Math.PI / 180, dec = -5.3730811989 * Math.PI / 180;
+  const destinationDirection = (() => {
+    const ra = missionDestination.ra * Math.PI / 180, dec = missionDestination.dec * Math.PI / 180;
     const y = Math.sin(ra) * Math.cos(dec), z = Math.sin(dec);
     return [Math.cos(ra) * Math.cos(dec), 0.917482 * y + 0.397777 * z, -0.397777 * y + 0.917482 * z];
   })();
@@ -1429,7 +1431,7 @@ function start() {
   let transferElapsed = liveMode || reducedMotion ? transferDuration : 0;
   let departureElapsed = liveMode || reducedMotion ? departureSeconds : ascentToOrbit;
   let progress = reducedMotion ? 0.25 : 0;
-  let pose = liveMode ? livePose() : reducedMotion && !orionMission ? guided(progress) : launchState().pose;
+  let pose = liveMode ? livePose() : reducedMotion && !deepSkyMission ? guided(progress) : launchState().pose;
   let previous;
   let animation;
   let manual = false;
@@ -1506,13 +1508,13 @@ function start() {
   let orionFrame, orionStart, orionState, orionImage, nextOrionFrame = 0, orionTimeout;
 
   function prepareOrion() {
-    if (!orionMission || orionFrame) return;
+    if (!deepSkyMission || orionFrame) return;
     orionFrame = document.createElement("iframe");
     orionFrame.id = "orion-renderer";
-    orionFrame.title = "Roman Orion camera";
+    orionFrame.title = `Roman ${missionDestination.name} camera`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = "deep-sky.html?target=orion&embed=starship&v=cockpit";
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=cockpit`;
     document.body.append(orionFrame);
   }
 
@@ -1520,7 +1522,7 @@ function start() {
     orionStart = orionState = orionImage = orionTimeout = undefined;
     nextOrionFrame = 0;
     orionOutput.hidden = true;
-    if (orionMission) orionFrame?.contentWindow?.astrariumOrion?.reset?.();
+    if (deepSkyMission) orionFrame?.contentWindow?.astrariumOrion?.reset?.();
     else {
       orionFrame?.remove();
       orionFrame = undefined;
@@ -1529,7 +1531,7 @@ function start() {
   }
 
   function drawOrionFrame(now) {
-    if (!orionMission || manual || launchElapsed < launchDuration || transferElapsed < transferDuration) return 0;
+    if (!deepSkyMission || manual || launchElapsed < launchDuration || transferElapsed < transferDuration) return 0;
     const renderer = orionFrame?.contentWindow?.astrariumOrion;
     if (!renderer?.frame) {
       orionTimeout ??= now + 25000;
@@ -1550,10 +1552,11 @@ function start() {
     return reducedMotion ? 1 : smooth((now - orionStart) / 1250);
   }
 
-  function orionNavigation(now) {
-    if (orionState) return orionState.distanceToTarget > 2 ? "Transit to Orion" : "Roman Orion flythrough";
-    if (orionFrame?.contentWindow?.astrariumOrion?.error || now >= orionTimeout) return "Orion camera unavailable";
-    return transferElapsed < transferDuration ? "Earth departure" : "Loading Roman Orion";
+  function deepSkyNavigation(now) {
+    if (orionState) return orionState.distanceToTarget > (orionState.approachDistance ?? 2) ?
+      `Transit to ${missionDestination.name}` : `Roman ${missionDestination.name} flythrough`;
+    if (orionFrame?.contentWindow?.astrariumOrion?.error || now >= orionTimeout) return `${missionDestination.name} camera unavailable`;
+    return transferElapsed < transferDuration ? "Earth departure" : `Loading Roman ${missionDestination.name}`;
   }
 
 
@@ -1602,7 +1605,7 @@ function start() {
         missionSeconds < launchEvents.boosterCutoff ? "Booster ascent" :
         missionSeconds < launchEvents.staging ? "Booster MECO" :
         missionSeconds < 153 ? "Hot staging" : missionSeconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO") :
-        orionMission ? orionNavigation(time) : transferElapsed < transferDuration ? "Orbit transfer" : "Guided tour";
+        deepSkyMission ? deepSkyNavigation(time) : transferElapsed < transferDuration ? "Orbit transfer" : "Guided tour";
     const guidance = !liveMode && !manual && !landing ? pose.guidance : null;
     const relativeSpeed = manual ? Math.hypot(...velocity) : guidance?.speed;
     bridgeSpeed.textContent = landing ? "0 m/s" : relativeSpeed === undefined ? "—" :
@@ -1610,11 +1613,11 @@ function start() {
     bridgeThrottle.textContent = manual && !landing ? `${Math.round(throttle * 100)}%` :
       guidance ? (guidance.braking ? "BRAKING" : guidance.powered ? "THRUST" : "COAST") : "AUTO";
     bridgeClockLabel.textContent = liveMode ? "UTC" : launching ? "Mission elapsed" :
-      orionState ? "Range to Orion" : orionMission ? "Mission phase" : "Tour clock";
+      orionState ? `Range to ${missionDestination.name}` : deepSkyMission ? "Mission phase" : "Tour clock";
     viewportData.dataset.mission = orionState ? "orion" : "solar";
-    viewportClockLabel.textContent = orionState ? "Range to Orion" : "Flight clock";
+    viewportClockLabel.textContent = orionState ? `Range to ${missionDestination.name}` : "Flight clock";
     const elapsedMission = launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : missionSeconds;
-    bridgeClock.textContent = launching ? missionClock(elapsedMission) : orionMission && !manual ?
+    bridgeClock.textContent = launching ? missionClock(elapsedMission) : deepSkyMission && !manual ?
       (orionState ? `${orionState.distanceToTarget.toFixed(orionState.distanceToTarget < 2 ? 2 : 1)} ly` : "Earth departure") :
       new Date(metadata.satellites.epochMillis + days * 86400000).toISOString().slice(11, 19);
     missionMilestones.hidden = !launching;
@@ -1628,7 +1631,7 @@ function start() {
     }
     imageryStatus.parentElement.hidden = Boolean(orionState);
     drawDashboard(launching);
-    const [x, y, z] = orionState ? orionDirection : vehicleView().forward;
+    const [x, y, z] = orionState ? destinationDirection : vehicleView().forward;
     const azimuth = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     const elevation = Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI;
     hudHeading.textContent = `AZ ${azimuth.toFixed(1)}° · EL ${elevation.toFixed(1)}°`;
@@ -1696,14 +1699,14 @@ function start() {
       scale(north, separation * 0.008));
   }
 
-  function orionDeparturePose() {
+  function deepSkyDeparturePose() {
     const start = launchState().pose;
     const origin = center(earth.index);
     const radial = unit(subtract(start.position, origin));
     const blend = smooth(transferElapsed / transferDuration);
     return {
       position: add(start.position, scale(radial, 18000 * blend / kmPerAu)),
-      forward: blendDirection(start.forward, orionDirection, blend),
+      forward: blendDirection(start.forward, destinationDirection, blend),
     };
   }
 
@@ -2575,8 +2578,8 @@ function start() {
       for (const readout of stageReadouts) readout.hidden = !launching;
     }
     const metrics = orionState ? [
-      ["Destination", "Orion Nebula"], ["Imaging", "Roman WFI"],
-      ["Navigation", bridgeMode.textContent], ["Range to Orion", bridgeClock.textContent],
+      ["Destination", missionDestination.title], ["Imaging", "Roman WFI"],
+      ["Navigation", bridgeMode.textContent], [`Range to ${missionDestination.name}`, bridgeClock.textContent],
     ] : [
       ["Speed", speed], ["Earth altitude", altitude], ["Vertical rate", vertical], ["Pitch", pitch],
       ["Mach", mach], ["Accel.", acceleration], ["Engines", data.engines], ["Throttle", bridgeThrottle.textContent],
@@ -2605,16 +2608,16 @@ function start() {
   function drawRouteMap() {
     const {width, height} = routePreview;
     const ctx = routeContext;
-    if (orionMission && !manual && !liveMode) {
-      const distance = orionState?.distanceToTarget ?? orionDistance;
-      const total = orionState?.targetDistance ?? orionDistance;
+    if (deepSkyMission && !manual && !liveMode) {
+      const distance = orionState?.distanceToTarget ?? missionDestination.distance;
+      const total = orionState?.targetDistance ?? missionDestination.distance;
       const progress = Math.max(0, Math.min(1, 1 - distance / total));
       const left = 38, right = width - 38, centerY = height * 0.53;
       ctx.fillStyle = "#091725";
       ctx.fillRect(0, 0, width, height);
       ctx.font = "bold 26px system-ui";
       ctx.fillStyle = "#d2e6f8";
-      ctx.fillText("Route to Roman Orion", 16, 33);
+      ctx.fillText(`Route to Roman ${missionDestination.name}`, 16, 33);
       ctx.strokeStyle = "#e9bd6b";
       ctx.lineWidth = 4;
       ctx.setLineDash([11, 8]);
@@ -2627,13 +2630,13 @@ function start() {
       ctx.font = "23px system-ui";
       ctx.fillText("Earth", left, centerY + 38);
       ctx.textAlign = "right";
-      ctx.fillText("Orion", right, centerY + 38);
+      ctx.fillText(missionDestination.name, right, centerY + 38);
       ctx.textAlign = "left";
       ctx.fillStyle = "#e9fffb";
       ctx.beginPath();
       ctx.arc(left + (right - left) * progress, centerY, 8, 0, 2 * Math.PI);
       ctx.fill();
-      ctx.fillText(`${distance.toLocaleString(undefined, {maximumFractionDigits: 1})} ly to Orion`, 16, height - 14);
+      ctx.fillText(`${distance.toLocaleString(undefined, {maximumFractionDigits: 1})} ly to ${missionDestination.name}`, 16, height - 14);
       return;
     }
     const home = center(earth.index);
@@ -2781,11 +2784,11 @@ function start() {
       pose = launchState().pose;
     } else if (transferElapsed < transferDuration) {
       transferElapsed = Math.min(transferDuration, transferElapsed + elapsed);
-      pose = orionMission ? orionDeparturePose() : transferPose();
-    } else if (!orionMission && departureElapsed < departureSeconds) {
+      pose = deepSkyMission ? deepSkyDeparturePose() : transferPose();
+    } else if (!deepSkyMission && departureElapsed < departureSeconds) {
       departureElapsed = Math.min(departureSeconds, departureElapsed + elapsed);
       pose = openingPose();
-    } else if (!orionMission) {
+    } else if (!deepSkyMission) {
       progress = Math.min(1, progress + elapsed / 42);
       pose = guided(progress);
       if (!tourStopStarted && metadata.tourLanding !== null &&
@@ -2805,7 +2808,7 @@ function start() {
   function resetFlight(realtime) {
     const startingTour = liveMode && !realtime;
     liveMode = realtime;
-    if (realtime) orionMission = false;
+    if (realtime) deepSkyMission = false;
     manual = false;
     resetOrion();
     landing = undefined;
@@ -2960,7 +2963,7 @@ function start() {
   resize();
   refreshEarthImagery();
   setInterval(refreshEarthImagery, 30 * 60 * 1000);
-  if (!reducedMotion || liveMode || orionMission) awaken();
+  if (!reducedMotion || liveMode || deepSkyMission) awaken();
 }
 </script>
 </body>
