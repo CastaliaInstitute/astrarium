@@ -112,6 +112,7 @@
     width: calc(100% - 28px); border-top: 1px solid #385269; }
   .mission-rail li[data-state="done"] { color: #8dd2c4; }
   .mission-rail li[aria-current="step"] { color: #e6fff9; background: #2a514f; border-radius: 4px; }
+  .mission-rail time { display: block; font-size: .9em; line-height: 1; white-space: nowrap; color: #abc6dc; }
   .flight-telemetry .mission-rail canvas { width: 26px; border: 0; }
   @media (max-width: 600px) {
     .mission-rail li { font-size: 9px; align-content: start; }
@@ -122,6 +123,7 @@
   .flight-telemetry dt { color: #abc6dc; font-size: 10px; }
   .flight-telemetry dd { margin: 0; font-weight: 650; height: 2lh; overflow: hidden; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .flight-telemetry .time-multiplier { display: block; color: #9ce1d5; }
   .flight-telemetry > canvas { width: 172px; aspect-ratio: 520 / 120; }
   @media (max-width: 700px) {
     .flight-telemetry dl { grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
@@ -153,7 +155,8 @@
     <li><canvas width="64" height="40" aria-hidden="true"></canvas><span>Flythrough</span></li>
   </ol>
   <dl>
-    <div><dt>Mission elapsed</dt><dd id="external-clock"></dd></div>
+    <div><dt>Mission elapsed</dt><dd><span id="external-clock"></span>
+      <span id="external-time-multiplier" class="time-multiplier" hidden></span></dd></div>
     <div><dt>Phase</dt><dd id="external-phase"></dd></div>
     <div><dt>Speed</dt><dd id="external-speed"></dd></div>
     <div><dt>Thrust</dt><dd id="external-thrust"></dd></div>
@@ -1665,6 +1668,8 @@ function start() {
     departureState = launchDynamics = previousHeading = undefined;
     angularVelocity = [0, 0, 0];
     missionElapsed = 0;
+    missionPhaseStarts.clear();
+    lastMissionStep = -1;
     if (deepSkyMission) orionFrame?.contentWindow?.astrariumOrion?.reset?.();
     else {
       orionFrame?.remove();
@@ -1742,6 +1747,7 @@ function start() {
   }
 
   const exteriorTelemetry = document.querySelector("#exterior-telemetry");
+  const exteriorTimeMultiplier = document.querySelector("#external-time-multiplier");
   const externalFields = ["clock", "phase", "speed", "thrust", "range-label", "range"]
     .map(field => document.querySelector(`#external-${field}`));
   const viewportRangeRow = document.querySelector("#viewport-range-row");
@@ -1798,8 +1804,13 @@ function start() {
 
   let nextExteriorReadout = 0;
 
-  const missionSteps = Array.from(document.querySelectorAll("#mission-rail li"), step =>
-    ({element: step, context: step.querySelector("canvas").getContext("2d")}));
+  const missionSteps = Array.from(document.querySelectorAll("#mission-rail li"), step => {
+    const clock = document.createElement("time");
+    step.append(clock);
+    return {element: step, clock, context: step.querySelector("canvas").getContext("2d")};
+  });
+  const scheduledPhaseStarts = [0, launchEvents.boosterCutoff, 153, launchEvents.upperCutoff];
+  const missionPhaseStarts = new Map();
   let lastMissionStep = -1;
   let lastMissionTour;
   const phaseLines = [
@@ -1827,14 +1838,24 @@ function start() {
     if (stage === lastMissionStep && deepSkyMission === lastMissionTour) return;
     lastMissionStep = stage;
     lastMissionTour = deepSkyMission;
+    if (!reducedMotion && stage >= scheduledPhaseStarts.length && !missionPhaseStarts.has(stage)) {
+      missionPhaseStarts.set(stage, missionElapsedSeconds());
+    }
     exteriorTelemetry.dataset.tour = deepSkyMission ? missionDestination.id : "asteroids";
     missionSteps[3].element.querySelector("span").textContent = deepSkyMission ? "Orbital escape" : "Orbit transfer";
-    for (const [index, {element, context}] of missionSteps.entries()) {
+    for (const [index, {element, clock, context}] of missionSteps.entries()) {
       element.hidden = !deepSkyMission && index >= 4 && index <= 6;
       const active = stage === index;
       if (active) element.setAttribute("aria-current", "step");
       else element.removeAttribute("aria-current");
       element.dataset.state = stage > index ? "done" : active ? "current" : "upcoming";
+      const scheduled = scheduledPhaseStarts[index];
+      const start = scheduled ?? missionPhaseStarts.get(index);
+      clock.textContent = start === undefined ? "—" : missionClock(start);
+      if (start === undefined) clock.removeAttribute("datetime");
+      else clock.dateTime = `PT${Math.floor(start)}S`;
+      clock.setAttribute("aria-label", start === undefined ? "Start time pending" :
+        `${scheduled === undefined ? "Actual" : "Scheduled"} start ${clock.textContent}`);
       context.clearRect(0, 0, 64, 40);
       context.save();
       context.scale(2, 2);
@@ -1856,10 +1877,14 @@ function start() {
     }
   }
 
+  function missionElapsedSeconds() {
+    return launchElapsed < launchDuration ? launchElapsed - countdownSeconds :
+      departureSecondsAfterLaunch + Math.max(0, missionElapsed - launchDuration) * (deepSkyMission ? transferClockRate : 1);
+  }
+
   function missionReadings(launching, now) {
     const seconds = launchSecondsAt(launchElapsed);
-    const clock = missionClock(launching ? launchElapsed - countdownSeconds :
-      departureSecondsAfterLaunch + Math.max(0, missionElapsed - launchDuration) * (deepSkyMission ? transferClockRate : 1));
+    const clock = missionClock(missionElapsedSeconds());
     const phase = awaitingFlightAssets() ?
       (deepSkyRenderer()?.error ? `${missionDestination.name} observations unavailable` : `Loading ${missionDestination.name} observations`) :
       launching ? launchElapsed < countdownSeconds ? "Countdown" :
@@ -1890,12 +1915,16 @@ function start() {
     if (showMission && time >= nextExteriorReadout) {
       nextExteriorReadout = time + 120;
       updateMissionRail();
-      const values = missionReadings(launchElapsed < launchDuration, time);
+      const inAscent = launchElapsed < launchDuration;
+      const values = missionReadings(inAscent, time);
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });
       const observation = orionState?.observation;
       observationValue.textContent = observation ?? "—";
-      const inAscent = launchElapsed < launchDuration;
+      const multiplier = timeMultiplier(inAscent);
+      exteriorTimeMultiplier.textContent = multiplier ? `${multiplier} sim` : "";
+      exteriorTimeMultiplier.hidden = !multiplier;
+      if (multiplier) exteriorTimeMultiplier.setAttribute("aria-label", `Simulation rate ${multiplier} real time`);
       const stacked = stackedEngines.matches;
       const width = stacked ? 224 : 520, height = stacked ? 180 : 120;
       if (exteriorEngines.width !== width) {
@@ -1956,6 +1985,8 @@ function start() {
       bridgeThrottle.textContent = readings.thrust;
       if (awaitingFlightAssets()) bridgeMode.textContent = readings.phase;
     }
+    const multiplier = timeMultiplier(launching);
+    if (multiplier) bridgeClock.textContent += ` · ${multiplier}`;
     viewportRangeRow.hidden = !orionState && !fixedMissionLayout;
     viewportRange.textContent = orionState ? missionReadings(false, time).range : "—";
     imageryStatus.parentElement.hidden = Boolean(orionState) && !fixedMissionLayout;
@@ -2303,6 +2334,22 @@ function start() {
       clearance = (Math.hypot(...subtract(pose.position, center(reference))) - radius) * kmPerAu;
     }
     return Math.min(timeRates[timeRateIndex], 1 + 3599 * smooth(clearance / 50000));
+  }
+
+  function flightClockRate(launching) {
+    return manual && !landing ? manualClockRate() :
+      deepSkyMission && !launching ? transferClockRate :
+      !landing && progress < 1 ? (pose.guidance?.clockRate ?? 60) : 60;
+  }
+
+  function onAsteroidSurface() {
+    return landing?.elapsed >= descentSeconds && (!landing.automatic || landing.elapsed < ascentStart);
+  }
+
+  function timeMultiplier(launching) {
+    if (liveMode || launching) return "";
+    const rate = onAsteroidSurface() ? 3600 : flightClockRate(launching);
+    return rate > 1 ? `×${rate.toLocaleString(undefined, {maximumFractionDigits: 1})}` : "";
   }
 
   function turnToward(current, target, radians) {
@@ -3350,16 +3397,12 @@ function start() {
     if (!liveMode) missionElapsed += missionStep;
     if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + missionStep);
     if (manual && !landing) changeReference(flightReference());
-    const flightSeconds = elapsed * (manual && !landing ? manualClockRate() :
-      deepSkyMission && !launching ? transferClockRate :
-      !landing && progress < 1 ? (pose.guidance?.clockRate ?? 60) : 60);
+    const flightSeconds = elapsed * flightClockRate(launching);
     if ((elapsed || liveMode) && (orionState?.traveled ?? 0) < 0.1) {
       const oldCenter = reference >= 0 ? center(reference) : null;
       // Keep a controllable approach speed, then let a landed observer ride a faster clock.
-      const onSurface = landing?.elapsed >= descentSeconds &&
-        (!landing.automatic || landing.elapsed < ascentStart);
       days = liveMode ? wallClockDays() : launching ? launchSecondsAt(launchElapsed) / 86400 :
-        days + (onSurface ? elapsed * 3600 : flightSeconds) / 86400;
+        days + (onAsteroidSurface() ? elapsed * 3600 : flightSeconds) / 86400;
       updatePositions(days);
       if (oldCenter) pose.position = add(pose.position, subtract(center(reference), oldCenter));
     }
