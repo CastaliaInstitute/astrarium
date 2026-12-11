@@ -16,6 +16,8 @@ const backdrop = new THREE.Scene();
 const volumes = new Map();
 const gaiaScene = new THREE.Scene();
 const romanScene = new THREE.Scene();
+const warpScene = new THREE.Scene();
+const warpExposure = new THREE.Vector3();
 const speedSelect = get('speed');
 const fovSelect = get('fov');
 const starsToggle = get('stars');
@@ -177,8 +179,52 @@ async function loadPackedStars(file, scene) {
     colors[j+1] = ((rgb >> 8) & 255) / 255;
     colors[j+2] = (rgb & 255) / 255;
   }
-  scene.add(starPoints(positions, colors));
+  const points = starPoints(positions, colors);
+  points.userData.destinationCatalog = file !== manifest.allSkyStars;
+  scene.add(points);
+  if (file === manifest.allSkyStars) addWarpTrails(positions, colors);
   return data.length / 4;
+}
+
+function addWarpTrails(positions, colors) {
+  const anchors = [], tints = [];
+  for (let i = 0; i < positions.length; i += 39) {
+    anchors.push(positions[i], positions[i + 1], positions[i + 2]);
+    tints.push(colors[i], colors[i + 1], colors[i + 2]);
+  }
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3));
+  geometry.setAttribute('anchor', new THREE.InstancedBufferAttribute(new Float32Array(anchors), 3));
+  geometry.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(tints), 3));
+  geometry.instanceCount = anchors.length / 3;
+  const material = new THREE.ShaderMaterial({
+    uniforms: {exposure: {value: warpExposure}},
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute vec3 anchor, tint;
+      uniform vec3 exposure;
+      varying vec3 light;
+      varying float alpha;
+      void main() {
+        vec4 head = projectionMatrix * modelViewMatrix * vec4(anchor, 1.0);
+        vec4 tail = projectionMatrix * modelViewMatrix * vec4(anchor + exposure, 1.0);
+        vec2 offset = tail.xy / max(tail.w, 0.001) - head.xy / max(head.w, 0.001);
+        float size = length(offset);
+        gl_Position = head;
+        gl_Position.xy += position.x * offset * min(1.0, 0.08 / max(size, 0.001)) * head.w;
+        light = tint;
+        alpha = head.w > 0.0 && tail.w > 0.0 ? (1.0 - position.x) * smoothstep(0.004, 0.035, size) : 0.0;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 light;
+      varying float alpha;
+      void main() { gl_FragColor = vec4(light, 0.65 * alpha); }
+    `,
+  });
+  const trails = new THREE.LineSegments(geometry, material);
+  trails.frustumCulled = false;
+  warpScene.add(trails);
 }
 
 function worldPosition(icrs) {
@@ -205,6 +251,7 @@ function starPoints(positions, colors) {
   // At the working resolution multiple catalog stars can land on the
   // same pixel. Use the brightest contribution to avoid saturating the field.
   const material = new THREE.ShaderMaterial({
+    uniforms: {catalogOpacity: {value: 1}},
     vertexColors: true,
     depthTest: false,
     depthWrite: false,
@@ -223,10 +270,11 @@ function starPoints(positions, colors) {
     `,
     fragmentShader: `
       varying vec3 tint;
+      uniform float catalogOpacity;
       void main() {
         float r = length(gl_PointCoord - 0.5);
         float falloff = exp(-12.0 * r * r) * (1.0 - smoothstep(0.34, 0.5, r));
-        gl_FragColor = vec4(tint * falloff * 0.72, 1.0);
+        gl_FragColor = vec4(tint * falloff * 0.72 * catalogOpacity, 1.0);
       }
     `,
   });
@@ -299,7 +347,11 @@ async function loadVolume(selection) {
   const localToWorld = new THREE.Matrix4().makeBasis(worldPosition(east), worldPosition(north), worldPosition(radial.negate()));
   localToWorld.setPosition(center);
   const worldToLocal = localToWorld.clone().invert();
-  if (rows.length) gaiaScene.add(makeStars(rows));
+  if (rows.length) {
+    const points = makeStars(rows);
+    points.userData.destinationCatalog = true;
+    gaiaScene.add(points);
+  }
   return {selection, textures, stars: rows.length + gaia + roman, width, center, localToWorld, worldToLocal,
     mode: '0', blend: 0, blendTo: 0};
 }
@@ -407,6 +459,8 @@ const easing = t => t ** 3 * (10 + t * (-15 + 6*t));
 const constellationScene = new THREE.Scene();
 const artPath = new URL('argonavis.png', import.meta.url);
 let carinaArt;
+let carinaArtPixels;
+const artRay = new THREE.Raycaster();
 
 function addCarinaArt() {
   const anchors = [
@@ -430,12 +484,55 @@ function addCarinaArt() {
       .addScaledVector(v, (y * (x1 - x0) - x * (y1 - y0)) / determinant);
     positions.setXYZ(i, point.x, point.y, point.z);
   }
-  const texture = new THREE.TextureLoader().load(artPath.href);
+  const texture = new THREE.TextureLoader().load(artPath.href, ({image}) => {
+    const raster = document.createElement('canvas');
+    raster.width = image.width;
+    raster.height = image.height;
+    const context = raster.getContext('2d');
+    context.drawImage(image, 0, 0);
+    carinaArtPixels = context.getImageData(0, 0, image.width, image.height);
+  });
   texture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshBasicMaterial({map: texture, color: 0xb1cff9, transparent: true,
     opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false});
   carinaArt = new THREE.Mesh(geometry, material);
   constellationScene.add(carinaArt);
+}
+
+function pickConstellationArt(x, y) {
+  if (!carinaArtPixels || !carinaArt?.visible) return false;
+  artRay.setFromCamera(new THREE.Vector2(x, y), camera);
+  const hit = artRay.intersectObject(carinaArt)[0];
+  if (!hit) return false;
+  const {width, height, data} = carinaArtPixels;
+  const col = Math.min(width - 1, Math.floor(hit.uv.x * width));
+  const row = Math.min(height - 1, Math.floor((1 - hit.uv.y) * height));
+  return data[4 * (row * width + col) + 3] > 50;
+}
+
+function pickCatalogStar(x, y, pixelX, pixelY) {
+  const view = camera.matrixWorldInverse.elements;
+  const projection = camera.projectionMatrix.elements;
+  let closest = 1, selected;
+  for (const scene of starsToggle.checked ? [gaiaScene, romanScene] : [romanScene]) {
+    for (const points of scene.children) {
+      if (!points.visible) continue;
+      const positions = points.geometry.attributes.position.array;
+      for (let i = 0; i < positions.length; i += 3) {
+        const a = positions[i], b = positions[i + 1], c = positions[i + 2];
+        const depth = -(view[2] * a + view[6] * b + view[10] * c + view[14]);
+        if (depth < camera.near || depth > camera.far) continue;
+        const horizontal = ((view[0] * a + view[4] * b + view[8] * c + view[12]) * projection[0] / depth - x) / pixelX;
+        if (Math.abs(horizontal) >= closest) continue;
+        const vertical = ((view[1] * a + view[5] * b + view[9] * c + view[13]) * projection[5] / depth - y) / pixelY;
+        const separation = Math.hypot(horizontal, vertical);
+        if (separation >= closest) continue;
+        closest = separation;
+        selected = {position: [a, b, c], catalog: scene === romanScene ? 'Roman' : 'Gaia'};
+      }
+    }
+  }
+  return selected;
 }
 
 function observingPass(volume, range) {
@@ -510,13 +607,24 @@ function renderScene(now, showArt = true) {
     gas.uniforms.cameraTransform.value.copy(cameraRotation);
     renderer.render(backdrop, clipCamera);
   }
-  if (carinaArt && showArt) {
+  if (carinaArt) {
     const remaining = camera.position.distanceTo(target.center) / target.selection.distanceLy;
     carinaArt.position.copy(camera.position);
-    carinaArt.material.opacity = 0.85 * THREE.MathUtils.smoothstep(remaining, 0.48, 0.85);
-    if (carinaArt.material.opacity > 0) renderer.render(constellationScene, camera);
+    carinaArt.material.opacity = showArt ? 0.85 * THREE.MathUtils.smoothstep(remaining, 0.48, 0.85) : 0;
+    carinaArt.visible = carinaArt.material.opacity > 0;
+    if (carinaArt.visible) renderer.render(constellationScene, camera);
+  }
+  if (cockpitFeed) {
+    const range = camera.position.distanceTo(target.center) / target.width;
+    const opacity = 1 - THREE.MathUtils.smoothstep(range, 6, 18);
+    for (const points of [...gaiaScene.children, ...romanScene.children]) {
+      if (!points.userData.destinationCatalog) continue;
+      points.visible = opacity > 0;
+      points.material.uniforms.catalogOpacity.value = opacity;
+    }
   }
   if (starsToggle.checked) renderer.render(gaiaScene, camera);
+  if (starsToggle.checked && warpExposure.lengthSq() > 0) renderer.render(warpScene, camera);
   renderer.render(romanScene, camera);
 }
 if (!cockpitFeed) renderer.setAnimationLoop(renderScene);
@@ -734,7 +842,7 @@ try {
           thrust, speed: shipVelocity.length(), targetDistance: target.selection.distanceLy, approachDistance,
           distanceToTarget};
       },
-      frame(forward, up, width, height, focal, showArt) {
+      frame(forward, up, width, height, focal, showArt, warp = 0) {
         const aspect = width / height;
         const fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * focal)));
         if (camera.aspect !== aspect || camera.fov !== fov) {
@@ -745,7 +853,18 @@ try {
         }
         camera.up.copy(ecliptic(up));
         camera.lookAt(ecliptic(forward).add(camera.position));
+        // A longer visual exposure makes the motion of nearby catalog stars visible.
+        const speed = shipVelocity.length();
+        warpExposure.copy(shipVelocity).normalize().multiplyScalar(warp * (1.8 + Math.min(15, speed * 0.6)));
         renderScene(elapsed, showArt);
+      },
+      pick(x, y, pixelX, pixelY) {
+        const star = pickCatalogStar(x, y, pixelX, pixelY);
+        if (star) {
+          return {direction: this.toEcliptic(star.position), catalog: star.catalog,
+            distance: camera.position.distanceTo(new THREE.Vector3(...star.position))};
+        }
+        if (pickConstellationArt(x, y)) return {constellation: 'Argo Navis'};
       },
       toEcliptic([x, y, z]) {
         const icrs = worldBasis.east.clone().multiplyScalar(x).addScaledVector(worldBasis.north, y)
