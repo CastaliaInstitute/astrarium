@@ -110,6 +110,7 @@
   <dt>Speed</dt><dd id="external-speed"></dd>
   <dt>Thrust</dt><dd id="external-thrust"></dd>
   <dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd>
+  <dt id="external-observation-label" hidden>Observations</dt><dd id="external-observation" hidden></dd>
   <dt class="reference-reading" id="reference-label" hidden>Flight 14 reference</dt><dd class="reference-reading" id="reference-value" hidden></dd>
   <canvas id="exterior-engines" width="520" height="150" aria-label="Engine state"></canvas>
 </dl>
@@ -1560,7 +1561,7 @@ function start() {
     orionFrame.title = `${missionDestination.name} renderer`;
     orionFrame.tabIndex = -1;
     orionFrame.setAttribute("aria-hidden", "true");
-    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=flip-and-burn`;
+    orionFrame.src = `deep-sky.html?target=${missionDestination.id}&embed=starship&v=carina-close-approach`;
     document.body.append(orionFrame);
   }
 
@@ -1603,6 +1604,7 @@ function start() {
 
   function deepSkyNavigation(now) {
     if (orionState && !reducedMotion && orionState.traveled < 0.001) return "Earth departure";
+    if (orionState?.passed && orionState.distanceToTarget > orionState.approachDistance) return `Beyond ${missionDestination.name}`;
     if (orionState) return orionState.distanceToTarget > (orionState.approachDistance ?? 2) ?
       `Transit to ${missionDestination.name}` : `${missionDestination.title} flythrough`;
     if (orionFrame?.contentWindow?.astrariumOrion?.error || now >= orionTimeout) return `${missionDestination.name} camera unavailable`;
@@ -1650,6 +1652,8 @@ function start() {
   const viewportRange = document.querySelector("#viewport-range");
   const exteriorEngines = document.querySelector("#exterior-engines");
   const engineContext = exteriorEngines.getContext("2d");
+  const observationLabel = document.querySelector("#external-observation-label");
+  const observationValue = document.querySelector("#external-observation");
   const referenceLabel = document.querySelector("#reference-label");
   const referenceValue = document.querySelector("#reference-value");
 
@@ -1729,6 +1733,9 @@ function start() {
       const values = missionReadings(launchElapsed < launchDuration, time);
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });
+      const observation = orionState?.observation;
+      observationLabel.hidden = observationValue.hidden = !observation;
+      if (observation) observationValue.textContent = observation;
       const inAscent = launchElapsed < launchDuration;
       const reference = inAscent ? launchReference.findLast(event => launchSecondsAt(launchElapsed) >= event.time) : null;
       referenceLabel.hidden = referenceValue.hidden = !reference;
@@ -1789,7 +1796,7 @@ function start() {
     const azimuth = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     const elevation = Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI;
     hudHeading.textContent = `AZ ${azimuth.toFixed(1)}° · EL ${elevation.toFixed(1)}°`;
-    hudFeed.textContent = orionState ? missionDestination.observations.toUpperCase() :
+    hudFeed.textContent = orionState ? (orionState.observation ?? missionDestination.observations).toUpperCase() :
       launchFeed() ?? viewscreenFeed.toUpperCase();
   }
 
@@ -2955,7 +2962,7 @@ function start() {
       for (const readout of stageReadouts) readout.hidden = !launching;
     }
     const metrics = orionState ? [
-      ["Destination", missionDestination.title], ["Observations", missionDestination.observations],
+      ["Destination", missionDestination.title], ["Observations", orionState.observation ?? missionDestination.observations],
       ["Navigation", bridgeMode.textContent], ["Mission elapsed", bridgeClock.textContent],
       [`Range to ${missionDestination.name}`, missionReadings(false, performance.now()).range], ["Thrust", bridgeThrottle.textContent],
       ["Speed", bridgeSpeed.textContent], ["Flight mode", "Warp · simulated"],

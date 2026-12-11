@@ -67,6 +67,7 @@ const gas = new THREE.ShaderMaterial({
     cameraTransform: {value: new THREE.Matrix4()},
     cameraOrigin: {value: new THREE.Vector3()},
     depthSize: {value: 0.8},
+    steps: {value: 88},
   },
   vertexShader: `
     out vec2 screen;
@@ -84,6 +85,7 @@ const gas = new THREE.ShaderMaterial({
     uniform mat4 cameraTransform;
     uniform vec3 cameraOrigin;
     uniform float depthSize;
+    uniform int steps;
     in vec2 screen;
     out vec4 pixel;
     void main() {
@@ -101,10 +103,11 @@ const gas = new THREE.ShaderMaterial({
         pixel = vec4(0.0);
         return;
       }
-      float stepSize = (exitAt - entry) / 88.0;
+      float stepSize = (exitAt - entry) / float(steps);
       vec3 emission = vec3(0.0);
       float transmission = 1.0;
       for (int i = 0; i < 88; i++) {
+        if (i >= steps) break;
         vec3 point = cameraOrigin + ray * (entry + (float(i) + 0.5) * stepSize);
         vec3 uv = point / (2.0 * halfSize) + 0.5;
         uv.y = 1.0 - uv.y;
@@ -435,6 +438,16 @@ function addCarinaArt() {
   constellationScene.add(carinaArt);
 }
 
+function observingPass(volume, range) {
+  const scale = range / volume.width;
+  if (scale > 1.15) {
+    const blend = 1 - THREE.MathUtils.smoothstep(scale, 1.45, 3.15);
+    return {first: 0, second: 1, blend, name: blend > 0.5 ? "Webb" : "Roman"};
+  }
+  const blend = 1 - THREE.MathUtils.smoothstep(scale, 0.42, 1.15);
+  return {first: 1, second: 2, blend, name: blend > 0.5 ? "Hubble" : "Webb"};
+}
+
 function renderScene(now, showArt = true) {
   const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
   previous = now;
@@ -484,10 +497,13 @@ function renderScene(now, showArt = true) {
   for (const volume of volumes.values()) {
     if (!volume.textures.length) continue;
     volume.blend += (volume.blendTo - volume.blend) * (1 - Math.exp(-dt * 5));
-    gas.uniforms.first.value = volume.textures[0];
-    gas.uniforms.second.value = volume.textures[1] ?? volume.textures[0];
-    gas.uniforms.blend.value = volume.blend;
+    const pass = volume.flightPass ? observingPass(volume, volume.closestRange) :
+      {first: 0, second: 1, blend: volume.blend};
+    gas.uniforms.first.value = volume.textures[pass.first];
+    gas.uniforms.second.value = volume.textures[pass.second] ?? volume.textures[pass.first];
+    gas.uniforms.blend.value = pass.blend;
     gas.uniforms.depthSize.value = volume.selection.depthWidthRatio;
+    gas.uniforms.steps.value = volume.steps ?? 88;
     origin.copy(camera.position).applyMatrix4(volume.worldToLocal).divideScalar(volume.width);
     gas.uniforms.cameraOrigin.value.copy(origin);
     cameraRotation.multiplyMatrices(volume.worldToLocal, camera.matrixWorld);
@@ -506,13 +522,24 @@ function renderScene(now, showArt = true) {
 if (!cockpitFeed) renderer.setAnimationLoop(renderScene);
 
 try {
-  manifest = await readJSON(new URL('manifest.json?v=carina-release-filters', asset));
+  manifest = await readJSON(new URL('manifest.json?v=carina-close-approach', asset));
   worldBasis = basis(manifest.targets.orion);
   const mission = new URLSearchParams(location.search);
   const destination = mission.get('target');
   const initial = Object.hasOwn(manifest.targets, destination) ? destination : 'orion';
   const selection = manifest.targets[initial];
-  const first = await loadVolume(cockpitFeed ? {...selection, layers: selection.layers.slice(0, 1)} : selection);
+  const flightPass = cockpitFeed && selection.flightLayers?.length === 3;
+  const layers = flightPass ? selection.flightLayers : selection.layers.slice(0, 1);
+  const [first, context] = await Promise.all([
+    loadVolume(cockpitFeed ? {...selection, layers} : selection),
+    flightPass && selection.flightContext ? loadVolume(selection.flightContext) : null,
+  ]);
+  if (context) {
+    context.steps = selection.flightContext.grid[2];
+    volumes.set(`${initial}-context`, context);
+  }
+  first.flightPass = flightPass;
+  first.closestRange = Infinity;
   volumes.set(initial, first);
   targetSelect.add(new Option(first.selection.name, initial));
   targetSelect.value = initial;
@@ -529,7 +556,7 @@ try {
     if (initial === "carina") addCarinaArt();
     starsToggle.checked = true;
     const allSkyStarCount = await loadPackedStars(manifest.allSkyStars, gaiaScene);
-    const entry = front(target);
+    const entry = flightPass ? point(target, 0, 0, 5.4) : front(target);
     const direction = entry.clone().normalize();
     // Start with a straight spline segment so the join preserves heading.
     const local = new THREE.CatmullRomCurve3([
@@ -565,13 +592,16 @@ try {
     const compressedScale = distanceScale * midpoint * compression *
       Math.exp(compression) / ((odds + midpoint) ** 2 * cruiseDuration);
     const remaining = localLength - joinTravel;
-    const localDuration = 2 * remaining / compressedScale;
+    const localDuration = (flightPass ? remaining : 2 * remaining) / compressedScale;
+    const approachFlipDuration = flightPass ? 3.8 : 0;
+    const endPosition = local.getPointAt(1);
+    const endDirection = local.getTangentAt(1);
     const ecliptic = ([x, y, z]) => worldPosition(new THREE.Vector3(x,
       0.917482 * y - 0.397777 * z, 0.397777 * y + 0.917482 * z));
     const shipPosition = new THREE.Vector3();
     const shipVelocity = new THREE.Vector3();
     const command = new THREE.Vector3();
-    const point = new THREE.Vector3();
+    const samplePosition = new THREE.Vector3();
     const before = new THREE.Vector3();
     const after = new THREE.Vector3();
     const desiredVelocity = new THREE.Vector3();
@@ -600,35 +630,45 @@ try {
         position.copy(direction).multiplyScalar(distance).addScaledVector(departureOffset, distance * weight);
         return tangent.copy(direction).addScaledVector(departureOffset, (1 - span) * weight).normalize();
       }
-      const t = Math.min(1, (travelTime - arrivalTime) / localDuration);
-      const arc = (joinTravel + remaining * (2 * t - t * t)) / localLength;
+      const time = travelTime - arrivalTime;
+      const t = Math.min(1, time / localDuration);
+      const distance = flightPass ? t : 2 * t - t * t;
+      const arc = (joinTravel + remaining * distance) / localLength;
+      if (flightPass && time > localDuration) {
+        position.copy(endPosition).addScaledVector(endDirection, (time - localDuration) * compressedScale);
+        return endDirection;
+      }
       local.getPointAt(arc, position);
       return local.getTangentAt(arc);
     }
     function commandedHeading(heading, seconds) {
       const travelTime = routeTime(seconds);
-      const t = THREE.MathUtils.clamp((travelTime - flipStart) / flipDuration, 0, 1);
+      const turningForward = flightPass && travelTime >= arrivalTime;
+      const t = turningForward ? 1 - THREE.MathUtils.clamp((travelTime - arrivalTime) / approachFlipDuration, 0, 1) :
+        THREE.MathUtils.clamp((travelTime - flipStart) / flipDuration, 0, 1);
       if (t === 1) return attitude.copy(heading).negate();
       const turn = t ** 3 * (10 + t * (-15 + 6 * t));
       return attitude.copy(heading).applyAxisAngle(flipAxis, Math.PI * turn);
     }
+    const isFlipping = time => (time > flipStart && time < flipEnd) ||
+      (flightPass && time >= arrivalTime && time < arrivalTime + approachFlipDuration);
     const smoothThrust = acceleration => 1 - Math.exp(-Math.sqrt(acceleration) * 1.15);
     function integrateThrust(seconds, nose) {
       const sample = 0.008;
       while (flightTime < seconds) {
         const dt = Math.min(seconds - flightTime, 1 / 120);
         const midpoint = flightTime + dt / 2;
-        waypoint(midpoint, point);
+        waypoint(midpoint, samplePosition);
         waypoint(Math.max(0, midpoint - sample), before);
         waypoint(midpoint + sample, after);
         desiredVelocity.subVectors(after, before).multiplyScalar(1 / (2 * sample));
-        command.copy(before).add(after).addScaledVector(point, -2).multiplyScalar(1 / sample ** 2)
+        command.copy(before).add(after).addScaledVector(samplePosition, -2).multiplyScalar(1 / sample ** 2)
           .addScaledVector(desiredVelocity.sub(shipVelocity), 12)
-          .addScaledVector(point.sub(shipPosition).addScaledVector(shipVelocity, -dt / 2), 36);
+          .addScaledVector(samplePosition.sub(shipPosition).addScaledVector(shipVelocity, -dt / 2), 36);
         const axialThrust = command.dot(nose);
         lateralThrust.copy(command).addScaledVector(nose, -axialThrust).clampLength(0, 140);
         const travelTime = routeTime(midpoint);
-        const coasting = travelTime > flipStart && travelTime < flipEnd;
+        const coasting = isFlipping(travelTime);
         command.copy(nose).multiplyScalar(coasting ? 0 : THREE.MathUtils.clamp(axialThrust, 0, 3200))
           .add(lateralThrust);
         shipPosition.addScaledVector(shipVelocity, dt).addScaledVector(command, dt * dt / 2);
@@ -646,6 +686,7 @@ try {
         shipVelocity.set(0, 0, 0);
         command.set(0, 0, 0);
         departureOffset.set(0, 0, 0);
+        target.closestRange = Infinity;
         camera.position.set(0, 0, 0);
         previous = elapsed = flightTime = 0;
       },
@@ -654,7 +695,7 @@ try {
       },
       travel(seconds, reduced, forward) {
         elapsed = seconds * 1000;
-        const travelDirection = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, point).clone();
+        const travelDirection = reduced ? local.getTangentAt(interiorArc) : waypoint(seconds, samplePosition).clone();
         const heading = reduced ? travelDirection : commandedHeading(travelDirection, seconds);
         const nose = forward ? ecliptic(forward).normalize() : heading;
         if (reduced) {
@@ -666,15 +707,19 @@ try {
         const thrust = reduced ? 0 : command.length();
         const axial = command.dot(nose);
         const travelTime = routeTime(seconds);
-        const flipping = travelTime > flipStart && travelTime < flipEnd;
+        const flipping = isFlipping(travelTime);
+        const distanceToTarget = camera.position.distanceTo(target.center);
+        target.closestRange = Math.min(target.closestRange, distanceToTarget);
+        const observation = flightPass ? observingPass(target, target.closestRange).name : null;
+        const passed = flightPass && travelTime > arrivalTime + localDuration;
         const accelerationAlongVelocity = shipVelocity.lengthSq() ? axial * nose.dot(shipVelocity) / shipVelocity.length() : 0;
         return {direction: heading.toArray(), velocity: shipVelocity.toArray(),
           position: camera.position.toArray(), traveled: camera.position.length(),
           flame: smoothThrust(Math.max(0, axial)), braking: smoothThrust(Math.max(0, -accelerationAlongVelocity)),
-          flipping,
+          flipping, observation, passed,
           force: thrust ? command.clone().divideScalar(thrust).toArray() : [0, 0, 0],
           thrust, speed: shipVelocity.length(), targetDistance: target.selection.distanceLy, approachDistance,
-          distanceToTarget: camera.position.distanceTo(target.center)};
+          distanceToTarget};
       },
       frame(forward, up, width, height, focal, showArt) {
         const aspect = width / height;
