@@ -144,7 +144,7 @@
 </style>
 </head>
 <body>
-<canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to steer, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
+<canvas id="flight" aria-label="Starship simulator. Click Starship to enter the bridge, drag to look around, Alt-drag to steer in manual flight, W for thrust, S to brake, A and D to strafe, Q and E to roll, L to land or lift off, C for the bridge, K for the captain’s chair, Home to look forward, T to switch modes, R to reset."></canvas>
 <output id="sky-tooltip" hidden aria-live="off"></output>
 
 <section class="flight-telemetry" id="exterior-telemetry" aria-label="Flight telemetry" hidden>
@@ -164,7 +164,8 @@
     <div><dt>Phase</dt><dd id="external-phase"></dd></div>
     <div><dt>Speed</dt><dd id="external-speed"></dd></div>
     <div><dt>Thrust</dt><dd id="external-thrust"></dd></div>
-    <div><dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd></div>
+    <div><dt id="external-range-label">Earth altitude</dt><dd><span id="external-range"></span>
+      <span class="time-multiplier" id="external-weather" hidden></span></dd></div>
     <div id="external-observation-row"><dt>Observations</dt><dd id="external-observation"></dd></div>
   </dl>
   <canvas id="exterior-engines" width="520" height="120" aria-label="Engine state"></canvas>
@@ -230,6 +231,7 @@
         <button type="button" id="bridge-flight-mode">Asteroid tour</button>
         <a href="?mission=orion">Roman Orion mission</a>
         <a href="https://telemetry.starshipspaceprogram.com/" target="_blank" rel="noopener noreferrer">Flight 14 telemetry replay</a>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Launch weather by Open-Meteo</a>
         <a href="?scene=deep-sky">Deep sky</a>
       </div>
     </div>
@@ -1105,14 +1107,62 @@ function start() {
     }
   `));
   gl.attachShader(atmosphereProgram, shader(gl.FRAGMENT_SHADER, `#version 300 es
-    precision mediump float;
+    precision highp float;
     in vec2 screen;
     uniform vec3 cameraRight, cameraUp, cameraForward, localUp, sun;
     uniform vec2 focal;
     uniform float haze;
+    uniform bool cloudPass;
+    uniform vec3 weatherCamera, weatherSite, weatherEast, weatherNorth;
+    uniform float earthRadius, weatherTime, cloudAmount;
+    uniform vec4 cloudLayers[3];
     out vec4 color;
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+    float noise(vec2 p) {
+      vec2 cell = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(cell), hash(cell + vec2(1, 0)), u.x),
+                 mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), u.x), u.y);
+    }
+    float shellHit(vec3 ray, float radius) {
+      float along = dot(weatherCamera, ray);
+      float offset = dot(weatherCamera, weatherCamera) - radius * radius;
+      float discriminant = along * along - offset;
+      if (discriminant < 0.0) return -1.0;
+      float root = sqrt(discriminant);
+      return offset < 0.0 ? -along + root : -along - root;
+    }
+    vec4 weatherClouds(vec3 ray) {
+      vec4 result = vec4(0);
+      float ground = shellHit(ray, earthRadius);
+      for (int layer = 0; layer < 3; ++layer) {
+        int index = dot(ray, weatherCamera) >= 0.0 ? 2 - layer : layer;
+        vec4 cloud = cloudLayers[index];
+        if (cloud.y <= 0.001) continue;
+        float distance = shellHit(ray, earthRadius + cloud.x);
+        if (distance <= 0.0 || (ground > 0.0 && distance > ground)) continue;
+        vec3 relative = weatherCamera + ray * distance - weatherSite;
+        vec2 local = vec2(dot(relative, weatherEast), dot(relative, weatherNorth));
+        float region = 1.0 - smoothstep(140.0, 330.0, length(local));
+        vec2 drift = cloud.zw * weatherTime * 0.001;
+        vec2 p = (local - drift) / (2.6 + 1.5 * float(index));
+        float field = 0.68 * noise(p) + 0.24 * noise(p * 2.8) + 0.08 * noise(p * 7.3);
+        float crossing = smoothstep(0.05, 0.45, abs(length(weatherCamera) - earthRadius - cloud.x));
+        float alpha = smoothstep(0.81 - 0.57 * cloud.y, 0.95 - 0.57 * cloud.y, field) * region * crossing * 0.86;
+        vec3 light = mix(vec3(0.48, 0.57, 0.68), vec3(0.95, 0.95, 0.92), field);
+        result.rgb = light * alpha + result.rgb * (1.0 - alpha);
+        result.a = alpha + result.a * (1.0 - alpha);
+      }
+      return vec4(result.rgb / max(0.001, result.a), result.a * cloudAmount);
+    }
     void main() {
       vec3 ray = normalize(cameraForward + cameraRight * (screen.x / focal.x) + cameraUp * (screen.y / focal.y));
+      if (cloudPass) {
+        color = weatherClouds(ray);
+        return;
+      }
       float height = max(0.0, dot(ray, localUp));
       float horizon = exp(-height * 6.0);
       float sunward = max(0.0, dot(ray, sun));
@@ -1126,14 +1176,15 @@ function start() {
     throw new Error(gl.getProgramInfoLog(atmosphereProgram));
   }
   const atmosphereUniforms = Object.fromEntries(["cameraRight", "cameraUp", "cameraForward", "localUp", "sun",
-    "focal", "haze"].map(name => [name, gl.getUniformLocation(atmosphereProgram, name)]));
+    "focal", "haze", "cloudPass", "weatherCamera", "weatherSite", "weatherEast", "weatherNorth", "earthRadius",
+    "weatherTime", "cloudAmount", "cloudLayers"].map(name => [name, gl.getUniformLocation(atmosphereProgram, name)]));
   const atmosphereVao = gl.createVertexArray();
   function launchSun(launch) {
     const east = launch.siteRotation.slice(0, 3);
     const up = launch.siteRotation.slice(6, 9);
     return unit(add(scale(east, 0.43), add(scale(launch.north, 0.68), scale(up, 0.54))));
   }
-  function drawLaunchAtmosphere(launch, right, up, forward, focal, haze) {
+  function drawLaunchAtmosphere(launch, right, up, forward, focal, haze, weatherCamera) {
     gl.useProgram(atmosphereProgram);
     gl.bindVertexArray(atmosphereVao);
     gl.uniform3fv(atmosphereUniforms.cameraRight, right);
@@ -1143,9 +1194,24 @@ function start() {
     gl.uniform3fv(atmosphereUniforms.sun, launchSun(launch));
     gl.uniform2f(atmosphereUniforms.focal, 2 * focal / canvas.width, 2 * focal / canvas.height);
     gl.uniform1f(atmosphereUniforms.haze, haze);
+    gl.uniform1i(atmosphereUniforms.cloudPass, Boolean(weatherCamera));
+    if (weatherCamera) {
+      const origin = center(earth.index);
+      gl.uniform3fv(atmosphereUniforms.weatherCamera, scale(subtract(weatherCamera, origin), kmPerAu));
+      gl.uniform3fv(atmosphereUniforms.weatherSite, scale(subtract(launch.site, origin), kmPerAu));
+      gl.uniform3fv(atmosphereUniforms.weatherEast, launch.siteRotation.slice(0, 3));
+      gl.uniform3fv(atmosphereUniforms.weatherNorth, launch.north);
+      gl.uniform1f(atmosphereUniforms.earthRadius, positions[earth.index * 4 + 3] * kmPerAu);
+      gl.uniform1f(atmosphereUniforms.weatherTime, launchElapsed);
+      gl.uniform1f(atmosphereUniforms.cloudAmount, haze);
+      gl.uniform4fv(atmosphereUniforms.cloudLayers, launchWeather.clouds);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    }
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (weatherCamera) gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
   }
@@ -1656,6 +1722,90 @@ function start() {
   let angularVelocity = [0, 0, 0];
   let previousHeading;
   let missionElapsed = reducedMotion && !liveMode ? launchDuration : 0;
+  let launchWeather;
+  const pressureLevels = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 100, 50];
+
+  async function refreshLaunchWeather() {
+    if (liveMode || launchElapsed >= launchDuration) return;
+    const fields = ["temperature", "geopotential_height", "cloud_cover", "wind_speed", "wind_direction"];
+    const query = new URLSearchParams({
+      latitude: "25.9962", longitude: "-97.1544", timeformat: "unixtime", wind_speed_unit: "ms",
+      current: "temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high",
+      hourly: pressureLevels.flatMap(pressure => fields.map(field => `${field}_${pressure}hPa`)).join(","),
+      forecast_hours: "2",
+    });
+    try {
+      const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, {signal: AbortSignal.timeout(8000)});
+      if (!response.ok) return;
+      const {current, hourly, elevation} = await response.json();
+      if (![current.time, current.temperature_2m, current.surface_pressure, current.wind_speed_10m,
+        current.wind_direction_10m].every(Number.isFinite)) return;
+      if (Math.abs(Date.now() / 1000 - current.time) > 3600 || launchWeather?.time === current.time) return;
+      const [before, after] = hourly.time;
+      const fraction = after > before ? Math.min(1, Math.max(0, (current.time - before) / (after - before))) : 0;
+      const sample = (field, pressure) => {
+        const [a, b] = hourly[`${field}_${pressure}hPa`] ?? [];
+        if (!Number.isFinite(a)) return b;
+        if (!Number.isFinite(b)) return a;
+        const delta = field === "wind_direction" ? ((b - a + 540) % 360) - 180 : b - a;
+        return a + fraction * delta;
+      };
+      const air = (altitude, pressure, celsius, speed, direction, cover = 0) => {
+        const temperature = 273.15 + celsius;
+        const radians = direction * Math.PI / 180;
+        return {altitude, density: pressure * 100 / (287.05 * temperature * 1.225), temperature,
+          east: -speed * Math.sin(radians), north: -speed * Math.cos(radians), cover};
+      };
+      const profile = [air(0, current.surface_pressure, current.temperature_2m, current.wind_speed_10m, current.wind_direction_10m)];
+      for (const pressure of pressureLevels) {
+        const values = fields.map(field => sample(field, pressure));
+        if (!values.every(Number.isFinite)) continue;
+        const [temperature, height, cover, speed, direction] = values;
+        const altitude = (height - (elevation ?? 0)) / 1000;
+        if (altitude <= profile.at(-1).altitude) continue;
+        profile.push(air(altitude, pressure, temperature, speed, direction, cover));
+      }
+      const clouds = ["low", "mid", "high"].flatMap((band, index) => {
+        const edges = [0.15, 2.1, 6.2, 15];
+        let layer;
+        for (const point of profile) {
+          if (point.altitude >= edges[index] && point.altitude < edges[index + 1] &&
+            (!layer || point.cover > layer.cover)) layer = point;
+        }
+        const coverage = Math.min(1, Math.max(0, (current[`cloud_cover_${band}`] ?? 0) / 100));
+        return [layer?.cover > 0 ? layer.altitude : [1.1, 3.8, 8.7][index], coverage,
+          layer?.east ?? profile[0].east, layer?.north ?? profile[0].north];
+      });
+      launchWeather = {profile, clouds, time: current.time, received: performance.now()};
+      awaken();
+    } catch {
+      // Retain the last valid profile or use the standard atmosphere.
+    }
+  }
+
+  function launchAir(altitude) {
+    const nominal = {density: Math.exp(-altitude / 7.5), temperature: Math.max(216.65, 288.15 - 6.5 * altitude),
+      east: 0, north: 0};
+    if (!launchWeather) return nominal;
+    const {profile, received} = launchWeather;
+    const index = profile.findIndex(point => point.altitude > altitude);
+    const a = profile[index < 0 ? profile.length - 1 : index - 1];
+    const b = profile[index] ?? a;
+    const above = Math.max(0, altitude - b.altitude);
+    const t = a === b ? 0 : (altitude - a.altitude) / (b.altitude - a.altitude);
+    const weight = smooth((performance.now() - received) / 2000) * Math.exp(-above / 4);
+    const blend = field => nominal[field] + (a[field] + t * (b[field] - a[field]) - nominal[field]) * weight;
+    const density = a.density * (b.density / a.density) ** t * Math.exp(-above / 7.5);
+    return {density: nominal.density + (density - nominal.density) * weight,
+      temperature: blend("temperature"), east: blend("east"), north: blend("north")};
+  }
+
+  function airRelativeVelocity(velocity, position, up, air) {
+    const east = unit(cross(launchPole, up));
+    const north = cross(up, east);
+    const wind = scale(add(scale(east, air.east), scale(north, air.north)), 0.001);
+    return subtract(velocity, add(scale(cross(launchPole, position), earthSpinRate), wind));
+  }
 
   function prepareOrion() {
     if (!deepSkyMission || orionFrame) return;
@@ -1754,6 +1904,7 @@ function start() {
 
   const exteriorTelemetry = document.querySelector("#exterior-telemetry");
   const exteriorTimeMultiplier = document.querySelector("#external-time-multiplier");
+  const exteriorWeather = document.querySelector("#external-weather");
   const externalFields = ["clock", "phase", "speed", "thrust", "range-label", "range"]
     .map(field => document.querySelector(`#external-${field}`));
   const viewportRangeRow = document.querySelector("#viewport-range-row");
@@ -1945,6 +2096,13 @@ function start() {
       exteriorTimeMultiplier.textContent = multiplier ? `${multiplier} sim` : "";
       exteriorTimeMultiplier.hidden = !multiplier;
       if (multiplier) exteriorTimeMultiplier.setAttribute("aria-label", `Simulation rate ${multiplier} real time`);
+      exteriorWeather.hidden = !inAscent;
+      if (inAscent) {
+        const air = launchAir(launchState().altitude);
+        exteriorWeather.textContent = launchWeather ? `Wind ${Math.hypot(air.east, air.north).toFixed(1)} m/s` : "Standard air";
+        exteriorWeather.setAttribute("aria-label", launchWeather ?
+          `${exteriorWeather.textContent} · Open-Meteo model ${new Date(launchWeather.time * 1000).toISOString()}` : "Standard atmosphere");
+      }
       const stacked = stackedEngines.matches;
       const width = stacked ? 224 : 520, height = stacked ? 180 : 120;
       if (exteriorEngines.width !== width) {
@@ -2074,14 +2232,15 @@ function start() {
       booster.firing = false;
       return;
     }
-    const airVelocity = subtract(booster.velocity, scale(cross(launchPole, booster.position), earthSpinRate));
+    const air = launchAir(Math.max(0, radius - earthRadius));
+    const airVelocity = airRelativeVelocity(booster.velocity, booster.position, scale(booster.position, 1 / radius), air);
     const airSpeed = Math.hypot(...airVelocity);
     const retrograde = scale(airVelocity, -1 / (airSpeed || 1));
     booster.forward = turnToward(booster.forward, retrograde, dt * 0.32);
     booster.firing = seconds >= launchEvents.boostbackStart && seconds < launchEvents.boostbackEnd &&
       dot(booster.forward, retrograde) > 0.985;
     const gravity = scale(booster.position, -398600.4355 / radius ** 3);
-    const drag = scale(airVelocity, -0.0013 * Math.exp(-(radius - earthRadius) / 7.5) * airSpeed);
+    const drag = scale(airVelocity, -0.0013 * air.density * airSpeed);
     const thrust = scale(booster.forward, booster.firing ? 0.024 : 0);
     const acceleration = add(add(gravity, drag), thrust);
     booster.position = add(add(booster.position, scale(booster.velocity, dt)), scale(acceleration, dt ** 2 / 2));
@@ -2161,10 +2320,10 @@ function start() {
       const thrustKN = booster ? 69200 * throttle : hotStage ? 5000 : upper ? 14710 : 0;
       const gimbal = turnToward(forward, guidance, 0.035);
       dynamics.thrust = scale(gimbal, Math.min(31, thrustKN / massTonnes) / 1000);
-      const airVelocity = subtract(dynamics.velocity, scale(cross(launchPole, dynamics.position), earthSpinRate));
+      const air = launchAir(altitude);
+      const airVelocity = airRelativeVelocity(dynamics.velocity, dynamics.position, up, air);
       const airSpeed = Math.hypot(...airVelocity);
-      const density = Math.exp(-altitude / 7.5);
-      const drag = scale(airVelocity, -0.0009 * density * airSpeed);
+      const drag = scale(airVelocity, -0.0009 * air.density * airSpeed);
       const gravity = scale(up, -398600.4355 / radius ** 2);
       const acceleration = add(add(gravity, drag), dynamics.thrust);
       integrateBooster(dynamics, seconds, dt, radiusOfEarth);
@@ -2172,10 +2331,12 @@ function start() {
       dynamics.velocity = add(dynamics.velocity, scale(acceleration, dt));
       dynamics.seconds += dt;
     }
-    const airVelocity = subtract(dynamics.velocity, scale(cross(launchPole, dynamics.position), earthSpinRate));
+    const altitude = Math.max(0, Math.hypot(...dynamics.position) - radiusOfEarth);
+    const airVelocity = airRelativeVelocity(dynamics.velocity, dynamics.position, unit(dynamics.position), launchAir(altitude));
+    const groundVelocity = subtract(dynamics.velocity, scale(cross(launchPole, dynamics.position), earthSpinRate));
     return {position: add(earthCenter, scale(dynamics.position, 1 / kmPerAu)), forward: dynamics.forward,
       maneuver: {torque: dynamics.torque, gimbal: Math.hypot(...dynamics.thrust) > 0, thrust: dynamics.thrust,
-        speed: Math.hypot(...airVelocity)}};
+        speed: Math.hypot(...groundVelocity), airSpeed: Math.hypot(...airVelocity)}};
   }
 
   function deepSkyDeparturePose(elapsed, flightSeconds) {
@@ -3253,6 +3414,11 @@ function start() {
     }
     drawCatalogSatellites([rx, ry, rz], [ux, uy, uz], forward, focal, position, nearDistance,
       modeledSlots, launchStarExposure);
+    if (view.launch && launchWeather && launchAltitude < 110) {
+      const opacity = smooth((performance.now() - launchWeather.received) / 2000) *
+        (1 - smooth((launchAltitude - 65) / 45));
+      if (opacity > 0) drawLaunchAtmosphere(view.launch, [rx, ry, rz], [ux, uy, uz], forward, focal, opacity, position);
+    }
     if (exterior || !bridgeOpen || view.externalFeed) {
       drawStarship(view);
       if (view.launch) drawLaunchExhaust(view);
@@ -3332,8 +3498,8 @@ function start() {
     const speed = pose.maneuver?.speed ?? 0;
     const acceleration = launchDynamics ? Math.hypot(...launchDynamics.thrust) * 1000 : 0;
     const pitch = Math.asin(Math.max(-1, Math.min(1, dot(pose.forward, radial)))) * 180 / Math.PI;
-    const temperature = Math.max(216.65, 288.15 - 6.5 * altitude);
-    const mach = altitude < 86 ? speed * 1000 / Math.sqrt(1.4 * 287.05 * temperature) : null;
+    const temperature = launchAir(altitude).temperature;
+    const mach = altitude < 86 ? (pose.maneuver?.airSpeed ?? speed) * 1000 / Math.sqrt(1.4 * 287.05 * temperature) : null;
     const stage = launchEngines(seconds);
     const booster = `${stage.booster} / 33`, ship = `${stage.upper ? 6 : 0} / 6`;
     const engines = seconds < launchEvents.staging ? booster : ship;
@@ -3627,6 +3793,7 @@ function start() {
     progress = 0;
     previous = undefined;
     pose = realtime ? livePose() : launchState().pose;
+    if (!realtime) void refreshLaunchWeather();
     if (startingTour && tourFromBridge) {
       viewscreenFeed = "viewport";
       for (const option of feedButtons) option.setAttribute("aria-pressed", String(option.dataset.feed === "viewport"));
@@ -3691,7 +3858,8 @@ function start() {
 
   canvas.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
-    pointer = {interior: bridgeOpen, ship: !bridgeOpen && hitsStarship(event.clientX, event.clientY), id: event.pointerId, x: event.clientX, y: event.clientY,
+    pointer = {interior: bridgeOpen, ship: !bridgeOpen && hitsStarship(event.clientX, event.clientY),
+      steer: manual && event.altKey, id: event.pointerId, x: event.clientX, y: event.clientY,
       touch: event.pointerType === "touch", travel: 0, started: event.timeStamp};
     canvas.setPointerCapture(event.pointerId);
     skyTooltip.hidden = true;
@@ -3715,7 +3883,7 @@ function start() {
       return;
     }
     if (pointer.travel <= 10) return;
-    if (!manual) {
+    if (!pointer.steer) {
       chaseYaw = (chaseYaw - dx * 0.005) % (2 * Math.PI);
       chasePitch = Math.max(-1.35, Math.min(1.35, chasePitch + dy * 0.005));
       awaken();
@@ -3750,7 +3918,7 @@ function start() {
     }
     if (!pointer.touch || event.timeStamp - pointer.started > 280) return;
     if (event.timeStamp - lastTap < 350) {
-      if (pointer.interior || (deepSkyMission && !manual)) {
+      if (pointer.interior || chaseYaw || chasePitch || (deepSkyMission && !manual)) {
         recenterView();
         awaken();
       } else if (!orionState) {
@@ -3803,7 +3971,9 @@ function start() {
   new ResizeObserver(resize).observe(canvas);
   resize();
   refreshEarthImagery();
+  void refreshLaunchWeather();
   setInterval(refreshEarthImagery, 30 * 60 * 1000);
+  setInterval(refreshLaunchWeather, 10 * 60 * 1000);
   if (!reducedMotion || liveMode || deepSkyMission) awaken();
 }
 </script>
