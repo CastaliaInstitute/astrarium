@@ -94,6 +94,10 @@
   .flight-telemetry[hidden] { display: none; }
   .flight-telemetry dt { color: #abc6dc; }
   .flight-telemetry dd { margin: 0; font-weight: 650; }
+  .flight-telemetry canvas { position: static; inset: auto; grid-column: 1 / -1; display: block;
+    width: 100%; max-width: 260px; height: auto; margin-top: .25rem; border-top: 1px solid #385269; }
+  .flight-telemetry .reference-reading { margin-top: .35rem; font-size: .72rem; }
+  .flight-telemetry .reference-reading[hidden] { display: none; }
   @media (max-width: 640px) { .console { inset-inline: 2%; } }
 </style>
 </head>
@@ -106,6 +110,8 @@
   <dt>Speed</dt><dd id="external-speed"></dd>
   <dt>Thrust</dt><dd id="external-thrust"></dd>
   <dt id="external-range-label">Earth altitude</dt><dd id="external-range"></dd>
+  <dt class="reference-reading" id="reference-label" hidden>Flight 14 reference</dt><dd class="reference-reading" id="reference-value" hidden></dd>
+  <canvas id="exterior-engines" width="520" height="150" aria-label="Engine state"></canvas>
 </dl>
 <canvas id="bridge-mesh" aria-hidden="true" hidden></canvas>
 <section id="bridge" aria-label="Starship bridge" hidden>
@@ -117,7 +123,7 @@
     </div>
     <dl class="viewport-data" id="viewport-data" aria-label="Flight telemetry">
       <div class="mission-milestones" id="mission-milestones" hidden>
-        <dt><progress id="mission-ascent-progress" max="489" value="0" aria-label="Ascent progress"></progress></dt>
+        <dt><progress id="mission-ascent-progress" max="508" value="0" aria-label="Ascent progress"></progress></dt>
         <dd><strong id="mission-current"></strong><span id="mission-upcoming"></span></dd>
       </div>
       <div class="primary-reading"><dt>Speed</dt><dd id="viewport-speed"></dd></div>
@@ -167,6 +173,7 @@
         <button type="button" id="bridge-exterior" aria-pressed="true">Exterior monitor</button>
         <button type="button" id="bridge-flight-mode">Asteroid tour</button>
         <a href="?mission=orion">Roman Orion mission</a>
+        <a href="https://telemetry.starshipspaceprogram.com/" target="_blank" rel="noopener noreferrer">Flight 14 telemetry replay</a>
         <a href="?scene=deep-sky">Deep sky</a>
       </div>
     </div>
@@ -1153,7 +1160,7 @@ function start() {
     }
 
     if (launch.altitude < 2.5) {
-      const ignition = smooth((launchElapsed - 1.55) / 0.4);
+      const ignition = smooth((launchElapsed - 7) / 0.9);
       const fade = 1 - smooth((launch.altitude - 0.6) / 1.9);
       for (let i = 0; i < 102; i++) {
         const angle = 2 * Math.PI * cloudRandom(i * 3);
@@ -1418,9 +1425,14 @@ function start() {
   const earthRotationAtEpoch = Math.atan2(0.917482 * siteY - 0.397777 * siteZ, siteX) / (2 * Math.PI)
     + 97.1544 / 360;
   const wallClockDays = () => (Date.now() - metadata.satellites.epochMillis) / 86400000;
-  // Nominal ascent milestones from SpaceX's published Flight 15 timeline.
-  const launchEvents = {maxQ: 58, boosterCutoff: 139, staging: 141, boostbackStart: 146,
-    boostbackEnd: 182, upperCutoff: 489};
+  // Flight 14 webcast milestones from Starship Space Program. MECO leads separation in this model.
+  const launchEvents = {maxQ: 69, boosterCutoff: 137, staging: 139.267, boostbackStart: 151,
+    boostbackEnd: 176, upperCutoff: 508};
+  const launchReference = [
+    {time: 69, label: "Max Q", speed: 1694, altitude: 11.2},
+    {time: 139.267, label: "Staging", speed: 5967, altitude: 51.2},
+    {time: 508, label: "SECO", speed: 26509, altitude: 165},
+  ];
   const ascentMilestones = [
     [-3, "Engine ignition"], [0, "Liftoff"], [launchEvents.maxQ, "Max Q"],
     [launchEvents.boosterCutoff, "Super Heavy MECO"], [launchEvents.staging, "Hot staging"],
@@ -1428,24 +1440,21 @@ function start() {
     [launchEvents.upperCutoff, "Starship SECO"],
   ];
   function missionClock(seconds) {
-    const magnitude = Math.floor(Math.abs(seconds));
+    const magnitude = seconds < 0 ? Math.ceil(-seconds) : Math.floor(seconds);
     return `T${seconds < 0 ? "−" : "+"}${String(Math.floor(magnitude / 60)).padStart(2, "0")}:${String(magnitude % 60).padStart(2, "0")}`;
   }
   function launchEngines(seconds) {
-    const boosterRings = launchElapsed < 1.55 ? 0 : seconds < launchEvents.boosterCutoff ? 3 :
-      seconds < launchEvents.staging ? 1 : seconds >= launchEvents.boostbackStart &&
-      seconds < launchEvents.boostbackEnd ? 2 : 0;
+    const boosterRings = launchElapsed < 7 ? 0 : seconds < launchEvents.boosterCutoff ? 3 :
+      seconds < launchEvents.staging ? 1 : launchDynamics?.booster?.firing ? 2 : 0;
     const upper = seconds >= launchEvents.staging && seconds < launchEvents.upperCutoff;
     return {boosterRings, booster: [0, 3, 13, 33][boosterRings], upper};
   }
-  // Maps playback time to mission time. Position and velocity are integrated.
-  const launchTimeline = [
-    [0, 0], [2.4, 0], [4, 7], [6.5, 42], [9, 79], [12.6, 139],
-    [13, 141], [16, 153], [20, 260], [24, 511],
-  ];
+  const countdownSeconds = 10;
+  const departureSecondsAfterLaunch = 530;
+  const launchDuration = countdownSeconds + departureSecondsAfterLaunch;
   const launchPole = [0, 0.397777, 0.917482];
   const earthSpinRate = 2 * Math.PI * 1.0027378 / 86400;
-  const launchDuration = launchTimeline.at(-1)[0];
+  const launchSecondsAt = elapsed => Math.max(0, elapsed - countdownSeconds);
   const transferDuration = 7;
   const attitudeTransferDuration = 10;
   const attitudeDuration = 5.5;
@@ -1639,23 +1648,69 @@ function start() {
     .map(field => document.querySelector(`#external-${field}`));
   const viewportRangeRow = document.querySelector("#viewport-range-row");
   const viewportRange = document.querySelector("#viewport-range");
+  const exteriorEngines = document.querySelector("#exterior-engines");
+  const engineContext = exteriorEngines.getContext("2d");
+  const referenceLabel = document.querySelector("#reference-label");
+  const referenceValue = document.querySelector("#reference-value");
+
+  function drawEngineDiagram(ctx, x, y, width, height, launching) {
+    const stage = launching ? launchEngines(launchSecondsAt(launchElapsed)) : null;
+    const booster = stage?.booster ?? 0;
+    const ship = stage ? stage.upper ? 6 : 0 : (pose.maneuver?.flame ?? 0) > 0.045 ? 6 : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    const factor = Math.min(width / 520, height / 150);
+    ctx.translate((width - 520 * factor) / 2, (height - 150 * factor) / 2);
+    ctx.scale(factor, factor);
+    const units = [
+      {label: "Super Heavy", x: 44, radius: [10, 23, 37], rings: [3, 10, 20], active: booster},
+      {label: "Starship", x: 314, radius: [11, 27], rings: [3, 3], active: ship},
+    ];
+    for (const unit of units) {
+      let engine = 0;
+      for (const [ring, count] of unit.rings.entries()) {
+        for (let slot = 0; slot < count; slot++) {
+          const angle = 2 * Math.PI * slot / count - Math.PI / 2;
+          const active = engine++ < unit.active;
+          const radius = unit.radius[ring];
+          ctx.beginPath();
+          ctx.arc(unit.x + radius * Math.cos(angle), 73 + radius * Math.sin(angle), 4.6, 0, 2 * Math.PI);
+          ctx.fillStyle = active ? "#78e4cb" : "#293b50";
+          ctx.fill();
+          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = active ? "#c6fff1" : "#60768a";
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "#bdd6ed";
+      ctx.font = "23px system-ui";
+      ctx.fillText(unit.label, unit.x + 53, 66);
+      ctx.font = "bold 27px system-ui";
+      ctx.fillStyle = "#f3faff";
+      ctx.fillText(`${unit.active} / ${engine}`, unit.x + 53, 100);
+    }
+    ctx.restore();
+    return `Super Heavy ${booster} of 33 active. Starship ${ship} of 6 active.`;
+  }
+
   let nextExteriorReadout = 0;
 
   function missionReadings(launching, now) {
     const seconds = launchSecondsAt(launchElapsed);
-    const clock = missionClock(launching ? (launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : seconds) :
-      launchTimeline.at(-1)[1] + Math.max(0, missionElapsed - launchDuration) * transferClockRate);
+    const clock = missionClock(launching ? launchElapsed - countdownSeconds :
+      departureSecondsAfterLaunch + Math.max(0, missionElapsed - launchDuration) * transferClockRate);
     const phase = awaitingFlightAssets() ?
       (deepSkyRenderer()?.error ? `${missionDestination.name} observations unavailable` : `Loading ${missionDestination.name} observations`) :
-      launching ? launchElapsed < 2.4 ? "Countdown" :
+      launching ? launchElapsed < countdownSeconds ? "Countdown" :
       seconds < launchEvents.boosterCutoff ? "Booster ascent" :
       seconds < launchEvents.staging ? "Booster MECO" :
       seconds < 153 ? "Hot staging" : seconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO" :
       deepSkyMission ? deepSkyNavigation(now) : "Guided flight";
-    const altitude = Math.max(0, Math.hypot(...subtract(pose.position, center(earth.index))) * kmPerAu -
-      positions[earth.index * 4 + 3] * kmPerAu);
+    const altitude = launching ? launchState().altitude : Math.max(0,
+      (Math.hypot(...subtract(pose.position, center(earth.index))) - positions[earth.index * 4 + 3]) * kmPerAu);
+    const localSpeed = pose.maneuver?.speed ?? 0;
     const speed = orionState ? `${(orionState.speed / transferClockRate).toFixed(3)} ly/s · warp` :
-      `${(pose.maneuver?.speed ?? 0).toFixed(2)} km/s`;
+      launching ? `${Math.round(localSpeed * 3600).toLocaleString()} km/h` : `${localSpeed.toFixed(2)} km/s`;
     const steering = Math.hypot(...(pose.maneuver?.torque ?? [0, 0, 0])) > 0.004;
     const engineMode = orionState?.flipping ? "Flip to brake" :
       orionState?.braking > 0.045 ? "Main-engine braking" :
@@ -1674,6 +1729,13 @@ function start() {
       const values = missionReadings(launchElapsed < launchDuration, time);
       [values.clock, values.phase, values.speed, values.thrust, values.rangeLabel, values.range]
         .forEach((value, index) => { externalFields[index].textContent = value; });
+      const inAscent = launchElapsed < launchDuration;
+      const reference = inAscent ? launchReference.findLast(event => launchSecondsAt(launchElapsed) >= event.time) : null;
+      referenceLabel.hidden = referenceValue.hidden = !reference;
+      if (reference) referenceValue.textContent = `${reference.label} · ${reference.speed.toLocaleString()} km/h · ${reference.altitude} km`;
+      engineContext.clearRect(0, 0, exteriorEngines.width, exteriorEngines.height);
+      exteriorEngines.setAttribute("aria-label",
+        drawEngineDiagram(engineContext, 0, 0, exteriorEngines.width, exteriorEngines.height, inAscent));
     }
     if (!bridgeOpen) return;
     const goal = Number(captainStation);
@@ -1683,7 +1745,7 @@ function start() {
     const launching = !manual && !liveMode && launchElapsed < launchDuration;
     const missionSeconds = launching ? launchSecondsAt(launchElapsed) : 0;
     bridgeMode.textContent = landing ? "Landing assist" : manual ? "Manual flight" : liveMode ? "Live UTC" :
-      launching ? (launchElapsed < 2.4 ? "Starbase pad" : Math.abs(missionSeconds - launchEvents.maxQ) < 4 ? "Max Q" :
+      launching ? (launchElapsed < countdownSeconds ? "Starbase pad" : Math.abs(missionSeconds - launchEvents.maxQ) < 4 ? "Max Q" :
         missionSeconds < launchEvents.boosterCutoff ? "Booster ascent" :
         missionSeconds < launchEvents.staging ? "Booster MECO" :
         missionSeconds < 153 ? "Hot staging" : missionSeconds < launchEvents.upperCutoff ? "Ship ascent" : "Ship SECO") :
@@ -1698,7 +1760,7 @@ function start() {
       orionState ? `Range to ${missionDestination.name}` : deepSkyMission ? "Mission phase" : "Tour clock";
     viewportData.dataset.mission = orionState ? "orion" : "solar";
     viewportClockLabel.textContent = orionState ? `Range to ${missionDestination.name}` : "Flight clock";
-    const elapsedMission = launchElapsed < 2.4 ? -10 * (1 - launchElapsed / 2.4) : missionSeconds;
+    const elapsedMission = launchElapsed - countdownSeconds;
     bridgeClock.textContent = launching ? missionClock(elapsedMission) : deepSkyMission && !manual ?
       (orionState ? `${orionState.distanceToTarget.toFixed(orionState.distanceToTarget < 2 ? 2 : 1)} ly` : "Earth departure") :
       new Date(metadata.satellites.epochMillis + days * 86400000).toISOString().slice(11, 19);
@@ -1747,24 +1809,6 @@ function start() {
     return {position: add(home, offset), forward: unit(scale(offset, -1))};
   }
 
-  function launchSecondsAt(elapsed) {
-    const index = Math.min(launchTimeline.length - 2,
-      Math.max(0, launchTimeline.findLastIndex(row => row[0] <= elapsed)));
-    const [startAt, startTime] = launchTimeline[index];
-    const [endAt, endTime] = launchTimeline[index + 1];
-    const width = endAt - startAt;
-    const t = Math.min(1, Math.max(0, (elapsed - startAt) / width));
-    const slope = node => {
-      if (!node || node === launchTimeline.length - 1) return 0;
-      const [a, b, c] = launchTimeline.slice(node - 1, node + 2);
-      const left = (b[1] - a[1]) / (b[0] - a[0]);
-      const right = (c[1] - b[1]) / (c[0] - b[0]);
-      return left * right > 0 ? 2 * left * right / (left + right) : 0;
-    };
-    return (2 * t ** 3 - 3 * t ** 2 + 1) * startTime + (t ** 3 - 2 * t ** 2 + t) * width * slope(index) +
-      (-2 * t ** 3 + 3 * t ** 2) * endTime + (t ** 3 - t ** 2) * width * slope(index + 1);
-  }
-
   function launchState() {
     const seconds = launchSecondsAt(launchElapsed);
     const site = unit(metadata.satellites.starbaseDirection);
@@ -1783,9 +1827,38 @@ function start() {
       seconds, altitude, up: unit(relative), north, separation};
   }
 
-  function boosterOffset(nose, north, separation) {
-    return add(scale(nose, -0.0622 - separation * (0.016 + 0.003 * separation)),
-      scale(north, separation * 0.008));
+  const boosterMountKm = 0.0622;
+
+  function boosterPose(shipPosition, nose) {
+    const booster = launchDynamics?.booster;
+    return booster ? {position: add(center(earth.index), scale(booster.position, 1 / kmPerAu)),
+      forward: booster.forward} : {position: add(shipPosition, scale(nose, -boosterMountKm / kmPerAu)), forward: nose};
+  }
+
+  function integrateBooster(launch, seconds, dt, earthRadius) {
+    if (seconds < launchEvents.staging) return;
+    if (!launch.booster) {
+      launch.booster = {position: add(launch.position, scale(launch.forward, -boosterMountKm)),
+        velocity: add(launch.velocity, scale(launch.forward, -0.008)), forward: launch.forward, firing: false};
+    }
+    const booster = launch.booster;
+    const radius = Math.hypot(...booster.position);
+    if (radius < earthRadius) {
+      booster.firing = false;
+      return;
+    }
+    const airVelocity = subtract(booster.velocity, scale(cross(launchPole, booster.position), earthSpinRate));
+    const airSpeed = Math.hypot(...airVelocity);
+    const retrograde = scale(airVelocity, -1 / (airSpeed || 1));
+    booster.forward = turnToward(booster.forward, retrograde, dt * 0.32);
+    booster.firing = seconds >= launchEvents.boostbackStart && seconds < launchEvents.boostbackEnd &&
+      dot(booster.forward, retrograde) > 0.985;
+    const gravity = scale(booster.position, -398600.4355 / radius ** 3);
+    const drag = scale(airVelocity, -0.0013 * Math.exp(-(radius - earthRadius) / 7.5) * airSpeed);
+    const thrust = scale(booster.forward, booster.firing ? 0.024 : 0);
+    const acceleration = add(add(gravity, drag), thrust);
+    booster.position = add(add(booster.position, scale(booster.velocity, dt)), scale(acceleration, dt ** 2 / 2));
+    booster.velocity = add(booster.velocity, scale(acceleration, dt));
   }
 
   function bounded(vector, limit) {
@@ -1843,7 +1916,9 @@ function start() {
       const east = unit(cross(launchPole, up));
       const altitude = Math.max(0, radius - radiusOfEarth);
       // Hold vertical off the tower, then pitch progressively toward downrange.
-      const pitch = (52 * smooth((seconds - 8) / 140) + 34 * smooth((seconds - 142) / 240)) * Math.PI / 180;
+      const pitch = (35 * smooth((seconds - 8) / 61) +
+        19.2 * smooth((seconds - launchEvents.maxQ) / (launchEvents.staging - launchEvents.maxQ)) +
+        31.8 * smooth((seconds - launchEvents.staging) / 240)) * Math.PI / 180;
       const guidance = add(scale(up, Math.cos(pitch)), scale(east, Math.sin(pitch)));
       const {forward, torque} = guideAttitude(guidance, dt, 0.35, dynamics.forward);
       dynamics.forward = forward;
@@ -1854,9 +1929,9 @@ function start() {
       const hotStage = !booster && seconds < launchEvents.staging;
       const upper = seconds >= launchEvents.staging && seconds < launchEvents.upperCutoff;
       const massTonnes = booster ? 5100 - 22 * seconds : hotStage ? 2000 :
-        Math.max(180, 1250 - 2.6 * (seconds - launchEvents.staging));
-      const throttle = 1 - 0.25 * smooth((seconds - 33) / 22) * (1 - smooth((seconds - 61) / 20));
-      const thrustKN = booster ? 72000 * throttle : hotStage ? 5000 : upper ? 13500 : 0;
+        Math.max(180, 1250 - 1.81 * (seconds - launchEvents.staging));
+      const throttle = 1 - 0.12 * smooth((seconds - 35) / 26) * (1 - smooth((seconds - launchEvents.maxQ) / 23));
+      const thrustKN = booster ? 69200 * throttle : hotStage ? 5000 : upper ? 14710 : 0;
       const gimbal = turnToward(forward, guidance, 0.035);
       dynamics.thrust = scale(gimbal, Math.min(31, thrustKN / massTonnes) / 1000);
       const airVelocity = subtract(dynamics.velocity, scale(cross(launchPole, dynamics.position), earthSpinRate));
@@ -1865,6 +1940,7 @@ function start() {
       const drag = scale(airVelocity, -0.0009 * density * airSpeed);
       const gravity = scale(up, -398600.4355 / radius ** 2);
       const acceleration = add(add(gravity, drag), dynamics.thrust);
+      integrateBooster(dynamics, seconds, dt, radiusOfEarth);
       dynamics.position = add(add(dynamics.position, scale(dynamics.velocity, dt)), scale(acceleration, dt ** 2 / 2));
       dynamics.velocity = add(dynamics.velocity, scale(acceleration, dt));
       dynamics.seconds += dt;
@@ -2402,8 +2478,9 @@ function start() {
 
   function launchFeed() {
     if (exteriorVisible || manual || liveMode || viewscreenFeed !== "forward") return null;
-    if (launchElapsed < 5.8) return "PAD CAMERA";
-    if (launchElapsed >= 12.0 && launchElapsed < 17.7) return "STAGING CAMERA";
+    const seconds = launchSecondsAt(launchElapsed);
+    if (seconds < 13) return "PAD CAMERA";
+    if (seconds >= launchEvents.staging - 9 && seconds < launchEvents.staging + 40) return "STAGING CAMERA";
     return null;
   }
 
@@ -2460,19 +2537,21 @@ function start() {
       return {position: screenPosition, forward: screenForward, verticalAxis: body.up, shipPosition, orientation, launch};
     }
     if (launch) {
-      const coast = smooth((launchElapsed - 21.5) / (launchDuration - 21.5));
+      const coast = smooth((launch.seconds - launchEvents.upperCutoff) / (departureSecondsAfterLaunch - launchEvents.upperCutoff));
       const side = launch.north;
       const opening = add(scale(direction, -0.102), scale(side, 0.17));
       const trailing = add(scale(direction, -0.185), scale(side, 0.11));
       const lift = smooth(launch.altitude / 0.35);
       const tracking = mix(opening, trailing, lift);
-      const staging = smooth((launchElapsed - 12.2) / 0.55) * (1 - smooth((launchElapsed - 15.6) / 2));
-      const spacing = boosterOffset(direction, launch.north, launch.separation);
-      const wideShot = add(scale(direction, -0.13 - Math.hypot(...spacing)),
+      const staging = smooth((launch.seconds - launchEvents.staging + 6) / 7) * (1 - smooth((launch.seconds - launchEvents.staging - 11) / 21));
+      const stackDistance = Math.hypot(...subtract(boosterPose(shipPosition, nose).position, shipPosition)) * kmPerAu;
+      const wideShot = add(scale(direction, -0.13 - Math.min(0.32, stackDistance)),
         add(scale(side, 0.14), scale(launch.up, 0.03)));
       const launchCamera = add(shipPosition, scale(mix(tracking, wideShot, staging), 1 / kmPerAu));
       camera = mix(launchCamera, camera, coast);
-      return {position: camera, forward: blendDirection(unit(subtract(shipPosition, launchCamera)), forward, coast),
+      const stacked = 1 - smooth((launch.seconds - launchEvents.staging + 2) / 5);
+      const launchAim = add(shipPosition, scale(nose, -0.043 * stacked / kmPerAu));
+      return {position: camera, forward: blendDirection(unit(subtract(launchAim, launchCamera)), forward, coast),
         verticalAxis, shipPosition, orientation, launch};
     }
     return {position: camera, forward, verticalAxis, shipPosition, orientation, launch};
@@ -2523,7 +2602,7 @@ function start() {
           gl.depthMask(false);
           for (const part of launchHardware.shadowCasters) drawPart(part, 13);
           const nose = scale(view.orientation.slice(6, 9), -1);
-          place(add(view.shipPosition, scale(boosterOffset(nose, north, 0), 1 / kmPerAu)), view.orientation, 0.001);
+          place(boosterPose(view.shipPosition, nose).position, view.orientation, 0.001);
           drawPart(launchHardware.booster, 13);
           place(view.shipPosition, view.orientation, shipLengthMeters / 1000);
           for (const hull of starship.slice(0, 2)) drawPart(hull, 13);
@@ -2533,7 +2612,7 @@ function start() {
           gl.enable(gl.CULL_FACE);
           gl.depthMask(true);
         }
-        const open = 0.45 + 0.52 * smooth((launchElapsed - 1.4) / 1.2);
+        const open = 0.45 + 0.52 * smooth((launchElapsed - 0.5) / 4);
         for (let index = 0; index < launchHardware.arms.length; index++) {
           const side = index * 2 - 1;
           const angle = -side * open;
@@ -2544,10 +2623,9 @@ function start() {
           drawPart(launchHardware.arms[index], 4);
         }
       }
-      if (separation < 28) {
+      if (separation < 60) {
         const nose = scale(view.orientation.slice(6, 9), -1);
-        const boosterPosition = add(view.shipPosition, scale(boosterOffset(nose, north, separation), 1 / kmPerAu));
-        const boosterNose = blendDirection(nose, scale(nose, -1), smooth((separation - 5) / 16));
+        const {position: boosterPosition, forward: boosterNose} = boosterPose(view.shipPosition, nose);
         const basis = rollBasis(boosterNose, north, 0);
         const boosterRotation = [...basis.right, ...basis.up, ...scale(boosterNose, -1)];
         place(boosterPosition, boosterRotation, 0.001);
@@ -2853,7 +2931,7 @@ function start() {
     const stage = launchEngines(seconds);
     const booster = `${stage.booster} / 33`, ship = `${stage.upper ? 6 : 0} / 6`;
     const engines = seconds < launchEvents.staging ? booster : ship;
-    return {altitude, vertical, pitch, mach, acceleration, speed, engines, booster, ship};
+    return {altitude: launchState().altitude, vertical, pitch, mach, acceleration, speed, engines, booster, ship};
   }
 
   function drawDashboard(launching) {
@@ -2886,23 +2964,26 @@ function start() {
       ["Mach", mach], ["Accel.", acceleration], ["Engines", data.engines], ["Throttle", bridgeThrottle.textContent],
       ["Navigation", bridgeMode.textContent], [bridgeClockLabel.textContent, bridgeClock.textContent],
     ];
-    const cell = width / 2, rowHeight = height / (metrics.length / 2);
+    const showEngines = deepSkyMission || launching;
+    const metricsHeight = showEngines ? height - 84 : height;
+    const cell = width / 2, rowHeight = metricsHeight / (metrics.length / 2);
     ctx.fillStyle = "#091725";
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = "#284156";
     ctx.lineWidth = 2;
-    ctx.strokeRect(cell, 10, 0, height - 20);
+    ctx.strokeRect(cell, 10, 0, metricsHeight - 10);
     for (let i = 0; i < metrics.length; i++) {
       const [label, value] = metrics[i];
       const x = (i % 2) * cell, y = Math.floor(i / 2) * rowHeight;
       if (i && i % 2 === 0) ctx.strokeRect(10, y, width - 20, 0);
       ctx.fillStyle = "#a6c6df";
-      ctx.font = "22px system-ui";
-      ctx.fillText(label, x + 17, y + 25, cell - 32);
+      ctx.font = showEngines ? "18px system-ui" : "22px system-ui";
+      ctx.fillText(label, x + 17, y + (showEngines ? 19 : 25), cell - 32);
       ctx.fillStyle = "#f4fbff";
-      ctx.font = "bold 34px system-ui";
-      ctx.fillText(value, x + 17, y + 59, cell - 32);
+      ctx.font = showEngines ? "bold 26px system-ui" : "bold 34px system-ui";
+      ctx.fillText(value, x + 17, y + (showEngines ? 43 : 59), cell - 32);
     }
+    if (showEngines) drawEngineDiagram(ctx, 0, metricsHeight, width, height - metricsHeight, launching);
     bridgeModel?.updateDashboard();
   }
 
@@ -3046,11 +3127,13 @@ function start() {
 
   function frame(time) {
     animation = undefined;
-    const elapsed = previous === undefined ? 0 : Math.min(100, time - previous) / 1000;
+    const wallElapsed = previous === undefined ? 0 : Math.max(0, time - previous) / 1000;
+    const elapsed = Math.min(0.1, wallElapsed);
     previous = time;
-    const missionStep = awaitingFlightAssets() ? 0 : elapsed;
-    if (!liveMode) missionElapsed += missionStep;
     const launching = !manual && !liveMode && launchElapsed < launchDuration;
+    const missionStep = awaitingFlightAssets() ? 0 :
+      launching ? Math.min(wallElapsed, launchDuration - launchElapsed) : elapsed;
+    if (!liveMode) missionElapsed += missionStep;
     if (launching) launchElapsed = Math.min(launchDuration, launchElapsed + missionStep);
     if (manual && !landing) changeReference(flightReference());
     const flightSeconds = elapsed * (manual && !landing ? manualClockRate() :
