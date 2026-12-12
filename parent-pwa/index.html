@@ -2692,6 +2692,7 @@ function deepSkyRouteUrl() {
 }
 function applyDeepSkyUrlState() {
   const params = new URLSearchParams(location.search);
+  if (params.get('view') === 'spacecraft') return false;
   const route = ['image', 'flythrough', '3d', 'projector'].includes(params.get('view')) || params.has('image');
   if (!route && location.pathname.replace(/\/+$/, '') !== '/lcars') { selectOfflineCosmicCliffsObservation(); return false; }
   const projectorDefault = !route && location.pathname.replace(/\/+$/, '') === '/lcars';
