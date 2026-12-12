@@ -25,6 +25,12 @@
   .hud { position: absolute; z-index: 1; left: 50%; bottom: max(6px, env(safe-area-inset-bottom));
     transform: translateX(-50%); width: min(calc(100% - 18px), 730px); max-height: 42dvh; overflow: auto;
     box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: #090e1ce6; }
+  .weather { position: absolute; top: calc(93px + env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left)); max-width: calc(100% - 20px); width: max-content;
+    box-sizing: border-box; padding: 5px 9px; border-radius: 4px; background: #090e1cdb;
+    font-size: .78rem; pointer-events: none; }
+  .weather a { display: block; width: fit-content; pointer-events: auto; }
+  .weather a[hidden] { display: none; }
   .telemetry { margin: 0 0 5px; justify-content: space-between; }
   dt { font-size: .72rem; color: #b9c6dd; }
   dd { margin: 0; font-size: .91rem; font-variant-numeric: tabular-nums; }
@@ -56,6 +62,10 @@
   <figure>
     <canvas id="flight" aria-label="Saucer flight view. Drag to look around in the cockpit. Outside, drag to orbit when landed or steer in flight."></canvas>
     <figcaption id="phase" role="status">Preparing simulator…</figcaption>
+    <div class="weather" aria-label="Landing site weather">
+      <div id="weatherStatus" role="status">Weather pending</div>
+      <a id="weatherSource" target="_blank" rel="noopener" hidden></a>
+    </div>
   </figure>
   <section class="hud" aria-label="Flight dashboard overlay">
     <dl class="telemetry">
@@ -103,6 +113,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=261"></script>
+<script type="module" src="./saucer-flight.js?v=262"></script>
 </body>
 </html>

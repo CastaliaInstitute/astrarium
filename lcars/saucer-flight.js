@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=260';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
+import { createSiteWeather } from './saucer-weather.js?v=262';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -78,6 +79,8 @@ function startSimulator() {
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 210 });
   sun.shadow.normalBias = .11;
   scene.add(sun, sun.target);
+  const weather = createSiteWeather({ scene, sun, status: get('weatherStatus'),
+    attribution: get('weatherSource'), groundHeight });
 
   let terrain;
   let siteLoad;
@@ -120,6 +123,7 @@ function startSimulator() {
       get('siteStatus').textContent = `Launch elevation ${next.elevation.toFixed(0)} m · USGS 3DEP` +
         (next.aerial ? ' · USGS aerial imagery' : ' · Aerial imagery unavailable') +
         (next.trees ? ' · Trees estimated from Annual NLCD forest cover' : '');
+      weather.setSite(site);
       home.y = supportHeight(0, 0);
       get('reset').disabled = false;
       get('reset').click();
@@ -634,6 +638,7 @@ function startSimulator() {
     previous = now;
     updateFlight(dt);
     drawVehicle(dt);
+    weather.update(dt, camera.position, position);
     renderer.render(scene, camera);
     if (now >= nextReadout) {
       const altitude = Math.max(0, position.y - supportHeight(position.x, position.z)).toFixed(1) + ' m';
