@@ -625,12 +625,13 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
             style="display:block;width:100%;height:clamp(190px,32vw,320px);background:#090e1c;touch-action:none"></canvas>
           <div class="btnrow">
             <button class="ghost" id="saucerInteriorBtn" aria-pressed="false" disabled>Interior</button>
+            <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
             <span>Cabin floor · 20 ft wide × 35 ft long</span>
           </div>
           <p class="note" id="saucerPreviewHint">Drag or use the arrow keys to orbit.</p>
           <div class="btnrow">
-            <a class="saucer-sim-link" href="./saucer-flight.html?v=273">Open flight simulator</a>
-            <a class="saucer-sim-link" href="./saucer-world.html?v=272">Earth, ocean &amp; galaxy</a>
+            <a class="saucer-sim-link" href="./saucer-flight.html?v=274">Open flight simulator</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?v=274">Earth, ocean &amp; galaxy</a>
             <button class="ghost" id="saucerCourseBtn">Plot course</button>
             <button class="primary" id="saucerLaunchBtn">Launch journey</button>
             <span id="saucerLaunchStatus" role="status"></span>
@@ -3712,8 +3713,8 @@ async function openSaucerPreview() {
   if (saucerPreview || loadingSaucerPreview) return;
   loadingSaucerPreview = true;
   try {
-    const { mountSaucerPreview } = await import('./saucer-preview.js?v=272');
-    saucerPreview = mountSaucerPreview($('saucerPreview'));
+    const { mountSaucerPreview } = await import('./saucer-preview.js?v=274');
+    saucerPreview = mountSaucerPreview($('saucerPreview'), $('saucerPaint'));
     $('saucerInteriorBtn').disabled = false;
     $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';
   } catch {

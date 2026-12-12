@@ -79,6 +79,8 @@
   #googleAttribution img { height: 16px; margin-top: 5px; vertical-align: middle; }
   #googleSources { display: block; }
   #siteStatus, #help { color: #b9c6dd; font-size: .82rem; margin: 6px 0; }
+#saucerPaint { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
+  border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
 </style>
 </head>
 <body>
@@ -87,7 +89,7 @@
     <h1>Saucer Flight Simulator</h1>
     <div class="header-actions">
       <a href="./?view=spacecraft" aria-label="Back to Spacecraft">Spacecraft</a>
-      <a href="./saucer-world.html?v=272">World flight</a>
+      <a href="./saucer-world.html?v=274">World flight</a>
       <button id="fullscreen" hidden>Full screen</button>
     </div>
   </header>
@@ -167,6 +169,7 @@
       <button id="centerCockpit" hidden>Center cockpit view</button>
     </div>
     <div class="options">
+      <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <details>
         <summary>Flight and drive controls</summary>
         <p id="steeringHelp"></p>
@@ -214,6 +217,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=273"></script>
+<script type="module" src="./saucer-flight.js?v=274"></script>
 </body>
 </html>

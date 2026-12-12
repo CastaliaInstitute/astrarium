@@ -16,6 +16,8 @@ button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
 details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{width:6.8em}
 #status{position:absolute;top:75px;left:8px;background:#081421e0;border-radius:4px;padding:5px 8px;font-size:.87rem}
 #status:empty{display:none}input[type=range]{width:100px}
+#saucerPaint { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
+  border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
 </style></head><body>
 <main id="world">
   <canvas id="view" aria-label="Live exterior view of Nautilus"></canvas>
@@ -29,6 +31,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <button id="followCourse" hidden>Follow course</button>
       <button id="hold" aria-pressed="true">Level hold</button>
     </div>
+    <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
     <p><output id="plottedCourse"></output></p>
     <p id="instruments" class="readout"></p>
     <div class="row">
@@ -66,5 +69,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=272"></script>
+<script type="module" src="./saucer-world.js?v=274"></script>
 </body></html>

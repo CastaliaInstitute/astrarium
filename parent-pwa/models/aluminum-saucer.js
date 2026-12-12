@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { saucerPaintPresets } from '../saucer-paint.js?v=274';
 
 // Local axes: +X is forward, +Y is up.
 const canopyCenter = [-.04, .22, 0];
@@ -284,19 +285,21 @@ export function createSaucerCockpit() {
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
   ship.name = 'Nautilus saucer';
+  const defaultPaint = saucerPaintPresets.nautilus;
 
   const aluminum = new THREE.MeshStandardMaterial({ color: 0xced5dc, metalness: .83, roughness: .31 });
   const yellowBrass = new THREE.MeshPhysicalMaterial({
-    name: 'Golden yellow brass', color: 0xe6ac36, metalness: .38, roughness: .39, clearcoat: .32
+    name: 'Golden yellow brass', color: defaultPaint.hull, metalness: defaultPaint.metalness,
+    roughness: defaultPaint.roughness, clearcoat: .32
   });
   const darkIron = new THREE.MeshStandardMaterial({
-    name: 'Dark bronze', color: 0x513727, metalness: .54, roughness: .48
+    name: 'Dark bronze', color: defaultPaint.underside, metalness: .54, roughness: .48
   });
   const brass = new THREE.MeshStandardMaterial({
-    name: 'Brass trim', color: 0xc2944f, metalness: .55, roughness: .35
+    name: 'Brass trim', color: defaultPaint.trim, metalness: .55, roughness: .35
   });
   const copper = new THREE.MeshStandardMaterial({
-    name: 'Copper fittings', color: 0x96583a, metalness: .57, roughness: .39
+    name: 'Copper fittings', color: defaultPaint.fittings, metalness: .57, roughness: .39
   });
   const belly = new THREE.MeshStandardMaterial({ color: 0x313c50, metalness: .63, roughness: .45 });
   const gasket = new THREE.MeshStandardMaterial({ color: 0x293c47, roughness: .72 });
@@ -435,6 +438,16 @@ export function createAluminumSaucer() {
   return {
     ship,
     updateLandingGear: landingGear.update,
+    setPaint(preset) {
+      if (!Object.hasOwn(saucerPaintPresets, preset)) return;
+      const paint = saucerPaintPresets[preset];
+      yellowBrass.color.setHex(paint.hull);
+      yellowBrass.metalness = paint.metalness;
+      yellowBrass.roughness = paint.roughness;
+      darkIron.color.setHex(paint.underside);
+      brass.color.setHex(paint.trim);
+      copper.color.setHex(paint.fittings);
+    },
     setUnderway(underway) {
       turbine.emissiveIntensity = underway ? 1.7 : .2;
       boarding.visible = !underway;
