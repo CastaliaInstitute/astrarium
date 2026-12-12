@@ -239,6 +239,7 @@ async function start() {
     $('spaceControls').hidden = onEarth;
     $('worldDaylight').hidden = !onEarth;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
+    updateThrottleReadout();
     $('status').textContent = onEarth ? (isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates') : 'Galactic free flight';
     updateCourseDisplay();
   }
@@ -268,7 +269,7 @@ async function start() {
         return;
       }
       const params = new URLSearchParams({
-        v: 280, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        v: 281, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
         bearing: bearingDegrees().toFixed(2)
       });
       location.href = './saucer-flight.html?' + params;
@@ -319,6 +320,11 @@ async function start() {
     levelHold = !levelHold;
     event.currentTarget.setAttribute('aria-pressed', String(levelHold));
   };
+  function updateThrottleReadout() {
+    $('throttleValue').value = $('power').value + '%';
+  }
+
+  $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
     if (domain === 'space') {
       running = !running;

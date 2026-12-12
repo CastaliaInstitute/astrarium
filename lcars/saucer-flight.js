@@ -322,7 +322,7 @@ function startSimulator() {
     blastoff: { enabled: () => !get('takeoff').disabled, run: () => get('takeoff').click() },
     lowerThrust: { enabled: () => manualControl() && thrust > 0, run: () => setThrottle(thrust - 10) },
     raiseThrust: { enabled: () => manualControl() && thrust < 100, run: () => setThrottle(thrust + 10) },
-    brake: { enabled: () => manualControl(), run: () => velocity.multiplyScalar(.72) },
+    brake: { enabled: manualControl, run: brake },
     return: { enabled: () => !get('return').disabled, run: () => get('return').click() }
   };
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
@@ -423,7 +423,8 @@ function startSimulator() {
         ? { left: 'Turn left', right: 'Turn right', up: 'Increase throttle', down: 'Decrease throttle', brake: 'Brake' }
         : { left: 'Yaw left', right: 'Yaw right', up: 'Pitch up', down: 'Pitch down', brake: 'Brake' })[action];
       button.setAttribute('aria-label', label);
-      if (!button.closest('#helmPanel')) button.textContent = label;
+      const caption = button.querySelector('.pilot-action-label');
+      if (caption) caption.textContent = label;
       button.disabled = !manualControl();
     }
     get('siteLoad').disabled = !grounded() || !!boarding;
@@ -573,7 +574,7 @@ function startSimulator() {
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 280, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 281, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
     if (terrain && !grounded() && !driving()) {
@@ -621,6 +622,11 @@ function startSimulator() {
     heading.applyAxisAngle(right, clamp(angle + pitch, -.59, .59) - angle).normalize();
   }
 
+  function brake() {
+    if (driving()) setThrottle(0);
+    velocity.multiplyScalar(.72);
+  }
+
   function held(action) {
     return keys.has(action) || [...touch.values()].includes(action);
   }
@@ -639,15 +645,14 @@ function startSimulator() {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       touch.set(event.pointerId, button.dataset.steer);
+      if (button.dataset.steer === 'brake' && manualControl()) brake();
     });
     button.addEventListener('lostpointercapture', event => touch.delete(event.pointerId));
     button.addEventListener('click', event => {
       if (event.detail !== 0 || !manualControl()) return;
       const action = button.dataset.steer;
-      if (action === 'brake') {
-        if (driving()) setThrottle(0);
-        velocity.multiplyScalar(.72);
-      } else if (driving()) {
+      if (action === 'brake') brake();
+      else if (driving()) {
         if (action === 'up' || action === 'down') setThrottle(thrust + (action === 'up' ? 10 : -10));
         else heading.applyAxisAngle(landingNormal, action === 'left' ? .12 : -.12);
       } else steer(.12 * (Number(action === 'left') - Number(action === 'right')),
