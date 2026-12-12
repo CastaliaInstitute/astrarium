@@ -7,6 +7,55 @@ export const hullLengthScale = 1.30;
 const feetPerUnit = 14.35;
 export const hullMetresPerUnit = feetPerUnit * .3048;
 const deckHeight = .33;
+export const wheelClearance = .95;
+
+function buildLandingGear(brass, aluminum, tireMaterial) {
+  const gear = new THREE.Group();
+  gear.name = 'Retractable landing gear';
+  const wheelRadius = .145;
+  const tire = new THREE.CylinderGeometry(wheelRadius, wheelRadius, .092, 24);
+  const hub = new THREE.CylinderGeometry(.074, .074, .104, 20);
+  const strut = new THREE.CylinderGeometry(.032, .046, 1, 12);
+  const axle = new THREE.CylinderGeometry(.026, .026, .245, 12);
+  const bays = [[1.20, -.44, 0], [-1.16, -.36, -.65], [-1.16, -.36, .65]].map(([x, y, z], index) => {
+    const pivot = new THREE.Group();
+    pivot.name = ['Nose gear', 'Port main gear', 'Starboard main gear'][index];
+    pivot.position.set(x, y, z);
+    gear.add(pivot);
+
+    const piston = new THREE.Mesh(strut, aluminum);
+    const wheels = new THREE.Group();
+    pivot.add(piston, wheels);
+    const spindle = new THREE.Mesh(axle, brass);
+    spindle.rotation.x = Math.PI / 2;
+    wheels.add(spindle);
+    for (const side of [-1, 1]) {
+      const tyre = new THREE.Mesh(tire, tireMaterial);
+      const wheelHub = new THREE.Mesh(hub, brass);
+      tyre.rotation.x = wheelHub.rotation.x = Math.PI / 2;
+      tyre.position.z = wheelHub.position.z = side * .075;
+      wheels.add(tyre, wheelHub);
+    }
+    return { x, y, z, piston, wheels };
+  });
+
+  let extension = 1;
+  function update(deployed, dt = Infinity, contact = () => -wheelClearance) {
+    extension = deployed ? Math.min(1, extension + dt / .85) : Math.max(0, extension - dt / .85);
+    gear.visible = extension > 0;
+    if (!gear.visible) return;
+    const travel = THREE.MathUtils.smoothstep(extension, 0, 1);
+    for (const { x, y, z, piston, wheels } of bays) {
+      const extended = Math.min(-.10, contact(x, z) + wheelRadius - y);
+      wheels.position.y = THREE.MathUtils.lerp(0, extended, travel);
+      piston.scale.y = Math.max(.001, -wheels.position.y);
+      piston.position.y = wheels.position.y / 2;
+    }
+  }
+
+  update(true);
+  return { gear, update };
+}
 const cockpitLengthFeet = 35;
 const cockpitWidthFeet = 20;
 const deckLength = cockpitLengthFeet / (feetPerUnit * hullLengthScale);
@@ -284,6 +333,9 @@ export function createAluminumSaucer() {
   add(sphere, brass, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
   add(sphere, copper, [-.61, 1.93, 0], [.105, .105, .105]);
 
+  const landingGear = buildLandingGear(brass, aluminum, gasket);
+  ship.add(landingGear.gear);
+
   const boarding = new THREE.Group();
   boarding.name = 'Rear-left boarding stairs';
   ship.add(boarding);
@@ -332,6 +384,7 @@ export function createAluminumSaucer() {
 
   return {
     ship,
+    updateLandingGear: landingGear.update,
     setUnderway(underway) {
       turbine.emissiveIntensity = underway ? 1.7 : .2;
       boarding.visible = !underway;

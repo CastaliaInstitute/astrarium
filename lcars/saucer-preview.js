@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=263';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=270';
 
 export function mountSaucerPreview(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -9,7 +9,7 @@ export function mountSaucerPreview(canvas) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x090e1c);
-  const { ship, setUnderway } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
   ship.scale.x = hullLengthScale;
   const cabin = createSaucerInterior();
   cabin.visible = false;
@@ -100,6 +100,7 @@ export function mountSaucerPreview(canvas) {
       if (running === underway) return;
       underway = running;
       setUnderway(underway);
+      updateLandingGear(!underway);
       if (ship.visible) draw();
     },
     showInterior(interior) {

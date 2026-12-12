@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
+import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=270';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
 import { createDaylight } from './saucer-daylight.js?v=268';
 
@@ -53,18 +53,9 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { ship, setUnderway } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
-  const legs = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x9a7242, metalness: .45, roughness: .46 });
-  for (const [x,z] of [[1.2,0],[-1.16,-.65],[-1.16,.65]]) {
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(.046,.063,.62,12), metal);
-    strut.position.set(x,-.76,z);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.11,.15,.045,16), metal);
-    foot.position.set(x,-1.052,z);
-    legs.add(strut,foot);
-  }
-  ship.add(legs);
+  const landingClearance = wheelClearance * hullMetresPerUnit;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
   earth.add(ship);
   const skyLight = new THREE.HemisphereLight(0xeaf5ff, 0x647784, 1.65);
@@ -152,7 +143,7 @@ async function start() {
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     outward.copy(globePoint(latitude, longitude));
     forward.crossVectors(outward, eastAt(longitude)).normalize();
-    altitude = Math.max(elevation(latitude, longitude), 0) + 4.7;
+    altitude = Math.max(elevation(latitude, longitude), 0) + landingClearance;
     isFlying = false;
     daylight.refresh();
     following = arrived = false;
@@ -162,6 +153,7 @@ async function start() {
     $('longitude').value = lon;
     $('power').value = 55;
     setUnderway(false);
+    updateLandingGear(true);
     rebase();
     sync();
   }
@@ -354,8 +346,8 @@ async function start() {
     courseDistance += distance;
     altitude += vertical * dt;
     const floor = elevation(latitude, longitude);
-    if (altitude < floor + 4.7) {
-      altitude = floor + 4.7;
+    if (altitude < floor + landingClearance) {
+      altitude = floor + landingClearance;
       vertical = 0;
       if (floor >= -3) {
         speed = 0;
@@ -375,11 +367,14 @@ async function start() {
     if (anchor.distanceTo(outward) * earthRadius > 14000) rebase();
   }
 
-  function earthView() {
+  function earthView(dt) {
     const x = outward.dot(east) * earthRadius, z = outward.dot(south) * earthRadius;
     const y = altitude - (x * x + z * z) / (2 * earthRadius);
     ship.position.set(x, y, z);
-    legs.visible = !isFlying;
+    const floor = elevation(latitude, longitude);
+    const landing = floor >= -3 && medium === 'air' && vertical < -.5 &&
+      altitude - floor - landingClearance < 35;
+    updateLandingGear(!isFlying || landing, dt);
     sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
     setAttitude(sight, bank);
     camera.position.copy(ship.position).addScaledVector(sight, -56).add(V(0, 20, -10));
@@ -418,7 +413,7 @@ async function start() {
       galactic.addScaledVector(sight, Number($('power').value) * 3 * dt);
     }
     ship.position.copy(galactic);
-    legs.visible = false;
+    updateLandingGear(false, dt);
     setAttitude(sight, demand('right','left') * .22);
     camera.position.copy(galactic).addScaledVector(sight, -228).add(V(0, 80, -42));
     camera.lookAt(galactic);
@@ -461,7 +456,7 @@ async function start() {
         advanceEarth(step);
         remaining -= step;
       }
-      earthView();
+      earthView(dt);
       daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
       renderer.render(earth, camera);
     } else {
