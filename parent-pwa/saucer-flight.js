@@ -1,0 +1,306 @@
+import * as THREE from './vendor/three.module.js';
+import { createAluminumSaucer } from './models/aluminum-saucer.js';
+
+const get = id => document.getElementById(id);
+const canvas = get('flight');
+const throttle = get('throttle');
+const phase = get('phase');
+const steering = [...document.querySelectorAll('[data-steer]')];
+const keys = new Set();
+const touch = new Map();
+const keyActions = new Map([
+  ['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'], ['ArrowDown', 'down'],
+  ['KeyW', 'thrust'], ['KeyS', 'reduce'], ['Space', 'brake']
+]);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp = THREE.MathUtils.clamp;
+const radius = 24;
+const surface = radius + .16;
+const home = V(0, surface, 0);
+const craftScale = .11;
+const position = home.clone();
+const velocity = V(0, 0, 0);
+const heading = V(1, 0, 0);
+const up = V(0, 1, 0);
+const right = V(0, 0, 1);
+const normal = up.clone();
+const padDirection = up.clone();
+const padApproach = home.clone().addScaledVector(padDirection, .60);
+const orientation = new THREE.Matrix4();
+const look = new THREE.Vector3();
+const desired = new THREE.Vector3();
+const targetVelocity = new THREE.Vector3();
+let state = 'parked';
+let approach = false;
+let cockpit = false;
+let thrust = 0;
+let renderer;
+
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch {
+  phase.textContent = 'Flight requires WebGL.';
+}
+
+if (renderer) startSimulator();
+
+function startSimulator() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050812);
+  const camera = new THREE.PerspectiveCamera(56, 1, .006, 1800);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  scene.add(new THREE.HemisphereLight(0xd9edff, 0x7488ad, 2.2));
+  const sun = new THREE.DirectionalLight(0xffecd3, 3.1);
+  sun.position.set(15, 32, 8);
+  scene.add(sun);
+
+  const earthMaterial = new THREE.MeshStandardMaterial({ color: 0x547ba2, roughness: 1 });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 96), earthMaterial);
+  scene.add(earth);
+  new THREE.TextureLoader().load('./sky/planets/earth.jpg', texture => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    earthMaterial.color.set(0xffffff);
+    earthMaterial.map = texture;
+    earthMaterial.needsUpdate = true;
+  });
+  earth.rotation.z = .9;
+
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(.70, .70, .10, 56),
+    new THREE.MeshStandardMaterial({ color: 0x4a5e76, roughness: .72 })
+  );
+  pad.position.y = surface - .16;
+  scene.add(pad);
+  const rim = new THREE.Mesh(
+    new THREE.RingGeometry(.58, .63, 64), new THREE.MeshBasicMaterial({ color: 0x7cd1e6 })
+  );
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = pad.position.y + .052;
+  scene.add(rim);
+
+  const stars = new Float32Array(2400 * 3);
+  for (let index = 0; index < stars.length; index += 3) {
+    const y = Math.random() * 2 - 1;
+    const angle = Math.random() * Math.PI * 2;
+    const width = Math.sqrt(1 - y * y);
+    stars.set([Math.cos(angle) * width * 750, y * 750, Math.sin(angle) * width * 750], index);
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
+  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xc5dcff, size: 1.4 })));
+
+  const { ship, setUnderway } = createAluminumSaucer();
+  ship.scale.setScalar(craftScale);
+  scene.add(ship);
+
+  const cockpitFrame = new THREE.Group();
+  cockpitFrame.visible = false;
+  camera.add(cockpitFrame);
+  scene.add(camera);
+  const dashboard = new THREE.MeshBasicMaterial({ color: 0x253044 });
+  const frame = new THREE.MeshBasicMaterial({ color: 0x8497ad });
+  function cockpitPart(material, size, location) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.position.set(...location);
+    cockpitFrame.add(mesh);
+    return mesh;
+  }
+  cockpitPart(dashboard, [1.5, .12, .17], [0, -.191, -.36]);
+  cockpitPart(frame, [1.5, .013, .024], [0, -.133, -.435]);
+  const powerStrip = new THREE.MeshBasicMaterial({ color: 0x62def1 });
+  const powerLights = Array.from({ length: 8 }, (_, index) =>
+    cockpitPart(powerStrip, [.013, .008, .012], [-.079 + index * .022, -.125, -.408]));
+
+  function flightState(next) {
+    state = next;
+    setUnderway(state === 'manual' || state === 'return');
+    phase.textContent = {
+      parked: 'On the launch pad', manual: 'Manual flight', return: 'Returning to launch pad',
+      touchdown: 'Landed away from the pad'
+    }[state];
+    get('takeoff').disabled = state === 'manual' || state === 'return';
+    get('return').disabled = state !== 'manual';
+    throttle.disabled = state !== 'manual';
+    for (const button of steering) button.disabled = state !== 'manual';
+    if (state !== 'manual') touch.clear();
+  }
+
+  function setThrottle(value) {
+    thrust = clamp(value, 0, 100);
+    throttle.value = Math.round(thrust);
+    get('power').value = throttle.value + '%';
+    powerLights.forEach((light, index) => { light.visible = thrust > index * 12.5; });
+  }
+
+  get('takeoff').onclick = () => {
+    normal.copy(position).normalize();
+    heading.addScaledVector(normal, -heading.dot(normal)).normalize();
+    heading.addScaledVector(normal, .47).normalize();
+    velocity.copy(normal).multiplyScalar(.85);
+    position.addScaledVector(normal, .02);
+    setThrottle(68);
+    flightState('manual');
+  };
+  get('return').onclick = () => {
+    approach = false;
+    setThrottle(0);
+    flightState('return');
+  };
+  get('reset').onclick = () => {
+    position.copy(home);
+    heading.set(1, 0, 0);
+    velocity.set(0, 0, 0);
+    setThrottle(0);
+    flightState('parked');
+  };
+  get('cockpit').onclick = event => {
+    cockpit = !cockpit;
+    event.currentTarget.setAttribute('aria-pressed', String(cockpit));
+    event.currentTarget.textContent = cockpit ? 'Chase view' : 'Cockpit view';
+    ship.visible = !cockpit;
+    cockpitFrame.visible = cockpit;
+  };
+  throttle.oninput = () => setThrottle(Number(throttle.value));
+  get('reset').disabled = false;
+  get('cockpit').disabled = false;
+  setThrottle(0);
+  flightState('parked');
+
+  function steer(yaw, pitch) {
+    normal.copy(position).normalize();
+    heading.applyAxisAngle(normal, yaw);
+    right.crossVectors(heading, normal).normalize();
+    const angle = Math.asin(clamp(heading.dot(normal), -1, 1));
+    heading.applyAxisAngle(right, clamp(angle + pitch, -1.22, 1.22) - angle).normalize();
+  }
+
+  function held(action) {
+    return keys.has(action) || [...touch.values()].includes(action);
+  }
+
+  window.addEventListener('keydown', event => {
+    const action = keyActions.get(event.code);
+    if (!action || event.target.matches('input, select, textarea') ||
+        (event.code === 'Space' && event.target.closest('button'))) return;
+    event.preventDefault();
+    keys.add(action);
+  });
+  window.addEventListener('keyup', event => keys.delete(keyActions.get(event.code)));
+  window.addEventListener('blur', () => { keys.clear(); touch.clear(); });
+  for (const button of steering) {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      touch.set(event.pointerId, button.dataset.steer);
+    });
+    button.addEventListener('lostpointercapture', event => touch.delete(event.pointerId));
+    button.addEventListener('click', event => {
+      if (event.detail !== 0 || state !== 'manual') return;
+      const action = button.dataset.steer;
+      if (action === 'brake') velocity.multiplyScalar(.72);
+      else steer(.12 * (Number(action === 'left') - Number(action === 'right')),
+        .12 * (Number(action === 'up') - Number(action === 'down')));
+    });
+  }
+  let drag;
+  canvas.addEventListener('pointerdown', event => {
+    if (state !== 'manual' || drag || event.button !== 0) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag = event;
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (state !== 'manual' || drag?.pointerId !== event.pointerId) return;
+    steer((drag.clientX - event.clientX) * .005, (drag.clientY - event.clientY) * .005);
+    drag = event;
+  });
+  canvas.addEventListener('lostpointercapture', event => {
+    if (drag?.pointerId === event.pointerId) drag = null;
+  });
+
+  function updateFlight(dt) {
+    normal.copy(position).normalize();
+    if (state === 'manual') {
+      steer(dt * 1.15 * (Number(held('left')) - Number(held('right'))),
+        dt * 1.15 * (Number(held('up')) - Number(held('down'))));
+      const thrustChange = Number(held('thrust')) - Number(held('reduce'));
+      if (thrustChange) setThrottle(thrust + thrustChange * dt * 90);
+      const distance = position.length();
+      velocity.addScaledVector(heading, dt * 1.14 * thrust / 100);
+      velocity.addScaledVector(normal, -dt * .29 * (radius / distance) ** 2);
+      if (held('brake')) velocity.multiplyScalar(Math.exp(-3 * dt));
+      velocity.clampLength(0, 4.5);
+      position.addScaledVector(velocity, dt);
+      if (position.length() <= surface) {
+        position.setLength(surface);
+        velocity.set(0, 0, 0);
+        heading.addScaledVector(normal, -heading.dot(normal)).normalize();
+        setThrottle(0);
+        flightState(position.distanceTo(home) < .3 ? 'parked' : 'touchdown');
+      }
+    } else if (state === 'return') {
+      // Follow a raised spherical path first, then descend onto the pad.
+      if (!approach && position.distanceTo(padApproach) < .22) approach = true;
+      if (approach) {
+        desired.copy(home);
+      } else {
+        const safeRadius = Math.max(surface + .60, position.length() - .34);
+        desired.copy(normal).lerp(padDirection, .20).setLength(safeRadius);
+        if (normal.dot(padDirection) < -.96) desired.set(1, 0, 0).addScaledVector(normal, 4).setLength(safeRadius);
+        if (normal.dot(padDirection) > .999) desired.copy(padApproach);
+      }
+      targetVelocity.subVectors(desired, position).multiplyScalar(1.8).clampLength(0, approach ? 1 : 3.5);
+      velocity.lerp(targetVelocity, 1 - Math.exp(-4 * dt));
+      position.addScaledVector(velocity, dt);
+      if (position.length() < surface) position.setLength(surface);
+      look.copy(velocity).addScaledVector(normal, -velocity.dot(normal));
+      if (look.lengthSq() > .025) heading.lerp(look.normalize(), 1 - Math.exp(-3 * dt)).normalize();
+      if (approach && position.distanceTo(home) < .04) get('reset').click();
+    }
+  }
+
+  function drawVehicle() {
+    normal.copy(position).normalize();
+    right.crossVectors(heading, normal).normalize();
+    up.crossVectors(right, heading).normalize();
+    ship.position.copy(position);
+    ship.quaternion.setFromRotationMatrix(orientation.makeBasis(heading, up, right));
+
+    camera.up.copy(up);
+    if (cockpit) {
+      camera.position.copy(position).addScaledVector(heading, .22).addScaledVector(up, .09);
+      look.copy(camera.position).add(heading);
+    } else {
+      camera.position.copy(position).addScaledVector(heading, -.69).addScaledVector(up, .35).addScaledVector(right, -.36);
+      look.copy(position).addScaledVector(heading, .27);
+    }
+    camera.lookAt(look);
+  }
+
+  function resize() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  let previous = performance.now();
+  let nextReadout = 0;
+  renderer.setAnimationLoop(now => {
+    const dt = clamp((now - previous) / 1000, 0, .04);
+    previous = now;
+    updateFlight(dt);
+    drawVehicle();
+    renderer.render(scene, camera);
+    if (now >= nextReadout) {
+      get('altitude').textContent = Math.max(0, (position.length() - surface) * 5).toFixed(2) + ' km';
+      get('speed').textContent = (velocity.length() * 5).toFixed(2) + ' km/s';
+      get('range').textContent = (position.distanceTo(home) * 5).toFixed(2) + ' km';
+      nextReadout = now + 100;
+    }
+  });
+}
