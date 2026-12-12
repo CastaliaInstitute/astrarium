@@ -47,19 +47,33 @@ export function createAluminumSaucer() {
     light.rotation.copy(bezel.rotation);
   }
 
-  add(sphere, aluminum, [-1.93, .01, 0], [1.03, .23, .36]).rotation.z = -.12;
-  add(sphere, aluminum, [-2.87, .17, 0], [.55, .44, .36]);
-  add(sphere, aluminum, [-3.04, .66, 0], [.15, .62, .13]).rotation.z = .37;
+  const intakeRim = new THREE.TorusGeometry(.277, .030, 10, 40);
+  const blade = new THREE.BoxGeometry(.024, .102, .025);
   for (const side of [-1, 1]) {
-    add(sphere, belly, [-2.87, .17, side * .306], [.32, .32, .087]);
-    add(new THREE.TorusGeometry(.258, .03, 10, 40), aluminum, [-2.87, .17, side * .38]);
-    add(sphere, turbine, [-2.87, .17, side * .374], [.215, .215, .042]);
-    const blade = new THREE.BoxGeometry(.085, .025, .015);
+    const z = side * 1.26;
+    const pod = new THREE.Group();
+    pod.name = side === -1 ? 'Port engine' : 'Starboard engine';
+    pod.position.set(-2.30, .19, z);
+    ship.add(pod);
+
+    function podPart(geometry, material, position, scale) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(...position);
+      if (scale) mesh.scale.set(...scale);
+      pod.add(mesh);
+      return mesh;
+    }
+
+    add(sphere, aluminum, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
+    podPart(sphere, aluminum, [0, 0, 0], [.65, .39, .40]);
+    podPart(sphere, aluminum, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
+    podPart(sphere, belly, [.505, 0, 0], [.135, .301, .301]);
+    podPart(intakeRim, aluminum, [.596, 0, 0]).rotation.y = Math.PI / 2;
+    podPart(sphere, turbine, [.585, 0, 0], [.058, .247, .247]).name = 'Turbine';
+    podPart(sphere, aluminum, [.639, 0, 0], [.046, .081, .081]);
     for (let index = 0; index < 12; index++) {
       const angle = index * Math.PI / 6;
-      add(blade, aluminum, [
-        -2.87 + .167 * Math.cos(angle), .17 + .167 * Math.sin(angle), side * .409
-      ]).rotation.z = angle + .43;
+      podPart(blade, aluminum, [.632, .169 * Math.cos(angle), .169 * Math.sin(angle)]).rotation.x = angle + .44;
     }
   }
 
