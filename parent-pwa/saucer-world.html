@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081421"><title>Atlas Nautilus Flight</title>
+<link rel="stylesheet" href="./saucer-pilot.css?v=281">
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
@@ -10,12 +11,12 @@ header{inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14p
 h1{font-size:1.13rem;margin:0}a{color:#ffd298}button,input,select{font:inherit}
 button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
 button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
-.console{left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);max-height:45dvh;overflow:auto;transform:translateX(-50%);border-radius:8px}
+.console{--pilot-background:#081421;--pilot-directions:4;left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);max-height:45dvh;overflow:auto;transform:translateX(-50%);border-radius:8px}
 .row,form{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:4px 0}
 .readout{margin:0 0 7px;color:#b6ecf6;font-size:.90rem;font-variant-numeric:tabular-nums}
 details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{width:6.8em}
 #status{position:absolute;top:75px;left:8px;background:#081421e0;border-radius:4px;padding:5px 8px;font-size:.87rem}
-#status:empty{display:none}input[type=range]{width:100px}
+#status:empty{display:none}
 #saucerPaint, #flightMode, #cameraView { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
   border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
   .projected-flight header, .projected-flight .hud, .projected-flight .console,
@@ -26,25 +27,29 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <header><h1>Atlas Nautilus Flight</h1><a href="https://atlas.castalia.institute/app/nautilus-flight/">Atlas</a><a href="https://astrarium.castalia.institute/nebulae/flight/">Astrarium journeys</a></header>
   <div id="status" role="status">Loading global terrain…</div>
   <section class="console" aria-label="Nautilus controls">
-    <div class="row">
-      <label>Flight mode <select id="flightMode">
-        <option value="local">Local flight &amp; roads</option><option value="earth">World flight</option>
-        <option value="ocean">Ocean dive</option><option value="galaxy">Galaxy travel</option>
-      </select></label>
-      <button id="start">Blastoff</button>
-      <button id="followCourse" hidden>Follow course</button>
-      <button id="hold" aria-pressed="true">Level hold</button>
+    <div class="pilot-helm">
+      <div class="row pilot-actions">
+        <label>Flight mode <select id="flightMode">
+          <option value="local">Local flight &amp; roads</option><option value="earth">World flight</option>
+          <option value="ocean">Ocean dive</option><option value="galaxy">Galaxy travel</option>
+        </select></label>
+        <button id="start">Blastoff</button>
+        <button id="followCourse" hidden>Follow course</button>
+        <button id="hold" aria-pressed="true">Level hold</button>
+      </div>
+      <p id="instruments" class="readout"></p>
+      <label class="pilot-throttle">Throttle <input aria-label="Throttle" id="power" type="range" min="0" max="100" value="55"><output id="throttleValue" for="power">55%</output></label>
+      <div class="pilot-pad" aria-label="Steering">
+        <button data-flight="left" aria-label="Turn left"><span aria-hidden="true">←</span><span class="pilot-action-label">Turn left</span></button>
+        <button data-flight="right" aria-label="Turn right"><span aria-hidden="true">→</span><span class="pilot-action-label">Turn right</span></button>
+        <button data-flight="up" aria-label="Climb"><span aria-hidden="true">↑</span><span class="pilot-action-label">Climb</span></button>
+        <button data-flight="down" aria-label="Descend"><span aria-hidden="true">↓</span><span class="pilot-action-label">Descend</span></button>
+      </div>
     </div>
-    <label>Camera <select id="cameraView"></select></label>
-    <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
     <p><output id="plottedCourse"></output></p>
-    <p id="instruments" class="readout"></p>
     <div class="row">
-      <button data-flight="left" aria-label="Turn left">←</button>
-      <button data-flight="right" aria-label="Turn right">→</button>
-      <button data-flight="up" aria-label="Climb">↑</button>
-      <button data-flight="down" aria-label="Descend">↓</button>
-      <label>Throttle <input id="power" type="range" min="0" max="100" value="55"></label>
+      <label>Camera <select id="cameraView"></select></label>
+      <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
     </div>
     <details id="earthControls">
@@ -74,5 +79,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=280"></script>
+<script type="module" src="./saucer-world.js?v=281"></script>
 </body></html>
