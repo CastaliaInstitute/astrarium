@@ -1,13 +1,16 @@
 package institute.castalia.astrarium.projector;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.webkit.GeolocationPermissions;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -26,6 +29,7 @@ import java.net.URI;
 import java.util.Collections;
 
 public final class ProjectorActivity extends Activity {
+    private static final int LOCATION_REQUEST = 21;
     private static final String PUBLIC_HOST = "https://astrarium.castalia.institute/lcars";
     private static final String OFFLINE_HOST = "appassets.androidplatform.net";
     private static final String[] OUTPUTS = {"front", "port", "starboard"};
@@ -37,6 +41,8 @@ public final class ProjectorActivity extends Activity {
     private WebView web;
     private Uri activePage;
     private boolean offline;
+    private GeolocationPermissions.Callback locationCallback;
+    private String locationOrigin;
 
     @Override
     public void onCreate(Bundle state) {
@@ -48,7 +54,21 @@ public final class ProjectorActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (!sameOrigin(Uri.parse(origin), activePage) || locationCallback != null) {
+                    callback.invoke(origin, false, false);
+                } else if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    locationCallback = callback;
+                    locationOrigin = origin;
+                    requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -79,10 +99,25 @@ public final class ProjectorActivity extends Activity {
         });
         setContentView(web);
         if (!settings.contains("output")) {
-            openOffline();
             showSettings();
         } else {
             openSavedSource();
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == LOCATION_REQUEST && locationCallback != null) {
+            boolean allowed = hasLocationPermission() && sameOrigin(Uri.parse(locationOrigin), activePage);
+            locationCallback.invoke(locationOrigin, allowed, false);
+            locationCallback = null;
+            locationOrigin = null;
         }
     }
 
@@ -150,12 +185,15 @@ public final class ProjectorActivity extends Activity {
                 String address = hostAddress(host.getText().toString());
                 settings.edit().putInt("output", output.getSelectedItemPosition())
                         .putString("host", address).putBoolean("offline", false).apply();
-                dialog.dismiss();
                 openSavedSource();
+                dialog.dismiss();
             } catch (IllegalArgumentException invalid) {
                 host.setError("Enter an HTTP or HTTPS address, such as http://192.168.1.20:8900");
             }
         }));
+        dialog.setOnDismissListener(item -> {
+            if (activePage == null) openOffline();
+        });
         dialog.show();
     }
 

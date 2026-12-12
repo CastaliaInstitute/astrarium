@@ -4,7 +4,7 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
-import { loadLandingTerrain } from './saucer-terrain.js?v=261';
+import { defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=261';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -172,6 +172,7 @@ async function start() {
   const outward = V(), forward = V(), east = V(), south = V(), anchor = V(), at = V(), axis = V();
   const sight = V();
   let latitude, longitude, altitude, courseDistance = 0;
+  let launchSiteRevision = 0;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
   let orbitAscent = false;
@@ -304,7 +305,13 @@ async function start() {
     positionDetail();
   }
 
+  function cancelLocationRequest() {
+    launchSiteRevision++;
+    $('locationStatus').textContent = '';
+  }
+
   function activateEarth(lat, lon, bearing = 180) {
+    cancelLocationRequest();
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     outward.copy(globePoint(latitude, longitude));
@@ -369,6 +376,7 @@ async function start() {
   }
 
   function beginAscent() {
+    cancelLocationRequest();
     driving = false;
     isFlying = orbitAscent = true;
     $('power').value = 100;
@@ -381,6 +389,7 @@ async function start() {
 
   $('explorePlanet').onclick = () => {
     if (course?.type !== 'solar') return;
+    cancelLocationRequest();
     const center = planetCenters.get(course.id);
     const sunward = center.clone().negate().normalize();
     sunward.y = .28;
@@ -445,6 +454,7 @@ async function start() {
     $('drive').textContent = driving ? 'Park' : 'Drive';
     $('roadBrake').hidden = !onEarth || !driving;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
+    $('currentLocation').disabled = !onEarth || isFlying || driving;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
     $('status').textContent = onEarth
@@ -472,6 +482,7 @@ async function start() {
 
   $('orbitLaunch').onclick = beginAscent;
   $('drive').onclick = () => {
+    cancelLocationRequest();
     driving = !driving;
     speed = vertical = pitch = bank = 0;
     following = false;
@@ -489,6 +500,31 @@ async function start() {
     activateEarth($('latitude').valueAsNumber, $('longitude').valueAsNumber);
   };
   $('ocean').onclick = () => activateEarth(0, -150);
+  $('currentLocation').onclick = useCurrentLocation;
+
+  function useCurrentLocation() {
+    const message = $('locationStatus');
+    if (!navigator.geolocation) {
+      message.textContent = 'Location unavailable. Enter coordinates to change the launch site.';
+      return;
+    }
+    if (domain !== 'earth' || isFlying || driving) return;
+    const revision = ++launchSiteRevision;
+    message.textContent = 'Waiting for device location…';
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (revision !== launchSiteRevision || domain !== 'earth' || isFlying || driving) {
+        if (revision === launchSiteRevision) message.textContent = '';
+        return;
+      }
+      activateEarth(coords.latitude, coords.longitude);
+      message.textContent = 'Launch site set to your current location.';
+    }, () => {
+      if (revision === launchSiteRevision) {
+        message.textContent = 'Location unavailable. The selected launch site is still active.';
+      }
+    }, { timeout: 12000, maximumAge: 30000 });
+  }
+
   $('spaceForm').onsubmit = event => {
     event.preventDefault();
     galactic.set($('gx').valueAsNumber, $('gy').valueAsNumber, $('gz').valueAsNumber);
@@ -509,6 +545,7 @@ async function start() {
 
   $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
+    cancelLocationRequest();
     if (domain === 'space') {
       running = !running;
       if (!running) following = false;
@@ -832,9 +869,11 @@ async function start() {
   buildGalaxy();
   const fromLat = parseFloat(route.get('fromLat')), fromLon = parseFloat(route.get('fromLon'));
   const bearing = parseFloat(route.get('bearing'));
-  if (Number.isFinite(fromLat) && Number.isFinite(fromLon)) {
+  const hasLaunchSite = Math.abs(fromLat) <= 90 && Math.abs(fromLon) <= 180;
+  const isOceanStart = route.get('site') === 'pacific' || route.get('mode') === 'ocean';
+  if (hasLaunchSite) {
     activateEarth(fromLat, fromLon, Number.isFinite(bearing) ? bearing % 360 : 180);
-  } else activateEarth(40.3356, -105.585);
+  } else activateEarth(defaultSite.latitude, defaultSite.longitude);
   const transferredAltitude = parseFloat(route.get('msl'));
   if (route.get('driving') === '1') {
     driving = true;
@@ -853,7 +892,7 @@ async function start() {
     updateLandingGear(false);
     sync();
   }
-  if (route.get('site') === 'pacific' || route.get('mode') === 'ocean') activateEarth(0, -150);
+  if (isOceanStart) activateEarth(0, -150);
   if (route.get('mode') === 'galaxy') {
     domain = 'space';
     updateViewScene();
@@ -881,6 +920,10 @@ async function start() {
       }
     }
   } : null);
+
+  if (!projectionMode && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+    useCurrentLocation();
+  }
 
   new ResizeObserver(() => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
