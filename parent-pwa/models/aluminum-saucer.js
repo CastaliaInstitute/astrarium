@@ -1,6 +1,111 @@
 import * as THREE from '../vendor/three.module.js';
 
 // Local axes: +X is forward, +Y is up.
+const canopyCenter = [-.04, .22, 0];
+const canopyRadii = [1.68, 1.28, 1.16];
+const windows = [
+  { name: 'Starboard window', from: .75, to: 1.81, top: .69, bottom: 1.39 },
+  { name: 'Windshield', from: 1.92, to: 4.36, top: .59, bottom: 1.41 },
+  { name: 'Port window', from: 4.47, to: 5.53, top: .69, bottom: 1.39 }
+];
+
+// Both sides of the cabin use the same ellipsoid and pane boundaries.
+function buildCanopy(panelMaterial, windowMaterial) {
+  const canopy = new THREE.Group();
+  canopy.name = 'Canopy';
+  function patch(from, to, top, bottom, material, name) {
+    const geometry = new THREE.SphereGeometry(1, Math.ceil((to - from) * 16), 28,
+      from, to - from, top, bottom - top);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.position.set(...canopyCenter);
+    mesh.scale.set(...canopyRadii);
+    canopy.add(mesh);
+  }
+  let last = 0;
+  for (const { name, from, to, top, bottom } of windows) {
+    patch(last, from, 0, Math.PI, panelMaterial, 'Canopy pillar');
+    patch(from, to, 0, top, panelMaterial, 'Canopy roof');
+    patch(from, to, bottom, Math.PI, panelMaterial, 'Window sill');
+    patch(from, to, top, bottom, windowMaterial, name);
+    last = to;
+  }
+  patch(last, Math.PI * 2, 0, Math.PI, panelMaterial, 'Aft cabin wall');
+  return canopy;
+}
+
+function buildCockpitFurniture() {
+  const furniture = new THREE.Group();
+  furniture.name = 'Four-seat cockpit furniture';
+  const base = new THREE.MeshStandardMaterial({ color: 0x263447, roughness: .64 });
+  const upholstery = new THREE.MeshStandardMaterial({ color: 0x3a999e, roughness: .85 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xa4b6c4, metalness: .36, roughness: .47 });
+  const screen = new THREE.MeshBasicMaterial({ color: 0x102433 });
+  function box(parent, name, material, size, position) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.name = name;
+    mesh.position.set(...position);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  for (const [row, x] of [['Front', .42], ['Rear', -.43]]) {
+    for (const [side, z] of [['left', -.31], ['right', .31]]) {
+      const seat = new THREE.Group();
+      seat.name = `${row} ${side} seat`;
+      seat.position.set(x, 0, z);
+      furniture.add(seat);
+      box(seat, 'Seat pedestal', silver, [.23, .105, .19], [0, .38, 0]);
+      box(seat, 'Seat cushion', upholstery, [.29, .085, .25], [.02, .465, 0]);
+      box(seat, 'Seat back', upholstery, [.065, .245, .25], [-.136, .57, 0]).rotation.z = .11;
+      box(seat, 'Headrest', upholstery, [.075, .065, .155], [-.15, .715, 0]);
+      for (const arm of [-1, 1]) {
+        box(seat, 'Armrest', base, [.18, .045, .038], [-.03, .54, arm * .142]);
+      }
+    }
+  }
+
+  const dashboard = new THREE.Group();
+  dashboard.name = 'Flight dashboard';
+  furniture.add(dashboard);
+  box(dashboard, 'Console plinth', base, [.18, .18, .82], [1.075, .425, 0]);
+  box(dashboard, 'Console fascia', silver, [.126, .158, .96], [1.055, .55, 0]);
+  box(dashboard, 'Instrument bezel', base, [.024, .12, .72], [.981, .55, 0]);
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(.66, .098), screen);
+  display.name = 'Flight readout';
+  display.position.set(.967, .55, 0);
+  display.rotation.y = -Math.PI / 2;
+  dashboard.add(display);
+  for (const z of [-.31, .31]) {
+    const yoke = new THREE.Mesh(new THREE.TorusGeometry(.058, .013, 8, 24), base);
+    yoke.position.set(.89, .48, z);
+    yoke.rotation.y = Math.PI / 2;
+    dashboard.add(yoke);
+  }
+  return { furniture, display };
+}
+
+export function createSaucerCockpit() {
+  const cockpit = new THREE.Group();
+  cockpit.name = 'Cockpit';
+  const panels = new THREE.MeshStandardMaterial({ color: 0x9faebd, roughness: .66, side: THREE.BackSide });
+  const glazing = new THREE.MeshBasicMaterial({
+    color: 0x64bfd0, side: THREE.BackSide, transparent: true, opacity: .16, depthWrite: false
+  });
+  cockpit.add(buildCanopy(panels, glazing));
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
+    new THREE.MeshStandardMaterial({ color: 0x344458, roughness: .92 }));
+  deck.position.set(-.04, .305, 0);
+  deck.scale.set(1.67, 1, 1.153);
+  cockpit.add(deck);
+  const { furniture, display } = buildCockpitFurniture();
+  cockpit.add(furniture);
+  const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
+  fill.position.set(-.54, 1.24, .50);
+  cockpit.add(fill);
+  return { cockpit, display };
+}
+
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
   ship.name = 'Aluminum saucer';
@@ -28,16 +133,7 @@ export function createAluminumSaucer() {
   const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), gasket, [.18, -.09, 0], [2.17, 1.29, 1]);
   seam.rotation.x = Math.PI / 2;
 
-  // Trim the ellipsoidal canopy glazing into a windshield and two side windows.
-  // The uncovered bands of the underlying dome form the roof and mullions.
-  add(sphere, aluminum, [-.04, .22, 0], [1.68, 1.28, 1.16]);
-  function windowPatch(from, to, bottom, top) {
-    const geometry = new THREE.SphereGeometry(1, 48, 24, from, to - from, bottom, top - bottom);
-    add(geometry, glass, [-.04, .22, 0], [1.697, 1.294, 1.175]);
-  }
-  windowPatch(1.92, 4.36, .59, 1.41);
-  windowPatch(.75, 1.81, .69, 1.39);
-  windowPatch(4.47, 5.53, .69, 1.39);
+  ship.add(buildCanopy(aluminum, glass));
 
   for (const side of [-1, 1]) {
     const z = side * .65;
@@ -179,7 +275,10 @@ export function createSaucerInterior() {
   }
   box('Windshield frame', aluminum, [.3, wallHeight, width + .6], [length / 2 + .15, wallHeight / 2, 0]);
   box('Windshield', glass, [.05, 4.1, 17.5], [length / 2 - .025, 5.5, 0]);
-  box('Cockpit console', trim, [2.4, 2.9, 13], [15.7, 1.45, 0]);
+  const { furniture } = buildCockpitFurniture();
+  furniture.scale.set(8, 9, 8.5);
+  furniture.position.set(4, -2.97, 0);
+  cabin.add(furniture);
   box('Aft bulkhead', aluminum, [.3, wallHeight, width + .6], [-length / 2 - .15, wallHeight / 2, 0]);
 
   return cabin;
