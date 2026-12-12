@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=278';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=279';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
@@ -48,7 +48,7 @@ async function start() {
   const elevation = makeRelief(await response.arrayBuffer());
   const canvas = $('view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode ? 1 : 1.6));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -66,9 +66,12 @@ async function start() {
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
   });
-  if (projectionMode) window.addEventListener('message', event => {
-    if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
-  });
+  if (projectionMode) {
+    window.addEventListener('message', event => {
+      if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
+    });
+    parent.postMessage({ flightCameraReady: true }, location.origin);
+  }
   const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
   bindSaucerPaint($('saucerPaint'), setPaint);
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
@@ -265,7 +268,7 @@ async function start() {
         return;
       }
       const params = new URLSearchParams({
-        v: 278, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        v: 279, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
         bearing: bearingDegrees().toFixed(2)
       });
       location.href = './saucer-flight.html?' + params;
@@ -544,6 +547,7 @@ async function start() {
   }).observe(canvas);
   let last = performance.now(), nextDisplay = 0;
   renderer.setAnimationLoop(now => {
+    if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
     if (!projectionMode) publishFlight(now, () => ({

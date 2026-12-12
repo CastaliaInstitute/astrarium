@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=278';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=279';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 
@@ -73,7 +73,10 @@ function startSimulator() {
   scene.background = new THREE.Color(0x9db9cf);
   scene.fog = new THREE.FogExp2(0x9db9cf, .0016);
   const camera = new THREE.PerspectiveCamera(56, 1, .15, 5000);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const projectionRoute = new URLSearchParams(location.search);
+  const projectionMode = projectionRoute.has('projection');
+  document.documentElement.classList.toggle('projected-flight', projectionMode);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode ? 1 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -82,7 +85,8 @@ function startSimulator() {
   const sun = new THREE.DirectionalLight(0xffecd3, 2.6);
   sun.position.set(55, 85, -38);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  const shadowSize = projectionMode ? 512 : 1024;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 210 });
   sun.shadow.normalBias = .11;
   scene.add(sun, sun.target);
@@ -95,9 +99,6 @@ function startSimulator() {
       daylight.refresh();
     } });
 
-  const projectionRoute = new URLSearchParams(location.search);
-  const projectionMode = projectionRoute.has('projection');
-  document.documentElement.classList.toggle('projected-flight', projectionMode);
   let terrain;
   let activeSite;
   let siteLoad;
@@ -548,9 +549,12 @@ function startSimulator() {
       setCockpit(false);
     }
   });
-  if (projectionMode) window.addEventListener('message', event => {
-    if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
-  });
+  if (projectionMode) {
+    window.addEventListener('message', event => {
+      if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
+    });
+    parent.postMessage({ flightCameraReady: true }, location.origin);
+  }
   throttle.oninput = () => setThrottle(Number(throttle.value));
   get('cockpit').disabled = false;
   setThrottle(0);
@@ -569,7 +573,7 @@ function startSimulator() {
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 278, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 279, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
     if (terrain && !grounded() && !driving()) {
@@ -849,6 +853,7 @@ function startSimulator() {
   let previous = performance.now();
   let nextReadout = 0;
   renderer.setAnimationLoop(now => {
+    if (projectionMode && now - previous < 31) return;
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
     if (projectionMode) applyProjectedFlight();
