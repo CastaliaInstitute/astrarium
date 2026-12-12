@@ -37,7 +37,7 @@
     }
   </script>
   <script type="module">
-    import { bindCameraViews, flightChannel } from '../saucer-projection.js?v=279';
+    import { bindCameraViews, watchProjectedFlight } from '../saucer-projection.js?v=280';
 
     const frame = document.getElementById('projection');
     const display = document.getElementById('display');
@@ -48,6 +48,11 @@
     let activeSince = 0;
     let camera = 'follow';
     let displayedSource;
+    let flightState;
+    const route = new URLSearchParams(location.search);
+    const outputs = { front: 'front', port: 'port', starboard: 'starboard' };
+    const output = route.get('output');
+    const fixedCamera = Object.hasOwn(outputs, output) ? outputs[output] : null;
 
     function showDisplay() {
       cameraControl.hidden = display.value !== 'flight';
@@ -55,39 +60,39 @@
       if (displayedSource === source) return;
       displayedSource = source;
       frame.src = source === 'sky' ? sky :
-        (source === 'local' ? '../saucer-flight.html' : '../saucer-world.html') + '?v=279&projection=' + camera;
+        (source === 'local' ? '../saucer-flight.html' : '../saucer-world.html') + '?v=280&projection=' + camera;
     }
 
-    bindCameraViews(cameras, 'follow', view => {
+    function updateFrame() {
+      if (!displayedSource || displayedSource === 'sky') return;
+      frame.contentWindow.postMessage({ camera, flightState }, location.origin);
+    }
+
+    bindCameraViews(cameras, fixedCamera || 'follow', view => {
       camera = view;
-      if (displayedSource && displayedSource !== 'sky') frame.contentWindow.postMessage({ camera }, location.origin);
+      updateFrame();
     });
-    frame.addEventListener('load', () => {
-      if (displayedSource && displayedSource !== 'sky') frame.contentWindow.postMessage({ camera }, location.origin);
-    });
+    frame.addEventListener('load', updateFrame);
     window.addEventListener('message', event => {
       if (event.source === frame.contentWindow && event.origin === location.origin && event.data?.flightCameraReady) {
-        frame.contentWindow.postMessage({ camera }, location.origin);
+        updateFrame();
       }
     });
     display.onchange = showDisplay;
-    if (new URLSearchParams(location.search).get('display') === 'flight') {
+    if (fixedCamera || route.get('display') === 'flight') {
       display.value = 'flight';
-      document.getElementById('controls').open = true;
+      document.getElementById('controls').open = !fixedCamera;
     }
     showDisplay();
-    if (typeof BroadcastChannel !== 'undefined') {
-      const flights = new BroadcastChannel(flightChannel);
-      flights.onmessage = ({ data }) => {
-        if (!['local', 'world'].includes(data?.kind) || !data.state || data.activeSince < activeSince) return;
-        activeSince = data.activeSince;
-        if (kind !== data.kind) {
-          kind = data.kind;
-          showDisplay();
-        }
-      };
-      flights.postMessage({ request: true });
-    }
+    watchProjectedFlight(packet => {
+      if (packet.activeSince < activeSince) return;
+      activeSince = packet.activeSince;
+      flightState = packet;
+      if (kind !== packet.kind) {
+        kind = packet.kind;
+        showDisplay();
+      } else updateFrame();
+    });
   </script>
 </body>
 </html>

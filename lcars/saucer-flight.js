@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=279';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 
@@ -573,7 +573,7 @@ function startSimulator() {
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 279, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 280, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
     if (terrain && !grounded() && !driving()) {
