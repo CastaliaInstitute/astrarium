@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090e1c">
+<title>Saucer Flight Simulator · Astrarium</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #edf1fa; background: #090e1c; }
+  body { margin: 0; }
+  main { max-width: 1100px; margin: auto; padding: 16px; }
+  header, .controls, .telemetry, .steering { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+  header { justify-content: space-between; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  a { color: #ffc796; }
+  figure { position: relative; margin: 12px 0; }
+  canvas { display: block; width: 100%; height: clamp(235px, 53dvh, 560px); touch-action: none; background: #050812; border-radius: 10px; }
+  figcaption { position: absolute; inset: 12px auto auto 12px; color: #fff; background: #090e1ce0; border-radius: 4px; padding: 5px 9px; pointer-events: none; }
+  .telemetry { margin: 0 0 10px; }
+  .telemetry div { min-width: 100px; }
+  dt { font-size: .78rem; color: #b9c6dd; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: #202b46; border: 1px solid #576687; border-radius: 6px; min-height: 44px; padding: 7px 12px; cursor: pointer; }
+  button.primary { background: #ffc796; color: #15192a; border-color: #ffc796; font-weight: 700; }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-pressed="true"] { background: #297782; }
+  .steering button { touch-action: none; }
+  .steering { margin-top: 10px; gap: 6px; }
+  .throttle { display: inline-flex; align-items: center; gap: 8px; }
+  #help { color: #b9c6dd; font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Saucer Flight Simulator</h1>
+    <a href="./?view=spacecraft">Back to Spacecraft</a>
+  </header>
+  <figure>
+    <canvas id="flight" aria-label="Saucer flight view. Drag to steer while flying."></canvas>
+    <figcaption id="phase" role="status">Preparing simulator…</figcaption>
+  </figure>
+  <dl class="telemetry">
+    <div><dt>Altitude</dt><dd id="altitude">—</dd></div>
+    <div><dt>Speed</dt><dd id="speed">—</dd></div>
+    <div><dt>Distance from pad</dt><dd id="range">—</dd></div>
+  </dl>
+  <div class="controls">
+    <button id="takeoff" class="primary" disabled>Take off</button>
+    <button id="return" disabled>Return to pad</button>
+    <button id="reset" disabled>Reset</button>
+    <button id="cockpit" aria-pressed="false" disabled>Cockpit view</button>
+    <label class="throttle">Throttle <input id="throttle" type="range" min="0" max="100" value="0" disabled><output id="power">0%</output></label>
+  </div>
+  <div class="steering" aria-label="Flight steering">
+    <button data-steer="left" disabled>Yaw left</button>
+    <button data-steer="right" disabled>Yaw right</button>
+    <button data-steer="up" disabled>Pitch up</button>
+    <button data-steer="down" disabled>Pitch down</button>
+    <button data-steer="brake" disabled>Brake</button>
+  </div>
+  <p id="help">Drag the view or hold the steering buttons. On a keyboard, use the arrow keys to steer, W to increase thrust, S to reduce it, and Space to brake. Flight uses simplified dynamics and compressed distances.</p>
+</main>
+<script type="module" src="./saucer-flight.js"></script>
+</body>
+</html>
