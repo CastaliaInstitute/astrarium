@@ -620,8 +620,8 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 
       <section class="sec" id="sec-spacecraft">
         <div class="panel">
-          <h2>Aluminum saucer</h2>
-          <canvas id="saucerPreview" tabindex="0" aria-label="3D aluminum saucer. Drag or use the arrow keys to orbit."
+          <h2>Yellow saucer</h2>
+          <canvas id="saucerPreview" tabindex="0" aria-label="3D yellow saucer. Drag or use the arrow keys to orbit."
             style="display:block;width:100%;height:clamp(190px,32vw,320px);background:#090e1c;touch-action:none"></canvas>
           <div class="btnrow">
             <button class="ghost" id="saucerInteriorBtn" aria-pressed="false" disabled>Interior</button>
@@ -629,7 +629,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
           </div>
           <p class="note" id="saucerPreviewHint">Drag or use the arrow keys to orbit.</p>
           <div class="btnrow">
-            <a class="saucer-sim-link" href="./saucer-flight.html?v=255">Open flight simulator</a>
+            <a class="saucer-sim-link" href="./saucer-flight.html?v=256">Open flight simulator</a>
             <button class="ghost" id="saucerCourseBtn">Plot course</button>
             <button class="primary" id="saucerLaunchBtn">Launch journey</button>
             <span id="saucerLaunchStatus" role="status"></span>
@@ -665,9 +665,9 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
         </div>
         <div class="panel">
           <h2>Earth landing</h2>
-          <img src="./models/aluminum-saucer-earth-twin-engines.webp" width="1774" height="887" loading="lazy"
+          <img src="./models/yellow-saucer-earth.webp" width="1774" height="887" loading="lazy"
             style="display:block;width:100%;height:auto"
-            alt="The aluminum saucer with two finned engines and rear-left boarding stairs in a Colorado Rockies meadow">
+            alt="The yellow saucer with two finned engines and rear-left boarding stairs in a Colorado Rockies meadow">
         </div>
       </section>
 
@@ -3711,7 +3711,7 @@ async function openSaucerPreview() {
   if (saucerPreview || loadingSaucerPreview) return;
   loadingSaucerPreview = true;
   try {
-    const { mountSaucerPreview } = await import('./saucer-preview.js?v=254');
+    const { mountSaucerPreview } = await import('./saucer-preview.js?v=256');
     saucerPreview = mountSaucerPreview($('saucerPreview'));
     $('saucerInteriorBtn').disabled = false;
     $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';
@@ -4499,7 +4499,7 @@ $('saucerInteriorBtn').addEventListener('click', (event) => {
   button.setAttribute('aria-pressed', String(interior));
   $('saucerPreview').setAttribute('aria-label', interior
     ? 'Saucer cabin cutaway, 20 feet wide by 35 feet long. Drag or use the arrow keys to orbit.'
-    : '3D aluminum saucer. Drag or use the arrow keys to orbit.');
+    : '3D yellow saucer. Drag or use the arrow keys to orbit.');
   saucerPreview.showInterior(interior);
 });
 $('saucerCourseBtn').addEventListener('click', () => {

@@ -10,7 +10,7 @@ const windows = [
 ];
 
 // Both sides of the cabin use the same ellipsoid and pane boundaries.
-function buildCanopy(panelMaterial, windowMaterial) {
+function buildCanopy(panelMaterial, windowMaterial, trimMaterial = panelMaterial) {
   const canopy = new THREE.Group();
   canopy.name = 'Canopy';
   function patch(from, to, top, bottom, material, name) {
@@ -24,9 +24,9 @@ function buildCanopy(panelMaterial, windowMaterial) {
   }
   let last = 0;
   for (const { name, from, to, top, bottom } of windows) {
-    patch(last, from, 0, Math.PI, panelMaterial, 'Canopy pillar');
+    patch(last, from, 0, Math.PI, trimMaterial, 'Canopy pillar');
     patch(from, to, 0, top, panelMaterial, 'Canopy roof');
-    patch(from, to, bottom, Math.PI, panelMaterial, 'Window sill');
+    patch(from, to, bottom, Math.PI, trimMaterial, 'Window sill');
     patch(from, to, top, bottom, windowMaterial, name);
     last = to;
   }
@@ -108,9 +108,21 @@ export function createSaucerCockpit() {
 
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
-  ship.name = 'Aluminum saucer';
+  ship.name = 'Yellow saucer';
 
   const aluminum = new THREE.MeshStandardMaterial({ color: 0xced5dc, metalness: .83, roughness: .31 });
+  const sunflower = new THREE.MeshPhysicalMaterial({
+    name: 'Sunflower yellow paint', color: 0xffca0b, metalness: .19, roughness: .34, clearcoat: .48
+  });
+  const orange = new THREE.MeshStandardMaterial({
+    name: 'Tangerine orange paint', color: 0xf47019, metalness: .16, roughness: .39
+  });
+  const ivory = new THREE.MeshStandardMaterial({
+    name: 'Ivory trim', color: 0xffe7b5, metalness: .18, roughness: .33
+  });
+  const cherry = new THREE.MeshStandardMaterial({
+    name: 'Cherry red accent', color: 0xbd2733, metalness: .17, roughness: .32
+  });
   const belly = new THREE.MeshStandardMaterial({ color: 0x313c50, metalness: .63, roughness: .45 });
   const gasket = new THREE.MeshStandardMaterial({ color: 0x293c47, roughness: .72 });
   const glass = new THREE.MeshPhysicalMaterial({
@@ -128,12 +140,12 @@ export function createAluminumSaucer() {
     return mesh;
   }
 
-  add(sphere, belly, [.16, -.17, 0], [2.03, .56, 1.20]);
-  add(sphere, aluminum, [.18, .03, 0], [2.23, .54, 1.33]);
-  const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), gasket, [.18, -.09, 0], [2.17, 1.29, 1]);
+  add(sphere, orange, [.16, -.17, 0], [2.03, .56, 1.20]);
+  add(sphere, sunflower, [.18, .03, 0], [2.23, .54, 1.33]);
+  const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), ivory, [.18, -.09, 0], [2.17, 1.29, 1]);
   seam.rotation.x = Math.PI / 2;
 
-  ship.add(buildCanopy(aluminum, glass));
+  ship.add(buildCanopy(sunflower, glass, ivory));
 
   for (const side of [-1, 1]) {
     const z = side * .65;
@@ -160,22 +172,22 @@ export function createAluminumSaucer() {
       return mesh;
     }
 
-    add(sphere, aluminum, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
-    podPart(sphere, aluminum, [0, 0, 0], [.65, .39, .40]);
-    podPart(sphere, aluminum, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
+    add(sphere, sunflower, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
+    podPart(sphere, sunflower, [0, 0, 0], [.65, .39, .40]);
+    podPart(sphere, orange, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
     podPart(sphere, belly, [.505, 0, 0], [.135, .301, .301]);
-    podPart(intakeRim, aluminum, [.596, 0, 0]).rotation.y = Math.PI / 2;
+    podPart(intakeRim, ivory, [.596, 0, 0]).rotation.y = Math.PI / 2;
     podPart(sphere, turbine, [.585, 0, 0], [.058, .247, .247]).name = 'Turbine';
-    podPart(sphere, aluminum, [.639, 0, 0], [.046, .081, .081]);
+    podPart(sphere, cherry, [.639, 0, 0], [.046, .081, .081]);
     for (let index = 0; index < 12; index++) {
       const angle = index * Math.PI / 6;
       podPart(blade, aluminum, [.632, .169 * Math.cos(angle), .169 * Math.sin(angle)]).rotation.x = angle + .44;
     }
   }
 
-  add(sphere, aluminum, [-.40, 1.44, 0], [.29, .19, .21]);
-  add(sphere, aluminum, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
-  add(sphere, aluminum, [-.61, 1.93, 0], [.105, .105, .105]);
+  add(sphere, sunflower, [-.40, 1.44, 0], [.29, .19, .21]);
+  add(sphere, ivory, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
+  add(sphere, cherry, [-.61, 1.93, 0], [.105, .105, .105]);
 
   const boarding = new THREE.Group();
   boarding.name = 'Rear-left boarding stairs';
@@ -183,7 +195,7 @@ export function createAluminumSaucer() {
   const stairX = -1.10;
   const sillY = .13;
   const sillZ = -1.10;
-  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), aluminum, [stairX, sillY + .35, sillZ + .12]);
+  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), ivory, [stairX, sillY + .35, sillZ + .12]);
   hatch.name = 'Rear-left boarding hatch';
   hatch.rotation.y = .28;
   const doorway = add(new THREE.BoxGeometry(.43, .61, .02), gasket, [stairX, sillY + .34, sillZ + .065]);

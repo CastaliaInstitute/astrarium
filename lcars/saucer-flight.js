@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit } from './models/aluminum-saucer.js?v=254';
+import { createAluminumSaucer, createSaucerCockpit } from './models/aluminum-saucer.js?v=256';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
