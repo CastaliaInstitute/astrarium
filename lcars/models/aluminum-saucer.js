@@ -76,21 +76,68 @@ function buildCockpitFurniture() {
   const dashboard = new THREE.Group();
   dashboard.name = 'Flight dashboard';
   furniture.add(dashboard);
-  box(dashboard, 'Console plinth', base, [.18, .18, .82], [1.075, .425, 0]);
-  box(dashboard, 'Console fascia', silver, [.126, .158, .96], [1.055, .55, 0]);
-  box(dashboard, 'Instrument bezel', base, [.024, .12, .72], [.981, .55, 0]);
-  const display = new THREE.Mesh(new THREE.PlaneGeometry(.66, .098), screen);
+  box(dashboard, 'Console plinth', base, [.18, .16, .69], [1.075, .41, 0]);
+  box(dashboard, 'Console fascia', silver, [.14, .24, .67], [1.06, .53, 0]);
+  box(dashboard, 'Instrument bezel', base, [.025, .113, .62], [.98, .58, 0]);
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(.585, .089), screen);
   display.name = 'Flight readout';
-  display.position.set(.967, .55, 0);
+  display.position.set(.966, .58, 0);
   display.rotation.y = -Math.PI / 2;
   dashboard.add(display);
+
+  const needles = {};
+  const needleColor = new THREE.MeshBasicMaterial({ color: 0xffc66a });
+  const marks = new THREE.MeshBasicMaterial({ color: 0xe8f3f4 });
+  for (const [name, side] of [['speed', -1], ['throttle', 1]]) {
+    const wing = new THREE.Group();
+    wing.name = `${name} instrument pod`;
+    wing.position.set(.974, .53, side * .419);
+    wing.rotation.y = side * .43;
+    dashboard.add(wing);
+    box(wing, 'Curved console wing', silver, [.15, .218, .25], [0, 0, 0]);
+    const dial = new THREE.Group();
+    dial.name = `${name} analog gauge`;
+    dial.position.x = -.081;
+    dial.rotation.y = -Math.PI / 2;
+    wing.add(dial);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(.084, 32), screen);
+    dial.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.085, .005, 6, 36), base);
+    rim.position.z = .004;
+    dial.add(rim);
+    for (let mark = 0; mark <= 8; mark++) {
+      const angle = -Math.PI * .75 + mark * Math.PI * 1.5 / 8;
+      box(dial, 'Gauge tick', marks, [.003, .011, .002],
+        [.068 * Math.sin(angle), .068 * Math.cos(angle), .004]).rotation.z = -angle;
+    }
+    const needle = new THREE.Group();
+    needle.position.z = .009;
+    dial.add(needle);
+    box(needle, 'Gauge needle', needleColor, [.004, .064, .003], [0, .025, 0]);
+    needles[name] = needle;
+  }
+
+  const controls = new THREE.Group();
+  controls.name = 'Dashboard controls';
+  dashboard.add(controls);
+  for (const [index, action, label, color] of [
+    [0, 'blastoff', 'BLASTOFF', 0x64dcad], [1, 'lowerThrust', '−', 0x74baff],
+    [2, 'raiseThrust', '+', 0x74baff], [3, 'brake', 'BRAKE', 0xffbf66],
+    [4, 'return', 'HOME', 0xc4a7f4]
+  ]) {
+    const z = (index - 2) * .114;
+    box(controls, 'Control housing', base, [.028, .067, .100], [.978, .479, z]);
+    const button = box(controls, label, new THREE.MeshStandardMaterial({ color, roughness: .54 }),
+      [.018, .050, .084], [.958, .479, z]);
+    button.userData.dashboardAction = action;
+  }
   for (const z of [-.31, .31]) {
-    const yoke = new THREE.Mesh(new THREE.TorusGeometry(.058, .013, 8, 24), base);
-    yoke.position.set(.89, .48, z);
+    const yoke = new THREE.Mesh(new THREE.TorusGeometry(.052, .012, 8, 24), base);
+    yoke.position.set(.88, .421, z);
     yoke.rotation.y = Math.PI / 2;
     dashboard.add(yoke);
   }
-  return { furniture, display };
+  return { furniture, display, controls, needles };
 }
 
 export function createSaucerCockpit() {
@@ -114,12 +161,12 @@ export function createSaucerCockpit() {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
   cockpit.add(floor);
-  const { furniture, display } = buildCockpitFurniture();
+  const { furniture, display, controls, needles } = buildCockpitFurniture();
   cockpit.add(furniture);
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
   fill.position.set(-.54, 1.24, .50);
   cockpit.add(fill);
-  return { cockpit, display };
+  return { cockpit, display, controls, needles };
 }
 
 export function createAluminumSaucer() {
