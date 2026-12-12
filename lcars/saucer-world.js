@@ -1,0 +1,359 @@
+import * as THREE from './vendor/three.module.js';
+import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
+
+const $ = id => document.getElementById(id);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const radians = Math.PI / 180;
+const earthRadius = 6371000;
+const clamp = THREE.MathUtils.clamp;
+const wrap = THREE.MathUtils.euclideanModulo;
+const mix = THREE.MathUtils.lerp;
+
+function globePoint(lat, lon) {
+  return V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+}
+
+function coordinates(normal) {
+  return [Math.asin(clamp(normal.y, -1, 1)), Math.atan2(normal.z, normal.x)];
+}
+
+function eastAt(lon) {
+  return V(-Math.sin(lon), 0, Math.cos(lon));
+}
+
+function makeRelief(buffer) {
+  const width = 1440, height = 720;
+  if (buffer.byteLength !== width * height * 2) throw new Error('Global relief grid has the wrong size.');
+  const elevations = new DataView(buffer);
+  const sample = (x, z) => elevations.getInt16((clamp(z, 0, height - 1) * width + wrap(x, width)) * 2, true);
+  return (lat, lon) => {
+    const u = lon / radians * 4 + width / 2 - .5;
+    const v = (90 - lat / radians) * 4 - .5;
+    const x = Math.floor(u), z = Math.floor(v);
+    return mix(mix(sample(x, z), sample(x + 1, z), u - x),
+      mix(sample(x, z + 1), sample(x + 1, z + 1), u - x), v - z);
+  };
+}
+
+async function start() {
+  const response = await fetch('./earth-landing/noaa-global-relief.i16');
+  if (!response.ok) throw new Error('Global relief could not be loaded.');
+  const elevation = makeRelief(await response.arrayBuffer());
+  const canvas = $('view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const earth = new THREE.Scene(), space = new THREE.Scene();
+  const airColor = new THREE.Color(0x90b9e0), waterColor = new THREE.Color(0x0b4059);
+  earth.background = airColor;
+  earth.fog = new THREE.FogExp2(airColor, .000011);
+  space.background = new THREE.Color(0x02050d);
+  const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
+  const { ship, setUnderway } = createAluminumSaucer();
+  ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
+  const legs = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9a7242, metalness: .45, roughness: .46 });
+  for (const [x,z] of [[1.2,0],[-1.16,-.65],[-1.16,.65]]) {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(.046,.063,.62,12), metal);
+    strut.position.set(x,-.76,z);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.11,.15,.045,16), metal);
+    foot.position.set(x,-1.052,z);
+    legs.add(strut,foot);
+  }
+  ship.add(legs);
+  earth.add(ship);
+  for (const scene of [earth, space]) {
+    scene.add(new THREE.HemisphereLight(0xeaf5ff, 0x647784, 2.3));
+    const sun = new THREE.DirectionalLight(0xffeac4, 2.4);
+    sun.position.set(120, 260, 160);
+    scene.add(sun);
+  }
+
+  const terrainSize = 190000;
+  const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 128, 128).rotateX(-Math.PI / 2);
+  const vertices = geometry.attributes.position;
+  const colors = new THREE.BufferAttribute(new Float32Array(vertices.count * 3), 3);
+  geometry.setAttribute('color', colors);
+  const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  terrain.frustumCulled = false;
+  earth.add(terrain);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
+  earth.add(sea);
+  const landLow = new THREE.Color(0x536c3e), landHigh = new THREE.Color(0xb8b4a2);
+  const seabed = new THREE.Color(0x22474a), sand = new THREE.Color(0x909079);
+  const tint = new THREE.Color();
+  const outward = V(), forward = V(), east = V(), south = V(), anchor = V(), at = V(), axis = V();
+  const sight = V();
+  let latitude, longitude, altitude, courseDistance = 0;
+  let pitch = 0, bank = 0, speed = 0, vertical = 0;
+  let isFlying = false, levelHold = true, medium = 'air';
+  let domain = 'earth', running = false;
+  let lastSea = false;
+  const galactic = V(26000, 0, 0);
+  let galacticYaw = 0, galacticPitch = 0;
+  const actions = new Set();
+  const keys = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' };
+
+  function buildGalaxy() {
+    const points = [];
+    let seed = 1842;
+    const random = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 18000; i++) {
+      const r = 50000 * random() ** 1.65;
+      const a = (i % 4) * Math.PI / 2 + Math.log(1 + r / 3200) * 1.95 + (random() - .5) * .78;
+      points.push(r * Math.cos(a), (random() - .5) * (r < 7000 ? 3800 : 1150), r * Math.sin(a));
+    }
+    const stars = new THREE.BufferGeometry();
+    stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    space.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xb4c9ff, size: 1.7, sizeAttenuation: false })));
+    const solar = new THREE.Mesh(new THREE.SphereGeometry(120, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd074 }));
+    solar.position.set(26000, 0, 0);
+    space.add(solar);
+  }
+
+  function rebase() {
+    anchor.copy(outward);
+    east.copy(eastAt(longitude));
+    south.crossVectors(east, anchor).negate();
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), z = vertices.getZ(i);
+      at.copy(anchor).addScaledVector(east, x / earthRadius).addScaledVector(south, z / earthRadius).normalize();
+      const [lat, lon] = coordinates(at);
+      const metres = elevation(lat, lon);
+      vertices.setY(i, metres - (x * x + z * z) / (2 * earthRadius));
+      if (metres < 0) tint.copy(sand).lerp(seabed, clamp(-metres / 3500, 0, 1));
+      else tint.copy(landLow).lerp(landHigh, clamp(metres / 3300, 0, 1));
+      colors.setXYZ(i, tint.r, tint.g, tint.b);
+    }
+    vertices.needsUpdate = colors.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+
+  function activateEarth(lat, lon) {
+    latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
+    longitude = wrap(lon + 180, 360) * radians - Math.PI;
+    outward.copy(globePoint(latitude, longitude));
+    forward.copy(eastAt(longitude));
+    altitude = Math.max(elevation(latitude, longitude), 0) + 4.7;
+    isFlying = false;
+    medium = 'air';
+    speed = vertical = pitch = bank = courseDistance = 0;
+    $('latitude').value = lat;
+    $('longitude').value = lon;
+    $('power').value = 55;
+    setUnderway(false);
+    rebase();
+    sync();
+  }
+
+  function sync() {
+    const onEarth = domain === 'earth';
+    $('earth').setAttribute('aria-pressed', String(onEarth));
+    $('space').setAttribute('aria-pressed', String(!onEarth));
+    $('earthControls').hidden = $('timeLabel').hidden = $('hold').hidden = !onEarth;
+    $('spaceControls').hidden = onEarth;
+    $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
+    $('status').textContent = onEarth ? (isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates') : 'Galactic free flight';
+  }
+
+  $('earth').onclick = () => {
+    if (domain === 'earth') return;
+    domain = 'earth';
+    switchShip();
+    sync();
+  };
+  $('space').onclick = () => {
+    if (domain === 'space') return;
+    domain = 'space';
+    switchShip();
+    sync();
+  };
+  function switchShip() {
+    (domain === 'earth' ? earth : space).add(ship);
+    const scale = domain === 'earth' ? hullMetresPerUnit : 18;
+    ship.scale.set(scale * hullLengthScale, scale, scale);
+    setUnderway(domain === 'space' || isFlying);
+  }
+
+  $('earthForm').onsubmit = event => {
+    event.preventDefault();
+    activateEarth($('latitude').valueAsNumber, $('longitude').valueAsNumber);
+  };
+  $('ocean').onclick = () => activateEarth(0, -150);
+  $('spaceForm').onsubmit = event => {
+    event.preventDefault();
+    galactic.set($('gx').valueAsNumber, $('gy').valueAsNumber, $('gz').valueAsNumber);
+  };
+  $('solar').onclick = () => {
+    galactic.set(26000, 0, 0);
+    $('gx').value = 26000;
+    $('gy').value = $('gz').value = 0;
+  };
+  $('hold').onclick = event => {
+    levelHold = !levelHold;
+    event.currentTarget.setAttribute('aria-pressed', String(levelHold));
+  };
+  $('start').onclick = () => {
+    if (domain === 'space') {
+      running = !running;
+    } else if (isFlying) {
+      $('power').value = 0;
+    } else {
+      isFlying = true;
+      speed = 48;
+      vertical = 5;
+      altitude += 1;
+      if (+$('power').value < 32) $('power').value = 55;
+      setUnderway(true);
+    }
+    sync();
+  };
+
+  function setAction(action, held) {
+    if (held) actions.add(action);
+    else actions.delete(action);
+  }
+  for (const button of document.querySelectorAll('[data-flight]')) {
+    button.onpointerdown = event => {
+      button.setPointerCapture(event.pointerId);
+      setAction(button.dataset.flight, true);
+    };
+    button.onlostpointercapture = () => setAction(button.dataset.flight, false);
+  }
+  window.addEventListener('keydown', event => {
+    const action = keys[event.code];
+    if (!action || event.target.matches('input, select')) return;
+    event.preventDefault();
+    setAction(action, true);
+  });
+  window.addEventListener('keyup', event => setAction(keys[event.code], false));
+  window.addEventListener('blur', () => actions.clear());
+  const demand = (plus, minus) => Number(actions.has(plus)) - Number(actions.has(minus));
+
+  function advanceEarth(dt) {
+    if (!isFlying) return;
+    const underwater = medium === 'water';
+    const pitchInput = demand('up', 'down');
+    const turn = demand('right', 'left');
+    const power = Number($('power').value) / 100;
+    const attitude = pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
+    pitch = mix(pitch, attitude, 1 - Math.exp(-2.2 * dt));
+    bank = mix(bank, turn * (underwater ? .19 : .49), 1 - Math.exp(-2.4 * dt));
+    speed = mix(speed, power * (underwater ? 24 : 175), 1 - Math.exp(-(underwater ? .42 : .23) * dt));
+    const stall = underwater ? 0 : Math.max(0, 38 - speed) * .43;
+    vertical = mix(vertical, Math.sin(pitch) * speed - stall, 1 - Math.exp(-1.8 * dt));
+    forward.applyAxisAngle(outward, turn * (underwater ? .45 : .30) * dt);
+    axis.crossVectors(outward, forward).normalize();
+    const distance = speed * Math.cos(pitch) * dt;
+    outward.applyAxisAngle(axis, distance / earthRadius).normalize();
+    forward.applyAxisAngle(axis, distance / earthRadius).normalize();
+    [latitude, longitude] = coordinates(outward);
+    courseDistance += distance;
+    altitude += vertical * dt;
+    const floor = elevation(latitude, longitude);
+    if (altitude < floor + 4.7) {
+      altitude = floor + 4.7;
+      vertical = 0;
+      if (floor >= -3) {
+        speed = 0;
+        isFlying = false;
+        setUnderway(false);
+        sync();
+      }
+    }
+    const belowSea = floor < -4 && altitude < 0;
+    const wasBelowSea = medium === 'water';
+    if (belowSea !== wasBelowSea) {
+      medium = belowSea ? 'water' : 'air';
+      if (belowSea) speed = Math.min(speed, 24);
+      sync();
+    }
+    if (anchor.distanceTo(outward) * earthRadius > 14000) rebase();
+  }
+
+  function earthView() {
+    const x = outward.dot(east) * earthRadius, z = outward.dot(south) * earthRadius;
+    const y = altitude - (x * x + z * z) / (2 * earthRadius);
+    ship.position.set(x, y, z);
+    legs.visible = !isFlying;
+    sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
+    setAttitude(sight, bank);
+    camera.position.copy(ship.position).addScaledVector(sight, -56).add(V(0, 20, -10));
+    sea.position.y = y - altitude;
+    const submerged = medium === 'water';
+    if (submerged !== lastSea) {
+      earth.background = submerged ? waterColor : airColor;
+      earth.fog = new THREE.FogExp2(earth.background, submerged ? .012 : .000011);
+      lastSea = submerged;
+    }
+    if (submerged) camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
+    camera.lookAt(ship.position);
+  }
+
+  function setAttitude(direction, roll) {
+    const lateral = axis.crossVectors(direction, V(0,1,0)).normalize();
+    const top = at.crossVectors(lateral, direction).normalize();
+    ship.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(direction, top, lateral));
+    ship.rotateX(roll);
+  }
+
+  function advanceSpace(dt) {
+    galacticYaw += demand('right', 'left') * dt;
+    galacticPitch = clamp(galacticPitch + demand('up', 'down') * dt, -1.45, 1.45);
+    sight.set(Math.cos(galacticPitch) * Math.cos(galacticYaw), Math.sin(galacticPitch),
+      Math.cos(galacticPitch) * Math.sin(galacticYaw));
+    if (running) galactic.addScaledVector(sight, Number($('power').value) * 3 * dt);
+    ship.position.copy(galactic);
+    legs.visible = false;
+    setAttitude(sight, demand('right','left') * .22);
+    camera.position.copy(galactic).addScaledVector(sight, -228).add(V(0, 80, -42));
+    camera.lookAt(galactic);
+  }
+
+  buildGalaxy();
+  const route = new URLSearchParams(location.search);
+  if (route.get('site') === 'pacific') activateEarth(0, -150);
+  else activateEarth(40.3356, -105.585);
+  if (route.get('mode') === 'galaxy') {
+    domain = 'space';
+    switchShip();
+    sync();
+  }
+  new ResizeObserver(() => {
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+  }).observe(canvas);
+  let last = performance.now(), nextDisplay = 0;
+  renderer.setAnimationLoop(now => {
+    const dt = clamp((now - last) / 1000, 0, .08);
+    last = now;
+    if (domain === 'earth') {
+      let remaining = dt * Number($('time').value);
+      while (remaining > 0) {
+        const step = Math.min(.045, remaining);
+        advanceEarth(step);
+        remaining -= step;
+      }
+      earthView();
+      renderer.render(earth, camera);
+    } else {
+      advanceSpace(dt);
+      renderer.render(space, camera);
+    }
+    if (now < nextDisplay) return;
+    nextDisplay = now + 100;
+    if (domain === 'earth') {
+      const heightLabel = altitude >= 0 ? `MSL ${Math.round(altitude)} m` : `Depth ${Math.round(-altitude)} m`;
+      $('instruments').textContent = `${(latitude / radians).toFixed(4)}°, ${(longitude / radians).toFixed(4)}° · ${heightLabel} · ${Math.round(speed * 3.6)} km/h · ${(courseDistance / 1000).toFixed(1)} km flown`;
+    } else {
+      $('instruments').textContent = `X ${galactic.x.toFixed(0)} · Y ${galactic.y.toFixed(0)} · Z ${galactic.z.toFixed(0)} ly · ${running ? Number($('power').value) * 3 : 0} ly/s`;
+    }
+  });
+}
+
+start().catch(error => {
+  $('status').textContent = error.message || 'Global flight could not start.';
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
+});

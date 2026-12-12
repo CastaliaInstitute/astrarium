@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081421"><title>Atlas Nautilus Flight</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
+main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
+header,.console{position:absolute;background:#081421ec;padding:8px 10px;box-sizing:border-box}
+header{inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-top:max(8px,env(safe-area-inset-top))}
+h1{font-size:1.13rem;margin:0}a{color:#ffd298}button,input,select{font:inherit}
+button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
+button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
+.console{left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);max-height:45dvh;overflow:auto;transform:translateX(-50%);border-radius:8px}
+.row,form{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:4px 0}
+.readout{margin:0 0 7px;color:#b6ecf6;font-size:.90rem;font-variant-numeric:tabular-nums}
+details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{width:6.8em}
+#status{position:absolute;top:75px;left:8px;background:#081421e0;border-radius:4px;padding:5px 8px;font-size:.87rem}
+#status:empty{display:none}input[type=range]{width:100px}
+</style></head><body>
+<main id="world">
+  <canvas id="view" aria-label="Live exterior view of Nautilus"></canvas>
+  <header><h1>Atlas Nautilus Flight</h1><a href="https://atlas.castalia.institute/app/nautilus-flight/">Atlas</a><a href="./saucer-flight.html">Detailed local flight</a><a href="https://astrarium.castalia.institute/nebulae/flight/">Astrarium journeys</a></header>
+  <div id="status" role="status">Loading global terrain…</div>
+  <section class="console" aria-label="Nautilus controls">
+    <div class="row">
+      <button id="earth" aria-pressed="true">Earth</button>
+      <button id="space" aria-pressed="false">Galaxy</button>
+      <button id="start">Blastoff</button>
+      <button id="hold" aria-pressed="true">Level hold</button>
+    </div>
+    <p id="instruments" class="readout"></p>
+    <div class="row">
+      <button data-flight="left" aria-label="Turn left">←</button>
+      <button data-flight="right" aria-label="Turn right">→</button>
+      <button data-flight="up" aria-label="Climb">↑</button>
+      <button data-flight="down" aria-label="Descend">↓</button>
+      <label>Throttle <input id="power" type="range" min="0" max="100" value="55"></label>
+      <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
+    </div>
+    <details id="earthControls">
+      <summary>Choose Earth location</summary>
+      <form id="earthForm">
+        <label>Latitude <input id="latitude" type="number" step="any" min="-90" max="90" value="40.3356" required></label>
+        <label>Longitude <input id="longitude" type="number" step="any" min="-180" max="180" value="-105.585" required></label>
+        <button>Set location</button><button id="ocean" type="button">Pacific dive site</button>
+      </form>
+      <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
+    </details>
+    <details id="spaceControls" hidden>
+      <summary>Choose galactic destination</summary>
+      <form id="spaceForm">
+        <label>X <input id="gx" type="number" step="any" value="26000" required></label>
+        <label>Y <input id="gy" type="number" step="any" value="0" required></label>
+        <label>Z <input id="gz" type="number" step="any" value="0" required></label>
+        <button>Set coordinates</button><button id="solar" type="button">Solar System</button>
+      </form>
+      <p>Coordinates are in light-years from the galactic center. The spiral disk is schematic. Warp speeds are fictional. <a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/" target="_blank" rel="noopener">NASA Milky Way scale</a></p>
+    </details>
+  </section>
+</main>
+<script type="module" src="./saucer-world.js?v=264"></script>
+</body></html>

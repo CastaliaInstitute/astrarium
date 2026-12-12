@@ -1,12 +1,23 @@
 {
-  "site": { "latitude": 40.3356, "longitude": -105.585 },
-  "boundsWgs84": [-105.59675, 40.3266, -105.57325, 40.3446],
+  "site": {
+    "latitude": 40.3356,
+    "longitude": -105.585
+  },
+  "boundsWgs84": [
+    -105.59675,
+    40.3266,
+    -105.57325,
+    40.3446
+  ],
   "elevation": {
     "file": "dem.tif",
     "source": "USGS 3D Elevation Program",
     "service": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
     "units": "meters",
-    "rasterSize": [1024, 1024]
+    "rasterSize": [
+      1024,
+      1024
+    ]
   },
   "imagery": {
     "file": "aerial.jpg",
@@ -18,5 +29,21 @@
     "source": "USGS Annual National Land Cover Database, 2024",
     "service": "https://www.mrlc.gov/geoserver/mrlc_Land-Cover-Native_conus_year_data/wms",
     "layer": "Land-Cover-Native_conus_year_data"
+  },
+  "globalRelief": {
+    "file": "noaa-global-relief.i16",
+    "source": "NOAA NCEI DEM Global Mosaic",
+    "service": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer",
+    "boundsWgs84": [
+      -180,
+      -90,
+      180,
+      90
+    ],
+    "rasterSize": [
+      1440,
+      720
+    ],
+    "encoding": "Signed 16-bit little-endian, north-to-south rows, integer metres"
   }
 }
