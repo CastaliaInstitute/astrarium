@@ -250,7 +250,7 @@ async function start() {
         return;
       }
       const params = new URLSearchParams({
-        v: 275, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        v: 276, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
         bearing: bearingDegrees().toFixed(2)
       });
       location.href = './saucer-flight.html?' + params;
@@ -469,7 +469,8 @@ async function start() {
   } else activateEarth(40.3356, -105.585);
   const transferredAltitude = parseFloat(route.get('msl'));
   if (Number.isFinite(transferredAltitude)) {
-    altitude = Math.max(altitude, Math.min(transferredAltitude, 100000));
+    // The coarse global terrain can sit higher than the detailed local terrain.
+    altitude = Math.max(altitude + 20, Math.min(transferredAltitude, 100000));
     speed = clamp(parseFloat(route.get('speed')) || 0, 0, 175);
     const power = parseFloat(route.get('power'));
     $('power').value = Number.isFinite(power) ? clamp(power, 0, 100) : 55;
