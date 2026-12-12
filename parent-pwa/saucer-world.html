@@ -48,6 +48,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </form>
       <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
     </details>
+      <details id="worldDaylight">
+        <summary>Daylight</summary>
+        <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
+        <button id="daylightLive">Use live time</button>
+        <p id="daylightStatus"></p>
+      </details>
     <details id="spaceControls" hidden>
       <summary>Choose galactic destination</summary>
       <form id="spaceForm">
@@ -60,5 +66,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=267"></script>
+<script type="module" src="./saucer-world.js?v=268"></script>
 </body></html>

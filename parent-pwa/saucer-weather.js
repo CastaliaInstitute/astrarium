@@ -37,10 +37,7 @@ function fresh(report) {
   return !!report && Date.now() - report.timestamp <= latestWindow;
 }
 
-export function createSiteWeather({ scene, sun, status, attribution, groundHeight }) {
-  const clear = new THREE.Color(0x9db9cf);
-  const cloud = new THREE.Color(0x919b9f);
-  const mist = new THREE.Color(0xbac3c6);
+export function createSiteWeather({ scene, status, attribution, groundHeight, changeAtmosphere }) {
   const positions = new Float32Array(420 * 3);
   const streaks = new Float32Array(positions.length * 2);
   const snowGeometry = new THREE.BufferGeometry();
@@ -84,12 +81,11 @@ export function createSiteWeather({ scene, sun, status, attribution, groundHeigh
     status.textContent = message;
 
     const active = current ? report : null;
-    scene.background.copy(clear).lerp(cloud, active?.cover || 0);
-    if (active?.fog) scene.background.lerp(mist, .75);
-    scene.fog.color.copy(scene.background);
-    const visibility = active?.visibility ?? (active?.fog ? 420 : Infinity);
-    scene.fog.density = Math.max(.0016, 1 / Math.max(40, visibility * .60));
-    sun.intensity = active?.fog ? 1.25 : 2.6 - (active?.cover || 0) * 1.2;
+    changeAtmosphere({
+      cover: active?.cover || 0,
+      visibility: active?.visibility,
+      fog: !!active?.fog
+    });
 
     wind.set(0, 0, 0);
     if (Number.isFinite(active?.wind) && Number.isFinite(active?.direction)) {

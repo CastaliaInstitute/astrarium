@@ -2,8 +2,9 @@ import * as THREE from './vendor/three.module.js';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
-import { createSiteWeather } from './saucer-weather.js?v=262';
-import { createHelm } from './saucer-helm.js?v=267';
+import { createSiteWeather } from './saucer-weather.js?v=268';
+import { createDaylight } from './saucer-daylight.js?v=268';
+import { createHelm } from './saucer-helm.js?v=268';
 import { createCoursePicker, courseParams } from './saucer-destinations.js?v=267';
 
 const get = id => document.getElementById(id);
@@ -73,7 +74,8 @@ function startSimulator() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  scene.add(new THREE.HemisphereLight(0xe0eeff, 0x8d866e, 2.0));
+  const ambient = new THREE.HemisphereLight(0xe0eeff, 0x8d866e, 2.0);
+  scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffecd3, 2.6);
   sun.position.set(55, 85, -38);
   sun.castShadow = true;
@@ -81,8 +83,14 @@ function startSimulator() {
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 210 });
   sun.shadow.normalBias = .11;
   scene.add(sun, sun.target);
-  const weather = createSiteWeather({ scene, sun, status: get('weatherStatus'),
-    attribution: get('weatherSource'), groundHeight });
+  const daylight = createDaylight({ scene, sun, ambient, status: get('daylightStatus'),
+    time: get('daylightTime'), live: get('daylightLive') });
+  let atmosphere = {};
+  const weather = createSiteWeather({ scene, status: get('weatherStatus'),
+    attribution: get('weatherSource'), groundHeight, changeAtmosphere(next) {
+      atmosphere = next;
+      daylight.refresh();
+    } });
 
   let terrain;
   let activeSite;
@@ -243,6 +251,7 @@ function startSimulator() {
   const helmPanel = get('helmPanel');
   const helm = createHelm({
     renderer, scene, ship, cabin, position, velocity, heading, groundHeight, canvas, panel: helmPanel,
+    getTime: daylight.instant,
     flightScreen: get('helmFlightScreen'), navScreen: get('helmNavScreen'),
     zoom: get('helmZoom'), scaleLabel: get('navScale'),
     onOpen(open) { helmButton.setAttribute('aria-expanded', String(open)); }
@@ -263,7 +272,7 @@ function startSimulator() {
     onCourse(target) {
       helm.setCourse(target);
       const params = courseParams(target);
-      params.set('v', '267');
+      params.set('v', '268');
       if (activeSite) {
         params.set('fromLat', activeSite.latitude);
         params.set('fromLon', activeSite.longitude);
@@ -670,8 +679,7 @@ function startSimulator() {
     }
     camera.lookAt(look);
     drawLandingGear();
-    sun.target.position.copy(position);
-    sun.position.copy(position).add(V(55, 85, -38));
+
   }
 
   function resize() {
@@ -693,6 +701,7 @@ function startSimulator() {
     previous = now;
     updateFlight(dt);
     drawVehicle(dt);
+    if (activeSite) daylight.update(now, activeSite.latitude, activeSite.longitude, position, atmosphere);
     weather.update(dt, camera.position, position);
     helm.renderFeeds(now, cockpit);
     renderer.render(scene, camera);
