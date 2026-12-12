@@ -41,6 +41,7 @@
     <label id="cameraControl" hidden>Camera <select id="camera"></select></label>
     <p>D-pad or arrow keys switch windows. A opens the cockpit. B or ↓ follows the ship.</p>
     <a id="remoteLink" target="_blank" rel="noopener" hidden>Open Wi-Fi camera remote</a>
+    <p><a href="./install.html">Install on an Android projector</a></p>
   </details>
   <main id="remotePanel" class="remote-panel" hidden>
     <h1 id="remoteTitle">Camera remote</h1>
@@ -128,7 +129,7 @@
         if (displayedSource === source) return;
         displayedSource = source;
         frame.src = source === 'sky' ? sky :
-          (source === 'local' ? '../saucer-flight.html?v=283' : '../saucer-world.html?v=287') + '&projection=' + camera;
+          (source === 'local' ? '../saucer-flight.html?v=283' : '../saucer-world.html?v=288') + '&projection=' + camera;
       }
 
       function updateFrame() {

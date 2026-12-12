@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'institute.castalia.astrarium.projector'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'institute.castalia.astrarium.projector'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('offlineAssets'))
+}
+
+tasks.register('bundleProjectorPwa', Sync) {
+    from(rootProject.file('../parent-pwa')) {
+        include 'saucer-world.html', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
+        include 'vendor/**', 'earth-landing/**', 'sky/planets/**', 'models/aluminum-saucer.js'
+        exclude 'sky/planets/earth-blue-marble.jpg'
+        into 'pwa'
+    }
+    into layout.buildDirectory.dir('offlineAssets')
+    doLast {
+        ['saucer-world.html', 'saucer-world.js', 'earth-landing/noaa-global-relief.i16',
+         'sky/planets/mars.jpg', 'vendor/three.module.js'].each { asset ->
+            if (!destinationDir.toPath().resolve("pwa/${asset}").toFile().isFile()) {
+                throw new GradleException("Offline asset missing: ${asset}")
+            }
+        }
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn 'bundleProjectorPwa' }
