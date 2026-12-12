@@ -11,15 +11,76 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <style>
     html, body { margin: 0; width: 100%; height: 100%; background: #000; }
+    body { color: #edf1fa; font: 16px system-ui, sans-serif; color-scheme: dark; }
+    .projection-controls { position: fixed; z-index: 1; top: max(8px, env(safe-area-inset-top));
+      right: max(8px, env(safe-area-inset-right)); padding: 8px 12px; border-radius: 8px; background: #091020e8; }
+    .projection-controls[open] summary { margin-bottom: 8px; }
+    summary { cursor: pointer; }
+    label { display: block; margin-block: 5px; }
+    select { font: inherit; margin-inline-start: 5px; }
+    select, summary { min-height: 28px; }
     iframe { display: block; width: 100%; height: 100%; border: 0; }
   </style>
 </head>
 <body>
-  <iframe src="../?view=projector&amp;surface=projector&amp;image=HST-composite&amp;overlay=gaia"
+  <details class="projection-controls" id="controls">
+    <summary>Projection controls</summary>
+    <label>Display <select id="display"><option value="sky">Sky</option><option value="flight">Nautilus flight</option></select></label>
+    <label id="cameraControl" hidden>Camera <select id="camera"></select></label>
+  </details>
+  <iframe id="projection" src="../?view=projector&amp;surface=projector&amp;image=HST-composite&amp;overlay=gaia"
     title="Astrarium sky projection" allow="fullscreen"></iframe>
   <script>
     if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});
+    }
+  </script>
+  <script type="module">
+    import { bindCameraViews, flightChannel } from '../saucer-projection.js?v=278';
+
+    const frame = document.getElementById('projection');
+    const display = document.getElementById('display');
+    const cameraControl = document.getElementById('cameraControl');
+    const cameras = document.getElementById('camera');
+    const sky = frame.getAttribute('src');
+    let kind = 'local';
+    let activeSince = 0;
+    let camera = 'follow';
+    let displayedSource = 'sky';
+
+    function showDisplay() {
+      cameraControl.hidden = display.value !== 'flight';
+      const source = display.value === 'flight' ? kind : 'sky';
+      if (displayedSource === source) return;
+      displayedSource = source;
+      frame.src = source === 'sky' ? sky :
+        (source === 'local' ? '../saucer-flight.html' : '../saucer-world.html') + '?v=278&projection=' + camera;
+    }
+
+    bindCameraViews(cameras, 'follow', view => {
+      camera = view;
+      if (displayedSource !== 'sky') frame.contentWindow.postMessage({ camera }, location.origin);
+    });
+    frame.addEventListener('load', () => {
+      if (displayedSource !== 'sky') frame.contentWindow.postMessage({ camera }, location.origin);
+    });
+    display.onchange = showDisplay;
+    if (new URLSearchParams(location.search).get('display') === 'flight') {
+      display.value = 'flight';
+      document.getElementById('controls').open = true;
+      showDisplay();
+    }
+    if (typeof BroadcastChannel !== 'undefined') {
+      const flights = new BroadcastChannel(flightChannel);
+      flights.onmessage = ({ data }) => {
+        if (!['local', 'world'].includes(data?.kind) || !data.state || data.activeSince < activeSince) return;
+        activeSince = data.activeSince;
+        if (kind !== data.kind) {
+          kind = data.kind;
+          showDisplay();
+        }
+      };
+      flights.postMessage({ request: true });
     }
   </script>
 </body>

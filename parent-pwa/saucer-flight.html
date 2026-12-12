@@ -79,8 +79,10 @@
   #googleAttribution img { height: 16px; margin-top: 5px; vertical-align: middle; }
   #googleSources { display: block; }
   #siteStatus, #help { color: #b9c6dd; font-size: .82rem; margin: 6px 0; }
-#saucerPaint, #flightMode { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
+#saucerPaint, #flightMode, #cameraView { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
   border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
+  .projected-flight header, .projected-flight .hud, .projected-flight .console,
+  .projected-flight #phase, .projected-flight .weather, .projected-flight #status { display: none; }
 </style>
 </head>
 <body>
@@ -165,6 +167,7 @@
       <button id="drive" aria-pressed="false" disabled>Drive</button>
       <button id="return" disabled>Return to launch site</button>
       <button id="reset" disabled>Reset</button>
+      <label>Camera <select id="cameraView"><option value="auto">Automatic</option></select></label>
       <button id="orbit" aria-pressed="false" hidden>Orbit camera</button>
       <button id="board" disabled>Board saucer</button>
       <button id="cockpit" aria-pressed="false" disabled>Cockpit view</button>
@@ -220,6 +223,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=276"></script>
+<script type="module" src="./saucer-flight.js?v=278"></script>
 </body>
 </html>

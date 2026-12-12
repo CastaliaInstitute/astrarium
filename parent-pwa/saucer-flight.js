@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=278';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 
@@ -94,6 +95,9 @@ function startSimulator() {
       daylight.refresh();
     } });
 
+  const projectionRoute = new URLSearchParams(location.search);
+  const projectionMode = projectionRoute.has('projection');
+  document.documentElement.classList.toggle('projected-flight', projectionMode);
   let terrain;
   let activeSite;
   let siteLoad;
@@ -147,7 +151,7 @@ function startSimulator() {
     get('siteStatus').textContent = 'Loading terrain and aerial imagery…';
     try {
       const next = await loadLandingTerrain(site, request.signal);
-      if (request.signal.aborted || !grounded()) {
+      if (request.signal.aborted || (!projectionMode && !grounded())) {
         next.dispose();
         if (!request.signal.aborted) get('siteStatus').textContent = 'Land before changing the launch site.';
         return;
@@ -478,8 +482,12 @@ function startSimulator() {
     return Math.max(74, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(horizontal) / camera.aspect)));
   }
 
+  let cameraView = 'auto';
   function setCockpit(inside) {
     cockpit = inside;
+    if (inside && (cameraView === 'auto' || cameraView === 'follow')) cameraView = 'cockpit';
+    get('cameraView').value = inside ? (cameraView === 'auto' ? 'cockpit' : cameraView) :
+      (cameraView === 'follow' ? 'follow' : 'auto');
     camera.fov = inside ? cockpitFieldOfView() : 56;
     camera.updateProjectionMatrix();
     const button = get('cockpit');
@@ -526,7 +534,23 @@ function startSimulator() {
   }
 
   get('board').onclick = board;
-  get('cockpit').onclick = () => setCockpit(!cockpit);
+  get('cockpit').onclick = () => {
+    cameraView = cockpit ? 'auto' : 'cockpit';
+    setCockpit(!cockpit);
+  };
+  const chooseCamera = bindCameraViews(get('cameraView'), projectionRoute.get('projection'), view => {
+    cameraView = view;
+    setCockpit(view !== 'follow');
+  });
+  get('cameraView').addEventListener('change', event => {
+    if (event.currentTarget.value === 'auto') {
+      cameraView = 'auto';
+      setCockpit(false);
+    }
+  });
+  if (projectionMode) window.addEventListener('message', event => {
+    if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
+  });
   throttle.oninput = () => setThrottle(Number(throttle.value));
   get('cockpit').disabled = false;
   setThrottle(0);
@@ -545,7 +569,7 @@ function startSimulator() {
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 276, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 278, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
     if (terrain && !grounded() && !driving()) {
@@ -562,6 +586,27 @@ function startSimulator() {
       heading.set(Math.sin(angle), 0, -Math.cos(angle));
     }
   });
+
+  let remoteFlight, loadingProjectionSite;
+  const publishFlight = syncProjection('local', projectionMode ? snapshot => {
+    remoteFlight = snapshot;
+    const site = snapshot.site;
+    if (site.latitude === activeSite?.latitude && site.longitude === activeSite?.longitude) return;
+    const key = site.latitude + ',' + site.longitude;
+    if (loadingProjectionSite === key) return;
+    loadingProjectionSite = key;
+    loadSite(site);
+  } : null);
+
+  function applyProjectedFlight() {
+    if (!remoteFlight || !activeSite || remoteFlight.site.latitude !== activeSite.latitude ||
+      remoteFlight.site.longitude !== activeSite.longitude) return;
+    position.fromArray(remoteFlight.position);
+    velocity.fromArray(remoteFlight.velocity);
+    heading.fromArray(remoteFlight.heading);
+    if (state !== remoteFlight.state) flightState(remoteFlight.state);
+    if (thrust !== remoteFlight.thrust) setThrottle(remoteFlight.thrust);
+  }
 
   function steer(yaw, pitch) {
     normal.copy(landingNormal);
@@ -750,9 +795,12 @@ function startSimulator() {
       vehicle.localToWorld(look);
       if (progress === 1) {
         boarding = null;
+        cameraView = 'cockpit';
         setCockpit(true);
         flightState(state);
       }
+    } else if (cockpit && ['front', 'port', 'starboard'].includes(cameraView)) {
+      setWindowCamera(camera, vehicle, cameraView, look);
     } else if (cockpit) {
       camera.position.copy(pilotEye);
       vehicle.localToWorld(camera.position);
@@ -762,7 +810,7 @@ function startSimulator() {
       look.copy(pilotEye).add(V(horizontal * Math.cos(cabinYaw), Math.sin(cabinPitch),
         horizontal * Math.sin(cabinYaw)));
       vehicle.localToWorld(look);
-    } else if (canOrbit()) {
+    } else if (cameraView !== 'follow' && canOrbit()) {
       if (grounded()) orbit(dt * (Number(held('left')) - Number(held('right'))),
         dt * (Number(held('up')) - Number(held('down'))));
       const distance = 41 * Math.max(1, .86 / camera.aspect);
@@ -803,12 +851,19 @@ function startSimulator() {
   renderer.setAnimationLoop(now => {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
-    updateFlight(dt);
+    if (projectionMode) applyProjectedFlight();
+    else {
+      updateFlight(dt);
+      if (activeSite) publishFlight(now, () => ({
+        site: activeSite, position: position.toArray(), velocity: velocity.toArray(),
+        heading: heading.toArray(), state, thrust
+      }));
+    }
     drawVehicle(dt);
     if (activeSite) daylight.update(now, activeSite.latitude, activeSite.longitude, position, atmosphere);
     weather.update(dt, camera.position, position);
     googleTerrain?.update(now);
-    helm.renderFeeds(now, cockpit);
+    helm.renderFeeds(now, cockpit && cameraView === 'cockpit');
     renderer.render(scene, camera);
     helm.drawOverlay();
     if (now >= nextReadout) {
