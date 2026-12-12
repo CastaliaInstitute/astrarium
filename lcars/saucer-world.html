@@ -16,17 +16,19 @@ button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
 details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{width:6.8em}
 #status{position:absolute;top:75px;left:8px;background:#081421e0;border-radius:4px;padding:5px 8px;font-size:.87rem}
 #status:empty{display:none}input[type=range]{width:100px}
-#saucerPaint { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
+#saucerPaint, #flightMode { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
   border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
 </style></head><body>
 <main id="world">
   <canvas id="view" aria-label="Live exterior view of Nautilus"></canvas>
-  <header><h1>Atlas Nautilus Flight</h1><a href="https://atlas.castalia.institute/app/nautilus-flight/">Atlas</a><a href="./saucer-flight.html">Detailed local flight</a><a href="https://astrarium.castalia.institute/nebulae/flight/">Astrarium journeys</a></header>
+  <header><h1>Atlas Nautilus Flight</h1><a href="https://atlas.castalia.institute/app/nautilus-flight/">Atlas</a><a href="https://astrarium.castalia.institute/nebulae/flight/">Astrarium journeys</a></header>
   <div id="status" role="status">Loading global terrain…</div>
   <section class="console" aria-label="Nautilus controls">
     <div class="row">
-      <button id="earth" aria-pressed="true">Earth</button>
-      <button id="space" aria-pressed="false">Galaxy</button>
+      <label>Flight mode <select id="flightMode">
+        <option value="local">Local flight &amp; roads</option><option value="earth">World flight</option>
+        <option value="ocean">Ocean dive</option><option value="galaxy">Galaxy travel</option>
+      </select></label>
       <button id="start">Blastoff</button>
       <button id="followCourse" hidden>Follow course</button>
       <button id="hold" aria-pressed="true">Level hold</button>
@@ -69,5 +71,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=274"></script>
+<script type="module" src="./saucer-world.js?v=275"></script>
 </body></html>

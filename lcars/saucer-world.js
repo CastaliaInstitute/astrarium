@@ -93,7 +93,8 @@ async function start() {
   let latitude, longitude, altitude, courseDistance = 0;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, levelHold = true, medium = 'air';
-  let domain = 'earth', running = false;
+  let domain = 'earth', running = false, oceanMode = false;
+  let earthReturn;
   let course, courseTarget, courseLength = 0, following = false, arrived = false;
   const steerTo = V(), turnAxis = V(), samplePoint = V();
   const coursePoint = new THREE.Points(new THREE.BufferGeometry().setFromPoints([V()]),
@@ -140,11 +141,12 @@ async function start() {
     geometry.computeVertexNormals();
   }
 
-  function activateEarth(lat, lon) {
+  function activateEarth(lat, lon, bearing = 180) {
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     outward.copy(globePoint(latitude, longitude));
     forward.crossVectors(outward, eastAt(longitude)).normalize();
+    forward.applyAxisAngle(outward, (bearing - 180) * radians);
     altitude = Math.max(elevation(latitude, longitude), 0) + landingClearance;
     isFlying = false;
     daylight.refresh();
@@ -214,8 +216,7 @@ async function start() {
 
   function sync() {
     const onEarth = domain === 'earth';
-    $('earth').setAttribute('aria-pressed', String(onEarth));
-    $('space').setAttribute('aria-pressed', String(!onEarth));
+    $('flightMode').value = onEarth ? (oceanMode || medium === 'water' ? 'ocean' : 'earth') : 'galaxy';
     $('earthControls').hidden = $('timeLabel').hidden = $('hold').hidden = !onEarth;
     $('spaceControls').hidden = onEarth;
     $('worldDaylight').hidden = !onEarth;
@@ -224,19 +225,53 @@ async function start() {
     updateCourseDisplay();
   }
 
-  $('earth').onclick = () => {
-    if (domain === 'earth') return;
+  function bearingDegrees() {
+    const localEast = eastAt(longitude);
+    const localNorth = V().crossVectors(localEast, outward);
+    return wrap(Math.atan2(forward.dot(localEast), forward.dot(localNorth)) / radians, 360);
+  }
+
+  function openOcean() {
+    if (!oceanMode && medium !== 'water') {
+      earthReturn = [latitude / radians, longitude / radians, bearingDegrees()];
+    }
+    oceanMode = true;
     domain = 'earth';
+    switchShip();
+    activateEarth(0, -150);
+  }
+
+  $('flightMode').onchange = event => {
+    const mode = event.currentTarget.value;
+    if (mode === 'local') {
+      if (isFlying || elevation(latitude, longitude) < 0) {
+        sync();
+        $('status').textContent = 'Land on solid ground before opening local flight and roads.';
+        return;
+      }
+      const params = new URLSearchParams({
+        v: 275, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        bearing: bearingDegrees().toFixed(2)
+      });
+      location.href = './saucer-flight.html?' + params;
+      return;
+    }
+    if (mode === 'ocean') {
+      if (oceanMode || medium === 'water') {
+        domain = 'earth';
+        following = false;
+        switchShip();
+        sync();
+      } else openOcean();
+      return;
+    }
+    domain = mode === 'galaxy' ? 'space' : 'earth';
     following = false;
     switchShip();
-    sync();
-  };
-  $('space').onclick = () => {
-    if (domain === 'space') return;
-    domain = 'space';
-    following = false;
-    switchShip();
-    sync();
+    if (mode === 'earth' && oceanMode && earthReturn) {
+      oceanMode = false;
+      activateEarth(...earthReturn);
+    } else sync();
   };
   function switchShip() {
     (domain === 'earth' ? earth : space).add(ship);
@@ -247,9 +282,10 @@ async function start() {
 
   $('earthForm').onsubmit = event => {
     event.preventDefault();
+    oceanMode = false;
     activateEarth($('latitude').valueAsNumber, $('longitude').valueAsNumber);
   };
-  $('ocean').onclick = () => activateEarth(0, -150);
+  $('ocean').onclick = openOcean;
   $('spaceForm').onsubmit = event => {
     event.preventDefault();
     galactic.set($('gx').valueAsNumber, $('gy').valueAsNumber, $('gz').valueAsNumber);
@@ -424,10 +460,23 @@ async function start() {
   buildGalaxy();
   const route = new URLSearchParams(location.search);
   const fromLat = route.get('fromLat'), fromLon = route.get('fromLon');
-  if (route.get('site') === 'pacific') activateEarth(0, -150);
-  else if (fromLat !== null && fromLon !== null && Number.isFinite(Number(fromLat)) &&
-    Number.isFinite(Number(fromLon))) activateEarth(Number(fromLat), Number(fromLon));
-  else activateEarth(40.3356, -105.585);
+  const bearing = parseFloat(route.get('bearing'));
+  if (fromLat !== null && fromLon !== null && Number.isFinite(Number(fromLat)) &&
+    Number.isFinite(Number(fromLon))) {
+    activateEarth(Number(fromLat), Number(fromLon), Number.isFinite(bearing) ? bearing % 360 : 180);
+  } else activateEarth(40.3356, -105.585);
+  const transferredAltitude = parseFloat(route.get('msl'));
+  if (Number.isFinite(transferredAltitude)) {
+    altitude = Math.max(altitude, Math.min(transferredAltitude, 100000));
+    speed = clamp(parseFloat(route.get('speed')) || 0, 0, 175);
+    const power = parseFloat(route.get('power'));
+    $('power').value = Number.isFinite(power) ? clamp(power, 0, 100) : 55;
+    isFlying = true;
+    setUnderway(true);
+    updateLandingGear(false);
+    sync();
+  }
+  if (route.get('site') === 'pacific' || route.get('mode') === 'ocean') openOcean();
   if (route.get('mode') === 'galaxy') {
     domain = 'space';
     switchShip();
