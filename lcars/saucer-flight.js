@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer } from './models/aluminum-saucer.js';
+import { createAluminumSaucer } from './models/aluminum-saucer.js?v=250';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -271,8 +271,10 @@ function startSimulator() {
       camera.position.copy(position).addScaledVector(heading, .22).addScaledVector(up, .09);
       look.copy(camera.position).add(heading);
     } else {
-      camera.position.copy(position).addScaledVector(heading, -.69).addScaledVector(up, .35).addScaledVector(right, -.36);
-      look.copy(position).addScaledVector(heading, .27);
+      const distance = Math.max(1, .86 / camera.aspect);
+      camera.position.copy(position).addScaledVector(heading, -.84 * distance)
+        .addScaledVector(up, .41 * distance).addScaledVector(right, -.075);
+      look.copy(position).addScaledVector(heading, -.035);
     }
     camera.lookAt(look);
   }
