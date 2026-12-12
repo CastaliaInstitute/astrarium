@@ -85,6 +85,19 @@ function buildCockpitFurniture() {
   display.rotation.y = -Math.PI / 2;
   dashboard.add(display);
 
+  const helmDisplays = {};
+  for (const [name, z] of [['flight', -.235], ['navigation', .235]]) {
+    box(dashboard, `${name} monitor housing`, base, [.058, .228, .439], [1.005, .762, z]);
+    const monitor = new THREE.Mesh(new THREE.PlaneGeometry(.410, .199),
+      new THREE.MeshBasicMaterial({ color: 0x12283b, toneMapped: false }));
+    monitor.name = `${name} monitor`;
+    monitor.position.set(.974, .762, z);
+    monitor.rotation.y = -Math.PI / 2;
+    monitor.userData.dashboardAction = 'openHelm';
+    dashboard.add(monitor);
+    helmDisplays[name] = monitor;
+  }
+
   const needles = {};
   const needleColor = new THREE.MeshBasicMaterial({ color: 0xffc66a });
   const marks = new THREE.MeshBasicMaterial({ color: 0xe8f3f4 });
@@ -137,7 +150,7 @@ function buildCockpitFurniture() {
     yoke.rotation.y = Math.PI / 2;
     dashboard.add(yoke);
   }
-  return { furniture, display, controls, needles };
+  return { furniture, display, controls, needles, helmDisplays };
 }
 
 export function createSaucerCockpit() {
@@ -161,12 +174,12 @@ export function createSaucerCockpit() {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
   cockpit.add(floor);
-  const { furniture, display, controls, needles } = buildCockpitFurniture();
+  const { furniture, display, controls, needles, helmDisplays } = buildCockpitFurniture();
   cockpit.add(furniture);
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
   fill.position.set(-.54, 1.24, .50);
   cockpit.add(fill);
-  return { cockpit, display, controls, needles };
+  return { cockpit, display, controls, needles, helmDisplays };
 }
 
 export function createAluminumSaucer() {

@@ -47,6 +47,25 @@
   .options summary { padding: 6px 0; cursor: pointer; color: #d8e5fe; }
   .site form { margin-top: 6px; }
   .site input { width: 7.5em; font-size: 16px; }
+  .helm { position: absolute; z-index: 2; top: calc(142px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); width: min(840px, calc(100% - 16px)); display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 8px; }
+  .helm[hidden] { display: none; }
+  .helm-bar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: #bdefff; }
+  .helm h2 { margin: 0; padding: 7px; font-size: .82rem; background: #0b1826ef; }
+  .helm-card { border: 1px solid #6794a8; border-radius: 6px; overflow: hidden; }
+  .helm-screen { aspect-ratio: 8 / 5; touch-action: none; }
+  .helm-body { background: #0b1826ef; padding: 5px; min-height: 87px; }
+  .helm-actions { display: flex; flex-wrap: wrap; gap: 3px; }
+  .helm-actions button { flex: 1 0 calc(25% - 3px); padding: 3px; }
+  .helm-body input { width: 100%; }
+  .helm-body output, .helm-legend { display: block; color: #bdefff; font-size: .73rem; margin: 0 0 4px; }
+  .helm-actions button[data-steer] { touch-action: none; }
+  @media (max-height: 540px) {
+    .helm { top: calc(47px + env(safe-area-inset-top)); }
+    .helm-screen { aspect-ratio: auto; height: clamp(62px, 22dvh, 128px); }
+    main:has(.helm:not([hidden])) .weather { visibility: hidden; }
+  }
   #siteStatus, #help { color: #b9c6dd; font-size: .82rem; margin: 6px 0; }
 </style>
 </head>
@@ -67,6 +86,35 @@
       <a id="weatherSource" target="_blank" rel="noopener" hidden></a>
     </div>
   </figure>
+  <section id="helmPanel" class="helm" aria-label="Helm monitors" hidden>
+    <div class="helm-bar"><h2>Helm monitors</h2><button id="helmClose">Close helm</button></div>
+    <div class="helm-card">
+      <h2>Flight controls</h2>
+      <div id="helmFlightScreen" class="helm-screen" role="img" aria-label="Live external view of the ship and its flight path"></div>
+      <div class="helm-body">
+        <span class="helm-legend">Cyan trail · amber projected path</span>
+        <div class="helm-actions" aria-label="Directional helm controls">
+          <button data-steer="up" aria-label="Helm pitch up" disabled>↑</button>
+          <button data-steer="down" aria-label="Helm pitch down" disabled>↓</button>
+          <button data-steer="left" aria-label="Helm turn left" disabled>←</button>
+          <button data-steer="right" aria-label="Helm turn right" disabled>→</button>
+        </div>
+      </div>
+    </div>
+    <div class="helm-card">
+      <h2>Navigation</h2>
+      <div id="helmNavScreen" class="helm-screen" role="img" aria-label="Three-dimensional navigation map"></div>
+      <div class="helm-body">
+        <output id="navScale" for="helmZoom"></output>
+        <input id="helmZoom" type="range" min="0" max="100" value="0" aria-label="Navigation zoom from local terrain to the Milky Way">
+        <div class="helm-actions">
+          <button id="navZoomIn" aria-label="Zoom in">+</button>
+          <button id="navZoomOut" aria-label="Zoom out">−</button>
+          <button id="navLocal">Local</button>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="hud" aria-label="Flight dashboard overlay">
     <dl class="telemetry">
       <div><dt>Altitude</dt><dd id="altitude">—</dd></div>
@@ -80,6 +128,7 @@
       <button id="orbit" aria-pressed="false" hidden>Orbit camera</button>
       <button id="board" disabled>Board saucer</button>
       <button id="cockpit" aria-pressed="false" disabled>Cockpit view</button>
+      <button id="helmToggle" aria-controls="helmPanel" aria-expanded="false" hidden>Helm monitors</button>
       <button id="centerCockpit" hidden>Center cockpit view</button>
     </div>
     <div class="options">
@@ -113,6 +162,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=262"></script>
+<script type="module" src="./saucer-flight.js?v=263"></script>
 </body>
 </html>
