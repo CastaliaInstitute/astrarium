@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=272';
+import { bindSaucerPaint } from './saucer-paint.js?v=274';
+import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
 import { createDaylight } from './saucer-daylight.js?v=268';
 
@@ -53,7 +54,8 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  bindSaucerPaint($('saucerPaint'), setPaint);
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });

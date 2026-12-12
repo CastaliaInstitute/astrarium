@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=272';
+import { bindSaucerPaint } from './saucer-paint.js?v=274';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=268';
@@ -205,7 +206,8 @@ function startSimulator() {
   const vehicle = new THREE.Group();
   vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
   scene.add(vehicle);
-  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  bindSaucerPaint(get('saucerPaint'), setPaint);
   vehicle.add(ship);
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
 

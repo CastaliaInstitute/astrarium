@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=272';
+import { bindSaucerPaint } from './saucer-paint.js?v=274';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=274';
 
-export function mountSaucerPreview(canvas) {
+export function mountSaucerPreview(canvas, paintSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.localClippingEnabled = true;
@@ -9,7 +10,7 @@ export function mountSaucerPreview(canvas) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x090e1c);
-  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
   ship.scale.x = hullLengthScale;
   const cabin = createSaucerInterior();
   cabin.visible = false;
@@ -92,6 +93,10 @@ export function mountSaucerPreview(canvas) {
     rotate(...direction);
   });
 
+  bindSaucerPaint(paintSelect, preset => {
+    setPaint(preset);
+    draw();
+  });
   new ResizeObserver(draw).observe(canvas);
   draw();
   let underway = false;
