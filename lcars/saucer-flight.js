@@ -3,8 +3,8 @@ import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresP
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=262';
-import { createHelm } from './saucer-helm.js?v=266';
-import { createCoursePicker, courseParams } from './saucer-destinations.js?v=266';
+import { createHelm } from './saucer-helm.js?v=267';
+import { createCoursePicker, courseParams } from './saucer-destinations.js?v=267';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -263,7 +263,7 @@ function startSimulator() {
     onCourse(target) {
       helm.setCourse(target);
       const params = courseParams(target);
-      params.set('v', '266');
+      params.set('v', '267');
       if (activeSite) {
         params.set('fromLat', activeSite.latitude);
         params.set('fromLon', activeSite.longitude);
