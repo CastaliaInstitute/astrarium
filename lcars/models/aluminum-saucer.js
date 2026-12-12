@@ -3,6 +3,13 @@ import * as THREE from '../vendor/three.module.js';
 // Local axes: +X is forward, +Y is up.
 const canopyCenter = [-.04, .22, 0];
 const canopyRadii = [1.68, 1.28, 1.16];
+export const hullLengthScale = 1.30;
+const feetPerUnit = 14.35;
+const deckHeight = .33;
+const cockpitLengthFeet = 35;
+const cockpitWidthFeet = 20;
+const deckLength = cockpitLengthFeet / (feetPerUnit * hullLengthScale);
+const deckWidth = cockpitWidthFeet / feetPerUnit;
 const windows = [
   { name: 'Starboard window', from: .75, to: 1.81, top: .69, bottom: 1.39 },
   { name: 'Windshield', from: 1.92, to: 4.36, top: .59, bottom: 1.41 },
@@ -37,9 +44,9 @@ function buildCanopy(panelMaterial, windowMaterial, trimMaterial = panelMaterial
 function buildCockpitFurniture() {
   const furniture = new THREE.Group();
   furniture.name = 'Four-seat cockpit furniture';
-  const base = new THREE.MeshStandardMaterial({ color: 0x263447, roughness: .64 });
-  const upholstery = new THREE.MeshStandardMaterial({ color: 0x3a999e, roughness: .85 });
-  const silver = new THREE.MeshStandardMaterial({ color: 0xa4b6c4, metalness: .36, roughness: .47 });
+  const base = new THREE.MeshStandardMaterial({ color: 0x492c21, roughness: .64 });
+  const upholstery = new THREE.MeshStandardMaterial({ color: 0x512b23, roughness: .85 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc38a43, metalness: .45, roughness: .47 });
   const screen = new THREE.MeshBasicMaterial({ color: 0x102433 });
   function box(parent, name, material, size, position) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -88,16 +95,24 @@ function buildCockpitFurniture() {
 export function createSaucerCockpit() {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
-  const panels = new THREE.MeshStandardMaterial({ color: 0x9faebd, roughness: .66, side: THREE.BackSide });
+  const panels = new THREE.MeshStandardMaterial({ color: 0x506966, roughness: .66, side: THREE.BackSide });
   // Preserve the pane boundaries, but leave the pilot's view completely clear.
   // Only the exterior view draws the tinted glass.
   const glazing = new THREE.MeshBasicMaterial({ visible: false });
-  cockpit.add(buildCanopy(panels, glazing));
+  const trim = new THREE.MeshStandardMaterial({ color: 0xc29754, metalness: .25, roughness: .49, side: THREE.BackSide });
+  cockpit.add(buildCanopy(panels, glazing, trim));
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
-    new THREE.MeshStandardMaterial({ color: 0x344458, roughness: .92 }));
-  deck.position.set(-.04, .305, 0);
-  deck.scale.set(1.67, 1, 1.153);
+    new THREE.MeshStandardMaterial({ color: 0x343635, roughness: .92 }));
+  const deckRadius = Math.sqrt(1 - ((deckHeight - canopyCenter[1]) / canopyRadii[1]) ** 2);
+  deck.position.set(canopyCenter[0], deckHeight - .025, 0);
+  deck.scale.set(canopyRadii[0] * deckRadius, 1, canopyRadii[2] * deckRadius);
   cockpit.add(deck);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(deckLength, deckWidth),
+    new THREE.MeshStandardMaterial({ color: 0x584739, roughness: .85 }));
+  floor.name = '35 × 20 ft cockpit floor';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
+  cockpit.add(floor);
   const { furniture, display } = buildCockpitFurniture();
   cockpit.add(furniture);
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
@@ -108,27 +123,27 @@ export function createSaucerCockpit() {
 
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
-  ship.name = 'Yellow saucer';
+  ship.name = 'Nautilus saucer';
 
   const aluminum = new THREE.MeshStandardMaterial({ color: 0xced5dc, metalness: .83, roughness: .31 });
-  const sunflower = new THREE.MeshPhysicalMaterial({
-    name: 'Sunflower yellow paint', color: 0xffca0b, metalness: .19, roughness: .34, clearcoat: .48
+  const patinatedSteel = new THREE.MeshPhysicalMaterial({
+    name: 'Patinated blue-green steel', color: 0x204747, metalness: .57, roughness: .43, clearcoat: .24
   });
-  const orange = new THREE.MeshStandardMaterial({
-    name: 'Tangerine orange paint', color: 0xf47019, metalness: .16, roughness: .39
+  const darkIron = new THREE.MeshStandardMaterial({
+    name: 'Blackened iron', color: 0x18272d, metalness: .54, roughness: .48
   });
-  const ivory = new THREE.MeshStandardMaterial({
-    name: 'Ivory trim', color: 0xffe7b5, metalness: .18, roughness: .33
+  const brass = new THREE.MeshStandardMaterial({
+    name: 'Brass trim', color: 0xc2944f, metalness: .55, roughness: .35
   });
-  const cherry = new THREE.MeshStandardMaterial({
-    name: 'Cherry red accent', color: 0xbd2733, metalness: .17, roughness: .32
+  const copper = new THREE.MeshStandardMaterial({
+    name: 'Copper fittings', color: 0x96583a, metalness: .57, roughness: .39
   });
   const belly = new THREE.MeshStandardMaterial({ color: 0x313c50, metalness: .63, roughness: .45 });
   const gasket = new THREE.MeshStandardMaterial({ color: 0x293c47, roughness: .72 });
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0x128f96, metalness: .19, roughness: .22, clearcoat: .9, emissive: 0x104449, emissiveIntensity: .38
   });
-  const lamp = new THREE.MeshStandardMaterial({ color: 0xffefab, emissive: 0xffce51, emissiveIntensity: 1.25 });
+  const lamp = new THREE.MeshStandardMaterial({ color: 0xffcd75, emissive: 0xffa334, emissiveIntensity: 1.25 });
   const turbine = new THREE.MeshStandardMaterial({ color: 0x327489, emissive: 0x46cfff, emissiveIntensity: .2 });
   const sphere = new THREE.SphereGeometry(1, 48, 24);
 
@@ -140,12 +155,31 @@ export function createAluminumSaucer() {
     return mesh;
   }
 
-  add(sphere, orange, [.16, -.17, 0], [2.03, .56, 1.20]);
-  add(sphere, sunflower, [.18, .03, 0], [2.23, .54, 1.33]);
-  const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), ivory, [.18, -.09, 0], [2.17, 1.29, 1]);
+  add(sphere, darkIron, [.16, -.17, 0], [2.03, .56, 1.20]);
+  add(sphere, patinatedSteel, [.18, .03, 0], [2.23, .54, 1.33]);
+  const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), brass, [.18, -.09, 0], [2.17, 1.29, 1]);
   seam.rotation.x = Math.PI / 2;
 
-  ship.add(buildCanopy(sunflower, glass, ivory));
+  ship.add(buildCanopy(patinatedSteel, glass, brass));
+
+  const hullRivets = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), copper, 56);
+  hullRivets.name = 'Hull seam rivets';
+  const rivetPose = new THREE.Matrix4();
+  for (let index = 0; index < hullRivets.count; index++) {
+    const angle = index * 2 * Math.PI / hullRivets.count;
+    rivetPose.makeTranslation(.18 + 2.19 * Math.cos(angle), -.10, 1.31 * Math.sin(angle));
+    hullRivets.setMatrixAt(index, rivetPose);
+  }
+  ship.add(hullRivets);
+
+  const ridge = new THREE.CatmullRomCurve3([-1.30, -.95, -.45, .15, .7, 1.23].map(x => {
+    const height = canopyCenter[1] + canopyRadii[1] *
+      Math.sqrt(1 - ((x - canopyCenter[0]) / canopyRadii[0]) ** 2);
+    return new THREE.Vector3(x, height + .016, 0);
+  }));
+  const spine = new THREE.Mesh(new THREE.TubeGeometry(ridge, 40, .034, 8, false), copper);
+  spine.name = 'Copper canopy ridge';
+  ship.add(spine);
 
   for (const side of [-1, 1]) {
     const z = side * .65;
@@ -172,22 +206,22 @@ export function createAluminumSaucer() {
       return mesh;
     }
 
-    add(sphere, sunflower, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
-    podPart(sphere, sunflower, [0, 0, 0], [.65, .39, .40]);
-    podPart(sphere, orange, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
+    add(sphere, patinatedSteel, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
+    podPart(sphere, patinatedSteel, [0, 0, 0], [.65, .39, .40]);
+    podPart(sphere, copper, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
     podPart(sphere, belly, [.505, 0, 0], [.135, .301, .301]);
-    podPart(intakeRim, ivory, [.596, 0, 0]).rotation.y = Math.PI / 2;
+    podPart(intakeRim, brass, [.596, 0, 0]).rotation.y = Math.PI / 2;
     podPart(sphere, turbine, [.585, 0, 0], [.058, .247, .247]).name = 'Turbine';
-    podPart(sphere, cherry, [.639, 0, 0], [.046, .081, .081]);
+    podPart(sphere, copper, [.639, 0, 0], [.046, .081, .081]);
     for (let index = 0; index < 12; index++) {
       const angle = index * Math.PI / 6;
       podPart(blade, aluminum, [.632, .169 * Math.cos(angle), .169 * Math.sin(angle)]).rotation.x = angle + .44;
     }
   }
 
-  add(sphere, sunflower, [-.40, 1.44, 0], [.29, .19, .21]);
-  add(sphere, ivory, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
-  add(sphere, cherry, [-.61, 1.93, 0], [.105, .105, .105]);
+  add(sphere, patinatedSteel, [-.40, 1.44, 0], [.29, .19, .21]);
+  add(sphere, brass, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
+  add(sphere, copper, [-.61, 1.93, 0], [.105, .105, .105]);
 
   const boarding = new THREE.Group();
   boarding.name = 'Rear-left boarding stairs';
@@ -195,7 +229,7 @@ export function createAluminumSaucer() {
   const stairX = -1.10;
   const sillY = .13;
   const sillZ = -1.10;
-  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), ivory, [stairX, sillY + .35, sillZ + .12]);
+  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), brass, [stairX, sillY + .35, sillZ + .12]);
   hatch.name = 'Rear-left boarding hatch';
   hatch.rotation.y = .28;
   const doorway = add(new THREE.BoxGeometry(.43, .61, .02), gasket, [stairX, sillY + .34, sillZ + .065]);
@@ -245,53 +279,18 @@ export function createAluminumSaucer() {
   };
 }
 
-// Interior scene units are feet. +X points toward the windshield.
+// Show the same fitted cabin in feet, with the canopy cut away above the seats.
 export function createSaucerInterior() {
-  const cabin = new THREE.Group();
-  cabin.name = 'Saucer cabin';
-  const length = 35;
-  const width = 20;
-  const wallHeight = 8;
-  const floor = new THREE.MeshStandardMaterial({ color: 0x475363, roughness: .77 });
-  const aluminum = new THREE.MeshStandardMaterial({ color: 0xa9b6c1, metalness: .62, roughness: .38 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x35465b, roughness: .55 });
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0x227984, emissive: 0x1d6671, emissiveIntensity: .58, metalness: .39, roughness: .25
+  const { cockpit } = createSaucerCockpit();
+  cockpit.name = 'Saucer cabin cutaway';
+  cockpit.scale.set(feetPerUnit * hullLengthScale, feetPerUnit, feetPerUnit);
+  cockpit.position.y = -deckHeight * feetPerUnit;
+  const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 5.5);
+  cockpit.getObjectByName('Canopy').traverse(part => {
+    if (part.isMesh) {
+      part.material.side = THREE.DoubleSide;
+      part.material.clippingPlanes = [cut];
+    }
   });
-
-  function box(name, material, size, position) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-    mesh.name = name;
-    mesh.position.set(...position);
-    cabin.add(mesh);
-  }
-
-  box('35 × 20 ft clear floor', floor, [length, .35, width], [0, -.175, 0]);
-
-  // The inner wall faces align with the floor edges. Keep the cabin
-  // open above the wall tops for the cutaway view.
-  for (const side of [-1, 1]) {
-    const z = side * (width / 2 + .15);
-    if (side === -1) {
-      // The rear-left opening connects to the exterior boarding stairs.
-      box('Rear sidewall', aluminum, [4, wallHeight, .3], [-15.5, wallHeight / 2, z]);
-      box('Sidewall', aluminum, [26.5, wallHeight, .3], [4.25, wallHeight / 2, z]);
-      box('Boarding hatch header', aluminum, [4.5, 1.3, .3], [-11.25, 7.35, z]);
-      box('Boarding threshold', trim, [4.5, .10, .48], [-11.25, .05, z]);
-    } else {
-      box('Sidewall', aluminum, [length, wallHeight, .3], [0, wallHeight / 2, z]);
-    }
-    for (const x of side === -1 ? [0, 10.5] : [-10.5, 0, 10.5]) {
-      box('Side window', glass, [8.8, 3.8, .05], [x, 5.4, side * (width / 2 - .025)]);
-    }
-  }
-  box('Windshield frame', aluminum, [.3, wallHeight, width + .6], [length / 2 + .15, wallHeight / 2, 0]);
-  box('Windshield', glass, [.05, 4.1, 17.5], [length / 2 - .025, 5.5, 0]);
-  const { furniture } = buildCockpitFurniture();
-  furniture.scale.set(8, 9, 8.5);
-  furniture.position.set(4, -2.97, 0);
-  cabin.add(furniture);
-  box('Aft bulkhead', aluminum, [.3, wallHeight, width + .6], [-length / 2 - .15, wallHeight / 2, 0]);
-
-  return cabin;
+  return cockpit;
 }

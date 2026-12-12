@@ -1,14 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerInterior } from './models/aluminum-saucer.js?v=256';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=257';
 
 export function mountSaucerPreview(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.localClippingEnabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x090e1c);
   const { ship, setUnderway } = createAluminumSaucer();
+  ship.scale.x = hullLengthScale;
   const cabin = createSaucerInterior();
   cabin.visible = false;
   scene.add(cabin);
@@ -34,10 +36,10 @@ export function mountSaucerPreview(canvas) {
   cardMaterial.dispose();
   cardGeometry.dispose();
 
-  const camera = new THREE.PerspectiveCamera(34, 1, .1, 180);
+  const camera = new THREE.PerspectiveCamera(34, 1, .1, 320);
   const views = {
-    exterior: { focus: new THREE.Vector3(-.38, .57, 0), radius: 8.6, azimuth: 2.61, elevation: .32 },
-    interior: { focus: new THREE.Vector3(0, 3.2, 0), radius: 66, azimuth: 4.18, elevation: .94 }
+    exterior: { focus: new THREE.Vector3(-.38, .57, 0), radius: 11.0, azimuth: 2.61, elevation: .32 },
+    interior: { focus: new THREE.Vector3(0, 3.2, 0), radius: 103, azimuth: 4.18, elevation: .94 }
   };
   let view = views.exterior;
   let activePointer = null;

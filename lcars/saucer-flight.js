@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit } from './models/aluminum-saucer.js?v=256';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale } from './models/aluminum-saucer.js?v=257';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -91,7 +91,7 @@ function startSimulator() {
   scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xc5dcff, size: 1.4 })));
 
   const vehicle = new THREE.Group();
-  vehicle.scale.setScalar(craftScale);
+  vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
   scene.add(vehicle);
   const { ship, setUnderway } = createAluminumSaucer();
   vehicle.add(ship);
@@ -146,10 +146,10 @@ function startSimulator() {
       [0, 'ALTITUDE', altitude], [1, 'SPEED', speed], [2, 'THROTTLE', throttle.value + '%']
     ]) {
       const x = 21 + index * 304;
-      ink.fillStyle = '#91adb9';
+      ink.fillStyle = '#c0a078';
       ink.font = 'bold 28px monospace';
       ink.fillText(label, x, 42);
-      ink.fillStyle = '#85f3df';
+      ink.fillStyle = '#ffce85';
       ink.font = 'bold 43px monospace';
       ink.fillText(value, x, 104, 275);
     }
@@ -422,7 +422,7 @@ function startSimulator() {
     } else if (canOrbit()) {
       if (grounded()) orbit(dt * (Number(held('left')) - Number(held('right'))),
         dt * (Number(held('up')) - Number(held('down'))));
-      const distance = .94 * Math.max(1, .86 / camera.aspect);
+      const distance = 1.13 * Math.max(1, .86 / camera.aspect);
       const horizontal = distance * Math.cos(orbitPitch);
       look.copy(orbitTarget);
       vehicle.localToWorld(look);
@@ -431,7 +431,7 @@ function startSimulator() {
         .addScaledVector(up, distance * Math.sin(orbitPitch));
     } else {
       const distance = Math.max(1, .86 / camera.aspect);
-      camera.position.copy(position).addScaledVector(heading, -.84 * distance)
+      camera.position.copy(position).addScaledVector(heading, -1.01 * distance)
         .addScaledVector(up, .41 * distance).addScaledVector(right, -.075);
       look.copy(position).addScaledVector(heading, -.035);
     }
