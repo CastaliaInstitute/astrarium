@@ -1,0 +1,182 @@
+import * as THREE from './vendor/three.module.js';
+import './vendor/geotiff.js';
+
+export const defaultSite = { latitude: 40.3356, longitude: -105.585 };
+export const planetRadius = 6371000;
+const degrees = Math.PI / 180;
+const forestColors = new Set(['104,171,95', '28,95,44', '181,197,143', '108,159,184']);
+const localRadius = 1000;
+
+async function fetchRaster(url, signal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error('Terrain data returned HTTP ' + response.status);
+  return response.blob();
+}
+
+function urlWith(base, entries) {
+  const url = new URL(base);
+  url.search = new URLSearchParams(entries);
+  return url;
+}
+
+function rasterUrls(site) {
+  const latOffset = localRadius / (planetRadius * degrees);
+  const lonOffset = latOffset / Math.cos(site.latitude * degrees);
+  const bounds = [site.longitude - lonOffset, site.latitude - latOffset,
+    site.longitude + lonOffset, site.latitude + latOffset];
+  if (Math.abs(site.latitude) > 80 || bounds[0] < -180 || bounds[2] > 180) {
+    throw new Error('Terrain tiles are unavailable at this coordinate.');
+  }
+  const common = { bbox: bounds.join(','), bboxSR: 4326, imageSR: 4326,
+    size: '1024,1024', f: 'image', adjustAspectRatio: 'false' };
+  return {
+    dem: urlWith('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage',
+      { ...common, format: 'tiff', pixelType: 'F32' }),
+    aerial: urlWith('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export',
+      { ...common, format: 'jpg' }),
+    cover: urlWith('https://www.mrlc.gov/geoserver/mrlc_Land-Cover-Native_conus_year_data/wms',
+      { service: 'WMS', version: '1.1.1', request: 'GetMap', layers: 'Land-Cover-Native_conus_year_data',
+        styles: '', srs: 'EPSG:4326', bbox: common.bbox, width: 128, height: 128, format: 'image/png', time: '2024-01-01' })
+  };
+}
+
+export async function loadLandingTerrain(site, signal) {
+  const isDefault = site.latitude === defaultSite.latitude && site.longitude === defaultSite.longitude;
+  const urls = isDefault ? { dem: './earth-landing/dem.tif', aerial: './earth-landing/aerial.jpg', cover: './earth-landing/cover.png' } : rasterUrls(site);
+  const [demBlob, aerial, cover] = await Promise.all([
+    fetchRaster(urls.dem, signal),
+    fetchRaster(urls.aerial, signal).then(blob => createImageBitmap(blob)).catch(() => null),
+    fetchRaster(urls.cover, signal).then(blob => createImageBitmap(blob)).catch(() => null)
+  ]);
+  const image = await (await globalThis.GeoTIFF.fromArrayBuffer(await demBlob.arrayBuffer())).getImage();
+  const [west, south, east, north] = image.getBoundingBox();
+  const width = image.getWidth(), height = image.getHeight();
+  const samples = (await image.readRasters())[0];
+  if (![west, south, east, north].every(Number.isFinite) ||
+      !(west < site.longitude && site.longitude < east && south < site.latitude && site.latitude < north) ||
+      width < 2 || height < 2) throw new Error('Terrain grid does not cover the selected coordinates.');
+  const metresPerDegree = degrees * planetRadius;
+  const longitudeScale = metresPerDegree * Math.cos(site.latitude * degrees);
+  // +X is east and +Z is south. The elevation scene is in metres from this origin.
+  const minX = (west - site.longitude) * longitudeScale, maxX = (east - site.longitude) * longitudeScale;
+  const minZ = (site.latitude - north) * metresPerDegree, maxZ = (site.latitude - south) * metresPerDegree;
+  function sample(x, z) {
+    if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
+    const u = THREE.MathUtils.clamp((x - minX) / (maxX - minX) * width - .5, 0, width - 1);
+    const v = THREE.MathUtils.clamp((z - minZ) / (maxZ - minZ) * height - .5, 0, height - 1);
+    const row = Math.floor(v), column = Math.floor(u);
+    const i = row * width + column;
+    const nextColumn = Math.min(column + 1, width - 1) - column;
+    const nextRow = (Math.min(row + 1, height - 1) - row) * width;
+    const values = [samples[i], samples[i + nextColumn], samples[i + nextRow], samples[i + nextRow + nextColumn]];
+    if (!values.every(value => Number.isFinite(value) && value > -1000 && value < 9000)) return NaN;
+    const [a,b,c,d] = values;
+    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u-column), THREE.MathUtils.lerp(c,d,u-column), v-row);
+  }
+  const elevation = sample(0, 0);
+  if (!Number.isFinite(elevation)) throw new Error('3DEP has no elevation at this location.');
+  function ground(x, z) {
+    const value = sample(x, z);
+    return Number.isFinite(value) ? value - elevation - (x * x + z * z) / (2 * planetRadius) : NaN;
+  }
+
+  const size = 256;
+  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, size, size);
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate((maxX + minX) / 2, 0, (maxZ + minZ) / 2);
+  const vertices = geometry.attributes.position;
+  for (let index = 0; index < vertices.count; index++) {
+    const value = ground(THREE.MathUtils.clamp(vertices.getX(index), minX, maxX),
+      THREE.MathUtils.clamp(vertices.getZ(index), minZ, maxZ));
+    vertices.setY(index, Number.isFinite(value) ? value : -1);
+  }
+  geometry.computeVertexNormals();
+
+  function meshHeight(x, z) {
+    if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
+    const u = (x - minX) / (maxX - minX) * size;
+    const v = (z - minZ) / (maxZ - minZ) * size;
+    const col = Math.min(Math.floor(u), size - 1), row = Math.min(Math.floor(v), size - 1);
+    const du = u - col, dv = v - row;
+    const i = row * (size + 1) + col;
+    const a = vertices.getY(i), b = vertices.getY(i + size + 1);
+    const c = vertices.getY(i + size + 2), d = vertices.getY(i + 1);
+    return du + dv <= 1 ? a + du * (d - a) + dv * (b - a) :
+      c + (1 - du) * (b - c) + (1 - dv) * (d - c);
+  }
+
+  const texture = aerial ? new THREE.Texture(aerial) : null;
+  if (texture) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
+    texture.needsUpdate = true;
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  }
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture,
+    color: texture ? 0xffffff : 0x777b67, roughness: 1 })));
+  const trees = cover ? addForest(group, cover, meshHeight, minX, maxX, minZ, maxZ) : 0;
+  cover?.close();
+  return {
+    group, ground: meshHeight, elevation, aerial: !!aerial, trees,
+    dispose() {
+      group.traverse(part => {
+        part.geometry?.dispose();
+        part.material?.dispose();
+      });
+      texture?.dispose();
+      aerial?.close();
+    }
+  };
+}
+
+function addForest(group, cover, ground, minX, maxX, minZ, maxZ) {
+  const canvas = document.createElement('canvas');
+  canvas.width = cover.width;
+  canvas.height = cover.height;
+  const paint = canvas.getContext('2d');
+  paint.drawImage(cover, 0, 0);
+  const pixels = paint.getImageData(0, 0, cover.width, cover.height).data;
+  let seed = 417;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const trees = [];
+  for (let row = minZ + 8; row < maxZ - 8; row += 18) {
+    for (let col = minX + 8; col < maxX - 8; col += 18) {
+      const x = col + random() * 12 - 6, z = row + random() * 12 - 6;
+      const distance = Math.hypot(x, z);
+      if (distance < 16 || (distance > 360 && random() > .47)) continue;
+      const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
+        Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
+      if (!forestColors.has(pixels.slice(i, i + 3).join(','))) continue;
+      const y = ground(x, z);
+      if (Number.isFinite(y)) trees.push([x, y, z, 6 + random() * 11]);
+    }
+  }
+  if (!trees.length) return 0;
+  const bark = new THREE.InstancedMesh(new THREE.CylinderGeometry(.15, .24, 1, 5),
+    new THREE.MeshStandardMaterial({ color: 0x634b32 }), trees.length);
+  const needles = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 1, 7),
+    new THREE.MeshStandardMaterial({ color: 0x344f34, roughness: 1 }), trees.length * 2);
+  const pose = new THREE.Object3D();
+  const tint = new THREE.Color();
+  for (const [index, [x, y, z, height]] of trees.entries()) {
+    pose.position.set(x, y + height * .3, z);
+    pose.scale.set(1, height * .6, 1);
+    pose.updateMatrix();
+    bark.setMatrixAt(index, pose.matrix);
+    for (let tier = 0; tier < 2; tier++) {
+      const width = height * (tier ? .102 : .145);
+      pose.position.set(x, y + height * (.53 + tier * .22), z);
+      pose.scale.set(width, height * .5, width);
+      pose.updateMatrix();
+      needles.setMatrixAt(index * 2 + tier, pose.matrix);
+      needles.setColorAt(index * 2 + tier, tint.setHSL(.25 + random() * .07, .24 + random() * .15, .20 + random() * .12));
+    }
+  }
+  group.add(bark, needles);
+  return trees.length;
+}

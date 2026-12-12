@@ -27,7 +27,10 @@
   .steering button { touch-action: none; }
   .steering { margin-top: 10px; gap: 6px; }
   .throttle { display: inline-flex; align-items: center; gap: 8px; }
-  #help { color: #b9c6dd; font-size: .88rem; }
+  .site { margin-top: 14px; }
+  .site form { margin-top: 10px; }
+  .site input { width: 7.5em; }
+  #siteStatus, #help { color: #b9c6dd; font-size: .88rem; }
 </style>
 </head>
 <body>
@@ -43,11 +46,11 @@
   <dl class="telemetry">
     <div><dt>Altitude</dt><dd id="altitude">—</dd></div>
     <div><dt>Speed</dt><dd id="speed">—</dd></div>
-    <div><dt>Distance from pad</dt><dd id="range">—</dd></div>
+    <div><dt>From launch site</dt><dd id="range">—</dd></div>
   </dl>
   <div class="controls">
     <button id="takeoff" class="primary" disabled>Blastoff</button>
-    <button id="return" disabled>Return to pad</button>
+    <button id="return" disabled>Return to launch site</button>
     <button id="reset" disabled>Reset</button>
     <button id="orbit" aria-pressed="false" hidden>Orbit camera</button>
     <button id="board" disabled>Board saucer</button>
@@ -62,8 +65,20 @@
     <button data-steer="down" disabled>Pitch down</button>
     <button data-steer="brake" disabled>Brake</button>
   </div>
-  <p id="help">Tap the stairs to board. In the cockpit, drag to look around, even in flight. Use the steering buttons or arrow keys to fly while looking around. In exterior view, drag to steer in flight or turn on Orbit camera. W and S adjust thrust, and Space brakes. Flight uses simplified dynamics and compressed distances.</p>
+  <details class="site">
+    <summary>Earth landing site</summary>
+    <form id="siteForm" class="controls">
+      <label>Latitude <input id="siteLat" type="number" required min="-80" max="80" step="any" value="40.33560"></label>
+      <label>Longitude <input id="siteLon" type="number" required min="-180" max="180" step="any" value="-105.58500"></label>
+      <button id="siteLoad">Load site</button>
+      <button type="button" id="localSite">Use my location</button>
+    </form>
+    <p>Local elevation and aerial imagery come from <a href="https://apps.nationalmap.gov/services/" target="_blank" rel="noopener">The National Map</a>. Tree placement is simulated from <a href="https://www.mrlc.gov/data-services-page" target="_blank" rel="noopener">Annual NLCD</a> forest cover.</p>
+    <a id="earthLink" target="_blank" rel="noopener" hidden>Open this site in Google Earth</a>
+  </details>
+  <p id="siteStatus" role="status"></p>
+  <p id="help">Tap the stairs to board. In the cockpit, drag to look around, even in flight. Use the steering buttons or arrow keys to fly while looking around. In exterior view, drag to steer in flight or turn on Orbit camera. W and S adjust thrust, and Space brakes. Local flight uses meter-scale terrain and simplified dynamics. The flight area extends 910 m from the launch site.</p>
 </main>
-<script type="module" src="./saucer-flight.js?v=257"></script>
+<script type="module" src="./saucer-flight.js?v=258"></script>
 </body>
 </html>
