@@ -13,12 +13,14 @@
     html, body { margin: 0; width: 100%; height: 100%; background: #000; }
     body { color: #edf1fa; font: 16px system-ui, sans-serif; color-scheme: dark; }
     .projection-controls { position: fixed; z-index: 1; top: max(8px, env(safe-area-inset-top));
-      right: max(8px, env(safe-area-inset-right)); padding: 8px 12px; border-radius: 8px; background: #091020e8; }
-    .projection-controls[open] summary { margin-bottom: 8px; }
-    summary { cursor: pointer; }
-    label { display: block; margin-block: 5px; }
-    select { font: inherit; margin-inline-start: 5px; }
-    select, summary { min-height: 28px; }
+      right: max(8px, env(safe-area-inset-right)); width: min(22rem, calc(100% - 16px)); pointer-events: none; }
+    .projection-controls summary { width: max-content; margin-inline-start: auto; }
+    summary, .drawer-body { background: #091020f5; border: 1px solid #41516c; border-radius: 8px; pointer-events: auto; }
+    summary { padding: 10px 12px; cursor: pointer; }
+    .drawer-body { box-sizing: border-box; max-height: calc(100vh - 68px); max-height: calc(100dvh - 68px);
+      overflow: auto; margin-top: 8px; padding: 12px; }
+    label { display: grid; gap: 5px; margin-block: 0 12px; }
+    select { font: inherit; min-height: 40px; width: 100%; }
     [hidden] { display: none !important; }
     .remote-panel { box-sizing: border-box; max-width: 30rem; margin: auto; padding: 20px; }
     .remote-panel .buttons { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -33,6 +35,7 @@
 <body>
   <details class="projection-controls" id="controls">
     <summary>Projection controls</summary>
+    <div class="drawer-body">
     <label>Screen assignment <select id="screen">
       <option value="">Unassigned</option><option value="front">Front</option>
       <option value="port">Left (port)</option><option value="starboard">Right (starboard)</option>
@@ -42,6 +45,7 @@
     <p>D-pad or arrow keys switch windows. A opens the cockpit. B or ↓ follows the ship.</p>
     <a id="remoteLink" target="_blank" rel="noopener" hidden>Open Wi-Fi camera remote</a>
     <p><a href="./install.html">Install on an Android projector</a></p>
+    </div>
   </details>
   <main id="remotePanel" class="remote-panel" hidden>
     <h1 id="remoteTitle">Camera remote</h1>
@@ -95,6 +99,15 @@
 
     function openProjector() {
       const frame = document.getElementById('projection');
+      const drawer = document.getElementById('controls');
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !drawer.open) return;
+        drawer.open = false;
+        drawer.querySelector('summary').focus();
+      });
+      document.addEventListener('pointerdown', event => {
+        if (drawer.open && !drawer.contains(event.target)) drawer.open = false;
+      });
       const display = document.getElementById('display');
       const screen = document.getElementById('screen');
       const cameraControl = document.getElementById('cameraControl');
@@ -129,7 +142,7 @@
         if (displayedSource === source) return;
         displayedSource = source;
         frame.src = source === 'sky' ? sky :
-          (source === 'local' ? '../saucer-flight.html?v=283' : '../saucer-world.html?v=288') + '&projection=' + camera;
+          (source === 'local' ? '../saucer-flight.html?v=283' : '../saucer-world.html?v=289') + '&projection=' + camera;
       }
 
       function updateFrame() {
@@ -162,10 +175,10 @@
         showDisplay();
       };
       if (route.get('display') === 'sky') {
-        document.getElementById('controls').open = true;
+        drawer.open = true;
       } else if (screen.value || route.get('display') === 'flight') {
         display.value = 'flight';
-        document.getElementById('controls').open = route.get('display') === 'flight';
+        drawer.open = route.get('display') === 'flight';
       }
       function switchCamera(view) {
         chooseCamera(view);

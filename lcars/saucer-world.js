@@ -51,6 +51,15 @@ async function start() {
   const route = new URLSearchParams(location.search);
   const projectionMode = route.has('projection');
   document.documentElement.classList.toggle('projected-flight', projectionMode);
+  if (!projectionMode) {
+    const drawer = $('flightDrawer');
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !drawer.open) return;
+      drawer.open = false;
+      drawer.querySelector('summary').focus();
+    });
+    $('view').addEventListener('pointerdown', () => { drawer.open = false; });
+  }
   const response = await fetch('./earth-landing/noaa-global-relief.i16');
   if (!response.ok) throw new Error('Global relief could not be loaded.');
   const elevation = makeRelief(await response.arrayBuffer());
