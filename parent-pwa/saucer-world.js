@@ -107,8 +107,8 @@ async function start() {
     const stars = new THREE.BufferGeometry();
     stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     space.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xb4c9ff, size: 1.7, sizeAttenuation: false })));
-    const solar = new THREE.Mesh(new THREE.SphereGeometry(120, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd074 }));
-    solar.position.set(26000, 0, 0);
+    const solar = new THREE.Points(new THREE.BufferGeometry().setFromPoints([V(26000, 0, 0)]),
+      new THREE.PointsMaterial({ color: 0xffd074, size: 5, sizeAttenuation: false }));
     space.add(solar);
   }
 
