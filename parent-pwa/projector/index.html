@@ -26,6 +26,10 @@
 <body>
   <details class="projection-controls" id="controls">
     <summary>Projection controls</summary>
+    <label>Screen assignment <select id="screen">
+      <option value="">Unassigned</option><option value="front">Front</option>
+      <option value="port">Left (port)</option><option value="starboard">Right (starboard)</option>
+    </select></label>
     <label>Display <select id="display"><option value="sky">Sky</option><option value="flight">Nautilus flight</option></select></label>
     <label id="cameraControl" hidden>Camera <select id="camera"></select></label>
   </details>
@@ -41,6 +45,7 @@
 
     const frame = document.getElementById('projection');
     const display = document.getElementById('display');
+    const screen = document.getElementById('screen');
     const cameraControl = document.getElementById('cameraControl');
     const cameras = document.getElementById('camera');
     const sky = frame.dataset.sky;
@@ -50,9 +55,21 @@
     let displayedSource;
     let flightState;
     const route = new URLSearchParams(location.search);
-    const outputs = { front: 'front', port: 'port', starboard: 'starboard' };
-    const output = route.get('output');
-    const fixedCamera = Object.hasOwn(outputs, output) ? outputs[output] : null;
+    const outputs = ['front', 'port', 'starboard'];
+    const screenPreference = 'astrarium-projector-screen';
+    let assignedScreen = '';
+    try { assignedScreen = localStorage.getItem(screenPreference) || ''; } catch {}
+    const requestedScreen = route.get('output');
+    if (outputs.includes(requestedScreen)) rememberScreen(requestedScreen);
+    screen.value = outputs.includes(assignedScreen) ? assignedScreen : '';
+
+    function rememberScreen(value) {
+      assignedScreen = value;
+      try {
+        if (value) localStorage.setItem(screenPreference, value);
+        else localStorage.removeItem(screenPreference);
+      } catch {}
+    }
 
     function showDisplay() {
       cameraControl.hidden = display.value !== 'flight';
@@ -68,7 +85,7 @@
       frame.contentWindow.postMessage({ camera, flightState }, location.origin);
     }
 
-    bindCameraViews(cameras, fixedCamera || 'follow', view => {
+    const chooseCamera = bindCameraViews(cameras, screen.value || 'follow', view => {
       camera = view;
       updateFrame();
     });
@@ -79,9 +96,24 @@
       }
     });
     display.onchange = showDisplay;
-    if (fixedCamera || route.get('display') === 'flight') {
+    screen.onchange = () => {
+      rememberScreen(screen.value);
+      const address = new URL(location.href);
+      address.searchParams.delete('display');
+      if (screen.value) address.searchParams.set('output', screen.value);
+      else address.searchParams.delete('output');
+      history.replaceState(null, '', address);
+      if (screen.value) {
+        chooseCamera(screen.value);
+        display.value = 'flight';
+        showDisplay();
+      }
+    };
+    if (route.get('display') === 'sky') {
+      document.getElementById('controls').open = true;
+    } else if (screen.value || route.get('display') === 'flight') {
       display.value = 'flight';
-      document.getElementById('controls').open = !fixedCamera;
+      document.getElementById('controls').open = route.get('display') === 'flight';
     }
     showDisplay();
     watchProjectedFlight(packet => {
