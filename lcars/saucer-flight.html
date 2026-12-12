@@ -73,6 +73,11 @@
     .helm-screen { aspect-ratio: auto; height: clamp(62px, 22dvh, 128px); }
     main:has(.helm:not([hidden])) .weather { visibility: hidden; }
   }
+  #googleAttribution { position: absolute; z-index: 4; top: calc(139px + env(safe-area-inset-top));
+    right: 12px; max-width: min(420px, 85vw); padding: 5px 10px; border-radius: 5px;
+    background: #101726; color: white; text-align: right; font-size: .72rem; pointer-events: none; }
+  #googleAttribution img { height: 16px; margin-top: 5px; vertical-align: middle; }
+  #googleSources { display: block; }
   #siteStatus, #help { color: #b9c6dd; font-size: .82rem; margin: 6px 0; }
 </style>
 </head>
@@ -88,6 +93,10 @@
   </header>
   <figure>
     <canvas id="flight" tabindex="0" aria-label="Saucer flight view. Drag to look around in the cockpit. Outside, drag to orbit when landed or steer in flight."></canvas>
+    <div id="googleAttribution" hidden>
+      <img src="./vendor/google-maps-logo.svg" alt="Google Maps">
+      <span>3D scenery</span><span id="googleSources"></span>
+    </div>
     <figcaption id="phase" role="status">Preparing simulator…</figcaption>
     <div class="weather" aria-label="Landing site weather">
       <div id="weatherStatus" role="status">Weather pending</div>
@@ -182,6 +191,16 @@
         <a id="earthLink" target="_blank" rel="noopener" hidden>Open this site in Google Earth</a>
         <p id="siteStatus" role="status"></p>
       </details>
+      <details>
+        <summary>Google Maps 3D scenery</summary>
+        <form id="googleTerrainForm" class="controls" autocomplete="off">
+          <label>Map Tiles API key <input id="googleTilesKey" type="password" required spellcheck="false"></label>
+          <button id="enableGoogleTerrain" disabled>Load Google Maps 3D</button>
+          <button type="button" id="useUsgsTerrain">Use USGS scenery</button>
+        </form>
+        <p id="googleTerrainStatus" role="status">USGS aerial scenery active.</p>
+        <a href="https://console.cloud.google.com/apis/library/tile.googleapis.com" target="_blank" rel="noopener">Set up Google Maps Tiles in Google Cloud</a>
+      </details>
       <details id="worldDaylight">
         <summary>Daylight</summary>
         <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
@@ -195,6 +214,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=272"></script>
+<script type="module" src="./saucer-flight.js?v=273"></script>
 </body>
 </html>
