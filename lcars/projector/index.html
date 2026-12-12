@@ -16,10 +16,17 @@
       right: max(8px, env(safe-area-inset-right)); padding: 8px 12px; border-radius: 8px; background: #091020e8; }
     .projection-controls[open] summary { margin-bottom: 8px; }
     summary { cursor: pointer; }
-    label[hidden] { display: none; }
     label { display: block; margin-block: 5px; }
     select { font: inherit; margin-inline-start: 5px; }
     select, summary { min-height: 28px; }
+    [hidden] { display: none !important; }
+    .remote-panel { box-sizing: border-box; max-width: 30rem; margin: auto; padding: 20px; }
+    .remote-panel .buttons { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .remote-panel button { min-height: 52px; font: inherit; color: inherit; background: #182941;
+      border: 1px solid #6686a7; border-radius: 8px; }
+    .remote-panel button[aria-pressed="true"] { background: #275f70; }
+    .projection-controls a { color: #ffcd93; }
+    .projection-controls p { margin: 7px 0; font-size: .82rem; }
     iframe { display: block; width: 100%; height: 100%; border: 0; }
   </style>
 </head>
@@ -32,7 +39,14 @@
     </select></label>
     <label>Display <select id="display"><option value="sky">Sky</option><option value="flight">Nautilus flight</option></select></label>
     <label id="cameraControl" hidden>Camera <select id="camera"></select></label>
+    <p>D-pad or arrow keys switch windows. A opens the cockpit. B or ↓ follows the ship.</p>
+    <a id="remoteLink" target="_blank" rel="noopener" hidden>Open Wi-Fi camera remote</a>
   </details>
+  <main id="remotePanel" class="remote-panel" hidden>
+    <h1 id="remoteTitle">Camera remote</h1>
+    <div id="remoteButtons" class="buttons"></div>
+    <p id="remoteStatus" role="status"></p>
+  </main>
   <iframe id="projection" data-sky="../?view=projector&amp;surface=projector&amp;image=HST-composite&amp;overlay=gaia"
     title="Astrarium sky projection" allow="fullscreen"></iframe>
   <script>
@@ -41,90 +55,135 @@
     }
   </script>
   <script type="module">
-    import { bindCameraViews, watchProjectedFlight } from '../saucer-projection.js?v=280';
+    import { bindCameraViews, cameraViews, watchProjectedFlight } from '../saucer-projection.js?v=280';
 
-    const frame = document.getElementById('projection');
-    const display = document.getElementById('display');
-    const screen = document.getElementById('screen');
-    const cameraControl = document.getElementById('cameraControl');
-    const cameras = document.getElementById('camera');
-    const sky = frame.dataset.sky;
-    let kind = 'local';
-    let activeSince = 0;
-    let camera = 'follow';
-    let displayedSource;
-    let flightState;
+    import { projectorScreens, bindLocalCameraInput, sendCamera, receiveCamera } from './input.js?v=284';
+
     const route = new URLSearchParams(location.search);
-    const outputs = ['front', 'port', 'starboard'];
-    const screenPreference = 'astrarium-projector-screen';
-    let assignedScreen = '';
-    try { assignedScreen = localStorage.getItem(screenPreference) || ''; } catch {}
-    const requestedScreen = route.get('output');
-    if (outputs.includes(requestedScreen)) rememberScreen(requestedScreen);
-    screen.value = outputs.includes(assignedScreen) ? assignedScreen : '';
+    const remote = route.get('remote');
+    if (Object.hasOwn(projectorScreens, remote)) openRemote(remote);
+    else openProjector();
 
-    function rememberScreen(value) {
-      assignedScreen = value;
-      try {
-        if (value) localStorage.setItem(screenPreference, value);
-        else localStorage.removeItem(screenPreference);
-      } catch {}
-    }
-
-    function showDisplay() {
-      cameraControl.hidden = display.value !== 'flight';
-      const source = display.value === 'flight' ? kind : 'sky';
-      if (displayedSource === source) return;
-      displayedSource = source;
-      frame.src = source === 'sky' ? sky :
-        (source === 'local' ? '../saucer-flight.html' : '../saucer-world.html') + '?v=283&projection=' + camera;
-    }
-
-    function updateFrame() {
-      if (!displayedSource || displayedSource === 'sky') return;
-      frame.contentWindow.postMessage({ camera, flightState }, location.origin);
-    }
-
-    const chooseCamera = bindCameraViews(cameras, screen.value || 'follow', view => {
-      camera = view;
-      updateFrame();
-    });
-    frame.addEventListener('load', updateFrame);
-    window.addEventListener('message', event => {
-      if (event.source === frame.contentWindow && event.origin === location.origin && event.data?.flightCameraReady) {
-        updateFrame();
+    function openRemote(screen) {
+      document.getElementById('controls').hidden = true;
+      document.getElementById('projection').hidden = true;
+      document.getElementById('remotePanel').hidden = false;
+      document.getElementById('remoteTitle').textContent = projectorScreens[screen] + ' camera remote';
+      const buttons = document.getElementById('remoteButtons');
+      const status = document.getElementById('remoteStatus');
+      for (const [camera, label] of Object.entries(cameraViews)) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.setAttribute('aria-pressed', 'false');
+        button.onclick = async () => {
+          for (const choice of buttons.children) choice.disabled = true;
+          try {
+            const relayed = await sendCamera(screen, camera);
+            for (const choice of buttons.children) choice.setAttribute('aria-pressed', String(choice === button));
+            status.textContent = relayed ? 'Camera sent to ' + projectorScreens[screen] :
+              'Camera sent to matching screens in this browser profile.';
+          } catch {
+            status.textContent = 'Could not reach the projector camera relay.';
+          } finally {
+            for (const choice of buttons.children) choice.disabled = false;
+          }
+        };
+        buttons.append(button);
       }
-    });
-    display.onchange = showDisplay;
-    screen.onchange = () => {
-      rememberScreen(screen.value);
-      const address = new URL(location.href);
-      address.searchParams.delete('display');
-      if (screen.value) address.searchParams.set('output', screen.value);
-      else address.searchParams.delete('output');
-      history.replaceState(null, '', address);
-      if (screen.value) {
-        chooseCamera(screen.value);
+    }
+
+    function openProjector() {
+      const frame = document.getElementById('projection');
+      const display = document.getElementById('display');
+      const screen = document.getElementById('screen');
+      const cameraControl = document.getElementById('cameraControl');
+      const cameras = document.getElementById('camera');
+      const sky = frame.dataset.sky;
+      let kind = 'local';
+      let activeSince = 0;
+      let camera = 'follow';
+      let displayedSource;
+      let flightState;
+      const remoteLink = document.getElementById('remoteLink');
+      const screenPreference = 'astrarium-projector-screen';
+      let assignedScreen = '';
+      try { assignedScreen = localStorage.getItem(screenPreference) || ''; } catch {}
+      const requestedScreen = route.get('output');
+      if (Object.hasOwn(projectorScreens, requestedScreen)) rememberScreen(requestedScreen);
+      screen.value = Object.hasOwn(projectorScreens, assignedScreen) ? assignedScreen : '';
+
+      function rememberScreen(value) {
+        assignedScreen = value;
+        try {
+          if (value) localStorage.setItem(screenPreference, value);
+          else localStorage.removeItem(screenPreference);
+        } catch {}
+      }
+
+      function showDisplay() {
+        remoteLink.hidden = !screen.value;
+        if (screen.value) remoteLink.href = './?' + new URLSearchParams({ remote: screen.value });
+        cameraControl.hidden = display.value !== 'flight';
+        const source = display.value === 'flight' ? kind : 'sky';
+        if (displayedSource === source) return;
+        displayedSource = source;
+        frame.src = source === 'sky' ? sky :
+          (source === 'local' ? '../saucer-flight.html' : '../saucer-world.html') + '?v=283&projection=' + camera;
+      }
+
+      function updateFrame() {
+        if (!displayedSource || displayedSource === 'sky') return;
+        frame.contentWindow.postMessage({ camera, flightState }, location.origin);
+      }
+
+      const chooseCamera = bindCameraViews(cameras, screen.value || 'follow', view => {
+        camera = view;
+        updateFrame();
+      });
+      frame.addEventListener('load', updateFrame);
+      window.addEventListener('message', event => {
+        if (event.source === frame.contentWindow && event.origin === location.origin && event.data?.flightCameraReady) {
+          updateFrame();
+        }
+      });
+      display.onchange = showDisplay;
+      screen.onchange = () => {
+        rememberScreen(screen.value);
+        const address = new URL(location.href);
+        address.searchParams.delete('display');
+        if (screen.value) address.searchParams.set('output', screen.value);
+        else address.searchParams.delete('output');
+        history.replaceState(null, '', address);
+        if (screen.value) {
+          chooseCamera(screen.value);
+          display.value = 'flight';
+        }
+        showDisplay();
+      };
+      if (route.get('display') === 'sky') {
+        document.getElementById('controls').open = true;
+      } else if (screen.value || route.get('display') === 'flight') {
+        display.value = 'flight';
+        document.getElementById('controls').open = route.get('display') === 'flight';
+      }
+      function switchCamera(view) {
+        chooseCamera(view);
         display.value = 'flight';
         showDisplay();
       }
-    };
-    if (route.get('display') === 'sky') {
-      document.getElementById('controls').open = true;
-    } else if (screen.value || route.get('display') === 'flight') {
-      display.value = 'flight';
-      document.getElementById('controls').open = route.get('display') === 'flight';
+      bindLocalCameraInput(frame, switchCamera);
+      receiveCamera(() => screen.value, switchCamera);
+      showDisplay();
+      watchProjectedFlight(packet => {
+        if (packet.activeSince < activeSince) return;
+        activeSince = packet.activeSince;
+        flightState = packet;
+        if (kind !== packet.kind) {
+          kind = packet.kind;
+          showDisplay();
+        } else updateFrame();
+      });
     }
-    showDisplay();
-    watchProjectedFlight(packet => {
-      if (packet.activeSince < activeSince) return;
-      activeSince = packet.activeSince;
-      flightState = packet;
-      if (kind !== packet.kind) {
-        kind = packet.kind;
-        showDisplay();
-      } else updateFrame();
-    });
   </script>
 </body>
 </html>
