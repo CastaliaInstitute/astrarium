@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
+import { createDaylight } from './saucer-daylight.js?v=268';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -44,8 +45,10 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const earth = new THREE.Scene(), space = new THREE.Scene();
-  const airColor = new THREE.Color(0x90b9e0), waterColor = new THREE.Color(0x0b4059);
+  const airColor = new THREE.Color(0x90b9e0);
   earth.background = airColor;
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
@@ -62,13 +65,20 @@ async function start() {
     legs.add(strut,foot);
   }
   ship.add(legs);
+  ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
   earth.add(ship);
-  for (const scene of [earth, space]) {
-    scene.add(new THREE.HemisphereLight(0xeaf5ff, 0x647784, 2.3));
-    const sun = new THREE.DirectionalLight(0xffeac4, 2.4);
-    sun.position.set(120, 260, 160);
-    scene.add(sun);
-  }
+  const skyLight = new THREE.HemisphereLight(0xeaf5ff, 0x647784, 1.65);
+  const earthSun = new THREE.DirectionalLight(0xffeac4, 2.4);
+  earthSun.shadow.mapSize.set(768, 768);
+  Object.assign(earthSun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 250 });
+  earthSun.shadow.normalBias = .15;
+  earth.add(skyLight, earthSun, earthSun.target);
+  const daylight = createDaylight({ scene: earth, sun: earthSun, ambient: skyLight, status: $('daylightStatus'),
+    time: $('daylightTime'), live: $('daylightLive'), fogBaseDensity: .000011 });
+  space.add(new THREE.HemisphereLight(0xeaf5ff, 0x647784, 2.3));
+  const spaceSun = new THREE.DirectionalLight(0xffeac4, 2.4);
+  spaceSun.position.set(120, 260, 160);
+  space.add(spaceSun);
 
   const terrainSize = 190000;
   const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 128, 128).rotateX(-Math.PI / 2);
@@ -77,6 +87,7 @@ async function start() {
   geometry.setAttribute('color', colors);
   const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   terrain.frustumCulled = false;
+  terrain.receiveShadow = true;
   earth.add(terrain);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
@@ -96,7 +107,6 @@ async function start() {
     new THREE.PointsMaterial({ color: 0xfed08a, size: 6, sizeAttenuation: false }));
   coursePoint.visible = false;
   space.add(coursePoint);
-  let lastSea = false;
   const galactic = V(26000, 0, 0);
   let galacticYaw = 0, galacticPitch = 0;
   const actions = new Set();
@@ -144,6 +154,7 @@ async function start() {
     forward.copy(eastAt(longitude));
     altitude = Math.max(elevation(latitude, longitude), 0) + 4.7;
     isFlying = false;
+    daylight.refresh();
     following = arrived = false;
     medium = 'air';
     speed = vertical = pitch = bank = courseDistance = 0;
@@ -213,6 +224,7 @@ async function start() {
     $('space').setAttribute('aria-pressed', String(!onEarth));
     $('earthControls').hidden = $('timeLabel').hidden = $('hold').hidden = !onEarth;
     $('spaceControls').hidden = onEarth;
+    $('worldDaylight').hidden = !onEarth;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     $('status').textContent = onEarth ? (isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates') : 'Galactic free flight';
     updateCourseDisplay();
@@ -373,11 +385,6 @@ async function start() {
     camera.position.copy(ship.position).addScaledVector(sight, -56).add(V(0, 20, -10));
     sea.position.y = y - altitude;
     const submerged = medium === 'water';
-    if (submerged !== lastSea) {
-      earth.background = submerged ? waterColor : airColor;
-      earth.fog = new THREE.FogExp2(earth.background, submerged ? .012 : .000011);
-      lastSea = submerged;
-    }
     if (submerged) camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
     camera.lookAt(ship.position);
   }
@@ -455,6 +462,7 @@ async function start() {
         remaining -= step;
       }
       earthView();
+      daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
       renderer.render(earth, camera);
     } else {
       advanceSpace(dt);

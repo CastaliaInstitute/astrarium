@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { galacticPosition } from './saucer-destinations.js?v=267';
+import { solarPosition } from './saucer-daylight.js?v=268';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const bands = [
@@ -13,9 +14,10 @@ const bands = [
 function makeEarth() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x071522);
-  const material = new THREE.MeshBasicMaterial({ color: 0x3499ad });
+  const material = new THREE.MeshStandardMaterial({ color: 0x3499ad, roughness: 1 });
   const globe = new THREE.Mesh(new THREE.SphereGeometry(6371, 64, 48), material);
-  scene.add(globe);
+  const sunlight = new THREE.DirectionalLight(0xffeed7, 3.2);
+  scene.add(globe, sunlight, new THREE.AmbientLight(0x8da8ce, .22));
   new THREE.TextureLoader().load('./sky/planets/earth.jpg', texture => {
     material.map = texture;
     material.color.set(0xffffff);
@@ -24,7 +26,7 @@ function makeEarth() {
   });
   const pin = new THREE.Mesh(new THREE.SphereGeometry(115, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffc475 }));
   scene.add(pin);
-  return { scene, pin };
+  return { scene, pin, sunlight };
 }
 
 function ring(radius, color) {
@@ -87,7 +89,7 @@ function makeGalaxy() {
 }
 
 export function createHelm({ renderer, scene, ship, cabin, position, velocity, heading, groundHeight,
-  canvas, panel, flightScreen, navScreen, zoom, scaleLabel, onOpen }) {
+  canvas, panel, getTime, flightScreen, navScreen, zoom, scaleLabel, onOpen }) {
   const size = [480, 300];
   const flightFeed = new THREE.WebGLRenderTarget(...size);
   const navFeed = new THREE.WebGLRenderTarget(...size);
@@ -233,6 +235,8 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
       mapCamera.position.copy(focus).add(V(Math.sin(pan) * cameraRange * .61, cameraRange, Math.cos(pan) * cameraRange * .61));
     } else if (bandIndex === 1) {
       world = earth.scene;
+      const sun = solarPosition(getTime(), 0, 0).direction;
+      earth.sunlight.position.set(sun.y, -sun.z, -sun.x);
       focus.copy(earth.pin.position).multiplyScalar(Math.max(0, 1 - cameraRange / 19000));
       aim.copy(earth.pin.position).normalize().applyAxisAngle(V(0,1,0), pan);
       mapCamera.position.copy(aim).multiplyScalar(6371 + cameraRange);
