@@ -1,8 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=260';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=262';
+import { createHelm } from './saucer-helm.js?v=263';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -124,6 +125,7 @@ function startSimulator() {
         (next.aerial ? ' · USGS aerial imagery' : ' · Aerial imagery unavailable') +
         (next.trees ? ' · Trees estimated from Annual NLCD forest cover' : '');
       weather.setSite(site);
+      helm.setSite(site);
       home.y = supportHeight(0, 0);
       get('reset').disabled = false;
       get('reset').click();
@@ -230,11 +232,28 @@ function startSimulator() {
     return ray.intersectObject(ship, true)[0]?.object.parent === stairs;
   }
 
-  const { cockpit: cabin, display, controls, needles } = createSaucerCockpit();
+  const { cockpit: cabin, display, controls, needles, helmDisplays } = createSaucerCockpit();
   cabin.visible = false;
   vehicle.add(cabin);
+  const helmButton = get('helmToggle');
+  const helmPanel = get('helmPanel');
+  const helm = createHelm({
+    renderer, scene, ship, cabin, position, velocity, heading, groundHeight, canvas, panel: helmPanel,
+    flightScreen: get('helmFlightScreen'), navScreen: get('helmNavScreen'),
+    zoom: get('helmZoom'), scaleLabel: get('navScale'),
+    onOpen(open) { helmButton.setAttribute('aria-expanded', String(open)); }
+  });
+  helmDisplays.flight.material.map = helm.flightFeed.texture;
+  helmDisplays.navigation.material.map = helm.navFeed.texture;
+  for (const display of Object.values(helmDisplays)) display.material.color.set(0xffffff);
+  helmButton.onclick = () => helm.open(helmPanel.hidden);
+  get('helmClose').onclick = () => { helm.open(false); helmButton.focus(); };
+  get('navZoomIn').onclick = () => helm.step(-1);
+  get('navZoomOut').onclick = () => helm.step(1);
+  get('navLocal').onclick = () => helm.setZoom(0);
 
   const flightActions = {
+    openHelm: { enabled: () => cockpit, run: () => helm.open(true) },
     blastoff: { enabled: () => !get('takeoff').disabled, run: () => get('takeoff').click() },
     lowerThrust: { enabled: () => state === 'manual' && thrust > 0, run: () => setThrottle(thrust - 10) },
     raiseThrust: { enabled: () => state === 'manual' && thrust < 100, run: () => setThrottle(thrust + 10) },
@@ -387,6 +406,8 @@ function startSimulator() {
     ship.visible = !inside;
     cabin.visible = inside;
     get('centerCockpit').hidden = !inside;
+    helmButton.hidden = !inside;
+    if (!inside) helm.open(false);
     if (inside) centerCockpitView();
     syncOrbitControl();
     get('board').disabled = !terrain || !grounded() || inside;
@@ -639,7 +660,9 @@ function startSimulator() {
     updateFlight(dt);
     drawVehicle(dt);
     weather.update(dt, camera.position, position);
+    helm.renderFeeds(now, cockpit);
     renderer.render(scene, camera);
+    helm.drawOverlay();
     if (now >= nextReadout) {
       const altitude = Math.max(0, position.y - supportHeight(position.x, position.z)).toFixed(1) + ' m';
       const speed = velocity.length().toFixed(1) + ' m/s';
