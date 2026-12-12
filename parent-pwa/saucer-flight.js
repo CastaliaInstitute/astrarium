@@ -93,6 +93,31 @@ function startSimulator() {
   const { ship, setUnderway } = createAluminumSaucer();
   ship.scale.setScalar(craftScale);
   scene.add(ship);
+  const stairs = ship.getObjectByName('Rear-left boarding stairs');
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const pilotEye = V(.22 / craftScale, .09 / craftScale, 0);
+  const orbitTarget = V(-.035 / craftScale, .37, 0);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let orbitYaw = -.14;
+  let orbitPitch = .45;
+  let boarding;
+  let flightOrbit = false;
+  const grounded = () => state === 'parked' || state === 'touchdown';
+  const canOrbit = () => !cockpit && (grounded() || flightOrbit);
+
+  function orbit(yaw, pitch) {
+    orbitYaw += yaw;
+    orbitPitch = clamp(orbitPitch + pitch, .12, 1.32);
+  }
+
+  function hitStairs(event) {
+    const bounds = canvas.getBoundingClientRect();
+    pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1,
+      1 - (event.clientY - bounds.top) / bounds.height * 2);
+    ray.setFromCamera(pointer, camera);
+    return ray.intersectObject(ship, true)[0]?.object.parent === stairs;
+  }
 
   const cockpitFrame = new THREE.Group();
   cockpitFrame.visible = false;
@@ -112,14 +137,28 @@ function startSimulator() {
   const powerLights = Array.from({ length: 8 }, (_, index) =>
     cockpitPart(powerStrip, [.013, .008, .012], [-.079 + index * .022, -.125, -.408]));
 
+  function syncOrbitControl() {
+    get('orbit').hidden = grounded() || cockpit;
+    get('orbit').setAttribute('aria-pressed', String(flightOrbit));
+  }
+
+  get('orbit').onclick = () => {
+    flightOrbit = !flightOrbit;
+    syncOrbitControl();
+  };
+
   function flightState(next) {
     state = next;
+    if (grounded()) flightOrbit = false;
+    syncOrbitControl();
     setUnderway(state === 'manual' || state === 'return');
-    phase.textContent = {
+    phase.textContent = cockpit && grounded() ? 'In the cockpit' : {
       parked: 'On the launch pad', manual: 'Manual flight', return: 'Returning to launch pad',
       touchdown: 'Landed away from the pad'
     }[state];
-    get('takeoff').disabled = state === 'manual' || state === 'return';
+    get('takeoff').disabled = !grounded() || !!boarding;
+    get('board').disabled = !grounded() || cockpit || !!boarding;
+    if (cockpit) get('cockpit').textContent = grounded() ? 'Exterior view' : 'Chase view';
     get('return').disabled = state !== 'manual';
     throttle.disabled = state !== 'manual';
     for (const button of steering) button.disabled = state !== 'manual';
@@ -148,19 +187,57 @@ function startSimulator() {
     flightState('return');
   };
   get('reset').onclick = () => {
+    if (boarding) {
+      boarding = null;
+      setCockpit(false);
+    }
     position.copy(home);
     heading.set(1, 0, 0);
     velocity.set(0, 0, 0);
     setThrottle(0);
     flightState('parked');
   };
-  get('cockpit').onclick = event => {
-    cockpit = !cockpit;
-    event.currentTarget.setAttribute('aria-pressed', String(cockpit));
-    event.currentTarget.textContent = cockpit ? 'Chase view' : 'Cockpit view';
-    ship.visible = !cockpit;
-    cockpitFrame.visible = cockpit;
-  };
+  function setCockpit(inside) {
+    cockpit = inside;
+    const button = get('cockpit');
+    button.setAttribute('aria-pressed', String(inside));
+    button.textContent = inside ? (grounded() ? 'Exterior view' : 'Chase view') : 'Cockpit view';
+    button.disabled = false;
+    ship.visible = !inside;
+    cockpitFrame.visible = inside;
+    syncOrbitControl();
+    get('board').disabled = !grounded() || inside;
+    if (grounded()) phase.textContent = inside ? 'In the cockpit' :
+      (state === 'parked' ? 'On the launch pad' : 'Landed away from the pad');
+  }
+
+  function board() {
+    if (!grounded() || cockpit || boarding) return;
+    if (reduceMotion.matches) {
+      setCockpit(true);
+      return;
+    }
+    const start = ship.worldToLocal(camera.position.clone());
+    boarding = {
+      elapsed: 0,
+      path: new THREE.CatmullRomCurve3([
+        start, V(-1.10, -.25, -2.62), V(-1.10, .66, -1.36),
+        V(-1.10, .68, -.72), V(-.72, .76, -.30), pilotEye.clone()
+      ]),
+      targets: new THREE.CatmullRomCurve3([
+        orbitTarget.clone(), V(-1.10, .13, -1.4), V(-1.10, .61, -.30),
+        V(.4, .75, 0), V(1.4, .80, 0), pilotEye.clone().add(V(1, 0, 0))
+      ])
+    };
+    phase.textContent = 'Boarding saucer…';
+    get('takeoff').disabled = true;
+    get('board').disabled = true;
+    get('cockpit').disabled = true;
+    canvas.style.cursor = '';
+  }
+
+  get('board').onclick = board;
+  get('cockpit').onclick = () => setCockpit(!cockpit);
   throttle.oninput = () => setThrottle(Number(throttle.value));
   get('reset').disabled = false;
   get('cockpit').disabled = false;
@@ -205,17 +282,33 @@ function startSimulator() {
   }
   let drag;
   canvas.addEventListener('pointerdown', event => {
-    if (state !== 'manual' || drag || event.button !== 0) return;
+    if (boarding || drag || event.button !== 0 || (state !== 'manual' && !canOrbit())) return;
     canvas.setPointerCapture(event.pointerId);
-    drag = event;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
   });
   canvas.addEventListener('pointermove', event => {
-    if (state !== 'manual' || drag?.pointerId !== event.pointerId) return;
-    steer((drag.clientX - event.clientX) * .005, (drag.clientY - event.clientY) * .005);
-    drag = event;
+    if (!drag) {
+      canvas.style.cursor = !boarding && canOrbit() ? (grounded() && hitStairs(event) ? 'pointer' : 'grab') : '';
+      return;
+    }
+    if (drag.id !== event.pointerId || boarding) return;
+    const dx = drag.x - event.clientX;
+    const dy = drag.y - event.clientY;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (canOrbit()) orbit(dx * .009, dy * .009);
+    else if (state === 'manual') steer(dx * .005, dy * .005);
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (drag?.id !== event.pointerId) return;
+    const tap = !drag.moved && Math.hypot(drag.x - event.clientX, drag.y - event.clientY) < 6;
+    drag = null;
+    if (tap && grounded() && !cockpit && hitStairs(event)) board();
   });
   canvas.addEventListener('lostpointercapture', event => {
-    if (drag?.pointerId === event.pointerId) drag = null;
+    if (drag?.id === event.pointerId) drag = null;
   });
 
   function updateFlight(dt) {
@@ -259,7 +352,7 @@ function startSimulator() {
     }
   }
 
-  function drawVehicle() {
+  function drawVehicle(dt) {
     normal.copy(position).normalize();
     right.crossVectors(heading, normal).normalize();
     up.crossVectors(right, heading).normalize();
@@ -267,9 +360,33 @@ function startSimulator() {
     ship.quaternion.setFromRotationMatrix(orientation.makeBasis(heading, up, right));
 
     camera.up.copy(up);
-    if (cockpit) {
-      camera.position.copy(position).addScaledVector(heading, .22).addScaledVector(up, .09);
+    if (boarding) {
+      boarding.elapsed += dt;
+      const progress = Math.min(boarding.elapsed / 2.5, 1);
+      boarding.path.getPoint(progress, camera.position);
+      boarding.targets.getPoint(progress, look);
+      ship.visible = progress < .50;
+      ship.localToWorld(camera.position);
+      ship.localToWorld(look);
+      if (progress === 1) {
+        boarding = null;
+        setCockpit(true);
+        flightState(state);
+      }
+    } else if (cockpit) {
+      camera.position.copy(pilotEye);
+      ship.localToWorld(camera.position);
       look.copy(camera.position).add(heading);
+    } else if (canOrbit()) {
+      if (grounded()) orbit(dt * (Number(held('left')) - Number(held('right'))),
+        dt * (Number(held('up')) - Number(held('down'))));
+      const distance = .94 * Math.max(1, .86 / camera.aspect);
+      const horizontal = distance * Math.cos(orbitPitch);
+      look.copy(orbitTarget);
+      ship.localToWorld(look);
+      camera.position.copy(look).addScaledVector(heading, -horizontal * Math.cos(orbitYaw))
+        .addScaledVector(right, horizontal * Math.sin(orbitYaw))
+        .addScaledVector(up, distance * Math.sin(orbitPitch));
     } else {
       const distance = Math.max(1, .86 / camera.aspect);
       camera.position.copy(position).addScaledVector(heading, -.84 * distance)
@@ -296,7 +413,7 @@ function startSimulator() {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
     updateFlight(dt);
-    drawVehicle();
+    drawVehicle(dt);
     renderer.render(scene, camera);
     if (now >= nextReadout) {
       get('altitude').textContent = Math.max(0, (position.length() - surface) * 5).toFixed(2) + ' km';
