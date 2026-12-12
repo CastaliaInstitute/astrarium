@@ -45,9 +45,9 @@ function buildCanopy(panelMaterial, windowMaterial, trimMaterial = panelMaterial
 function buildCockpitFurniture() {
   const furniture = new THREE.Group();
   furniture.name = 'Four-seat cockpit furniture';
-  const base = new THREE.MeshStandardMaterial({ color: 0x492c21, roughness: .64 });
-  const upholstery = new THREE.MeshStandardMaterial({ color: 0x512b23, roughness: .85 });
-  const silver = new THREE.MeshStandardMaterial({ color: 0xc38a43, metalness: .45, roughness: .47 });
+  const base = new THREE.MeshStandardMaterial({ color: 0x29313a, roughness: .64 });
+  const upholstery = new THREE.MeshStandardMaterial({ name: 'White seat upholstery', color: 0xf3f5f6, roughness: .85 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc5ced5, metalness: .28, roughness: .47 });
   const screen = new THREE.MeshBasicMaterial({ color: 0x102433 });
   function box(parent, name, material, size, position) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -68,7 +68,7 @@ function buildCockpitFurniture() {
       box(seat, 'Seat back', upholstery, [.065, .245, .25], [-.136, .57, 0]).rotation.z = .11;
       box(seat, 'Headrest', upholstery, [.075, .065, .155], [-.15, .715, 0]);
       for (const arm of [-1, 1]) {
-        box(seat, 'Armrest', base, [.18, .045, .038], [-.03, .54, arm * .142]);
+        box(seat, 'Armrest', upholstery, [.18, .045, .038], [-.03, .54, arm * .142]);
       }
     }
   }
@@ -96,11 +96,11 @@ function buildCockpitFurniture() {
 export function createSaucerCockpit() {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
-  const panels = new THREE.MeshStandardMaterial({ color: 0x506966, roughness: .66, side: THREE.BackSide });
+  const panels = new THREE.MeshStandardMaterial({ name: 'White cabin wall panels', color: 0xf1f4f4, roughness: .66, side: THREE.BackSide });
   // Preserve the pane boundaries, but leave the pilot's view completely clear.
   // Only the exterior view draws the tinted glass.
   const glazing = new THREE.MeshBasicMaterial({ visible: false });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xc29754, metalness: .25, roughness: .49, side: THREE.BackSide });
+  const trim = new THREE.MeshStandardMaterial({ color: 0xe0e6eb, metalness: .08, roughness: .49, side: THREE.BackSide });
   cockpit.add(buildCanopy(panels, glazing, trim));
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
     new THREE.MeshStandardMaterial({ color: 0x343635, roughness: .92 }));
