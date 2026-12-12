@@ -37,7 +37,7 @@
     <a href="./?view=spacecraft">Back to Spacecraft</a>
   </header>
   <figure>
-    <canvas id="flight" aria-label="Saucer flight view. Drag to orbit when landed, or tap the stairs to board. Drag to steer in flight."></canvas>
+    <canvas id="flight" aria-label="Saucer flight view. Drag to look around in the cockpit. Outside, drag to orbit when landed or steer in flight."></canvas>
     <figcaption id="phase" role="status">Preparing simulator…</figcaption>
   </figure>
   <dl class="telemetry">
@@ -52,6 +52,7 @@
     <button id="orbit" aria-pressed="false" hidden>Orbit camera</button>
     <button id="board" disabled>Board saucer</button>
     <button id="cockpit" aria-pressed="false" disabled>Cockpit view</button>
+    <button id="centerCockpit" hidden>Center cockpit view</button>
     <label class="throttle">Throttle <input id="throttle" type="range" min="0" max="100" value="0" disabled><output id="power">0%</output></label>
   </div>
   <div class="steering" aria-label="Flight steering">
@@ -61,8 +62,8 @@
     <button data-steer="down" disabled>Pitch down</button>
     <button data-steer="brake" disabled>Brake</button>
   </div>
-  <p id="help">When landed, drag to orbit, tap the stairs to board, and drag inside the cockpit to look around. In flight, drag to steer or turn on Orbit camera to look around the saucer. On a keyboard, use the arrow keys to steer, W to increase thrust, S to reduce it, and Space to brake. Flight uses simplified dynamics and compressed distances.</p>
+  <p id="help">Tap the stairs to board. In the cockpit, drag to look around, even in flight. Use the steering buttons or arrow keys to fly while looking around. In exterior view, drag to steer in flight or turn on Orbit camera. W and S adjust thrust, and Space brakes. Flight uses simplified dynamics and compressed distances.</p>
 </main>
-<script type="module" src="./saucer-flight.js?v=252"></script>
+<script type="module" src="./saucer-flight.js?v=253"></script>
 </body>
 </html>

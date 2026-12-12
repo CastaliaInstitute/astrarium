@@ -189,9 +189,14 @@ function startSimulator() {
     get('power').value = throttle.value + '%';
   }
 
-  get('takeoff').onclick = () => {
+  function centerCockpitView() {
     cabinYaw = pilotYaw;
     cabinPitch = pilotPitch;
+  }
+
+  get('centerCockpit').onclick = centerCockpitView;
+  get('takeoff').onclick = () => {
+    centerCockpitView();
     normal.copy(position).normalize();
     heading.addScaledVector(normal, -heading.dot(normal)).normalize();
     heading.addScaledVector(normal, .47).normalize();
@@ -226,10 +231,8 @@ function startSimulator() {
     button.disabled = false;
     ship.visible = !inside;
     cabin.visible = inside;
-    if (inside) {
-      cabinYaw = pilotYaw;
-      cabinPitch = pilotPitch;
-    }
+    get('centerCockpit').hidden = !inside;
+    if (inside) centerCockpitView();
     syncOrbitControl();
     get('board').disabled = !grounded() || inside;
     if (grounded()) phase.textContent = inside ? 'In the cockpit' :
@@ -307,13 +310,13 @@ function startSimulator() {
   }
   let drag;
   canvas.addEventListener('pointerdown', event => {
-    if (boarding || drag || event.button !== 0 || (state !== 'manual' && !grounded() && !canOrbit())) return;
+    if (boarding || drag || event.button !== 0 || (state !== 'manual' && !cockpit && !canOrbit())) return;
     canvas.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
   });
   canvas.addEventListener('pointermove', event => {
     if (!drag) {
-      canvas.style.cursor = !boarding && canOrbit() ? (grounded() && hitStairs(event) ? 'pointer' : 'grab') : (grounded() && cockpit ? 'grab' : '');
+      canvas.style.cursor = !boarding && canOrbit() ? (grounded() && hitStairs(event) ? 'pointer' : 'grab') : (cockpit ? 'grab' : '');
       return;
     }
     if (drag.id !== event.pointerId || boarding) return;
@@ -323,9 +326,9 @@ function startSimulator() {
     drag.moved = true;
     drag.x = event.clientX;
     drag.y = event.clientY;
-    if (canOrbit()) orbit(dx * .009, dy * .009);
+    if (cockpit) lookAround(dx * .007, dy * .007);
+    else if (canOrbit()) orbit(dx * .009, dy * .009);
     else if (state === 'manual') steer(dx * .005, dy * .005);
-    else if (grounded() && cockpit) lookAround(dx * .007, dy * .007);
   });
   canvas.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
