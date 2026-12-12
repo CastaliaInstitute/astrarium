@@ -96,6 +96,37 @@ function startSimulator() {
   let terrain;
   let activeSite;
   let siteLoad;
+  let googleTerrain;
+  let googleRequest = 0;
+
+  get('googleTerrainForm').onsubmit = async event => {
+    event.preventDefault();
+    if (!terrain) return;
+    const input = get('googleTilesKey');
+    const key = input.value.trim();
+    if (!key) return;
+    input.value = '';
+    const request = ++googleRequest;
+    const status = get('googleTerrainStatus');
+    status.textContent = 'Starting Google Maps 3D…';
+    try {
+      const { createGoogleTerrain } = await import('./saucer-google-terrain.js?v=273');
+      if (request !== googleRequest) return;
+      googleTerrain ??= createGoogleTerrain({
+        scene, renderer, camera, status, attribution: get('googleAttribution'), sources: get('googleSources')
+      });
+      await googleTerrain.enable(key, activeSite, terrain);
+    } catch {
+      if (request !== googleRequest) return;
+      googleTerrain?.disable();
+      status.textContent = 'Google Maps 3D could not start. USGS scenery is active.';
+    }
+  };
+  get('useUsgsTerrain').onclick = () => {
+    googleRequest++;
+    googleTerrain?.disable();
+    get('googleTerrainStatus').textContent = 'USGS aerial scenery active.';
+  };
 
   function groundHeight(x, z) {
     const height = terrain?.ground(x, z);
@@ -126,6 +157,8 @@ function startSimulator() {
       }
       terrain = next;
       activeSite = site;
+      googleTerrain?.setSite(site, next);
+      get('enableGoogleTerrain').disabled = false;
       scene.add(next.group);
       next.group.children[0].receiveShadow = true;
       get('siteLat').value = site.latitude.toFixed(5);
@@ -741,6 +774,7 @@ function startSimulator() {
     drawVehicle(dt);
     if (activeSite) daylight.update(now, activeSite.latitude, activeSite.longitude, position, atmosphere);
     weather.update(dt, camera.position, position);
+    googleTerrain?.update(now);
     helm.renderFeeds(now, cockpit);
     renderer.render(scene, camera);
     helm.drawOverlay();
