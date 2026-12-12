@@ -25,11 +25,15 @@ class ParentServer(
 
     private val voice = institute.castalia.atlas.player.voice.VoiceControl(ctx.applicationContext, sleepGuide)
 
+    private data class CrewCommand(val payload: String, val receivedAt: Long)
+
     private data class CameraCommand(val camera: String, val receivedAt: Long)
 
     private data class FlightFrame(val payload: String, val receivedAt: Long)
 
     companion object {
+        private const val CREW_RELAY = "/api/nautilus-crew"
+        private val crewCommands = java.util.concurrent.ConcurrentHashMap<String, CrewCommand>()
         private const val CAMERA_RELAY = "/api/nautilus-camera"
         private val cameraCommands = java.util.concurrent.ConcurrentHashMap<String, CameraCommand>()
         private val screenRoles = setOf("front", "port", "starboard")
@@ -72,6 +76,7 @@ class ParentServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        if (session.uri == CREW_RELAY) return relayCrew(session)
         if (session.uri == CAMERA_RELAY) return relayCamera(session)
         if (session.uri == FLIGHT_RELAY) return relayFlight(session)
         if (session.uri == "/projector") {
@@ -99,6 +104,46 @@ class ParentServer(
         val origin = session.headers["origin"]?.let { runCatching { URI(it) }.getOrNull() } ?: return false
         return origin.scheme in listOf("http", "https") &&
             session.headers["host"].equals(origin.rawAuthority, ignoreCase = true)
+    }
+
+    private fun relayCrew(session: IHTTPSession): Response {
+        if (session.method == Method.GET) {
+            val now = System.nanoTime()
+            val packet = JSONObject()
+            crewCommands.forEach { (station, frame) ->
+                val lifetime = if (station == "helm") 600_000_000L else 3_000_000_000L
+                if (now - frame.receivedAt < lifetime) {
+                    packet.put(station, JSONObject().put("sequence", frame.receivedAt.toString())
+                        .put("command", JSONObject(frame.payload)))
+                }
+            }
+            return relayResponse(Response.Status.OK, packet.toString())
+        }
+        if (session.method != Method.POST) return relayResponse(Response.Status.METHOD_NOT_ALLOWED)
+        if (!sameOrigin(session)) return relayResponse(Response.Status.FORBIDDEN)
+        val length = session.headers["content-length"]?.toIntOrNull() ?: 0
+        if (length !in 1..1024 || session.headers["content-type"]?.substringBefore(';') != "application/json") {
+            return relayResponse(Response.Status.BAD_REQUEST)
+        }
+        return try {
+            val parsed = HashMap<String, String>()
+            session.parseBody(parsed)
+            val packet = JSONObject(parsed["postData"] ?: "{}")
+            val station = packet.optString("station")
+            val command = packet.optJSONObject("command") ?: return relayResponse(Response.Status.BAD_REQUEST)
+            val valid = when (station) {
+                "helm" -> listOf("yaw", "pitch").all { command.optDouble(it) in listOf(-1.0, 0.0, 1.0) }
+                "engineering" -> command.opt("cut") == true || command.optDouble("power") in 0.0..100.0
+                "navigation" -> command.opt("cancel") == true ||
+                    ((command.opt("course") as? String)?.length ?: 0) in 1..400
+                else -> false
+            }
+            if (!valid) return relayResponse(Response.Status.BAD_REQUEST)
+            crewCommands[station] = CrewCommand(command.toString(), System.nanoTime())
+            relayResponse(Response.Status.OK)
+        } catch (_: Exception) {
+            relayResponse(Response.Status.BAD_REQUEST)
+        }
     }
 
     private fun relayCamera(session: IHTTPSession): Response {

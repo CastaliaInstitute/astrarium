@@ -574,7 +574,7 @@ function startSimulator() {
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 283, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 285, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
     if (terrain && !grounded()) {

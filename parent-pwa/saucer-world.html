@@ -55,6 +55,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
     </div>
+    <details id="crewControls">
+      <summary>Crew stations</summary>
+      <label><input id="acceptCrew" type="checkbox"> Accept crew controls</label>
+      <nav aria-label="Crew stations">
+        <a href="./saucer-crew.html?station=helm" target="_blank" rel="noopener">Helm</a> ·
+        <a href="./saucer-crew.html?station=engineering" target="_blank" rel="noopener">Engineering</a> ·
+        <a href="./saucer-crew.html?station=navigation" target="_blank" rel="noopener">Navigation</a>
+      </nav>
+      <p id="crewStatus" role="status">Crew controls off.</p>
+    </details>
     <details id="courseControls">
       <summary>Plot course</summary>
       <form id="travelCourse">
@@ -99,5 +109,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=283"></script>
+<script type="module" src="./saucer-world.js?v=285"></script>
 </body></html>

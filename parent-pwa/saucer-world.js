@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
+import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
@@ -498,7 +499,67 @@ async function start() {
   });
   window.addEventListener('keyup', event => setAction(keys[event.code], false));
   window.addEventListener('blur', () => actions.clear());
-  const demand = (plus, minus) => Number(actions.has(plus)) - Number(actions.has(minus));
+  const crewAllowed = () => !projectionMode && $('acceptCrew').checked;
+  let crewInputs = { yaw: 0, pitch: 0, expires: 0 };
+  let crewNavigation = 0;
+
+  function clearCourseHold() {
+    following = orbitAscent = false;
+    sync();
+  }
+
+  function cutCrewThrust() {
+    $('power').value = 0;
+    running = false;
+    if (driving) speed = 0;
+    clearCourseHold();
+  }
+
+  function demand(plus, minus) {
+    if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
+    if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
+    return plus === 'right' ? crewInputs.yaw : crewInputs.pitch;
+  }
+
+  async function applyCrewCommand(station, command) {
+    if (!command) return;
+    if (station === 'helm') {
+      if (![-1, 0, 1].includes(command.yaw) || ![-1, 0, 1].includes(command.pitch)) return;
+      crewInputs = { yaw: command.yaw, pitch: command.pitch, expires: performance.now() + 550 };
+      if ((command.yaw || command.pitch) && (following || orbitAscent)) clearCourseHold();
+      if (command.yaw || command.pitch) $('crewStatus').textContent = 'Helm steering.';
+    } else if (station === 'engineering') {
+      if (command.cut === true) cutCrewThrust();
+      else if (Number.isFinite(command.power) && command.power >= 0 && command.power <= 100) {
+        $('power').value = command.power;
+        updateThrottleReadout();
+      } else return;
+      $('crewStatus').textContent = command.cut === true ? 'Engineering cut thrust.' : 'Engineering set throttle.';
+    } else if (station === 'navigation') {
+      const request = ++crewNavigation;
+      if (command.cancel === true) {
+        clearCourseHold();
+        $('crewStatus').textContent = 'Navigation cancelled course hold.';
+      } else if (typeof command.course === 'string' && command.course.length <= 400) {
+        try {
+          const target = await resolveCourse(new URLSearchParams(command.course));
+          if (!crewAllowed() || request !== crewNavigation || !target) return;
+          configureCourse(target);
+          if (command.engage === true) $('followCourse').click();
+          $('crewStatus').textContent = 'Navigation set course for ' + target.name + '.';
+        } catch {
+          if (crewAllowed() && request === crewNavigation) $('crewStatus').textContent = 'Crew destination unavailable.';
+        }
+      }
+    }
+  }
+
+  $('acceptCrew').onchange = () => {
+    crewInputs.expires = 0;
+    crewNavigation++;
+    $('crewStatus').textContent = crewAllowed() ? 'Crew controls on.' : 'Crew controls off.';
+  };
+  if (!projectionMode) watchStationCommands(crewAllowed, applyCrewCommand);
 
   function advanceEarth(dt) {
     if (!isFlying && !driving) return;
