@@ -148,12 +148,12 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ) {
     for (let col = minX + 8; col < maxX - 8; col += 18) {
       const x = col + random() * 12 - 6, z = row + random() * 12 - 6;
       const distance = Math.hypot(x, z);
-      if (distance < 16 || (distance > 360 && random() > .47)) continue;
+      if (distance < 22 || (distance > 360 && random() > .47)) continue;
       const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
         Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
       if (!forestColors.has(pixels.slice(i, i + 3).join(','))) continue;
       const y = ground(x, z);
-      if (Number.isFinite(y)) trees.push([x, y, z, 6 + random() * 11]);
+      if (Number.isFinite(y)) trees.push([x, y, z, 18 + random() * 14]);
     }
   }
   if (!trees.length) return 0;
