@@ -268,9 +268,11 @@ async function start() {
     domain = mode === 'galaxy' ? 'space' : 'earth';
     following = false;
     switchShip();
-    if (mode === 'earth' && oceanMode && earthReturn) {
+    if (mode === 'earth' && (oceanMode || medium === 'water')) {
+      const site = oceanMode && earthReturn
+        ? earthReturn : [latitude / radians, longitude / radians, bearingDegrees()];
       oceanMode = false;
-      activateEarth(...earthReturn);
+      activateEarth(...site);
     } else sync();
   };
   function switchShip() {
