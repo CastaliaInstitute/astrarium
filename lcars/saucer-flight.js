@@ -7,7 +7,7 @@ import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.
 import { createSiteWeather } from './saucer-weather.js?v=268';
 import { createDaylight } from './saucer-daylight.js?v=268';
 import { createHelm } from './saucer-helm.js?v=268';
-import { createCoursePicker, courseParams } from './saucer-destinations.js?v=267';
+import { createCoursePicker, courseParams } from './saucer-destinations.js?v=283';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -566,24 +566,28 @@ function startSimulator() {
   const initialSite = Math.abs(requestedSite.latitude) <= 80 && Math.abs(requestedSite.longitude) <= 180
     ? requestedSite : defaultSite;
   get('flightMode').value = 'local';
-  get('flightMode').onchange = event => {
-    const mode = event.currentTarget.value;
+  get('flightMode').onchange = event => transferToWorld(event.currentTarget.value);
+  function transferToWorld(mode) {
     if (mode === 'local') return;
     const site = activeSite ?? initialSite;
     const latitude = site.latitude - THREE.MathUtils.radToDeg(position.z / planetRadius);
     const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
       (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
     const params = new URLSearchParams({
-      v: 281, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      v: 283, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
       bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
     });
-    if (terrain && !grounded() && !driving()) {
-      params.set('msl', (terrain.elevation + position.y).toFixed(1));
+    if (terrain && !grounded()) {
+      if (driving()) params.set('driving', '1');
+      else {
+        params.set('msl', (terrain.elevation + position.y).toFixed(1));
+        params.set('vertical', velocity.y.toFixed(1));
+      }
       params.set('speed', Math.hypot(velocity.x, velocity.z).toFixed(1));
       params.set('power', thrust.toFixed(0));
     }
-    location.href = './saucer-world.html?' + params;
-  };
+    location.replace('./saucer-world.html?' + params);
+  }
   loadSite(initialSite).then(() => {
     const bearing = parseFloat(route.get('bearing'));
     if (Number.isFinite(bearing) && activeSite === initialSite && grounded()) {
@@ -718,10 +722,8 @@ function startSimulator() {
       position.addScaledVector(velocity, dt);
       const range = Math.hypot(position.x, position.z);
       if (range > horizontalLimit) {
-        position.x *= horizontalLimit / range;
-        position.z *= horizontalLimit / range;
-        velocity.set(0, 0, 0);
-        setThrottle(0);
+        transferToWorld('earth');
+        return;
       }
       position.y = supportHeight(position.x, position.z);
     } else if (state === 'manual') {
@@ -743,11 +745,9 @@ function startSimulator() {
       velocity.clampLength(0, 90);
       position.addScaledVector(velocity, dt);
       const range = Math.hypot(position.x, position.z);
-      if (range > horizontalLimit) {
-        position.x *= horizontalLimit / range;
-        position.z *= horizontalLimit / range;
-        velocity.x = 0;
-        velocity.z = 0;
+      if (range > horizontalLimit || position.y - home.y > 3000) {
+        transferToWorld('earth');
+        return;
       }
       const surface = supportHeight(position.x, position.z);
       if (position.y <= surface) {

@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { solarPlanets } from './saucer-flight-scale.js?v=283';
 
 const earth = [
   ['london', 'London', 51.5074, -.1278], ['new-york', 'New York', 40.7128, -74.0060],
@@ -8,7 +9,7 @@ const earth = [
 ].map(([id, name, latitude, longitude]) => ({ type: 'earth', id, name, latitude, longitude }));
 
 // J2000 directions and rounded distances. The planet entries below use their host systems' positions.
-const galaxies = [
+export const galaxies = [
   ['m31', 'Andromeda Galaxy (M31)', 10.6847, 41.2688, 2500000],
   ['m33', 'Triangulum Galaxy (M33)', 23.4621, 30.6602, 2900000],
   ['lmc', 'Large Magellanic Cloud', 80.89, -69.756, 163000],
@@ -59,6 +60,7 @@ export async function resolveCourse(params) {
   }
   if (type === 'earth') return earth.find(place => place.id === target);
   if (type === 'galaxy') return galaxies.find(galaxy => galaxy.id === target);
+  if (type === 'solar') return solarPlanets.find(planet => planet.id === target);
   if (type === 'exoplanet') return (await getExoplanets()).find(planet => planet.id === target);
   return null;
 }
@@ -95,7 +97,7 @@ export function createCoursePicker({ form, type, destination, query, coordinateB
     destination.disabled = false;
     destination.replaceChildren();
     const text = query.value.trim().toLowerCase();
-    const options = kind === 'earth' ? earth : kind === 'galaxy' ? galaxies :
+    const options = kind === 'earth' ? earth : kind === 'solar' ? solarPlanets : kind === 'galaxy' ? galaxies :
       text ? planets.filter(p => `${p.name} ${p.host}`.toLowerCase().includes(text)).slice(0, 30) :
         featured.map(name => planets.find(p => p.name === name)).filter(Boolean);
     for (const item of options) destination.add(new Option(item.name, item.id));
