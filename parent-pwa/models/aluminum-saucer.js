@@ -203,6 +203,55 @@ function buildCockpitFurniture() {
   return { furniture, display, controls, needles, helmDisplays };
 }
 
+function buildCockpitCeilingLights() {
+  const lights = new THREE.Group();
+  lights.name = 'Recessed ceiling lights';
+  const flange = new THREE.TorusGeometry(.045, .006, 10, 32).rotateX(Math.PI / 2);
+  const housing = new THREE.RingGeometry(.034, .045, 32).rotateX(Math.PI / 2);
+  const lens = new THREE.CircleGeometry(.034, 28).rotateX(Math.PI / 2);
+  const trim = new THREE.MeshStandardMaterial({ color: 0xe6e8e9, metalness: .2, roughness: .46 });
+  const baffle = new THREE.MeshStandardMaterial({ color: 0x3b4145, roughness: .77 });
+  const diffuser = new THREE.MeshBasicMaterial({ color: 0xffe7bf, toneMapped: false });
+  const roofNormal = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const [cx, cy, cz] = canopyCenter;
+  const [rx, ry, rz] = canopyRadii;
+
+  for (const side of [-1, 1]) {
+    const row = new THREE.Group();
+    row.name = side < 0 ? 'Port row' : 'Starboard row';
+    lights.add(row);
+    for (const offset of [-.8, -.4, 0, .4, .8]) {
+      const z = .30 * side;
+      const rise = ry * Math.sqrt(1 - (offset / rx) ** 2 - (z / rz) ** 2);
+      roofNormal.set(offset / rx ** 2, rise / ry ** 2, z / rz ** 2).normalize();
+
+      const fixture = new THREE.Group();
+      fixture.position.set(cx + offset, cy + rise, cz + z).addScaledVector(roofNormal, -.016);
+      fixture.quaternion.setFromUnitVectors(up, roofNormal);
+      row.add(fixture);
+      const bezel = new THREE.Mesh(flange, trim);
+      const recess = new THREE.Mesh(housing, baffle);
+      recess.position.y = .001;
+      const face = new THREE.Mesh(lens, diffuser);
+      face.position.y = -.004;
+      fixture.add(bezel, recess, face);
+    }
+  }
+
+  // Four emitters approximate the overlapping light from the ten small diffusers.
+  const illumination = new THREE.Group();
+  for (const x of [-.58, .50]) {
+    for (const z of [-.30, .30]) {
+      const light = new THREE.PointLight(0xffe0b2, 24, 8);
+      light.position.set(x, 1.34, z);
+      illumination.add(light);
+    }
+  }
+  lights.add(illumination);
+  return lights;
+}
+
 export function createSaucerCockpit() {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
@@ -211,7 +260,7 @@ export function createSaucerCockpit() {
   // Only the exterior view draws the tinted glass.
   const glazing = new THREE.MeshBasicMaterial({ visible: false });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe0e6eb, metalness: .08, roughness: .49, side: THREE.BackSide });
-  cockpit.add(buildCanopy(panels, glazing, trim));
+  cockpit.add(buildCanopy(panels, glazing, trim), buildCockpitCeilingLights());
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
     new THREE.MeshStandardMaterial({ color: 0x343635, roughness: .92 }));
   const deckRadius = Math.sqrt(1 - ((deckHeight - canopyCenter[1]) / canopyRadii[1]) ** 2);
@@ -398,6 +447,7 @@ export function createAluminumSaucer() {
 export function createSaucerInterior() {
   const { cockpit } = createSaucerCockpit();
   cockpit.name = 'Saucer cabin cutaway';
+  cockpit.getObjectByName('Recessed ceiling lights').visible = false;
   cockpit.scale.set(feetPerUnit * hullLengthScale, feetPerUnit, feetPerUnit);
   cockpit.position.y = -deckHeight * feetPerUnit;
   const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 5.5);
