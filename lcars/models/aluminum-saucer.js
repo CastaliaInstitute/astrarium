@@ -89,9 +89,9 @@ export function createSaucerCockpit() {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
   const panels = new THREE.MeshStandardMaterial({ color: 0x9faebd, roughness: .66, side: THREE.BackSide });
-  const glazing = new THREE.MeshBasicMaterial({
-    color: 0x64bfd0, side: THREE.BackSide, transparent: true, opacity: .16, depthWrite: false
-  });
+  // Preserve the pane boundaries, but leave the pilot's view completely clear.
+  // Only the exterior view draws the tinted glass.
+  const glazing = new THREE.MeshBasicMaterial({ visible: false });
   cockpit.add(buildCanopy(panels, glazing));
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
     new THREE.MeshStandardMaterial({ color: 0x344458, roughness: .92 }));

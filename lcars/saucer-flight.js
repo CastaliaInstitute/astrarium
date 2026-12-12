@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit } from './models/aluminum-saucer.js?v=252';
+import { createAluminumSaucer, createSaucerCockpit } from './models/aluminum-saucer.js?v=254';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -90,9 +90,11 @@ function startSimulator() {
   starGeometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
   scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xc5dcff, size: 1.4 })));
 
+  const vehicle = new THREE.Group();
+  vehicle.scale.setScalar(craftScale);
+  scene.add(vehicle);
   const { ship, setUnderway } = createAluminumSaucer();
-  ship.scale.setScalar(craftScale);
-  scene.add(ship);
+  vehicle.add(ship);
   const stairs = ship.getObjectByName('Rear-left boarding stairs');
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -125,8 +127,7 @@ function startSimulator() {
 
   const { cockpit: cabin, display } = createSaucerCockpit();
   cabin.visible = false;
-  cabin.scale.copy(ship.scale);
-  scene.add(cabin);
+  vehicle.add(cabin);
 
   const instruments = document.createElement('canvas');
   instruments.width = 912;
@@ -196,7 +197,6 @@ function startSimulator() {
 
   get('centerCockpit').onclick = centerCockpitView;
   get('takeoff').onclick = () => {
-    centerCockpitView();
     normal.copy(position).normalize();
     heading.addScaledVector(normal, -heading.dot(normal)).normalize();
     heading.addScaledVector(normal, .47).normalize();
@@ -245,7 +245,7 @@ function startSimulator() {
       setCockpit(true);
       return;
     }
-    const start = ship.worldToLocal(camera.position.clone());
+    const start = vehicle.worldToLocal(camera.position.clone());
     boarding = {
       elapsed: 0,
       path: new THREE.CatmullRomCurve3([
@@ -390,10 +390,8 @@ function startSimulator() {
     normal.copy(position).normalize();
     right.crossVectors(heading, normal).normalize();
     up.crossVectors(right, heading).normalize();
-    ship.position.copy(position);
-    ship.quaternion.setFromRotationMatrix(orientation.makeBasis(heading, up, right));
-    cabin.position.copy(ship.position);
-    cabin.quaternion.copy(ship.quaternion);
+    vehicle.position.copy(position);
+    vehicle.quaternion.setFromRotationMatrix(orientation.makeBasis(heading, up, right));
 
     camera.up.copy(up);
     if (boarding) {
@@ -405,8 +403,8 @@ function startSimulator() {
       boarding.targets.getPoint(progress, look);
       ship.visible = progress < .50;
       cabin.visible = !ship.visible;
-      ship.localToWorld(camera.position);
-      ship.localToWorld(look);
+      vehicle.localToWorld(camera.position);
+      vehicle.localToWorld(look);
       if (progress === 1) {
         boarding = null;
         setCockpit(true);
@@ -414,20 +412,20 @@ function startSimulator() {
       }
     } else if (cockpit) {
       camera.position.copy(pilotEye);
-      ship.localToWorld(camera.position);
+      vehicle.localToWorld(camera.position);
       if (grounded()) lookAround(dt * (Number(held('left')) - Number(held('right'))),
         dt * (Number(held('up')) - Number(held('down'))));
       const horizontal = Math.cos(cabinPitch);
       look.copy(pilotEye).add(V(horizontal * Math.cos(cabinYaw), Math.sin(cabinPitch),
         horizontal * Math.sin(cabinYaw)));
-      ship.localToWorld(look);
+      vehicle.localToWorld(look);
     } else if (canOrbit()) {
       if (grounded()) orbit(dt * (Number(held('left')) - Number(held('right'))),
         dt * (Number(held('up')) - Number(held('down'))));
       const distance = .94 * Math.max(1, .86 / camera.aspect);
       const horizontal = distance * Math.cos(orbitPitch);
       look.copy(orbitTarget);
-      ship.localToWorld(look);
+      vehicle.localToWorld(look);
       camera.position.copy(look).addScaledVector(heading, -horizontal * Math.cos(orbitYaw))
         .addScaledVector(right, horizontal * Math.sin(orbitYaw))
         .addScaledVector(up, distance * Math.sin(orbitPitch));
