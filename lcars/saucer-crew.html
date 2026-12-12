@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081421">
+  <title>Nautilus crew station</title>
+  <style>
+    :root { color-scheme: dark; color: #edf8fc; background: #081421; font: 16px system-ui, sans-serif; }
+    body { margin: 0; }
+    main { max-width: 32rem; margin: auto; padding: 20px; }
+    a { color: #ffd298; }
+    button, input, select { font: inherit; }
+    button { min-height: 48px; color: inherit; background: #172d44; border: 1px solid #6586a6;
+      border-radius: 7px; padding: 8px 12px; }
+    label { display: block; margin-block: 12px; }
+    [hidden] { display: none !important; }
+    label:has(input[hidden]) { display: none; }
+    .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .pad button { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .pad button:active { background: #22656d; }
+    #power { width: 100%; height: 36px; accent-color: #ffd298; }
+    #status { min-height: 1.5em; color: #b6ecf6; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="./saucer-world.html?v=285">LCARS flight</a>
+    <h1 id="title">Crew stations</h1>
+    <nav id="stations" aria-label="Crew stations">
+      <a href="?station=helm">Helm</a> ·
+      <a href="?station=engineering">Engineering</a> ·
+      <a href="?station=navigation">Navigation</a>
+    </nav>
+    <section id="helm" hidden>
+      <p>Use the touch pad, arrow keys, or a standard gamepad to steer.</p>
+      <div class="pad">
+        <button data-helm="left">← Turn left</button><button data-helm="right">Turn right →</button>
+        <button data-helm="up">↑ Pitch up</button><button data-helm="down">Pitch down ↓</button>
+      </div>
+    </section>
+    <section id="engineering" hidden>
+      <label>Throttle <output id="percent">0%</output>
+        <input id="power" type="range" min="0" max="100" value="0">
+      </label>
+      <button id="cut">Cut thrust</button>
+    </section>
+    <section id="navigation" hidden>
+      <form id="course">
+        <label>Region <select id="region">
+          <option value="earth">Earth</option><option value="solar">Solar system</option>
+          <option value="exoplanet">Exoplanet</option><option value="galaxy">Other galaxy</option>
+        </select></label>
+        <label>Search <input id="query" type="search" hidden disabled></label>
+        <label>Destination <select id="destination" required></select></label>
+        <div id="coordinates" hidden>
+          <label>Latitude <input id="latitude" type="number" min="-90" max="90" step="any"></label>
+          <label>Longitude <input id="longitude" type="number" min="-180" max="180" step="any"></label>
+        </div>
+        <label><input id="engage" type="checkbox"> Follow course when sent</label>
+        <button>Send course</button>
+        <button id="cancel" type="button">Cancel course hold</button>
+      </form>
+      <output id="courseStatus" role="status"></output>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module">
+    import { flightStations, sendStationCommand } from './saucer-crew.js?v=285';
+    import { createCoursePicker, courseParams } from './saucer-destinations.js?v=283';
+
+    const get = id => document.getElementById(id);
+    const station = new URLSearchParams(location.search).get('station');
+
+    if (Object.hasOwn(flightStations, station)) {
+      get('title').textContent = flightStations[station];
+      get(station).hidden = false;
+      get('status').textContent = 'Waiting for input. LCARS must have crew controls enabled.';
+    }
+
+    async function send(command) {
+      try {
+        await sendStationCommand(station, command);
+        get('status').textContent = 'Command sent.';
+      } catch {
+        get('status').textContent = 'Could not reach the crew relay.';
+      }
+    }
+
+    if (station === 'helm') {
+      const held = new Map();
+      let pending = false;
+      let dirty = false;
+      async function transmit() {
+        if (pending || (!dirty && !held.size)) return;
+        dirty = false;
+        pending = true;
+        const directions = new Set(held.values());
+        await send({
+          yaw: Number(directions.has('right')) - Number(directions.has('left')),
+          pitch: Number(directions.has('up')) - Number(directions.has('down'))
+        });
+        pending = false;
+      }
+      function changed() {
+        dirty = true;
+        transmit();
+      }
+      for (const button of document.querySelectorAll('[data-helm]')) {
+        button.onpointerdown = event => {
+          button.setPointerCapture(event.pointerId);
+          held.set(event.pointerId, button.dataset.helm);
+          changed();
+        };
+        button.onlostpointercapture = event => {
+          held.delete(event.pointerId);
+          changed();
+        };
+      }
+      const keys = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+      window.addEventListener('keydown', event => {
+        if (!keys[event.code]) return;
+        event.preventDefault();
+        if (!event.repeat) {
+          held.set(event.code, keys[event.code]);
+          changed();
+        }
+      });
+      window.addEventListener('keyup', event => {
+        if (held.delete(event.code)) changed();
+      });
+      window.addEventListener('blur', () => {
+        if (!held.size) return;
+        held.clear();
+        changed();
+      });
+      function sampleGamepad() {
+        let pad;
+        if (!document.hidden) {
+          try {
+            pad = Array.from(navigator.getGamepads?.() || [])
+              .find(device => device?.connected && device.mapping === 'standard');
+          } catch {}
+        }
+        const x = pad?.axes[0] ?? 0, y = pad?.axes[1] ?? 0;
+        const heading = pad?.buttons[14]?.pressed || x < -.55 ? 'left' :
+          pad?.buttons[15]?.pressed || x > .55 ? 'right' : '';
+        const pitch = pad?.buttons[12]?.pressed || y < -.55 ? 'up' :
+          pad?.buttons[13]?.pressed || y > .55 ? 'down' : '';
+        for (const [axis, value] of [['gamepadX', heading], ['gamepadY', pitch]]) {
+          if ((held.get(axis) || '') === value) continue;
+          if (value) held.set(axis, value);
+          else held.delete(axis);
+          dirty = true;
+        }
+      }
+      setInterval(() => {
+        sampleGamepad();
+        transmit();
+      }, 140);
+    } else if (station === 'engineering') {
+      const power = get('power');
+      power.oninput = () => { get('percent').value = power.value + '%'; };
+      power.onchange = () => send({ power: power.valueAsNumber });
+      get('cut').onclick = () => {
+        power.value = 0;
+        power.oninput();
+        send({ cut: true });
+      };
+    } else if (station === 'navigation') {
+      createCoursePicker({
+        form: get('course'), type: get('region'), destination: get('destination'), query: get('query'),
+        coordinateBox: get('coordinates'), latitude: get('latitude'), longitude: get('longitude'),
+        status: get('courseStatus'), onCourse: target => send({
+          course: courseParams(target).toString(), engage: get('engage').checked
+        })
+      });
+      get('cancel').onclick = () => send({ cancel: true });
+    }
+  </script>
+</body>
+</html>
