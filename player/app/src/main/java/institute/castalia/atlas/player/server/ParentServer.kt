@@ -25,9 +25,15 @@ class ParentServer(
 
     private val voice = institute.castalia.atlas.player.voice.VoiceControl(ctx.applicationContext, sleepGuide)
 
+    private data class CameraCommand(val camera: String, val receivedAt: Long)
+
     private data class FlightFrame(val payload: String, val receivedAt: Long)
 
     companion object {
+        private const val CAMERA_RELAY = "/api/nautilus-camera"
+        private val cameraCommands = java.util.concurrent.ConcurrentHashMap<String, CameraCommand>()
+        private val screenRoles = setOf("front", "port", "starboard")
+        private val cameraViews = setOf("front", "port", "starboard", "cockpit", "follow")
         private const val FLIGHT_RELAY = "/api/nautilus-flight"
         private const val MAX_FLIGHT_FRAME = 4096
 
@@ -66,6 +72,7 @@ class ParentServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        if (session.uri == CAMERA_RELAY) return relayCamera(session)
         if (session.uri == FLIGHT_RELAY) return relayFlight(session)
         if (session.uri == "/projector") {
             return newFixedLengthResponse(Response.Status.REDIRECT, MIME_PLAINTEXT, "").apply {
@@ -83,30 +90,59 @@ class ParentServer(
         }
     }
 
-    private fun relayFlight(session: IHTTPSession): Response {
-        fun response(status: Response.Status, json: String) =
-            newFixedLengthResponse(status, "application/json", json).apply {
-                addHeader("Cache-Control", "no-store")
-            }
+    private fun relayResponse(status: Response.Status, json: String = "{}") =
+        newFixedLengthResponse(status, "application/json", json).apply {
+            addHeader("Cache-Control", "no-store")
+        }
+
+    private fun sameOrigin(session: IHTTPSession): Boolean {
+        val origin = session.headers["origin"]?.let { runCatching { URI(it) }.getOrNull() } ?: return false
+        return origin.scheme in listOf("http", "https") &&
+            session.headers["host"].equals(origin.rawAuthority, ignoreCase = true)
+    }
+
+    private fun relayCamera(session: IHTTPSession): Response {
+        val screen = session.parameters["screen"]?.firstOrNull()
+        if (screen == null || screen !in screenRoles) return relayResponse(Response.Status.BAD_REQUEST)
 
         if (session.method == Method.GET) {
+            val command = cameraCommands[screen]?.takeIf { System.nanoTime() - it.receivedAt < 5_000_000_000L }
+                ?: return relayResponse(Response.Status.OK)
+            return relayResponse(Response.Status.OK, JSONObject()
+                .put("camera", command.camera).put("sequence", command.receivedAt.toString()).toString())
+        }
+        if (session.method != Method.POST) return relayResponse(Response.Status.METHOD_NOT_ALLOWED)
+        if (!sameOrigin(session)) return relayResponse(Response.Status.FORBIDDEN)
+        val length = session.headers["content-length"]?.toIntOrNull() ?: 0
+        if (length !in 1..256 || session.headers["content-type"]?.substringBefore(';') != "application/json") {
+            return relayResponse(Response.Status.BAD_REQUEST)
+        }
+        return try {
+            val parsed = HashMap<String, String>()
+            session.parseBody(parsed)
+            val camera = JSONObject(parsed["postData"] ?: "{}").optString("camera")
+            if (camera !in cameraViews) return relayResponse(Response.Status.BAD_REQUEST)
+            cameraCommands[screen] = CameraCommand(camera, System.nanoTime())
+            relayResponse(Response.Status.OK)
+        } catch (_: Exception) {
+            relayResponse(Response.Status.BAD_REQUEST)
+        }
+    }
+
+    private fun relayFlight(session: IHTTPSession): Response {
+        if (session.method == Method.GET) {
             val current = flightFrame?.takeIf { System.nanoTime() - it.receivedAt < 5_000_000_000L }
-            return response(Response.Status.OK, current?.payload ?: "{}")
+            return relayResponse(Response.Status.OK, current?.payload ?: "{}")
         }
         if (session.method != Method.POST) {
-            return response(Response.Status.METHOD_NOT_ALLOWED, "{}")
+            return relayResponse(Response.Status.METHOD_NOT_ALLOWED)
         }
 
-        val origin = session.headers["origin"]?.let { runCatching { URI(it) }.getOrNull() }
-        val host = session.headers["host"]
-        if (host == null || origin == null || origin.scheme !in listOf("http", "https") ||
-            !host.equals(origin.rawAuthority, ignoreCase = true)) {
-            return response(Response.Status.FORBIDDEN, "{}")
-        }
+        if (!sameOrigin(session)) return relayResponse(Response.Status.FORBIDDEN)
         val length = session.headers["content-length"]?.toIntOrNull() ?: 0
         if (length !in 1..MAX_FLIGHT_FRAME ||
             session.headers["content-type"]?.substringBefore(';') != "application/json") {
-            return response(Response.Status.BAD_REQUEST, "{}")
+            return relayResponse(Response.Status.BAD_REQUEST)
         }
         return try {
             val parsed = HashMap<String, String>()
@@ -116,12 +152,12 @@ class ParentServer(
             val activeSince = packet.optDouble("activeSince")
             val state = packet.optJSONObject("state")
             if (!activeSince.isFinite() || state == null || !validFlightState(kind, state)) {
-                return response(Response.Status.BAD_REQUEST, "{}")
+                return relayResponse(Response.Status.BAD_REQUEST)
             }
             flightFrame = FlightFrame(packet.toString(), System.nanoTime())
-            response(Response.Status.OK, "{}")
+            relayResponse(Response.Status.OK)
         } catch (_: Exception) {
-            response(Response.Status.BAD_REQUEST, "{}")
+            relayResponse(Response.Status.BAD_REQUEST)
         }
     }
 
