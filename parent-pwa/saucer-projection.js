@@ -1,4 +1,34 @@
 export const flightChannel = 'astrarium-nautilus-flight';
+
+const onboard = /^\/(?:saucer-(?:flight|world)\.html|projector\/(?:index\.html)?)$/.test(location.pathname);
+const relayUrl = '/api/nautilus-flight';
+
+function isFlightPacket(packet) {
+  return ['local', 'world'].includes(packet?.kind) && Number.isFinite(packet.activeSince) && packet.state;
+}
+
+export function watchProjectedFlight(receive) {
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(flightChannel);
+  if (channel) {
+    channel.onmessage = ({ data }) => { if (isFlightPacket(data)) receive(data); };
+    channel.postMessage({ request: true });
+  }
+  if (!onboard) return;
+
+  async function poll() {
+    let delay = 120;
+    try {
+      const response = await fetch(relayUrl, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+      if (!response.ok) throw new Error('Flight relay unavailable');
+      const packet = await response.json();
+      if (isFlightPacket(packet)) receive(packet);
+    } catch {
+      delay = 1800;
+    }
+    setTimeout(poll, delay);
+  }
+  poll();
+}
 export const cameraViews = {
   cockpit: 'Cockpit',
   follow: 'Follow',
@@ -34,24 +64,45 @@ export function setWindowCamera(camera, cabin, view, target) {
 }
 
 export function syncProjection(kind, receive) {
-  if (typeof BroadcastChannel === 'undefined') return () => {};
-  const channel = new BroadcastChannel(flightChannel);
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(flightChannel);
   if (receive) {
     let activeSince = 0;
-    channel.onmessage = ({ data }) => {
-      if (data?.kind !== kind || !data.state || data.activeSince < activeSince) return;
-      activeSince = data.activeSince;
-      receive(data.state);
-    };
-    channel.postMessage({ request: true });
+    function accept(packet) {
+      if (!isFlightPacket(packet) || packet.kind !== kind || packet.activeSince < activeSince) return;
+      activeSince = packet.activeSince;
+      receive(packet.state);
+    }
+    if (channel) {
+      channel.onmessage = ({ data }) => accept(data);
+      channel.postMessage({ request: true });
+    }
+    window.addEventListener('message', event => {
+      if (event.source === parent && event.origin === location.origin) accept(event.data?.flightState);
+    });
     return () => {};
   }
 
   let activeSince = Date.now();
   let lastPublish = 0;
+  let lastRelay = -Infinity;
+  let relayBusy = false;
   let state;
   function publish() {
-    if (state) channel.postMessage({ kind, activeSince, state });
+    if (!state) return;
+    const packet = { kind, activeSince, state };
+    channel?.postMessage(packet);
+    const now = performance.now();
+    if (!onboard || relayBusy || now - lastRelay < 120) return;
+    relayBusy = true;
+    lastRelay = now;
+    fetch(relayUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(packet), signal: AbortSignal.timeout(1500)
+    }).then(response => {
+      if (!response.ok) throw new Error('Flight relay unavailable');
+    }).catch(() => {
+      lastRelay = performance.now() + 1800;
+    }).finally(() => { relayBusy = false; });
   }
   function makeActive() {
     activeSince = Date.now();
@@ -60,7 +111,7 @@ export function syncProjection(kind, receive) {
   window.addEventListener('focus', makeActive);
   window.addEventListener('pointerdown', makeActive);
   window.addEventListener('keydown', makeActive);
-  channel.onmessage = ({ data }) => { if (data?.request) publish(); };
+  if (channel) channel.onmessage = ({ data }) => { if (data?.request && state) channel.postMessage({ kind, activeSince, state }); };
   return (now, snapshot) => {
     if (now - lastPublish < 85) return;
     lastPublish = now;

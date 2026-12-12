@@ -12,6 +12,7 @@ import institute.castalia.atlas.player.sleep.SleepGuide
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
+import java.net.URI
 import java.util.Calendar
 
 class ParentServer(
@@ -24,7 +25,16 @@ class ParentServer(
 
     private val voice = institute.castalia.atlas.player.voice.VoiceControl(ctx.applicationContext, sleepGuide)
 
+    private data class FlightFrame(val payload: String, val receivedAt: Long)
+
     companion object {
+        private const val FLIGHT_RELAY = "/api/nautilus-flight"
+        private const val MAX_FLIGHT_FRAME = 4096
+
+        // The projector listens on two ports. Both serve the same live flight.
+        @Volatile
+        private var flightFrame: FlightFrame? = null
+
         private const val PORT = 8080
 
         @Volatile
@@ -56,6 +66,12 @@ class ParentServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        if (session.uri == FLIGHT_RELAY) return relayFlight(session)
+        if (session.uri == "/projector") {
+            return newFixedLengthResponse(Response.Status.REDIRECT, MIME_PLAINTEXT, "").apply {
+                addHeader("Location", "/projector/")
+            }
+        }
         if (session.method == Method.OPTIONS) {
             return cors(newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, ""))
         }
@@ -64,6 +80,69 @@ class ParentServer(
             cors(r)
         } catch (e: Exception) {
             cors(newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, e.toString()))
+        }
+    }
+
+    private fun relayFlight(session: IHTTPSession): Response {
+        fun response(status: Response.Status, json: String) =
+            newFixedLengthResponse(status, "application/json", json).apply {
+                addHeader("Cache-Control", "no-store")
+            }
+
+        if (session.method == Method.GET) {
+            val current = flightFrame?.takeIf { System.nanoTime() - it.receivedAt < 5_000_000_000L }
+            return response(Response.Status.OK, current?.payload ?: "{}")
+        }
+        if (session.method != Method.POST) {
+            return response(Response.Status.METHOD_NOT_ALLOWED, "{}")
+        }
+
+        val origin = session.headers["origin"]?.let { runCatching { URI(it) }.getOrNull() }
+        val host = session.headers["host"]
+        if (host == null || origin == null || origin.scheme !in listOf("http", "https") ||
+            !host.equals(origin.rawAuthority, ignoreCase = true)) {
+            return response(Response.Status.FORBIDDEN, "{}")
+        }
+        val length = session.headers["content-length"]?.toIntOrNull() ?: 0
+        if (length !in 1..MAX_FLIGHT_FRAME ||
+            session.headers["content-type"]?.substringBefore(';') != "application/json") {
+            return response(Response.Status.BAD_REQUEST, "{}")
+        }
+        return try {
+            val parsed = HashMap<String, String>()
+            session.parseBody(parsed)
+            val packet = JSONObject(parsed["postData"] ?: "{}")
+            val kind = packet.optString("kind")
+            val activeSince = packet.optDouble("activeSince")
+            val state = packet.optJSONObject("state")
+            if (!activeSince.isFinite() || state == null || !validFlightState(kind, state)) {
+                return response(Response.Status.BAD_REQUEST, "{}")
+            }
+            flightFrame = FlightFrame(packet.toString(), System.nanoTime())
+            response(Response.Status.OK, "{}")
+        } catch (_: Exception) {
+            response(Response.Status.BAD_REQUEST, "{}")
+        }
+    }
+
+    private fun validFlightState(kind: String, state: JSONObject): Boolean {
+        fun numbers(vararg keys: String) = keys.all { state.optDouble(it).isFinite() }
+        fun vector(key: String): Boolean {
+            val values = state.optJSONArray(key) ?: return false
+            return values.length() == 3 && (0..2).all { values.optDouble(it).isFinite() }
+        }
+        return when (kind) {
+            "local" -> {
+                val site = state.optJSONObject("site") ?: return false
+                site.optDouble("latitude").isFinite() && site.optDouble("longitude").isFinite() &&
+                    state.optString("state") in listOf("parked", "drive", "manual", "return", "touchdown") &&
+                    numbers("thrust") && vector("position") && vector("velocity") && vector("heading")
+            }
+            "world" -> state.optString("domain") in listOf("earth", "space") &&
+                state.optString("medium") in listOf("air", "water") && state.opt("isFlying") is Boolean &&
+                numbers("latitude", "longitude", "altitude", "pitch", "bank", "vertical", "galacticYaw", "galacticPitch") &&
+                vector("forward") && vector("galactic")
+            else -> false
         }
     }
 
@@ -434,6 +513,7 @@ class ParentServer(
 
     private fun static(uri: String): Response {
         val path = when {
+            uri == "/projector/" -> "projector/index.html"
             uri == "/align" || uri == "/align/" -> "pwa/align.html"
             else -> uri.trimStart('/').ifEmpty { "index.html" }
         }

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=279';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
@@ -268,7 +268,7 @@ async function start() {
         return;
       }
       const params = new URLSearchParams({
-        v: 279, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        v: 280, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
         bearing: bearingDegrees().toFixed(2)
       });
       location.href = './saucer-flight.html?' + params;
