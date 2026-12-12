@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { galacticPosition } from './saucer-destinations.js?v=266';
+import { galacticPosition } from './saucer-destinations.js?v=267';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const bands = [

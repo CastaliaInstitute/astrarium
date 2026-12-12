@@ -23,11 +23,22 @@ export function getExoplanets() {
         if (!response.ok) throw new Error('Exoplanet catalog unavailable.');
         return response.json();
       })
-      .then(({ planets }) => planets.filter(p => Number.isFinite(p.ra) && Number.isFinite(p.dec) &&
-        Number.isFinite(p.sy_dist) && p.sy_dist > 0).map(p => ({
-        type: 'exoplanet', id: p.pl_name, name: p.pl_name, host: p.hostname,
-        ra: p.ra, dec: p.dec, distance: p.sy_dist * 3.2615638
-      })))
+      .then(({ planets }) => {
+        // Some default planetary rows omit the distance even though their host is measured.
+        // TRAPPIST-1 is 12.43 pc (NASA Exoplanet Archive / Gaia astrometry).
+        const hostDistances = new Map([['TRAPPIST-1', 12.43]]);
+        for (const planet of planets) {
+          if (Number.isFinite(planet.sy_dist) && planet.sy_dist > 0) {
+            hostDistances.set(planet.hostname, planet.sy_dist);
+          }
+        }
+        return planets.flatMap(planet => {
+          const parsecs = planet.sy_dist > 0 ? planet.sy_dist : hostDistances.get(planet.hostname);
+          if (!Number.isFinite(planet.ra) || !Number.isFinite(planet.dec) || !Number.isFinite(parsecs)) return [];
+          return [{ type: 'exoplanet', id: planet.pl_name, name: planet.pl_name, host: planet.hostname,
+            ra: planet.ra, dec: planet.dec, distance: parsecs * 3.2615638 }];
+        });
+      })
       .catch(error => { catalog = null; throw error; });
   }
   return catalog;
