@@ -629,7 +629,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
           </div>
           <p class="note" id="saucerPreviewHint">Drag or use the arrow keys to orbit.</p>
           <div class="btnrow">
-            <a class="saucer-sim-link" href="./saucer-flight.html?v=259">Open flight simulator</a>
+            <a class="saucer-sim-link" href="./saucer-flight.html?v=260">Open flight simulator</a>
             <button class="ghost" id="saucerCourseBtn">Plot course</button>
             <button class="primary" id="saucerLaunchBtn">Launch journey</button>
             <span id="saucerLaunchStatus" role="status"></span>
@@ -3711,7 +3711,7 @@ async function openSaucerPreview() {
   if (saucerPreview || loadingSaucerPreview) return;
   loadingSaucerPreview = true;
   try {
-    const { mountSaucerPreview } = await import('./saucer-preview.js?v=259');
+    const { mountSaucerPreview } = await import('./saucer-preview.js?v=260');
     saucerPreview = mountSaucerPreview($('saucerPreview'));
     $('saucerInteriorBtn').disabled = false;
     $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';

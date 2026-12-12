@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=259';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=260';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=258';
 
@@ -198,20 +198,58 @@ function startSimulator() {
     orbitPitch = clamp(orbitPitch + pitch, .12, 1.32);
   }
 
-  function hitStairs(event) {
+  function aimAtPointer(event) {
     const bounds = canvas.getBoundingClientRect();
     pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1,
       1 - (event.clientY - bounds.top) / bounds.height * 2);
     ray.setFromCamera(pointer, camera);
+  }
+
+  function hitStairs(event) {
+    aimAtPointer(event);
     return ray.intersectObject(ship, true)[0]?.object.parent === stairs;
   }
 
-  const { cockpit: cabin, display } = createSaucerCockpit();
+  const { cockpit: cabin, display, controls, needles } = createSaucerCockpit();
   cabin.visible = false;
   vehicle.add(cabin);
 
+  const flightActions = {
+    blastoff: { enabled: () => !get('takeoff').disabled, run: () => get('takeoff').click() },
+    lowerThrust: { enabled: () => state === 'manual' && thrust > 0, run: () => setThrottle(thrust - 10) },
+    raiseThrust: { enabled: () => state === 'manual' && thrust < 100, run: () => setThrottle(thrust + 10) },
+    brake: { enabled: () => state === 'manual', run: () => velocity.multiplyScalar(.72) },
+    return: { enabled: () => !get('return').disabled, run: () => get('return').click() }
+  };
+  const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
+  for (const button of dashboardButtons) {
+    const plate = document.createElement('canvas');
+    plate.width = 192;
+    plate.height = 96;
+    const text = plate.getContext('2d');
+    text.font = button.name.length === 1 ? 'bold 72px system-ui' : 'bold 40px system-ui';
+    text.textAlign = 'center';
+    text.textBaseline = 'middle';
+    text.fillStyle = '#eff6fa';
+    text.fillText(button.name, 96, 48, 176);
+    const map = new THREE.CanvasTexture(plate);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(.077, .046),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    label.rotation.y = -Math.PI / 2;
+    label.position.x = -.0095;
+    button.add(label);
+    button.userData.activeColor = button.material.color.clone();
+  }
+
+  function hitDashboard(event) {
+    aimAtPointer(event);
+    const first = ray.intersectObject(cabin, true).find(hit => hit.object.material.visible)?.object;
+    return flightActions[first?.userData.dashboardAction || first?.parent?.userData.dashboardAction];
+  }
+
   const instruments = document.createElement('canvas');
-  instruments.width = 912;
+  instruments.width = 1040;
   instruments.height = 144;
   const ink = instruments.getContext('2d');
   const displayTexture = new THREE.CanvasTexture(instruments);
@@ -222,17 +260,26 @@ function startSimulator() {
 
   function drawDashboard(altitude, speed) {
     ink.fillStyle = '#09141f';
-    ink.fillRect(0, 0, 912, 144);
+    ink.fillRect(0, 0, instruments.width, instruments.height);
+    const bearing = Math.round(THREE.MathUtils.euclideanModulo(
+      THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)), 360)) % 360;
     for (const [index, label, value] of [
-      [0, 'ALTITUDE', altitude], [1, 'SPEED', speed], [2, 'THROTTLE', throttle.value + '%']
+      [0, 'ALT AGL', altitude], [1, 'SPEED', speed], [2, 'HEADING', String(bearing).padStart(3, '0') + '°'],
+      [3, 'THROTTLE', throttle.value + '%']
     ]) {
-      const x = 21 + index * 304;
-      ink.fillStyle = '#c0a078';
-      ink.font = 'bold 28px monospace';
-      ink.fillText(label, x, 42);
-      ink.fillStyle = '#ffce85';
-      ink.font = 'bold 43px monospace';
-      ink.fillText(value, x, 104, 275);
+      const x = 18 + index * 260;
+      ink.fillStyle = '#a4bdca';
+      ink.font = 'bold 27px monospace';
+      ink.fillText(label, x, 43);
+      ink.fillStyle = '#b3efff';
+      ink.font = 'bold 40px monospace';
+      ink.fillText(value, x, 102, 225);
+    }
+    needles.speed.rotation.z = Math.PI * (.75 - 1.5 * clamp(velocity.length() / 90, 0, 1));
+    needles.throttle.rotation.z = Math.PI * (.75 - 1.5 * thrust / 100);
+    for (const button of dashboardButtons) {
+      const enabled = flightActions[button.userData.dashboardAction].enabled();
+      button.material.color.copy(button.userData.activeColor).multiplyScalar(enabled ? 1 : .33);
     }
     displayTexture.needsUpdate = true;
   }
@@ -400,7 +447,8 @@ function startSimulator() {
   });
   canvas.addEventListener('pointermove', event => {
     if (!drag) {
-      canvas.style.cursor = !boarding && canOrbit() ? (grounded() && hitStairs(event) ? 'pointer' : 'grab') : (cockpit ? 'grab' : '');
+      const canClick = !boarding && (cockpit ? hitDashboard(event)?.enabled() : grounded() && hitStairs(event));
+      canvas.style.cursor = canClick ? 'pointer' : (!boarding && (cockpit || canOrbit()) ? 'grab' : '');
       return;
     }
     if (drag.id !== event.pointerId || boarding) return;
@@ -418,7 +466,13 @@ function startSimulator() {
     if (drag?.id !== event.pointerId) return;
     const tap = !drag.moved && Math.hypot(drag.x - event.clientX, drag.y - event.clientY) < 6;
     drag = null;
-    if (tap && grounded() && !cockpit && hitStairs(event)) board();
+    if (!tap) return;
+    if (cockpit) {
+      const action = hitDashboard(event);
+      if (action?.enabled()) action.run();
+    } else if (grounded() && hitStairs(event)) {
+      board();
+    }
   });
   canvas.addEventListener('lostpointercapture', event => {
     if (drag?.id === event.pointerId) drag = null;
