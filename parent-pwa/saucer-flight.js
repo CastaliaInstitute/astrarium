@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=260';
 
-import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=258';
+import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -36,6 +36,22 @@ let approach = false;
 let cockpit = false;
 let thrust = 0;
 let renderer;
+const fullscreen = get('fullscreen');
+const simulator = get('simulator');
+if (document.fullscreenEnabled && simulator.requestFullscreen) {
+  fullscreen.hidden = false;
+  fullscreen.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await simulator.requestFullscreen();
+    } catch {
+      // The viewport layout remains available in embedded browsers.
+    }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  });
+}
 
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
@@ -181,13 +197,13 @@ function startSimulator() {
   const pointer = new THREE.Vector2();
   const pilotEye = V(.34, .90, -.31);
   const pilotYaw = .23;
-  const pilotPitch = -.22;
+  const pilotPitch = -.28;
   let cabinYaw = pilotYaw;
   let cabinPitch = pilotPitch;
   const orbitTarget = V(-.035 / craftScale, .37, 0);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let orbitYaw = -.30;
-  let orbitPitch = .45;
+  let orbitPitch = .30;
   let boarding;
   let flightOrbit = false;
   const grounded = () => state === 'parked' || state === 'touchdown';
@@ -351,9 +367,14 @@ function startSimulator() {
     setThrottle(0);
     flightState('parked');
   };
+  function cockpitFieldOfView() {
+    const horizontal = THREE.MathUtils.degToRad(29);
+    return Math.max(74, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(horizontal) / camera.aspect)));
+  }
+
   function setCockpit(inside) {
     cockpit = inside;
-    camera.fov = inside ? 74 : 56;
+    camera.fov = inside ? cockpitFieldOfView() : 56;
     camera.updateProjectionMatrix();
     const button = get('cockpit');
     button.setAttribute('aria-pressed', String(inside));
@@ -547,7 +568,7 @@ function startSimulator() {
     if (boarding) {
       boarding.elapsed += dt;
       const progress = Math.min(boarding.elapsed / 2.5, 1);
-      camera.fov = THREE.MathUtils.lerp(56, 74, THREE.MathUtils.smoothstep(progress, .55, 1));
+      camera.fov = THREE.MathUtils.lerp(56, cockpitFieldOfView(), THREE.MathUtils.smoothstep(progress, .55, 1));
       camera.updateProjectionMatrix();
       boarding.path.getPoint(progress, camera.position);
       boarding.targets.getPoint(progress, look);
@@ -600,6 +621,7 @@ function startSimulator() {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    if (cockpit) camera.fov = cockpitFieldOfView();
     camera.updateProjectionMatrix();
   }
 
