@@ -36,8 +36,8 @@ export function mountSaucerPreview(canvas) {
 
   const camera = new THREE.PerspectiveCamera(34, 1, .1, 180);
   const views = {
-    exterior: { focus: new THREE.Vector3(-.38, .57, 0), radius: 8.4, azimuth: .52, elevation: .20 },
-    interior: { focus: new THREE.Vector3(0, 3.2, 0), radius: 66, azimuth: -.55, elevation: .94 }
+    exterior: { focus: new THREE.Vector3(-.38, .57, 0), radius: 8.6, azimuth: 2.78, elevation: .22 },
+    interior: { focus: new THREE.Vector3(0, 3.2, 0), radius: 66, azimuth: 4.18, elevation: .94 }
   };
   let view = views.exterior;
   let activePointer = null;

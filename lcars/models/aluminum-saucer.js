@@ -67,7 +67,60 @@ export function createAluminumSaucer() {
   add(sphere, aluminum, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
   add(sphere, aluminum, [-.61, 1.93, 0], [.105, .105, .105]);
 
-  return { ship, setUnderway: (underway) => { turbine.emissiveIntensity = underway ? 1.7 : .2; } };
+  const boarding = new THREE.Group();
+  boarding.name = 'Rear-left boarding stairs';
+  ship.add(boarding);
+  const stairX = -1.10;
+  const sillY = .13;
+  const sillZ = -1.10;
+  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), aluminum, [stairX, sillY + .35, sillZ + .12]);
+  hatch.name = 'Rear-left boarding hatch';
+  hatch.rotation.y = .28;
+  const doorway = add(new THREE.BoxGeometry(.43, .61, .02), gasket, [stairX, sillY + .34, sillZ + .065]);
+  doorway.rotation.copy(hatch.rotation);
+
+  function stairPart(geometry, material, position) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    boarding.add(mesh);
+    return mesh;
+  }
+
+  stairPart(new THREE.BoxGeometry(.57, .07, .30), aluminum, [stairX, sillY - .035, sillZ - .13]);
+  const tread = new THREE.BoxGeometry(.55, .055, .18);
+  const stepCount = 6;
+  for (let step = 0; step < stepCount; step++) {
+    stairPart(tread, aluminum, [stairX, sillY - .16 * (step + 1), sillZ - .34 - .17 * step]);
+  }
+
+  function railBetween(start, end) {
+    const bottom = new THREE.Vector3(...start);
+    const top = new THREE.Vector3(...end);
+    const axis = top.clone().sub(bottom);
+    const center = bottom.addScaledVector(axis, .5);
+    const rail = stairPart(new THREE.CylinderGeometry(.018, .018, axis.length(), 10), aluminum, center.toArray());
+    rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+  }
+
+  for (const side of [-1, 1]) {
+    const x = stairX + side * .26;
+    const topZ = sillZ - .26;
+    const bottomZ = sillZ - 1.19;
+    const bottomY = sillY - .96;
+    railBetween([x, sillY - .09, topZ], [x, bottomY - .03, bottomZ]);
+    railBetween([x, sillY, topZ], [x, sillY + .45, topZ]);
+    railBetween([x, bottomY, bottomZ], [x, bottomY + .45, bottomZ]);
+    railBetween([x, sillY + .45, topZ], [x, bottomY + .45, bottomZ]);
+  }
+
+  return {
+    ship,
+    setUnderway(underway) {
+      turbine.emissiveIntensity = underway ? 1.7 : .2;
+      boarding.visible = !underway;
+      doorway.visible = !underway;
+    }
+  };
 }
 
 // Interior scene units are feet. +X points toward the windshield.
@@ -97,8 +150,16 @@ export function createSaucerInterior() {
   // open above the wall tops for the cutaway view.
   for (const side of [-1, 1]) {
     const z = side * (width / 2 + .15);
-    box('Sidewall', aluminum, [length, wallHeight, .3], [0, wallHeight / 2, z]);
-    for (const x of [-10.5, 0, 10.5]) {
+    if (side === -1) {
+      // The rear-left opening connects to the exterior boarding stairs.
+      box('Rear sidewall', aluminum, [4, wallHeight, .3], [-15.5, wallHeight / 2, z]);
+      box('Sidewall', aluminum, [26.5, wallHeight, .3], [4.25, wallHeight / 2, z]);
+      box('Boarding hatch header', aluminum, [4.5, 1.3, .3], [-11.25, 7.35, z]);
+      box('Boarding threshold', trim, [4.5, .10, .48], [-11.25, .05, z]);
+    } else {
+      box('Sidewall', aluminum, [length, wallHeight, .3], [0, wallHeight / 2, z]);
+    }
+    for (const x of side === -1 ? [0, 10.5] : [-10.5, 0, 10.5]) {
       box('Side window', glass, [8.8, 3.8, .05], [x, 5.4, side * (width / 2 - .025)]);
     }
   }
@@ -106,7 +167,6 @@ export function createSaucerInterior() {
   box('Windshield', glass, [.05, 4.1, 17.5], [length / 2 - .025, 5.5, 0]);
   box('Cockpit console', trim, [2.4, 2.9, 13], [15.7, 1.45, 0]);
   box('Aft bulkhead', aluminum, [.3, wallHeight, width + .6], [-length / 2 - .15, wallHeight / 2, 0]);
-  box('Aft hatch', trim, [.08, 6.7, 4.5], [-length / 2 + .04, 3.35, 0]);
 
   return cabin;
 }
