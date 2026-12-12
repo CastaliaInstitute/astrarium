@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=278';
 import { bindSaucerPaint } from './saucer-paint.js?v=274';
-import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=274';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
 import { createDaylight } from './saucer-daylight.js?v=268';
 
@@ -39,6 +40,9 @@ function makeRelief(buffer) {
 }
 
 async function start() {
+  const route = new URLSearchParams(location.search);
+  const projectionMode = route.has('projection');
+  document.documentElement.classList.toggle('projected-flight', projectionMode);
   const response = await fetch('./earth-landing/noaa-global-relief.i16');
   if (!response.ok) throw new Error('Global relief could not be loaded.');
   const elevation = makeRelief(await response.arrayBuffer());
@@ -54,12 +58,23 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
+  const { cockpit: cabin } = createSaucerCockpit();
+  const cameraAim = V();
+  let cameraView = 'follow';
+  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || 'follow', view => {
+    cameraView = view;
+    camera.fov = view === 'follow' ? 54 : 74;
+    camera.updateProjectionMatrix();
+  });
+  if (projectionMode) window.addEventListener('message', event => {
+    if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
+  });
   const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
   bindSaucerPaint($('saucerPaint'), setPaint);
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
-  earth.add(ship);
+  earth.add(ship, cabin);
   const skyLight = new THREE.HemisphereLight(0xeaf5ff, 0x647784, 1.65);
   const earthSun = new THREE.DirectionalLight(0xffeac4, 2.4);
   earthSun.shadow.mapSize.set(768, 768);
@@ -250,7 +265,7 @@ async function start() {
         return;
       }
       const params = new URLSearchParams({
-        v: 276, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
+        v: 278, fromLat: (latitude / radians).toFixed(6), fromLon: (longitude / radians).toFixed(6),
         bearing: bearingDegrees().toFixed(2)
       });
       location.href = './saucer-flight.html?' + params;
@@ -276,7 +291,7 @@ async function start() {
     } else sync();
   };
   function switchShip() {
-    (domain === 'earth' ? earth : space).add(ship);
+    (domain === 'earth' ? earth : space).add(ship, cabin);
     const scale = domain === 'earth' ? hullMetresPerUnit : 18;
     ship.scale.set(scale * hullLengthScale, scale, scale);
     setUnderway(domain === 'space' || isFlying);
@@ -421,7 +436,7 @@ async function start() {
     sea.position.y = y - altitude;
     const submerged = medium === 'water';
     if (submerged) camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
-    camera.lookAt(ship.position);
+    drawCabinCamera();
   }
 
   function setAttitude(direction, roll) {
@@ -431,12 +446,25 @@ async function start() {
     ship.rotateX(roll);
   }
 
+  function drawCabinCamera() {
+    cabin.visible = cameraView !== 'follow';
+    ship.visible = !cabin.visible;
+    camera.up.set(0, 1, 0);
+    if (cabin.visible) {
+      cabin.position.copy(ship.position);
+      cabin.quaternion.copy(ship.quaternion);
+      cabin.scale.copy(ship.scale);
+      setWindowCamera(camera, cabin, cameraView, cameraAim);
+    } else cameraAim.copy(ship.position);
+    camera.lookAt(cameraAim);
+  }
+
   function advanceSpace(dt) {
     galacticYaw += demand('right', 'left') * dt;
     galacticPitch = clamp(galacticPitch + demand('up', 'down') * dt, -1.45, 1.45);
     sight.set(Math.cos(galacticPitch) * Math.cos(galacticYaw), Math.sin(galacticPitch),
       Math.cos(galacticPitch) * Math.sin(galacticYaw));
-    if (running && following) {
+    if (!projectionMode && running && following) {
       steerTo.subVectors(courseTarget, galactic);
       const remaining = steerTo.length();
       const warp = Math.max(.1, courseLength / 32) * (Number($('power').value) / 55);
@@ -449,18 +477,17 @@ async function start() {
         galacticPitch = Math.asin(sight.y);
         galactic.addScaledVector(sight, warp * dt);
       }
-    } else if (running) {
+    } else if (!projectionMode && running) {
       galactic.addScaledVector(sight, Number($('power').value) * 3 * dt);
     }
     ship.position.copy(galactic);
     updateLandingGear(false, dt);
     setAttitude(sight, demand('right','left') * .22);
     camera.position.copy(galactic).addScaledVector(sight, -228).add(V(0, 80, -42));
-    camera.lookAt(galactic);
+    drawCabinCamera();
   }
 
   buildGalaxy();
-  const route = new URLSearchParams(location.search);
   const fromLat = route.get('fromLat'), fromLon = route.get('fromLon');
   const bearing = parseFloat(route.get('bearing'));
   if (fromLat !== null && fromLon !== null && Number.isFinite(Number(fromLat)) &&
@@ -494,6 +521,22 @@ async function start() {
       $('plottedCourse').textContent = 'Destination data unavailable.';
     }
   }
+  const publishFlight = syncProjection('world', projectionMode ? snapshot => {
+    if (domain !== snapshot.domain) {
+      domain = snapshot.domain;
+      switchShip();
+    }
+    if (isFlying !== snapshot.isFlying) {
+      isFlying = snapshot.isFlying;
+      setUnderway(domain === 'space' || isFlying);
+    }
+    ({ latitude, longitude, altitude, pitch, bank, vertical, medium, galacticYaw, galacticPitch } = snapshot);
+    outward.copy(globePoint(latitude, longitude));
+    forward.fromArray(snapshot.forward);
+    galactic.fromArray(snapshot.galactic);
+    if (anchor.distanceTo(outward) * earthRadius > 14000) rebase();
+  } : null);
+
   new ResizeObserver(() => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -503,8 +546,12 @@ async function start() {
   renderer.setAnimationLoop(now => {
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
+    if (!projectionMode) publishFlight(now, () => ({
+      domain, isFlying, latitude, longitude, altitude, pitch, bank, vertical, medium,
+      forward: forward.toArray(), galactic: galactic.toArray(), galacticYaw, galacticPitch
+    }));
     if (domain === 'earth') {
-      let remaining = dt * Number($('time').value);
+      let remaining = projectionMode ? 0 : dt * Number($('time').value);
       while (remaining > 0) {
         const step = Math.min(.045, remaining);
         advanceEarth(step);
