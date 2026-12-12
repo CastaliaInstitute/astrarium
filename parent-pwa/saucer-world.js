@@ -106,18 +106,23 @@ async function start() {
   const sun = new THREE.Mesh(solarGeometry, new THREE.MeshBasicMaterial({ color: 0xffd275 }));
   sun.scale.setScalar(695700000 / auMetres * solarRenderUnits);
   solarSystem.add(sun);
-  const solarEarth = V(1, 0, 0);
+  const planetMaps = new THREE.TextureLoader();
+  const planetCenters = new Map();
   for (const planet of solarPlanets) {
     const material = new THREE.MeshStandardMaterial({ color: planet.color, roughness: 1 });
-    if (planet.id === 'earth') {
+    planetMaps.load(`./sky/planets/${planet.id}.jpg`, texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       material.color.setHex(0xffffff);
-      material.map = new THREE.TextureLoader().load('./sky/planets/earth.jpg', texture => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.needsUpdate = true;
-      });
-    }
+      material.map = texture;
+      material.needsUpdate = true;
+    }, undefined, () => {
+      // Keep the colored globe available when its image cannot load.
+    });
     const body = new THREE.Mesh(solarGeometry, material);
-    body.position.copy(orbitalPosition(planet)).multiplyScalar(solarRenderUnits);
+    const center = orbitalPosition(planet);
+    planetCenters.set(planet.id, center);
+    body.position.copy(center).multiplyScalar(solarRenderUnits);
     body.scale.setScalar(planet.radius / auMetres * solarRenderUnits);
     solarSystem.add(body);
     const points = Array.from({ length: 129 }, (_, index) => {
@@ -200,8 +205,28 @@ async function start() {
       const radial = Math.sqrt(1 - y * y);
       solarStars.push(V(radial * Math.cos(angle), y, radial * Math.sin(angle)).multiplyScalar(500 * solarRenderUnits));
     }
-    solarSystem.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(solarStars),
-      new THREE.PointsMaterial({ color: 0xaeb8d4, size: 1, sizeAttenuation: false })));
+    const sky = new THREE.Points(new THREE.BufferGeometry().setFromPoints(solarStars),
+      new THREE.PointsMaterial({ color: 0xaeb8d4, size: 1, sizeAttenuation: false }));
+    solarSystem.add(sky);
+    loadCatalogSky(sky).catch(() => {});
+  }
+
+  async function loadCatalogSky(sky) {
+    const response = await fetch('/api/v1/solar-sky', { signal: AbortSignal.timeout(5000) });
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/octet-stream')) return;
+    const bytes = await response.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength % 8 || bytes.byteLength > 240000) return;
+    const coordinates = new DataView(bytes);
+    const positions = new Float32Array(bytes.byteLength / 8 * 3);
+    const target = { distance: 1 };
+    for (let i = 0; i < positions.length / 3; i++) {
+      target.ra = coordinates.getFloat32(i * 8, true) / radians;
+      target.dec = coordinates.getFloat32(i * 8 + 4, true) / radians;
+      galacticPosition(target).sub(sunPosition).multiplyScalar(500 * solarRenderUnits).toArray(positions, i * 3);
+    }
+    sky.geometry.dispose();
+    sky.geometry = new THREE.BufferGeometry();
+    sky.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   }
 
   function surfaceElevation(lat, lon) {
@@ -300,6 +325,8 @@ async function start() {
 
   function updateCourseDisplay() {
     $('followCourse').hidden = !course || arrived;
+    $('explorePlanet').hidden = course?.type !== 'solar';
+    if (course?.type === 'solar') $('explorePlanet').textContent = 'Explore ' + course.name;
     if (!course) return;
     $('followCourse').textContent = following ? 'Cancel course hold' : 'Follow course';
     let range = '';
@@ -342,6 +369,23 @@ async function start() {
     setUnderway(true);
     sync();
   }
+
+  $('explorePlanet').onclick = () => {
+    if (course?.type !== 'solar') return;
+    const center = planetCenters.get(course.id);
+    const sunward = center.clone().negate().normalize();
+    sunward.y = .28;
+    sunward.normalize();
+    galactic.copy(center).addScaledVector(sunward, 3 * course.radius / auMetres)
+      .multiplyScalar(auLightYears).add(sunPosition);
+    galacticYaw = Math.atan2(-sunward.z, -sunward.x);
+    galacticPitch = Math.asin(-sunward.y);
+    domain = 'space';
+    driving = isFlying = false;
+    spaceSpeed = 0;
+    finishCourse();
+    updateViewScene();
+  };
 
   $('followCourse').onclick = () => {
     if (!course || arrived) return;
@@ -762,7 +806,11 @@ async function start() {
     if (layer === 'solar') {
       solarCoordinates(galactic, localSolar);
       ship.position.copy(localSolar).multiplyScalar(solarRenderUnits);
-      const clearance = localSolar.distanceTo(solarEarth) - earthRadius / auMetres;
+      let clearance = Infinity;
+      for (const planet of solarPlanets) {
+        const center = planetCenters.get(planet.id);
+        clearance = Math.min(clearance, localSolar.distanceTo(center) - planet.radius / auMetres);
+      }
       scale = clamp(clearance * .012, 2e-9, .10) * solarRenderUnits;
     } else ship.position.copy(galactic);
     ship.scale.set(scale * hullLengthScale, scale, scale);
