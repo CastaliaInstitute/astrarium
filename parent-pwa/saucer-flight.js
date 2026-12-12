@@ -204,6 +204,7 @@ function startSimulator() {
   const pilotEye = V(.34, .90, -.31);
   const pilotYaw = .23;
   const pilotPitch = -.28;
+  let lastPitchInput = 0;
   let cabinYaw = pilotYaw;
   let cabinPitch = pilotPitch;
   const orbitTarget = V(-.035 / craftScale, .37, 0);
@@ -369,7 +370,9 @@ function startSimulator() {
     normal.copy(landingNormal);
     heading.addScaledVector(normal, -heading.dot(normal)).normalize();
     heading.addScaledVector(normal, .47).normalize();
-    velocity.copy(normal).multiplyScalar(9);
+    velocity.copy(heading).setY(0).normalize().multiplyScalar(18);
+    velocity.y = 7;
+    lastPitchInput = performance.now();
     position.addScaledVector(normal, .15);
     setThrottle(68);
     flightState('manual');
@@ -454,7 +457,8 @@ function startSimulator() {
     heading.applyAxisAngle(normal, yaw);
     right.crossVectors(heading, normal).normalize();
     const angle = Math.asin(clamp(heading.dot(normal), -1, 1));
-    heading.applyAxisAngle(right, clamp(angle + pitch, -1.22, 1.22) - angle).normalize();
+    if (pitch) lastPitchInput = performance.now();
+    heading.applyAxisAngle(right, clamp(angle + pitch, -.59, .59) - angle).normalize();
   }
 
   function held(action) {
@@ -536,8 +540,16 @@ function startSimulator() {
         dt * 1.15 * (Number(held('up')) - Number(held('down'))));
       const thrustChange = Number(held('thrust')) - Number(held('reduce'));
       if (thrustChange) setThrottle(thrust + thrustChange * dt * 90);
-      velocity.addScaledVector(heading, dt * 36 * thrust / 100);
-      velocity.y -= dt * 9.81;
+      if (performance.now() - lastPitchInput > 650) {
+        heading.y *= Math.exp(-1.9 * dt);
+        heading.normalize();
+      }
+      const speed = Math.hypot(velocity.x, velocity.z);
+      const liftLoss = Math.max(0, 13 - speed) * .48;
+      const climb = heading.y * Math.max(13, speed) - liftLoss;
+      velocity.y = THREE.MathUtils.lerp(velocity.y, climb, 1 - Math.exp(-2.3 * dt));
+      velocity.x += dt * (heading.x * 36 * thrust / 100 - .20 * velocity.x);
+      velocity.z += dt * (heading.z * 36 * thrust / 100 - .20 * velocity.z);
       if (held('brake')) velocity.multiplyScalar(Math.exp(-3 * dt));
       velocity.clampLength(0, 90);
       position.addScaledVector(velocity, dt);
