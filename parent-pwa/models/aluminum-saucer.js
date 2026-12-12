@@ -40,7 +40,7 @@ function buildLandingGear(brass, aluminum, tireMaterial) {
   });
 
   let extension = 1;
-  function update(deployed, dt = Infinity, contact = () => -wheelClearance) {
+  function update(deployed, dt = Infinity, contact = () => -wheelClearance, rollingSpeed = 0) {
     extension = deployed ? Math.min(1, extension + dt / .85) : Math.max(0, extension - dt / .85);
     gear.visible = extension > 0;
     if (!gear.visible) return;
@@ -48,6 +48,7 @@ function buildLandingGear(brass, aluminum, tireMaterial) {
     for (const { x, y, z, piston, wheels } of bays) {
       const extended = Math.min(-.10, contact(x, z) + wheelRadius - y);
       wheels.position.y = THREE.MathUtils.lerp(0, extended, travel);
+      if (rollingSpeed) wheels.rotation.z = (wheels.rotation.z - rollingSpeed * dt / wheelRadius) % (2 * Math.PI);
       piston.scale.y = Math.max(.001, -wheels.position.y);
       piston.position.y = wheels.position.y / 2;
     }

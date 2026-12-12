@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=270';
+import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=271';
 import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=267';
 import { createDaylight } from './saucer-daylight.js?v=268';
 

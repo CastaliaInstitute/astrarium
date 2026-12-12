@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=270';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=271';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=268';
@@ -190,7 +190,9 @@ function startSimulator() {
     if (!terrain) return;
     const landing = state === 'return' ? approach :
       velocity.y < -.5 && position.y - supportHeight(position.x, position.z) < 22;
-    updateLandingGear(grounded() || landing, dt, grounded() ? wheelGround : undefined);
+    const onWheels = grounded() || driving();
+    updateLandingGear(onWheels || landing, dt, onWheels ? wheelGround : undefined,
+      driving() ? velocity.length() / craftScale : 0);
     if (!grounded()) return;
     vehicle.localToWorld(stairToe.set(-1.1, 0, -2.29));
     stairToe.y = groundHeight(stairToe.x, stairToe.z) + .18;
@@ -214,6 +216,8 @@ function startSimulator() {
   let boarding;
   let flightOrbit = false;
   const grounded = () => state === 'parked' || state === 'touchdown';
+  const driving = () => state === 'drive';
+  const manualControl = () => state === 'manual' || driving();
   const canOrbit = () => !cockpit && (grounded() || flightOrbit);
 
   function orbit(yaw, pitch) {
@@ -276,9 +280,9 @@ function startSimulator() {
   const flightActions = {
     openHelm: { enabled: () => cockpit, run: () => helm.open(true) },
     blastoff: { enabled: () => !get('takeoff').disabled, run: () => get('takeoff').click() },
-    lowerThrust: { enabled: () => state === 'manual' && thrust > 0, run: () => setThrottle(thrust - 10) },
-    raiseThrust: { enabled: () => state === 'manual' && thrust < 100, run: () => setThrottle(thrust + 10) },
-    brake: { enabled: () => state === 'manual', run: () => velocity.multiplyScalar(.72) },
+    lowerThrust: { enabled: () => manualControl() && thrust > 0, run: () => setThrottle(thrust - 10) },
+    raiseThrust: { enabled: () => manualControl() && thrust < 100, run: () => setThrottle(thrust + 10) },
+    brake: { enabled: () => manualControl(), run: () => velocity.multiplyScalar(.72) },
     return: { enabled: () => !get('return').disabled, run: () => get('return').click() }
   };
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
@@ -358,20 +362,34 @@ function startSimulator() {
     state = next;
     if (grounded()) flightOrbit = false;
     syncOrbitControl();
-    setUnderway(state === 'manual' || state === 'return');
+    setUnderway(!grounded());
     phase.textContent = cockpit && grounded() ? 'In the cockpit' : {
-      parked: 'Landed at launch site', manual: 'Manual flight', return: 'Returning to launch site',
+      parked: 'Landed at launch site', drive: 'Driving', manual: 'Manual flight', return: 'Returning to launch site',
       touchdown: 'Landed away from the launch site'
     }[state];
     get('takeoff').disabled = !terrain || !grounded() || !!boarding;
     get('board').disabled = !terrain || !grounded() || cockpit || !!boarding;
     if (cockpit) get('cockpit').textContent = grounded() ? 'Exterior view' : 'Chase view';
     get('return').disabled = state !== 'manual';
+    get('drive').textContent = driving() ? 'Park' : 'Drive';
+    get('drive').disabled = !terrain || (!grounded() && !driving()) || !!boarding;
+    get('drive').setAttribute('aria-pressed', String(driving()));
+    get('steeringHelp').textContent = driving()
+      ? 'Follow the roads in the aerial imagery. Use the arrows to steer and adjust throttle, or Space to brake.'
+      : '';
+    for (const button of steering) {
+      const action = button.dataset.steer;
+      const label = (driving()
+        ? { left: 'Turn left', right: 'Turn right', up: 'Increase throttle', down: 'Decrease throttle', brake: 'Brake' }
+        : { left: 'Yaw left', right: 'Yaw right', up: 'Pitch up', down: 'Pitch down', brake: 'Brake' })[action];
+      button.setAttribute('aria-label', label);
+      if (!button.closest('#helmPanel')) button.textContent = label;
+      button.disabled = !manualControl();
+    }
     get('siteLoad').disabled = !grounded() || !!boarding;
     get('localSite').disabled = !grounded() || !!boarding;
-    throttle.disabled = state !== 'manual';
-    for (const button of steering) button.disabled = state !== 'manual';
-    if (state !== 'manual') touch.clear();
+    throttle.disabled = !manualControl();
+    touch.clear();
   }
 
   function setThrottle(value) {
@@ -396,6 +414,13 @@ function startSimulator() {
     position.addScaledVector(normal, .15);
     setThrottle(68);
     flightState('manual');
+  };
+  get('drive').onclick = () => {
+    velocity.set(0, 0, 0);
+    heading.setY(0).normalize();
+    setThrottle(0);
+    flightState(driving() ? (Math.hypot(position.x, position.z) < 2 ? 'parked' : 'touchdown') : 'drive');
+    if (driving()) canvas.focus({ preventScroll: true });
   };
   get('return').onclick = () => {
     approach = false;
@@ -502,10 +527,15 @@ function startSimulator() {
     });
     button.addEventListener('lostpointercapture', event => touch.delete(event.pointerId));
     button.addEventListener('click', event => {
-      if (event.detail !== 0 || state !== 'manual') return;
+      if (event.detail !== 0 || !manualControl()) return;
       const action = button.dataset.steer;
-      if (action === 'brake') velocity.multiplyScalar(.72);
-      else steer(.12 * (Number(action === 'left') - Number(action === 'right')),
+      if (action === 'brake') {
+        if (driving()) setThrottle(0);
+        velocity.multiplyScalar(.72);
+      } else if (driving()) {
+        if (action === 'up' || action === 'down') setThrottle(thrust + (action === 'up' ? 10 : -10));
+        else heading.applyAxisAngle(landingNormal, action === 'left' ? .12 : -.12);
+      } else steer(.12 * (Number(action === 'left') - Number(action === 'right')),
         .12 * (Number(action === 'up') - Number(action === 'down')));
     });
   }
@@ -555,7 +585,26 @@ function startSimulator() {
 
   function updateFlight(dt) {
     normal.copy(landingNormal);
-    if (state === 'manual') {
+    if (driving()) {
+      const braking = held('brake');
+      const throttleInput = Number(held('up') || held('thrust')) - Number(held('down') || held('reduce'));
+      if (braking) setThrottle(0);
+      else if (throttleInput) setThrottle(thrust + throttleInput * dt * 65);
+      const speed = THREE.MathUtils.lerp(velocity.length(), 16 * thrust / 100,
+        1 - Math.exp(-(braking ? 7 : 1.7) * dt));
+      const turn = Number(held('left')) - Number(held('right'));
+      heading.applyAxisAngle(landingNormal, turn * dt * Math.min(speed / 2, 1) * .82);
+      velocity.copy(heading).multiplyScalar(speed);
+      position.addScaledVector(velocity, dt);
+      const range = Math.hypot(position.x, position.z);
+      if (range > horizontalLimit) {
+        position.x *= horizontalLimit / range;
+        position.z *= horizontalLimit / range;
+        velocity.set(0, 0, 0);
+        setThrottle(0);
+      }
+      position.y = supportHeight(position.x, position.z);
+    } else if (state === 'manual') {
       steer(dt * 1.15 * (Number(held('left')) - Number(held('right'))),
         dt * 1.15 * (Number(held('up')) - Number(held('down'))));
       const thrustChange = Number(held('thrust')) - Number(held('reduce'));

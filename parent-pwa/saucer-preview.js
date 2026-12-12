@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=270';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=271';
 
 export function mountSaucerPreview(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });

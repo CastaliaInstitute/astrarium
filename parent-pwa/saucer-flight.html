@@ -82,12 +82,12 @@
     <h1>Saucer Flight Simulator</h1>
     <div class="header-actions">
       <a href="./?view=spacecraft" aria-label="Back to Spacecraft">Spacecraft</a>
-      <a href="./saucer-world.html?v=270">World flight</a>
+      <a href="./saucer-world.html?v=271">World flight</a>
       <button id="fullscreen" hidden>Full screen</button>
     </div>
   </header>
   <figure>
-    <canvas id="flight" aria-label="Saucer flight view. Drag to look around in the cockpit. Outside, drag to orbit when landed or steer in flight."></canvas>
+    <canvas id="flight" tabindex="0" aria-label="Saucer flight view. Drag to look around in the cockpit. Outside, drag to orbit when landed or steer in flight."></canvas>
     <figcaption id="phase" role="status">Preparing simulator…</figcaption>
     <div class="weather" aria-label="Landing site weather">
       <div id="weatherStatus" role="status">Weather pending</div>
@@ -148,6 +148,7 @@
     </dl>
     <div class="controls">
       <button id="takeoff" class="primary" disabled>Blastoff</button>
+      <button id="drive" aria-pressed="false" disabled>Drive</button>
       <button id="return" disabled>Return to launch site</button>
       <button id="reset" disabled>Reset</button>
       <button id="orbit" aria-pressed="false" hidden>Orbit camera</button>
@@ -158,9 +159,10 @@
     </div>
     <div class="options">
       <details>
-        <summary>Flight controls</summary>
+        <summary>Flight and drive controls</summary>
+        <p id="steeringHelp"></p>
         <label class="throttle">Throttle <input id="throttle" type="range" min="0" max="100" value="0" disabled><output id="power">0%</output></label>
-      <div class="steering" aria-label="Flight steering">
+      <div class="steering" aria-label="Steering">
         <button data-steer="left" disabled>Yaw left</button>
         <button data-steer="right" disabled>Yaw right</button>
         <button data-steer="up" disabled>Pitch up</button>
@@ -193,6 +195,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=270"></script>
+<script type="module" src="./saucer-flight.js?v=271"></script>
 </body>
 </html>
