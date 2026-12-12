@@ -78,12 +78,68 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
   const { cockpit: cabin } = createSaucerCockpit();
   const cameraAim = V();
+  const orbit = new THREE.Spherical();
+  const cameraOffset = V();
+  const lookRotation = new THREE.Quaternion();
+  const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ');
+  let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
+    if (cameraView !== view) {
+      cameraYaw = cameraPitch = 0;
+      cameraZoom = 1;
+    }
     cameraView = view;
+    $('touchCamera').textContent = view === 'follow' ? 'Cockpit' : 'Exterior';
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
   });
+  if (!projectionMode) {
+    $('touchCamera').disabled = false;
+    $('touchCamera').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
+    $('touchStart').disabled = false;
+    $('touchStart').onclick = () => $('start').click();
+    const pointers = new Map();
+    const separation = () => {
+      if (pointers.size !== 2) return 0;
+      const [a, b] = pointers.values();
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const zoomCamera = ratio => {
+      cameraZoom = clamp(cameraZoom * ratio, .45, 2.5);
+      if (cameraView !== 'follow') {
+        camera.fov = clamp(74 * cameraZoom, 35, 90);
+        camera.updateProjectionMatrix();
+      }
+    };
+    canvas.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointers.size >= 2) return;
+      canvas.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    });
+    canvas.addEventListener('pointermove', event => {
+      const previous = pointers.get(event.pointerId);
+      if (!previous) return;
+      const before = separation();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        const after = separation();
+        if (before > 0 && after > 0) zoomCamera(before / after);
+      } else {
+        cameraYaw = wrap(cameraYaw - (event.clientX - previous.x) * .007 + Math.PI, 2 * Math.PI) - Math.PI;
+        cameraPitch = clamp(cameraPitch - (event.clientY - previous.y) * .007,
+          cameraView === 'follow' ? -1.25 : -.85, cameraView === 'follow' ? 1.25 : .85);
+      }
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, event => pointers.delete(event.pointerId));
+    }
+    canvas.addEventListener('wheel', event => {
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      zoomCamera(Math.exp(clamp(event.deltaY * .0015, -.5, .5)));
+    }, { passive: false });
+  }
   if (projectionMode) {
     window.addEventListener('message', event => {
       if (event.source === parent && event.origin === location.origin) chooseCamera(event.data?.camera);
@@ -456,6 +512,7 @@ async function start() {
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
     $('currentLocation').disabled = !onEarth || isFlying || driving;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
+    $('touchStart').textContent = $('start').textContent;
     updateThrottleReadout();
     $('status').textContent = onEarth
       ? (driving ? 'Driving' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates')
@@ -799,8 +856,24 @@ async function start() {
       cabin.quaternion.copy(ship.quaternion);
       cabin.scale.copy(ship.scale);
       setWindowCamera(camera, cabin, cameraView, cameraAim);
-    } else cameraAim.copy(ship.position);
+    } else {
+      cameraAim.copy(ship.position);
+      if (cameraYaw || cameraPitch || cameraZoom !== 1) {
+        orbit.setFromVector3(cameraOffset.subVectors(camera.position, cameraAim));
+        orbit.theta += cameraYaw;
+        orbit.phi = clamp(orbit.phi + cameraPitch, .15, Math.PI - .15);
+        orbit.radius *= cameraZoom;
+        camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
+        if (domain === 'earth' && medium === 'water') {
+          camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
+        }
+      }
+    }
     camera.lookAt(cameraAim);
+    if (cabin.visible && (cameraPitch || cameraYaw)) {
+      lookAngles.set(cameraPitch, cameraYaw, 0);
+      camera.quaternion.multiply(lookRotation.setFromEuler(lookAngles));
+    }
   }
 
   function advanceSpace(dt) {

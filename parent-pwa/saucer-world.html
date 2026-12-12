@@ -26,8 +26,17 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .pilot-pad:has(#roadBrake:not([hidden])) { --pilot-directions:5; }
 #flightLayer { color:#b6ecf6; font-weight:700; }
 #travelCoordinates[hidden], label:has(#travelQuery[hidden]) { display:none; }
+  #view{touch-action:none}
+.touch-hud{display:none}
+@media (any-pointer:coarse){
+  .touch-hud{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));display:flex;gap:6px}
+  .touch-hud button{min-height:44px;padding-inline:9px}
+  .flight-drawer > summary{min-height:44px}
+  .flight-drawer[open]{z-index:1}
+  .flight-drawer[open]~.touch-hud{display:none}
+}
   .projected-flight header, .projected-flight .hud, .projected-flight .flight-drawer,
-  .projected-flight #phase, .projected-flight .weather, .projected-flight #status { display: none; }
+  .projected-flight .touch-hud, .projected-flight #phase, .projected-flight .weather, .projected-flight #status { display: none; }
 </style></head><body>
 <main id="world">
   <canvas id="view" aria-label="Live exterior view of Nautilus"></canvas>
@@ -117,6 +126,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
   </details>
+  <nav class="touch-hud" aria-label="Quick flight controls">
+    <button id="touchStart" type="button" disabled>Blastoff</button>
+    <button id="touchCamera" type="button" disabled>Cockpit</button>
+  </nav>
 </main>
-<script type="module" src="./saucer-world.js?v=290"></script>
+<script type="module" src="./saucer-world.js?v=291"></script>
 </body></html>
