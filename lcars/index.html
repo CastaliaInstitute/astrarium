@@ -619,6 +619,21 @@ button.danger{background:var(--red);color:#000;border:none;border-radius:0 22px 
 
       <section class="sec" id="sec-spacecraft">
         <div class="panel">
+          <h2>Aluminum saucer</h2>
+          <canvas id="saucerPreview" tabindex="0" aria-label="3D aluminum saucer. Drag or use the arrow keys to orbit."
+            style="display:block;width:100%;height:clamp(190px,32vw,320px);background:#090e1c;touch-action:none"></canvas>
+          <div class="btnrow">
+            <button class="ghost" id="saucerInteriorBtn" aria-pressed="false" disabled>Interior</button>
+            <span>Cabin floor · 20 ft wide × 35 ft long</span>
+          </div>
+          <p class="note" id="saucerPreviewHint">Drag or use the arrow keys to orbit.</p>
+          <div class="btnrow">
+            <button class="ghost" id="saucerCourseBtn">Plot course</button>
+            <button class="primary" id="saucerLaunchBtn">Launch journey</button>
+            <span id="saucerLaunchStatus" role="status"></span>
+          </div>
+        </div>
+        <div class="panel">
           <h2>Flight instruments <span class="phase" id="flightPhase">STANDBY</span></h2>
           <div class="instrument-grid">
             <div class="instrument"><div class="gauge" id="speedGauge"><div class="gauge-face"><strong id="flightSpeed">0 c</strong><small>velocity</small></div></div><div class="instrument-label">Speed</div><div class="instrument-note">fraction of light speed</div></div>
@@ -645,6 +660,12 @@ button.danger{background:var(--red);color:#000;border:none;border-radius:0 22px 
           <h2>Stick mapping</h2>
           <div class="mapping"><div>Stick left / right <strong>Pan left / right</strong></div><div>Stick forward / back <strong>Tilt up / down</strong></div><div>Throttle back <strong>Normal speed · Warp 1</strong></div><div>Throttle forward <strong>Maximum · Warp 10</strong></div></div>
           <p class="note">The stick steers the camera smoothly; let go to stop. The compass follows the camera. The throttle sets journey time scale continuously from 1× to 10× without jumping the timeline. Moving the stick switches from full-sky dome to the projector-aimed window view. The dashboard readouts refresh live while this tab is open.</p>
+        </div>
+        <div class="panel">
+          <h2>Earth landing</h2>
+          <img src="./models/aluminum-saucer-earth.webp" width="1774" height="887" loading="lazy"
+            style="display:block;width:100%;height:auto"
+            alt="The aluminum saucer on three landing legs in a Colorado Rockies meadow">
         </div>
       </section>
 
@@ -1113,6 +1134,7 @@ function showSec(name) {
   if (name === 'maps' && !$('app').classList.contains('hidden')) requestAnimationFrame(() => { drawStarMap(); renderDeepSky(); });
   if (name === 'maps' && activeOrbitPreview) startOrbitPreview();
   if (name === 'showing' && !$('app').classList.contains('hidden')) tickNowShowing();
+  if (name === 'spacecraft') openSaucerPreview();
   if (name === 'crew' && !$('app').classList.contains('hidden')) { renderCrewStation(); refreshCrew(); }
   if (name === 'registry') refreshStarRegistry();
   if (name === 'blackholes') refreshBlackHoleRegistry();
@@ -3679,8 +3701,26 @@ setInterval(tickNowShowing, 3000);
 
 let lastFlightSample = null, smoothedAcceleration = 0;
 function setGauge(id, fraction) { $(id).style.setProperty('--value', Math.max(0, Math.min(100, fraction * 100)) + '%'); }
+let saucerPreview;
+let loadingSaucerPreview = false;
+
+async function openSaucerPreview() {
+  if (saucerPreview || loadingSaucerPreview) return;
+  loadingSaucerPreview = true;
+  try {
+    const { mountSaucerPreview } = await import('./saucer-preview.js');
+    saucerPreview = mountSaucerPreview($('saucerPreview'));
+    $('saucerInteriorBtn').disabled = false;
+    $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';
+  } catch {
+    $('saucerPreviewHint').textContent = 'The 3D preview is unavailable in this browser.';
+  } finally {
+    loadingSaucerPreview = false;
+  }
+}
+
 async function tickSpacecraft() {
-  if (!$('sec-spacecraft').classList.contains('on') || $('app').classList.contains('hidden')) return;
+  if (!BASE || !$('sec-spacecraft').classList.contains('on') || $('app').classList.contains('hidden')) return;
   try {
     const [c, v, t] = await Promise.all([api('/api/controller'), api('/api/camera/status'), api('/api/telemetry')]);
     $('joyState').textContent = c.connected ? 'CONNECTED' : 'WAITING';
@@ -3722,6 +3762,7 @@ async function tickSpacecraft() {
     setGauge('accelGauge', Math.log10(Math.abs(accel) + 1) / Math.log10(10001));
     setGauge('warpGauge', warp === 0 ? 0 : (warp - 1) / 9);
     setGauge('rangeGauge', Math.log10(distance + 1) / Math.log10(10001));
+    saucerPreview?.setRunning(!!t.running && warp > 0);
     $('flightPhase').textContent = t.running ? 'IN FLIGHT' : 'LIVE SKY';
     $('flightPhase').classList.toggle('hot', !!t.running);
     $('flightHeading').textContent = t.heading || '—';
@@ -3730,6 +3771,7 @@ async function tickSpacecraft() {
   } catch (e) {
     $('joyState').textContent = 'OFFLINE';
     $('joyState').classList.remove('hot');
+    saucerPreview?.setRunning(false);
     $('flightPhase').textContent = 'OFFLINE';
     $('flightPhase').classList.remove('hot');
   }
@@ -4448,6 +4490,36 @@ const sendLook = () => {
 };
 $('lookYaw').addEventListener('input', sendLook);
 $('lookPitch').addEventListener('input', sendLook);
+$('saucerInteriorBtn').addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const interior = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', String(interior));
+  $('saucerPreview').setAttribute('aria-label', interior
+    ? 'Saucer cabin cutaway, 20 feet wide by 35 feet long. Drag or use the arrow keys to orbit.'
+    : '3D aluminum saucer. Drag or use the arrow keys to orbit.');
+  saucerPreview.showInterior(interior);
+});
+$('saucerCourseBtn').addEventListener('click', () => {
+  showSec('flight');
+  $('course').focus();
+});
+$('saucerLaunchBtn').addEventListener('click', async (event) => {
+  if (!BASE) {
+    $('saucerLaunchStatus').textContent = 'Open Spacecraft on your projector dashboard to launch.';
+    return;
+  }
+  const button = event.currentTarget;
+  button.disabled = true;
+  $('saucerLaunchStatus').textContent = 'Launching…';
+  try {
+    await api('/api/launch', { method: 'POST' });
+    $('saucerLaunchStatus').textContent = 'Journey launch requested.';
+  } catch {
+    $('saucerLaunchStatus').textContent = 'Could not launch. Check the projector connection.';
+  } finally {
+    button.disabled = false;
+  }
+});
 $('joySkyBtn').addEventListener('click', () => api('/api/sky', { method: 'POST' }).catch(() => {}));
 $('joyCenterBtn').addEventListener('click', () => api('/api/camera/reset', { method: 'POST' }).then(tickSpacecraft).catch(() => {}));
 
@@ -4886,7 +4958,10 @@ async function refreshAll() {
   } catch (e) { }
 }
 
-if (BASE && localAstrariumOrigin && new URLSearchParams(location.search).get('view') !== 'projector') {
+if (new URLSearchParams(location.search).get('view') === 'spacecraft') {
+  showConnect(false, false);
+  showSec('spacecraft');
+} else if (BASE && localAstrariumOrigin && new URLSearchParams(location.search).get('view') !== 'projector') {
   showConnect(false, false);
   showSec('viewer');
   refreshProjectorMirror();
