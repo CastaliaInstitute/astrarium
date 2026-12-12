@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Astrarium Dashboard</title>
+<title>Astrarium LCARS</title>
 <meta name="description" content="Astrarium projector dashboard and browser-based Hubble and JWST image viewer.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
@@ -157,6 +157,16 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 .image-view-mode #deepSkyCanvas.dragging{cursor:grabbing}
 .image-view-mode #sec-maps>.panel:nth-child(2)>.btnrow{display:none!important}
 .image-view-mode #sec-maps>.panel:nth-child(2)>#nebulaVolumeControls{display:flex!important;position:absolute;z-index:4;right:26px;bottom:24px;margin:0}
+.projector-surface #frame { height:100dvh; min-height:0; overflow:hidden; }
+.projector-surface aside, .projector-surface .lcars-top,
+.projector-surface #offlineObservationNotice, .projector-surface #deepCurrentLabel,
+.projector-surface #sec-maps>.panel:nth-child(2)>h2,
+.projector-surface #sec-maps>.panel:nth-child(2)>#nebulaVolumeControls { display:none!important; }
+.projector-surface main { padding:0; }
+.projector-surface #sec-maps>.panel:nth-child(2),
+.projector-surface #deepComparison .map-wrap {
+  margin:0; padding:0; border:0; border-radius:0; height:100dvh; min-height:0;
+}
 .image-view-mode #nebulaVolumeToggle,.image-view-mode #nebulaVolumeReference,.image-view-mode #nebulaVolumeControls label{display:none!important}
 .nebula-flight-mode #sec-maps>.panel:first-child,.nebula-flight-mode #sec-maps>.panel:nth-child(n+3){display:none!important}
 .nebula-flight-mode #deepComparison,.nebula-flight-mode #sec-maps>.panel:nth-child(2)>.row,.nebula-flight-mode #sec-maps>.panel:nth-child(2)>#deepProvenance,.nebula-flight-mode #sec-maps>.panel:nth-child(2)>.btnrow:not(#nebulaVolumeControls){display:none!important}
@@ -375,6 +385,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 <div id="frame">
   <aside>
     <button class="blk" data-sec="viewer">On Screen</button>
+    <a class="blk" href="./projector/">Projector View</a>
     <button class="blk" data-sec="showing">Now Showing</button>
     <button class="blk" data-sec="flight">Flight</button>
     <button class="blk" data-sec="terrain">Probe Flight</button>
@@ -398,7 +409,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
   </aside>
 
   <main>
-    <div class="lcars-top"><div class="bar"><h1>ASTRARIUM</h1><small>PROJECTOR DASHBOARD</small></div><div class="end"></div></div>
+    <div class="lcars-top"><div class="bar"><h1>ASTRARIUM</h1><small>LCARS</small></div><div class="end"></div></div>
 
     <div id="connect" class="connect sec on">
       <h2>Connect to Astrarium</h2>
@@ -2698,8 +2709,8 @@ function applyDeepSkyUrlState() {
   const params = new URLSearchParams(location.search);
   if (params.get('view') === 'spacecraft') return false;
   const route = ['image', 'flythrough', '3d', 'projector'].includes(params.get('view')) || params.has('image');
-  if (!route && location.pathname.replace(/\/+$/, '') !== '/lcars') { selectOfflineCosmicCliffsObservation(); return false; }
-  const projectorDefault = !route && location.pathname.replace(/\/+$/, '') === '/lcars';
+  if (!route) return false;
+  const projectorDefault = params.get('view') === 'projector';
   applyingDeepSkyUrl = true;
   const image = params.get('image') || (projectorDefault ? 'HST-composite' : params.get('target') === 'm16' ? 'catalog' : 'composite');
   const observation = $('deepObservation');
@@ -4963,7 +4974,11 @@ async function refreshAll() {
   } catch (e) { }
 }
 
-if (new URLSearchParams(location.search).get('view') === 'spacecraft') {
+const startupView = new URLSearchParams(location.search);
+if (startupView.get('view') === 'projector') {
+  document.documentElement.classList.toggle('projector-surface', startupView.get('surface') === 'projector');
+  openOfflineMapPreview();
+} else if (startupView.get('view') === 'spacecraft') {
   showConnect(false, false);
   showSec('spacecraft');
 } else if (BASE && localAstrariumOrigin && new URLSearchParams(location.search).get('view') !== 'projector') {
