@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=270';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=268';
@@ -22,7 +22,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp;
 const home = V(0, 0, 0);
 const craftScale = hullMetresPerUnit;
-const landingClearance = .95 * craftScale;
+const landingClearance = wheelClearance * craftScale;
 const horizontalLimit = 910;
 const position = home.clone();
 const velocity = V(0, 0, 0);
@@ -172,38 +172,26 @@ function startSimulator() {
   const vehicle = new THREE.Group();
   vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
   scene.add(vehicle);
-  const { ship, setUnderway } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear } = createAluminumSaucer();
   vehicle.add(ship);
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
 
-  const gear = new THREE.Group();
-  const footGeometry = new THREE.CylinderGeometry(.55, .69, .23, 16);
-  const pistonGeometry = new THREE.CylinderGeometry(.14, .25, 1, 12);
-  const gearMaterial = new THREE.MeshStandardMaterial({ color: 0x906331, metalness: .42, roughness: .45 });
-  const legs = [[1.20, -.49, 0], [-1.16, -.43, -.65], [-1.16, -.43, .65]].map(coords => {
-    const foot = new THREE.Mesh(footGeometry, gearMaterial);
-    const piston = new THREE.Mesh(pistonGeometry, gearMaterial);
-    foot.castShadow = true;
-    piston.castShadow = true;
-    gear.add(foot, piston);
-    return { mount: V(...coords), foot, piston };
-  });
-  scene.add(gear);
-  const mount = new THREE.Vector3(), stroke = new THREE.Vector3();
+  const wheelContact = new THREE.Vector3();
   const stairToe = new THREE.Vector3();
   let stairBottom = -.99;
 
-  function drawLandingGear() {
-    gear.visible = !!terrain && grounded() && ship.visible;
-    if (!gear.visible) return;
-    for (const leg of legs) {
-      vehicle.localToWorld(mount.copy(leg.mount));
-      leg.foot.position.set(mount.x, groundHeight(mount.x, mount.z) + .115, mount.z);
-      stroke.subVectors(mount, leg.foot.position);
-      leg.piston.position.copy(leg.foot.position).addScaledVector(stroke, .5);
-      leg.piston.scale.y = stroke.length();
-      leg.piston.quaternion.setFromUnitVectors(landingNormal, stroke.normalize());
-    }
+  function wheelGround(x, z) {
+    vehicle.localToWorld(wheelContact.set(x, -wheelClearance, z));
+    const ground = groundHeight(wheelContact.x, wheelContact.z);
+    return -wheelClearance + (ground - wheelContact.y) / (up.y * craftScale);
+  }
+
+  function drawLandingGear(dt) {
+    if (!terrain) return;
+    const landing = state === 'return' ? approach :
+      velocity.y < -.5 && position.y - supportHeight(position.x, position.z) < 22;
+    updateLandingGear(grounded() || landing, dt, grounded() ? wheelGround : undefined);
+    if (!grounded()) return;
     vehicle.localToWorld(stairToe.set(-1.1, 0, -2.29));
     stairToe.y = groundHeight(stairToe.x, stairToe.z) + .18;
     stairBottom = vehicle.worldToLocal(stairToe).y;
@@ -679,7 +667,7 @@ function startSimulator() {
       camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 1.4);
     }
     camera.lookAt(look);
-    drawLandingGear();
+    drawLandingGear(dt);
 
   }
 
