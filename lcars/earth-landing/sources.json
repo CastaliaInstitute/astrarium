@@ -1,0 +1,22 @@
+{
+  "site": { "latitude": 40.3356, "longitude": -105.585 },
+  "boundsWgs84": [-105.59675, 40.3266, -105.57325, 40.3446],
+  "elevation": {
+    "file": "dem.tif",
+    "source": "USGS 3D Elevation Program",
+    "service": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+    "units": "meters",
+    "rasterSize": [1024, 1024]
+  },
+  "imagery": {
+    "file": "aerial.jpg",
+    "source": "USGS National Map Imagery Only",
+    "service": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer"
+  },
+  "landCover": {
+    "file": "cover.png",
+    "source": "USGS Annual National Land Cover Database, 2024",
+    "service": "https://www.mrlc.gov/geoserver/mrlc_Land-Cover-Native_conus_year_data/wms",
+    "layer": "Land-Cover-Native_conus_year_data"
+  }
+}

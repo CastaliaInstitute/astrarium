@@ -5,6 +5,7 @@ const canopyCenter = [-.04, .22, 0];
 const canopyRadii = [1.68, 1.28, 1.16];
 export const hullLengthScale = 1.30;
 const feetPerUnit = 14.35;
+export const hullMetresPerUnit = feetPerUnit * .3048;
 const deckHeight = .33;
 const cockpitLengthFeet = 35;
 const cockpitWidthFeet = 20;
@@ -126,11 +127,11 @@ export function createAluminumSaucer() {
   ship.name = 'Nautilus saucer';
 
   const aluminum = new THREE.MeshStandardMaterial({ color: 0xced5dc, metalness: .83, roughness: .31 });
-  const patinatedSteel = new THREE.MeshPhysicalMaterial({
-    name: 'Patinated blue-green steel', color: 0x204747, metalness: .57, roughness: .43, clearcoat: .24
+  const yellowBrass = new THREE.MeshPhysicalMaterial({
+    name: 'Golden yellow brass', color: 0xe6ac36, metalness: .38, roughness: .39, clearcoat: .32
   });
   const darkIron = new THREE.MeshStandardMaterial({
-    name: 'Blackened iron', color: 0x18272d, metalness: .54, roughness: .48
+    name: 'Dark bronze', color: 0x513727, metalness: .54, roughness: .48
   });
   const brass = new THREE.MeshStandardMaterial({
     name: 'Brass trim', color: 0xc2944f, metalness: .55, roughness: .35
@@ -156,11 +157,11 @@ export function createAluminumSaucer() {
   }
 
   add(sphere, darkIron, [.16, -.17, 0], [2.03, .56, 1.20]);
-  add(sphere, patinatedSteel, [.18, .03, 0], [2.23, .54, 1.33]);
+  add(sphere, yellowBrass, [.18, .03, 0], [2.23, .54, 1.33]);
   const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), brass, [.18, -.09, 0], [2.17, 1.29, 1]);
   seam.rotation.x = Math.PI / 2;
 
-  ship.add(buildCanopy(patinatedSteel, glass, brass));
+  ship.add(buildCanopy(yellowBrass, glass, brass));
 
   const hullRivets = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), copper, 56);
   hullRivets.name = 'Hull seam rivets';
@@ -206,8 +207,8 @@ export function createAluminumSaucer() {
       return mesh;
     }
 
-    add(sphere, patinatedSteel, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
-    podPart(sphere, patinatedSteel, [0, 0, 0], [.65, .39, .40]);
+    add(sphere, yellowBrass, [-1.82, .09, side * .73], [.54, .21, .70]).rotation.y = side * .28;
+    podPart(sphere, yellowBrass, [0, 0, 0], [.65, .39, .40]);
     podPart(sphere, copper, [-.22, .54, 0], [.17, .57, .12]).rotation.z = .40;
     podPart(sphere, belly, [.505, 0, 0], [.135, .301, .301]);
     podPart(intakeRim, brass, [.596, 0, 0]).rotation.y = Math.PI / 2;
@@ -219,7 +220,7 @@ export function createAluminumSaucer() {
     }
   }
 
-  add(sphere, patinatedSteel, [-.40, 1.44, 0], [.29, .19, .21]);
+  add(sphere, yellowBrass, [-.40, 1.44, 0], [.29, .19, .21]);
   add(sphere, brass, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
   add(sphere, copper, [-.61, 1.93, 0], [.105, .105, .105]);
 

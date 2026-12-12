@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale } from './models/aluminum-saucer.js?v=257';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=258';
+
+import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=258';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -14,18 +16,17 @@ const keyActions = new Map([
 ]);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp;
-const radius = 24;
-const surface = radius + .16;
-const home = V(0, surface, 0);
-const craftScale = .11;
+const home = V(0, 0, 0);
+const craftScale = hullMetresPerUnit;
+const landingClearance = .95 * craftScale;
+const horizontalLimit = 910;
 const position = home.clone();
 const velocity = V(0, 0, 0);
 const heading = V(1, 0, 0);
 const up = V(0, 1, 0);
 const right = V(0, 0, 1);
 const normal = up.clone();
-const padDirection = up.clone();
-const padApproach = home.clone().addScaledVector(padDirection, .60);
+const landingNormal = up.clone();
 const orientation = new THREE.Matrix4();
 const look = new THREE.Vector3();
 const desired = new THREE.Vector3();
@@ -37,7 +38,7 @@ let thrust = 0;
 let renderer;
 
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
 } catch {
   phase.textContent = 'Flight requires WebGL.';
 }
@@ -46,55 +47,135 @@ if (renderer) startSimulator();
 
 function startSimulator() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050812);
-  const camera = new THREE.PerspectiveCamera(56, 1, .006, 1800);
+  scene.background = new THREE.Color(0x9db9cf);
+  scene.fog = new THREE.FogExp2(0x9db9cf, .0016);
+  const camera = new THREE.PerspectiveCamera(56, 1, .15, 5000);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  scene.add(new THREE.HemisphereLight(0xd9edff, 0x7488ad, 2.2));
-  const sun = new THREE.DirectionalLight(0xffecd3, 3.1);
-  sun.position.set(15, 32, 8);
-  scene.add(sun);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  scene.add(new THREE.HemisphereLight(0xe0eeff, 0x8d866e, 2.0));
+  const sun = new THREE.DirectionalLight(0xffecd3, 2.6);
+  sun.position.set(55, 85, -38);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 210 });
+  sun.shadow.normalBias = .11;
+  scene.add(sun, sun.target);
 
-  const earthMaterial = new THREE.MeshStandardMaterial({ color: 0x547ba2, roughness: 1 });
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 96), earthMaterial);
-  scene.add(earth);
-  new THREE.TextureLoader().load('./sky/planets/earth.jpg', texture => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    earthMaterial.color.set(0xffffff);
-    earthMaterial.map = texture;
-    earthMaterial.needsUpdate = true;
-  });
-  earth.rotation.z = .9;
+  let terrain;
+  let siteLoad;
 
-  const pad = new THREE.Mesh(
-    new THREE.CylinderGeometry(.70, .70, .10, 56),
-    new THREE.MeshStandardMaterial({ color: 0x4a5e76, roughness: .72 })
-  );
-  pad.position.y = surface - .16;
-  scene.add(pad);
-  const rim = new THREE.Mesh(
-    new THREE.RingGeometry(.58, .63, 64), new THREE.MeshBasicMaterial({ color: 0x7cd1e6 })
-  );
-  rim.rotation.x = -Math.PI / 2;
-  rim.position.y = pad.position.y + .052;
-  scene.add(rim);
-
-  const stars = new Float32Array(2400 * 3);
-  for (let index = 0; index < stars.length; index += 3) {
-    const y = Math.random() * 2 - 1;
-    const angle = Math.random() * Math.PI * 2;
-    const width = Math.sqrt(1 - y * y);
-    stars.set([Math.cos(angle) * width * 750, y * 750, Math.sin(angle) * width * 750], index);
+  function groundHeight(x, z) {
+    const height = terrain?.ground(x, z);
+    return Number.isFinite(height) ? height : -(x * x + z * z) / (2 * planetRadius);
   }
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
-  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xc5dcff, size: 1.4 })));
+
+  function supportHeight(x, z) {
+    // Keep the curved hull above the highest ground under its footprint.
+    return Math.max(groundHeight(x, z), groundHeight(x + 9, z), groundHeight(x - 9, z),
+      groundHeight(x, z + 4), groundHeight(x, z - 4)) + landingClearance;
+  }
+
+  async function loadSite(site) {
+    siteLoad?.abort();
+    const request = new AbortController();
+    siteLoad = request;
+    get('siteStatus').textContent = 'Loading terrain and aerial imagery…';
+    try {
+      const next = await loadLandingTerrain(site, request.signal);
+      if (request.signal.aborted || !grounded()) {
+        next.dispose();
+        if (!request.signal.aborted) get('siteStatus').textContent = 'Land before changing the launch site.';
+        return;
+      }
+      if (terrain) {
+        scene.remove(terrain.group);
+        terrain.dispose();
+      }
+      terrain = next;
+      scene.add(next.group);
+      next.group.children[0].receiveShadow = true;
+      get('siteLat').value = site.latitude.toFixed(5);
+      get('siteLon').value = site.longitude.toFixed(5);
+      get('earthLink').href = 'https://earth.google.com/web/search/' +
+        encodeURIComponent(site.latitude.toFixed(5) + ',' + site.longitude.toFixed(5));
+      get('earthLink').hidden = false;
+      get('siteStatus').textContent = `Launch elevation ${next.elevation.toFixed(0)} m · USGS 3DEP` +
+        (next.aerial ? ' · USGS aerial imagery' : ' · Aerial imagery unavailable') +
+        (next.trees ? ' · Trees estimated from Annual NLCD forest cover' : '');
+      home.y = supportHeight(0, 0);
+      get('reset').disabled = false;
+      get('reset').click();
+    } catch (error) {
+      if (request.signal.aborted) return;
+      get('siteStatus').textContent = terrain
+        ? 'Terrain unavailable for those coordinates. The previous site is still active.'
+        : 'Terrain could not be loaded. Retry these coordinates or choose another US location.';
+      if (!terrain) phase.textContent = 'Waiting for Earth terrain';
+    }
+  }
+
+  get('siteForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!grounded()) return;
+    loadSite({ latitude: get('siteLat').valueAsNumber, longitude: get('siteLon').valueAsNumber });
+  });
+  get('localSite').addEventListener('click', () => {
+    if (!grounded()) return;
+    if (!navigator.geolocation) {
+      get('siteStatus').textContent = 'Location is unavailable. Enter latitude and longitude instead.';
+      return;
+    }
+    get('siteStatus').textContent = 'Waiting for location permission…';
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (grounded()) loadSite({ latitude: coords.latitude, longitude: coords.longitude });
+    }, () => {
+      get('siteStatus').textContent = 'Location is unavailable. Enter latitude and longitude instead.';
+    }, { timeout: 12000, maximumAge: 60000 });
+  });
 
   const vehicle = new THREE.Group();
   vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
   scene.add(vehicle);
   const { ship, setUnderway } = createAluminumSaucer();
   vehicle.add(ship);
+  ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
+
+  const gear = new THREE.Group();
+  const footGeometry = new THREE.CylinderGeometry(.55, .69, .23, 16);
+  const pistonGeometry = new THREE.CylinderGeometry(.14, .25, 1, 12);
+  const gearMaterial = new THREE.MeshStandardMaterial({ color: 0x906331, metalness: .42, roughness: .45 });
+  const legs = [[1.20, -.49, 0], [-1.16, -.43, -.65], [-1.16, -.43, .65]].map(coords => {
+    const foot = new THREE.Mesh(footGeometry, gearMaterial);
+    const piston = new THREE.Mesh(pistonGeometry, gearMaterial);
+    foot.castShadow = true;
+    piston.castShadow = true;
+    gear.add(foot, piston);
+    return { mount: V(...coords), foot, piston };
+  });
+  scene.add(gear);
+  const mount = new THREE.Vector3(), stroke = new THREE.Vector3();
+  const stairToe = new THREE.Vector3();
+  let stairBottom = -.99;
+
+  function drawLandingGear() {
+    gear.visible = !!terrain && grounded() && ship.visible;
+    if (!gear.visible) return;
+    for (const leg of legs) {
+      vehicle.localToWorld(mount.copy(leg.mount));
+      leg.foot.position.set(mount.x, groundHeight(mount.x, mount.z) + .115, mount.z);
+      stroke.subVectors(mount, leg.foot.position);
+      leg.piston.position.copy(leg.foot.position).addScaledVector(stroke, .5);
+      leg.piston.scale.y = stroke.length();
+      leg.piston.quaternion.setFromUnitVectors(landingNormal, stroke.normalize());
+    }
+    vehicle.localToWorld(stairToe.set(-1.1, 0, -2.29));
+    stairToe.y = groundHeight(stairToe.x, stairToe.z) + .18;
+    stairBottom = vehicle.worldToLocal(stairToe).y;
+    stairs.scale.y = (.13 - stairBottom) / .9875;
+    stairs.position.y = .13 * (1 - stairs.scale.y);
+  }
   const stairs = ship.getObjectByName('Rear-left boarding stairs');
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -105,7 +186,7 @@ function startSimulator() {
   let cabinPitch = pilotPitch;
   const orbitTarget = V(-.035 / craftScale, .37, 0);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let orbitYaw = -.14;
+  let orbitYaw = -.30;
   let orbitPitch = .45;
   let boarding;
   let flightOrbit = false;
@@ -172,13 +253,15 @@ function startSimulator() {
     syncOrbitControl();
     setUnderway(state === 'manual' || state === 'return');
     phase.textContent = cockpit && grounded() ? 'In the cockpit' : {
-      parked: 'On the launch pad', manual: 'Manual flight', return: 'Returning to launch pad',
-      touchdown: 'Landed away from the pad'
+      parked: 'Landed at launch site', manual: 'Manual flight', return: 'Returning to launch site',
+      touchdown: 'Landed away from the launch site'
     }[state];
-    get('takeoff').disabled = !grounded() || !!boarding;
-    get('board').disabled = !grounded() || cockpit || !!boarding;
+    get('takeoff').disabled = !terrain || !grounded() || !!boarding;
+    get('board').disabled = !terrain || !grounded() || cockpit || !!boarding;
     if (cockpit) get('cockpit').textContent = grounded() ? 'Exterior view' : 'Chase view';
     get('return').disabled = state !== 'manual';
+    get('siteLoad').disabled = !grounded() || !!boarding;
+    get('localSite').disabled = !grounded() || !!boarding;
     throttle.disabled = state !== 'manual';
     for (const button of steering) button.disabled = state !== 'manual';
     if (state !== 'manual') touch.clear();
@@ -197,11 +280,11 @@ function startSimulator() {
 
   get('centerCockpit').onclick = centerCockpitView;
   get('takeoff').onclick = () => {
-    normal.copy(position).normalize();
+    normal.copy(landingNormal);
     heading.addScaledVector(normal, -heading.dot(normal)).normalize();
     heading.addScaledVector(normal, .47).normalize();
-    velocity.copy(normal).multiplyScalar(.85);
-    position.addScaledVector(normal, .02);
+    velocity.copy(normal).multiplyScalar(9);
+    position.addScaledVector(normal, .15);
     setThrottle(68);
     flightState('manual');
   };
@@ -234,13 +317,13 @@ function startSimulator() {
     get('centerCockpit').hidden = !inside;
     if (inside) centerCockpitView();
     syncOrbitControl();
-    get('board').disabled = !grounded() || inside;
+    get('board').disabled = !terrain || !grounded() || inside;
     if (grounded()) phase.textContent = inside ? 'In the cockpit' :
-      (state === 'parked' ? 'On the launch pad' : 'Landed away from the pad');
+      (state === 'parked' ? 'Landed at launch site' : 'Landed away from the launch site');
   }
 
   function board() {
-    if (!grounded() || cockpit || boarding) return;
+    if (!terrain || !grounded() || cockpit || boarding) return;
     if (reduceMotion.matches) {
       setCockpit(true);
       return;
@@ -249,7 +332,7 @@ function startSimulator() {
     boarding = {
       elapsed: 0,
       path: new THREE.CatmullRomCurve3([
-        start, V(-1.10, -.25, -2.62), V(-1.10, .66, -1.36),
+        start, V(-1.10, stairBottom + .55, -2.62), V(-1.10, .66, -1.36),
         V(-1.10, .68, -.72), V(-.72, .76, -.30), pilotEye.clone()
       ]),
       targets: new THREE.CatmullRomCurve3([
@@ -261,19 +344,20 @@ function startSimulator() {
     get('takeoff').disabled = true;
     get('board').disabled = true;
     get('cockpit').disabled = true;
+    get('siteLoad').disabled = true;
+    get('localSite').disabled = true;
     canvas.style.cursor = '';
   }
 
   get('board').onclick = board;
   get('cockpit').onclick = () => setCockpit(!cockpit);
   throttle.oninput = () => setThrottle(Number(throttle.value));
-  get('reset').disabled = false;
   get('cockpit').disabled = false;
   setThrottle(0);
-  flightState('parked');
+  loadSite(defaultSite);
 
   function steer(yaw, pitch) {
-    normal.copy(position).normalize();
+    normal.copy(landingNormal);
     heading.applyAxisAngle(normal, yaw);
     right.crossVectors(heading, normal).normalize();
     const angle = Math.asin(clamp(heading.dot(normal), -1, 1));
@@ -346,48 +430,60 @@ function startSimulator() {
   }
 
   function updateFlight(dt) {
-    normal.copy(position).normalize();
+    normal.copy(landingNormal);
     if (state === 'manual') {
       steer(dt * 1.15 * (Number(held('left')) - Number(held('right'))),
         dt * 1.15 * (Number(held('up')) - Number(held('down'))));
       const thrustChange = Number(held('thrust')) - Number(held('reduce'));
       if (thrustChange) setThrottle(thrust + thrustChange * dt * 90);
-      const distance = position.length();
-      velocity.addScaledVector(heading, dt * 1.14 * thrust / 100);
-      velocity.addScaledVector(normal, -dt * .29 * (radius / distance) ** 2);
+      velocity.addScaledVector(heading, dt * 36 * thrust / 100);
+      velocity.y -= dt * 9.81;
       if (held('brake')) velocity.multiplyScalar(Math.exp(-3 * dt));
-      velocity.clampLength(0, 4.5);
+      velocity.clampLength(0, 90);
       position.addScaledVector(velocity, dt);
-      if (position.length() <= surface) {
-        position.setLength(surface);
+      const range = Math.hypot(position.x, position.z);
+      if (range > horizontalLimit) {
+        position.x *= horizontalLimit / range;
+        position.z *= horizontalLimit / range;
+        velocity.x = 0;
+        velocity.z = 0;
+      }
+      const surface = supportHeight(position.x, position.z);
+      if (position.y <= surface) {
+        position.y = surface;
         velocity.set(0, 0, 0);
-        heading.addScaledVector(normal, -heading.dot(normal)).normalize();
+        heading.y = 0;
+        heading.normalize();
         setThrottle(0);
-        flightState(position.distanceTo(home) < .3 ? 'parked' : 'touchdown');
+        flightState(Math.hypot(position.x, position.z) < 2 ? 'parked' : 'touchdown');
       }
     } else if (state === 'return') {
-      // Follow a raised spherical path first, then descend onto the pad.
-      if (!approach && position.distanceTo(padApproach) < .22) approach = true;
+      const remaining = Math.hypot(position.x, position.z);
+      if (!approach && remaining < 2 && Math.hypot(velocity.x, velocity.z) < 3) approach = true;
       if (approach) {
         desired.copy(home);
       } else {
-        const safeRadius = Math.max(surface + .60, position.length() - .34);
-        desired.copy(normal).lerp(padDirection, .20).setLength(safeRadius);
-        if (normal.dot(padDirection) < -.96) desired.set(1, 0, 0).addScaledVector(normal, 4).setLength(safeRadius);
-        if (normal.dot(padDirection) > .999) desired.copy(padApproach);
+        // Clear the local terrain and canopy along the straight return leg.
+        let highest = Math.max(groundHeight(0, 0), groundHeight(position.x, position.z));
+        for (let fraction = .1; fraction < 1; fraction += .1) {
+          highest = Math.max(highest, groundHeight(position.x * fraction, position.z * fraction));
+        }
+        const safe = highest + landingClearance + 30;
+        desired.set(position.y < safe - 3 ? position.x : 0, safe, position.y < safe - 3 ? position.z : 0);
       }
-      targetVelocity.subVectors(desired, position).multiplyScalar(1.8).clampLength(0, approach ? 1 : 3.5);
+      targetVelocity.subVectors(desired, position).multiplyScalar(1.8).clampLength(0, approach ? 8 : 48);
       velocity.lerp(targetVelocity, 1 - Math.exp(-4 * dt));
       position.addScaledVector(velocity, dt);
-      if (position.length() < surface) position.setLength(surface);
-      look.copy(velocity).addScaledVector(normal, -velocity.dot(normal));
-      if (look.lengthSq() > .025) heading.lerp(look.normalize(), 1 - Math.exp(-3 * dt)).normalize();
-      if (approach && position.distanceTo(home) < .04) get('reset').click();
+      position.y = Math.max(position.y, supportHeight(position.x, position.z));
+      look.set(velocity.x, 0, velocity.z);
+      if (look.lengthSq() > 9) heading.lerp(look.normalize(), 1 - Math.exp(-3 * dt)).normalize();
+      if (approach && position.distanceTo(home) < .35) get('reset').click();
     }
   }
 
   function drawVehicle(dt) {
-    normal.copy(position).normalize();
+    vehicle.visible = !!terrain;
+    normal.copy(landingNormal);
     right.crossVectors(heading, normal).normalize();
     up.crossVectors(right, heading).normalize();
     vehicle.position.copy(position);
@@ -422,7 +518,7 @@ function startSimulator() {
     } else if (canOrbit()) {
       if (grounded()) orbit(dt * (Number(held('left')) - Number(held('right'))),
         dt * (Number(held('up')) - Number(held('down'))));
-      const distance = 1.13 * Math.max(1, .86 / camera.aspect);
+      const distance = 41 * Math.max(1, .86 / camera.aspect);
       const horizontal = distance * Math.cos(orbitPitch);
       look.copy(orbitTarget);
       vehicle.localToWorld(look);
@@ -431,11 +527,17 @@ function startSimulator() {
         .addScaledVector(up, distance * Math.sin(orbitPitch));
     } else {
       const distance = Math.max(1, .86 / camera.aspect);
-      camera.position.copy(position).addScaledVector(heading, -1.01 * distance)
-        .addScaledVector(up, .41 * distance).addScaledVector(right, -.075);
-      look.copy(position).addScaledVector(heading, -.035);
+      camera.position.copy(position).addScaledVector(heading, -37 * distance)
+        .addScaledVector(up, 15 * distance).addScaledVector(right, -3);
+      look.copy(position).addScaledVector(heading, -1.3);
+    }
+    if (!cockpit && !boarding && terrain) {
+      camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 1.4);
     }
     camera.lookAt(look);
+    drawLandingGear();
+    sun.target.position.copy(position);
+    sun.position.copy(position).add(V(55, 85, -38));
   }
 
   function resize() {
@@ -458,12 +560,12 @@ function startSimulator() {
     drawVehicle(dt);
     renderer.render(scene, camera);
     if (now >= nextReadout) {
-      const altitude = Math.max(0, (position.length() - surface) * 5).toFixed(2) + ' km';
-      const speed = (velocity.length() * 5).toFixed(2) + ' km/s';
+      const altitude = Math.max(0, position.y - supportHeight(position.x, position.z)).toFixed(1) + ' m';
+      const speed = velocity.length().toFixed(1) + ' m/s';
       get('altitude').textContent = altitude;
       get('speed').textContent = speed;
       if (cabin.visible) drawDashboard(altitude, speed);
-      get('range').textContent = (position.distanceTo(home) * 5).toFixed(2) + ' km';
+      get('range').textContent = Math.hypot(position.x, position.z).toFixed(0) + ' m';
       nextReadout = now + 100;
     }
   });
