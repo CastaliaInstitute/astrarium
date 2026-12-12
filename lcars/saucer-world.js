@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from './models/aluminum-saucer.js?v=263';
+import { galacticPosition, resolveCourse } from './saucer-destinations.js?v=266';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -89,6 +90,12 @@ async function start() {
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, levelHold = true, medium = 'air';
   let domain = 'earth', running = false;
+  let course, courseTarget, courseLength = 0, following = false, arrived = false;
+  const steerTo = V(), turnAxis = V(), samplePoint = V();
+  const coursePoint = new THREE.Points(new THREE.BufferGeometry().setFromPoints([V()]),
+    new THREE.PointsMaterial({ color: 0xfed08a, size: 6, sizeAttenuation: false }));
+  coursePoint.visible = false;
+  space.add(coursePoint);
   let lastSea = false;
   const galactic = V(26000, 0, 0);
   let galacticYaw = 0, galacticPitch = 0;
@@ -101,7 +108,7 @@ async function start() {
     const random = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     for (let i = 0; i < 18000; i++) {
       const r = 50000 * random() ** 1.65;
-      const a = (i % 4) * Math.PI / 2 + Math.log(1 + r / 3200) * 1.95 + (random() - .5) * .78;
+      const a = (i % 4) * Math.PI / 2 + Math.log((3200 + r) / 29200) * 1.95 + (random() - .5) * .78;
       points.push(r * Math.cos(a), (random() - .5) * (r < 7000 ? 3800 : 1150), r * Math.sin(a));
     }
     const stars = new THREE.BufferGeometry();
@@ -137,6 +144,7 @@ async function start() {
     forward.copy(eastAt(longitude));
     altitude = Math.max(elevation(latitude, longitude), 0) + 4.7;
     isFlying = false;
+    following = arrived = false;
     medium = 'air';
     speed = vertical = pitch = bank = courseDistance = 0;
     $('latitude').value = lat;
@@ -144,6 +152,58 @@ async function start() {
     $('power').value = 55;
     setUnderway(false);
     rebase();
+    sync();
+  }
+
+  function updateCourseDisplay() {
+    if (!course) return;
+    const onCourseDomain = (course.type === 'earth') === (domain === 'earth');
+    $('followCourse').hidden = !onCourseDomain || arrived;
+    $('followCourse').textContent = following ? 'Cancel course hold' : 'Follow course';
+    const range = !onCourseDomain ? '' : course.type === 'earth' ?
+      ` · ${Math.round(outward.angleTo(courseTarget) * earthRadius / 1000).toLocaleString()} km` :
+      ` · ${Math.round(galactic.distanceTo(courseTarget)).toLocaleString()} ly`;
+    $('plottedCourse').textContent = arrived ? 'Destination reached · ' + course.name :
+      (following ? 'Following course · ' : 'Course set · ') + course.name + range;
+  }
+
+  function configureCourse(target) {
+    course = target;
+    arrived = following = false;
+    if (target.type === 'earth') {
+      courseTarget = globePoint(target.latitude * radians, target.longitude * radians);
+    } else {
+      domain = 'space';
+      switchShip();
+      courseTarget = galacticPosition(target);
+      coursePoint.position.copy(courseTarget);
+      coursePoint.visible = true;
+    }
+    updateCourseDisplay();
+    sync();
+  }
+
+  $('followCourse').onclick = () => {
+    if (!course || arrived) return;
+    following = !following;
+    if (following) {
+      if (domain === 'earth') {
+        levelHold = true;
+        $('hold').setAttribute('aria-pressed', 'true');
+        $('power').value = Math.max(65, Number($('power').value));
+        if (!isFlying) $('start').click();
+      } else {
+        running = true;
+        courseLength = galactic.distanceTo(courseTarget);
+      }
+    } else if (domain === 'space') running = false;
+    sync();
+  };
+
+  function finishCourse() {
+    following = false;
+    arrived = true;
+    if (domain === 'space') running = false;
     sync();
   }
 
@@ -155,17 +215,20 @@ async function start() {
     $('spaceControls').hidden = onEarth;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     $('status').textContent = onEarth ? (isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates') : 'Galactic free flight';
+    updateCourseDisplay();
   }
 
   $('earth').onclick = () => {
     if (domain === 'earth') return;
     domain = 'earth';
+    following = false;
     switchShip();
     sync();
   };
   $('space').onclick = () => {
     if (domain === 'space') return;
     domain = 'space';
+    following = false;
     switchShip();
     sync();
   };
@@ -197,7 +260,9 @@ async function start() {
   $('start').onclick = () => {
     if (domain === 'space') {
       running = !running;
+      if (!running) following = false;
     } else if (isFlying) {
+      following = false;
       $('power').value = 0;
     } else {
       isFlying = true;
@@ -211,7 +276,13 @@ async function start() {
   };
 
   function setAction(action, held) {
-    if (held) actions.add(action);
+    if (held) {
+      actions.add(action);
+      if (following) {
+        following = false;
+        sync();
+      }
+    }
     else actions.delete(action);
   }
   for (const button of document.querySelectorAll('[data-flight]')) {
@@ -234,8 +305,27 @@ async function start() {
   function advanceEarth(dt) {
     if (!isFlying) return;
     const underwater = medium === 'water';
-    const pitchInput = demand('up', 'down');
-    const turn = demand('right', 'left');
+    let pitchInput = demand('up', 'down');
+    let turn = demand('right', 'left');
+    if (following) {
+      const remaining = outward.angleTo(courseTarget) * earthRadius;
+      if (remaining < 850) {
+        finishCourse();
+      } else {
+        steerTo.copy(courseTarget).addScaledVector(outward, -courseTarget.dot(outward));
+        if (steerTo.lengthSq() < 1e-12) steerTo.copy(forward);
+        steerTo.normalize();
+        turnAxis.crossVectors(forward, steerTo);
+        turn = clamp(Math.atan2(turnAxis.dot(outward), forward.dot(steerTo)) * 2, -1, 1);
+        let highest = Math.max(0, elevation(latitude, longitude));
+        turnAxis.crossVectors(outward, steerTo).normalize();
+        for (const ahead of [600, 2000, 6000, 12000]) {
+          samplePoint.copy(outward).applyAxisAngle(turnAxis, Math.min(ahead, remaining) / earthRadius);
+          highest = Math.max(highest, elevation(...coordinates(samplePoint)));
+        }
+        pitchInput = clamp((highest + 800 - altitude) / 700, -.6, 1);
+      }
+    }
     const power = Number($('power').value) / 100;
     const attitude = pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
     pitch = mix(pitch, attitude, 1 - Math.exp(-2.2 * dt));
@@ -258,6 +348,7 @@ async function start() {
       if (floor >= -3) {
         speed = 0;
         isFlying = false;
+        following = false;
         setUnderway(false);
         sync();
       }
@@ -303,7 +394,22 @@ async function start() {
     galacticPitch = clamp(galacticPitch + demand('up', 'down') * dt, -1.45, 1.45);
     sight.set(Math.cos(galacticPitch) * Math.cos(galacticYaw), Math.sin(galacticPitch),
       Math.cos(galacticPitch) * Math.sin(galacticYaw));
-    if (running) galactic.addScaledVector(sight, Number($('power').value) * 3 * dt);
+    if (running && following) {
+      steerTo.subVectors(courseTarget, galactic);
+      const remaining = steerTo.length();
+      const warp = Math.max(.1, courseLength / 32) * (Number($('power').value) / 55);
+      if (remaining <= Math.max(.03, warp * dt)) {
+        galactic.copy(courseTarget);
+        finishCourse();
+      } else {
+        sight.copy(steerTo).normalize();
+        galacticYaw = Math.atan2(sight.z, sight.x);
+        galacticPitch = Math.asin(sight.y);
+        galactic.addScaledVector(sight, warp * dt);
+      }
+    } else if (running) {
+      galactic.addScaledVector(sight, Number($('power').value) * 3 * dt);
+    }
     ship.position.copy(galactic);
     legs.visible = false;
     setAttitude(sight, demand('right','left') * .22);
@@ -313,12 +419,24 @@ async function start() {
 
   buildGalaxy();
   const route = new URLSearchParams(location.search);
+  const fromLat = route.get('fromLat'), fromLon = route.get('fromLon');
   if (route.get('site') === 'pacific') activateEarth(0, -150);
+  else if (fromLat !== null && fromLon !== null && Number.isFinite(Number(fromLat)) &&
+    Number.isFinite(Number(fromLon))) activateEarth(Number(fromLat), Number(fromLon));
   else activateEarth(40.3356, -105.585);
   if (route.get('mode') === 'galaxy') {
     domain = 'space';
     switchShip();
     sync();
+  }
+  if (route.has('course')) {
+    try {
+      const target = await resolveCourse(route);
+      if (target) configureCourse(target);
+      else $('plottedCourse').textContent = 'Destination unavailable.';
+    } catch {
+      $('plottedCourse').textContent = 'Destination data unavailable.';
+    }
   }
   new ResizeObserver(() => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -344,11 +462,12 @@ async function start() {
     }
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
+    updateCourseDisplay();
     if (domain === 'earth') {
       const heightLabel = altitude >= 0 ? `MSL ${Math.round(altitude)} m` : `Depth ${Math.round(-altitude)} m`;
       $('instruments').textContent = `${(latitude / radians).toFixed(4)}°, ${(longitude / radians).toFixed(4)}° · ${heightLabel} · ${Math.round(speed * 3.6)} km/h · ${(courseDistance / 1000).toFixed(1)} km flown`;
     } else {
-      $('instruments').textContent = `X ${galactic.x.toFixed(0)} · Y ${galactic.y.toFixed(0)} · Z ${galactic.z.toFixed(0)} ly · ${running ? Number($('power').value) * 3 : 0} ly/s`;
+      $('instruments').textContent = `X ${galactic.x.toFixed(0)} · Y ${galactic.y.toFixed(0)} · Z ${galactic.z.toFixed(0)} ly · ${running ? (following ? (Math.max(.1, courseLength / 32) * (Number($('power').value) / 55)).toFixed(1) : Number($('power').value) * 3) : 0} ly/s`;
     }
   });
 }

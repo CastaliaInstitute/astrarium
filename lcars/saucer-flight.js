@@ -3,7 +3,8 @@ import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresP
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=262';
-import { createHelm } from './saucer-helm.js?v=263';
+import { createHelm } from './saucer-helm.js?v=266';
+import { createCoursePicker, courseParams } from './saucer-destinations.js?v=266';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -84,6 +85,7 @@ function startSimulator() {
     attribution: get('weatherSource'), groundHeight });
 
   let terrain;
+  let activeSite;
   let siteLoad;
 
   function groundHeight(x, z) {
@@ -114,6 +116,7 @@ function startSimulator() {
         terrain.dispose();
       }
       terrain = next;
+      activeSite = site;
       scene.add(next.group);
       next.group.children[0].receiveShadow = true;
       get('siteLat').value = site.latitude.toFixed(5);
@@ -252,6 +255,25 @@ function startSimulator() {
   get('navZoomIn').onclick = () => helm.step(-1);
   get('navZoomOut').onclick = () => helm.step(1);
   get('navLocal').onclick = () => helm.setZoom(0);
+
+  createCoursePicker({
+    form: get('navCourse'), type: get('courseType'), destination: get('courseDestination'),
+    query: get('courseQuery'), coordinateBox: get('courseCoordinates'), latitude: get('courseLatitude'),
+    longitude: get('courseLongitude'), status: get('courseStatus'),
+    onCourse(target) {
+      helm.setCourse(target);
+      const params = courseParams(target);
+      params.set('v', '266');
+      if (activeSite) {
+        params.set('fromLat', activeSite.latitude);
+        params.set('fromLon', activeSite.longitude);
+      }
+      const link = get('courseEngage');
+      link.href = './saucer-world.html?' + params;
+      link.hidden = false;
+      get('courseStatus').textContent = 'Course plotted · ' + target.name;
+    }
+  });
 
   const flightActions = {
     openHelm: { enabled: () => cockpit, run: () => helm.open(true) },

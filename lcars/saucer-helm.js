@@ -1,11 +1,13 @@
 import * as THREE from './vendor/three.module.js';
+import { galacticPosition } from './saucer-destinations.js?v=266';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const bands = [
   { start: 0, end: 28, name: 'Local 3D terrain', unit: 'm', near: 130, far: 3200 },
   { start: 28, end: 54, name: 'Earth', unit: 'km', near: 850, far: 36000 },
   { start: 54, end: 75, name: 'Solar System · schematic', unit: 'AU', near: 2, far: 76 },
-  { start: 75, end: 100, name: 'Milky Way · schematic', unit: 'ly', near: 4500, far: 120000 }
+  { start: 75, end: 93, name: 'Milky Way · schematic', unit: 'ly', near: 4500, far: 120000 },
+  { start: 93, end: 100, name: 'Nearby galaxies · schematic', unit: 'ly', near: 320000, far: 100000000 }
 ];
 
 function makeEarth() {
@@ -64,7 +66,7 @@ function makeGalaxy() {
   const color = new THREE.Color();
   for (let i = 0; i < 10000; i++) {
     const r = random() ** 1.5 * 50000;
-    const a = (i % 4) * Math.PI / 2 + Math.log(1 + r / 3200) * 1.9 + (random() - .5) * .69;
+    const a = (i % 4) * Math.PI / 2 + Math.log((3200 + r) / 29200) * 1.9 + (random() - .5) * .69;
     const core = r < 6500;
     coordinates.push(r * Math.cos(a), (random() - .5) * (core ? 4100 : 950), r * Math.sin(a));
     color.setHex(core ? 0xffce93 : random() > .35 ? 0x9cbcf8 : 0xe6b4c4);
@@ -79,8 +81,7 @@ function makeGalaxy() {
   })));
   const solar = new THREE.Mesh(new THREE.SphereGeometry(1200, 12, 10),
     new THREE.MeshBasicMaterial({ color: 0x54e9e2 }));
-  const solarAngle = Math.log(1 + 26000 / 3200) * 1.9;
-  solar.position.set(26000 * Math.cos(solarAngle), 700, 26000 * Math.sin(solarAngle));
+  solar.position.set(26000, 0, 0);
   scene.add(solar, ring(26000, 0x38577b));
   return scene;
 }
@@ -97,6 +98,12 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
   const earth = makeEarth();
   const solar = makeSolarSystem();
   const galaxy = makeGalaxy();
+  const courseLine = new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xffc47b }));
+  const coursePin = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffc47b }));
+  const courseOrigin = V(26000,0,0);
+  let course;
   const flat = new THREE.Camera();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ toneMapped: false }));
   const overlayScene = new THREE.Scene();
@@ -138,7 +145,7 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
   }
 
   function step(direction) {
-    const stops = [0, 14, 28, 41, 54, 65, 75, 88, 100];
+    const stops = [0, 14, 28, 41, 54, 65, 75, 88, 93, 100];
     const level = Number(zoom.value);
     setZoom(direction > 0 ? stops.find(stop => stop > level) ?? 100 : stops.findLast(stop => stop < level) ?? 0);
   }
@@ -171,7 +178,34 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
     points = 0;
     trailGeometry.setDrawRange(0, 0);
     pan = 0;
-    setZoom(0);
+    if (course) setCourse(course);
+    else setZoom(0);
+  }
+
+  function setCourse(target) {
+    course = target;
+    courseLine.removeFromParent();
+    coursePin.removeFromParent();
+    if (!course) return;
+    if (target.type === 'earth') {
+      const lat = THREE.MathUtils.degToRad(target.latitude);
+      const lon = THREE.MathUtils.degToRad(target.longitude);
+      const start = earth.pin.position.clone().normalize();
+      const end = V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon));
+      const rotation = new THREE.Quaternion().setFromUnitVectors(start, end);
+      courseLine.geometry.dispose();
+      courseLine.geometry = new THREE.BufferGeometry().setFromPoints(Array.from({length: 97}, (_, i) =>
+        start.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, i / 96)).multiplyScalar(6470)));
+      coursePin.position.copy(end).multiplyScalar(6500);
+      earth.scene.add(courseLine, coursePin);
+      setZoom(49);
+    } else {
+      coursePin.position.copy(galacticPosition(target));
+      courseLine.geometry.dispose();
+      courseLine.geometry = new THREE.BufferGeometry().setFromPoints([courseOrigin, coursePin.position]);
+      galaxy.add(courseLine, coursePin);
+      setZoom(target.type === 'galaxy' ? 94 : 75);
+    }
   }
 
   function record() {
@@ -205,9 +239,20 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
     } else {
       world = bandIndex === 2 ? solar : galaxy;
       focus.set(bandIndex === 2 ? .8 : 0, 0, 0);
-      mapCamera.position.set(Math.sin(pan) * cameraRange * .4, cameraRange, Math.cos(pan) * cameraRange * .4);
+      let distance = cameraRange;
+      if (bandIndex === 4 && course?.type === 'galaxy') {
+        focus.copy(courseOrigin).lerp(coursePin.position, .5);
+        distance = Math.max(distance, courseOrigin.distanceTo(coursePin.position) * 1.2);
+      } else if (bandIndex === 3 && course?.type === 'exoplanet' && cameraRange < 35000) {
+        focus.copy(courseOrigin).lerp(coursePin.position, .5);
+      }
+      mapCamera.position.copy(focus).add(V(Math.sin(pan) * distance * .4, distance, Math.cos(pan) * distance * .4));
     }
-    mapCamera.near = Math.max(.1, cameraRange / 2000);
+    const viewDistance = mapCamera.position.distanceTo(focus);
+    coursePin.scale.setScalar(Math.max(bandIndex === 1 ? 140 : 12, viewDistance * .013));
+    if (bandIndex === 3 && course?.type === 'exoplanet') coursePin.scale.setScalar(Math.max(12, viewDistance * .008));
+    mapCamera.near = Math.max(.1, viewDistance / 3000);
+    mapCamera.far = Math.max(300000, viewDistance * 5);
     mapCamera.updateProjectionMatrix();
     mapCamera.lookAt(focus);
     return world;
@@ -271,5 +316,5 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
     onOpen(opened);
   }
 
-  return { flightFeed, navFeed, setSite, setZoom, step, renderFeeds, drawOverlay, open };
+  return { flightFeed, navFeed, setSite, setCourse, setZoom, step, renderFeeds, drawOverlay, open };
 }
