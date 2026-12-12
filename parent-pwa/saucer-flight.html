@@ -58,7 +58,14 @@
   .helm-body { background: #0b1826ef; padding: 5px; min-height: 87px; }
   .helm-actions { display: flex; flex-wrap: wrap; gap: 3px; }
   .helm-actions button { flex: 1 0 calc(25% - 3px); padding: 3px; }
-  .helm-body input { width: 100%; }
+  .helm-body input[type=range] { width: 100%; }
+  .helm-course { grid-column: 1 / -1; background: #0b1826f5; border: 1px solid #6794a8;
+    border-radius: 5px; padding: 5px 8px; font-size: .81rem; max-height: 27dvh; overflow: auto; }
+  .helm-course summary { cursor: pointer; padding: 5px 0; }
+  .helm-course form, .course-coordinates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .course-coordinates[hidden] { display: none; }
+  .course-coordinates input { width: 6em; }
+  #courseStatus { display: block; margin-top: 4px; color: #bdefff; }
   .helm-body output, .helm-legend { display: block; color: #bdefff; font-size: .73rem; margin: 0 0 4px; }
   .helm-actions button[data-steer] { touch-action: none; }
   @media (max-height: 540px) {
@@ -75,7 +82,7 @@
     <h1>Saucer Flight Simulator</h1>
     <div class="header-actions">
       <a href="./?view=spacecraft" aria-label="Back to Spacecraft">Spacecraft</a>
-      <a href="./saucer-world.html?v=264">World flight</a>
+      <a href="./saucer-world.html?v=266">World flight</a>
       <button id="fullscreen" hidden>Full screen</button>
     </div>
   </header>
@@ -115,6 +122,23 @@
         </div>
       </div>
     </div>
+    <details class="helm-course">
+      <summary>Set course</summary>
+      <form id="navCourse">
+        <select id="courseType" aria-label="Destination type">
+          <option value="earth">Earth</option><option value="exoplanet">Exoplanet</option><option value="galaxy">Other galaxy</option>
+        </select>
+        <input id="courseQuery" type="search" aria-label="Search exoplanets" placeholder="Search exoplanets" hidden>
+        <select id="courseDestination" aria-label="Destination" required></select>
+        <div id="courseCoordinates" class="course-coordinates" hidden>
+          <label>Lat <input id="courseLatitude" type="number" step="any" min="-90" max="90" required></label>
+          <label>Lon <input id="courseLongitude" type="number" step="any" min="-180" max="180" required></label>
+        </div>
+        <button type="submit">Plot course</button>
+      </form>
+      <output id="courseStatus" aria-live="polite"></output>
+      <a id="courseEngage" hidden>Open course in World Flight</a>
+    </details>
   </section>
   <section class="hud" aria-label="Flight dashboard overlay">
     <dl class="telemetry">
@@ -163,6 +187,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=264"></script>
+<script type="module" src="./saucer-flight.js?v=266"></script>
 </body>
 </html>
