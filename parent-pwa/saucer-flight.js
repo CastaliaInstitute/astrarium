@@ -530,7 +530,38 @@ function startSimulator() {
   throttle.oninput = () => setThrottle(Number(throttle.value));
   get('cockpit').disabled = false;
   setThrottle(0);
-  loadSite(defaultSite);
+  const route = new URLSearchParams(location.search);
+  const requestedSite = {
+    latitude: parseFloat(route.get('fromLat')), longitude: parseFloat(route.get('fromLon'))
+  };
+  const initialSite = Math.abs(requestedSite.latitude) <= 80 && Math.abs(requestedSite.longitude) <= 180
+    ? requestedSite : defaultSite;
+  get('flightMode').value = 'local';
+  get('flightMode').onchange = event => {
+    const mode = event.currentTarget.value;
+    if (mode === 'local') return;
+    const site = activeSite ?? initialSite;
+    const latitude = site.latitude - THREE.MathUtils.radToDeg(position.z / planetRadius);
+    const longitude = site.longitude + THREE.MathUtils.radToDeg(position.x /
+      (planetRadius * Math.cos(THREE.MathUtils.degToRad(site.latitude))));
+    const params = new URLSearchParams({
+      v: 275, mode, fromLat: latitude.toFixed(6), fromLon: longitude.toFixed(6),
+      bearing: THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)).toFixed(2)
+    });
+    if (terrain && !grounded() && !driving()) {
+      params.set('msl', (terrain.elevation + position.y).toFixed(1));
+      params.set('speed', Math.hypot(velocity.x, velocity.z).toFixed(1));
+      params.set('power', thrust.toFixed(0));
+    }
+    location.href = './saucer-world.html?' + params;
+  };
+  loadSite(initialSite).then(() => {
+    const bearing = parseFloat(route.get('bearing'));
+    if (Number.isFinite(bearing) && activeSite === initialSite && grounded()) {
+      const angle = THREE.MathUtils.degToRad(bearing % 360);
+      heading.set(Math.sin(angle), 0, -Math.cos(angle));
+    }
+  });
 
   function steer(yaw, pitch) {
     normal.copy(landingNormal);
