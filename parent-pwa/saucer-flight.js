@@ -26,7 +26,8 @@ const landingClearance = .95 * craftScale;
 const horizontalLimit = 910;
 const position = home.clone();
 const velocity = V(0, 0, 0);
-const heading = V(1, 0, 0);
+const launchHeading = V(0, 0, 1);
+const heading = launchHeading.clone();
 const up = V(0, 1, 0);
 const right = V(0, 0, 1);
 const normal = up.clone();
@@ -419,7 +420,7 @@ function startSimulator() {
       setCockpit(false);
     }
     position.copy(home);
-    heading.set(1, 0, 0);
+    heading.copy(launchHeading);
     velocity.set(0, 0, 0);
     setThrottle(0);
     flightState('parked');

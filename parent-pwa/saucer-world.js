@@ -151,7 +151,7 @@ async function start() {
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     outward.copy(globePoint(latitude, longitude));
-    forward.copy(eastAt(longitude));
+    forward.crossVectors(outward, eastAt(longitude)).normalize();
     altitude = Math.max(elevation(latitude, longitude), 0) + 4.7;
     isFlying = false;
     daylight.refresh();
