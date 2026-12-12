@@ -70,7 +70,7 @@ async function start() {
   const { cockpit: cabin } = createSaucerCockpit();
   const cameraAim = V();
   let cameraView = 'follow';
-  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || 'follow', view => {
+  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
     cameraView = view;
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
