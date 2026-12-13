@@ -1,5 +1,6 @@
+import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
-import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=320';
+import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=328';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=320';
@@ -135,6 +136,30 @@ async function start() {
   const bridgeInk = bridgeReadout.screen.getContext('2d');
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
+  const scienceStation = new THREE.Group();
+  scienceStation.name = 'Port science station';
+  scienceStation.position.set(.72, .625, -.66);
+  scienceStation.rotation.set(-.17, -1.06, 0);
+  const scienceBezel = new THREE.Mesh(new THREE.BoxGeometry(.34, .184, .028),
+    new THREE.MeshStandardMaterial({ color: 0x253c4b, roughness: .52 }));
+  const sciencePanel = new THREE.Mesh(new THREE.PlaneGeometry(.317, .161), new THREE.MeshBasicMaterial());
+  sciencePanel.position.z = .016;
+  scienceStation.add(scienceBezel, sciencePanel);
+  scienceStation.visible = false;
+  cabin.add(scienceStation);
+  const scienceDisplay = fitScreen(sciencePanel);
+  const cabinLights = [];
+  cabin.traverse(item => {
+    if (item.isPointLight) cabinLights.push({ item, intensity: item.intensity, distance: item.distance });
+  });
+  let scienceRecord, lastBodyHelm;
+  const sciencePoint = V();
+  function scaleCabinLights(scale) {
+    for (const { item, intensity, distance } of cabinLights) {
+      item.intensity = intensity * scale * scale;
+      item.distance = distance * scale;
+    }
+  }
   const cameraAim = V();
   const orbit = new THREE.Spherical();
   const cameraOffset = V();
@@ -142,7 +167,7 @@ async function start() {
   const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ');
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
-  let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower;
+  let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
   let inspectedLandmark;
   let yokeDrag, yokeYaw = 0, yokePitch = 0;
   function releaseYoke() {
@@ -151,6 +176,8 @@ async function start() {
   }
   const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
     endLandmarkInspection();
+    scienceView = false;
+    $('scienceView').textContent = 'Science station';
     if (cameraView !== view) {
       releaseYoke();
       cameraYaw = cameraPitch = 0;
@@ -284,7 +311,7 @@ async function start() {
   const inspector = createInspector({
     panel: $('objectInfo'), title: $('objectName'), type: $('objectType'), facts: $('objectFacts'),
     sources: $('objectSources'), close: $('objectClose'), plot: $('objectPlot'), nearby: $('objectNearby'),
-    nearbyList: $('objectNearbyList'), marker: $('objectMarker'), onPlot(target) {
+    nearbyList: $('objectNearbyList'), marker: $('objectMarker'), zoom: $('objectZoom'), onPlot(target) {
       configureCourse(target);
       $('flightDrawer').open = $('courseControls').open = true;
       $('plottedCourse').scrollIntoView({ block: 'nearest' });
@@ -1073,6 +1100,8 @@ async function start() {
   function syncBody() {
     if (!bodyActive) return;
     $('world').classList.toggle('body-overview', !!bodyMode?.overview);
+    $('world').classList.toggle('matter-closeup', !!bodyMode?.matterActive);
+    $('scienceView').hidden = !bodyMode || bodyMode.overview || bodyMode.matterActive;
     $('flightLayer').textContent = 'Body';
     const status = bodyMode?.status ?? 'Loading anatomy…';
     if ($('status').textContent !== status) $('status').textContent = status;
@@ -1107,11 +1136,13 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=2');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=3');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
-          change: syncBody, dismiss: () => inspector.dismiss()
+          change: syncBody, dismiss: () => inspector.dismiss(),
+          measure: info => { scienceRecord = info; },
+          inspect: (detail, point) => { scienceRecord = detail; inspector.open(detail, point, 'body'); }
         });
       }
       $('bodyControls').hidden = false;
@@ -1126,11 +1157,13 @@ async function start() {
   function closeBody() {
     ++bodyRequest;
     bodyActive = false;
+    scienceStation.visible = false;
+    scaleCabinLights(1);
     resetTouchInput?.();
     inspector.dismiss();
-    $('world').classList.remove('body-mode', 'body-overview');
+    $('world').classList.remove('body-mode', 'body-overview', 'matter-closeup');
     $('bodyToggle').textContent = 'Body';
-    $('bodyControls').hidden = true;
+    $('bodyControls').hidden = $('scienceView').hidden = true;
     $('power').value = previousBodyPower;
     $('start').disabled = false;
     viewScene.add(ship, cabin);
@@ -1144,6 +1177,13 @@ async function start() {
     if (!projectionMode) updateTouchPilot();
   }
 
+  $('scienceView').onclick = () => {
+    const show = !scienceView;
+    chooseCamera('cockpit');
+    scienceView = show;
+    $('scienceView').textContent = show ? 'Return to helm' : 'Science station';
+    if (show) $('flightDrawer').open = false;
+  };
   $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
 
   function sync() {
@@ -1375,7 +1415,9 @@ async function start() {
       $('touchAction').textContent = $('start').textContent;
       $('touchAction').disabled = $('start').disabled;
       $('touchDrive').hidden = $('touchWaterBrake').hidden = true;
-      $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = !bodyMode || bodyMode.overview;
+      $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = !bodyMode || bodyMode.overview || bodyMode.matterActive;
+      $('touchWaterTransition').hidden = !bodyMode?.waterAction;
+      if (bodyMode?.waterAction) $('touchWaterTransition').textContent = bodyMode.waterAction;
       $('touchTelemetry').hidden = $('touchHeight').hidden = false;
       $('touchSteeringLabel').textContent = bodyMode?.guided ? 'Look' : 'Pitch / turn';
       $('touchSpeed').value = bodyMode?.status ?? '';
@@ -1423,7 +1465,7 @@ async function start() {
     $('touchDrive').onclick = () => $('drive').click();
     $('touchAction').onclick = () => $(touchActionTarget).click();
     $('touchWaterBrake').onclick = () => $('roadBrake').click();
-    $('touchWaterTransition').onclick = () => $('waterTransition').click();
+    $('touchWaterTransition').onclick = () => $(bodyActive ? 'bodyWater' : 'waterTransition').click();
     const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
       onMove: (_, y) => { touchThrottle = y; }
     });
@@ -1815,8 +1857,20 @@ async function start() {
     aimAtPointer(event);
     const ray = boardingRay;
     if (bodyActive) {
+      if (cabin.visible && scienceStation.visible && ray.intersectObject(sciencePanel).length) {
+        if (scienceRecord) return inspector.open(scienceRecord, sciencePanel.getWorldPosition(sciencePoint), 'body');
+        $('flightDrawer').open = true;
+        return;
+      }
+      if (cabin.visible && ray.intersectObject(helmDisplays.navigation).length) {
+        $('flightDrawer').open = true;
+        return;
+      }
       const hit = bodyMode?.pick(ray);
-      return hit ? inspector.open(hit.detail, hit.point, 'body') : inspector.dismiss();
+      if (!hit) return inspector.dismiss();
+      scienceRecord = hit.detail;
+      inspector.open(hit.detail, hit.point, 'body');
+      return;
     }
     const hull = cameraView === 'follow' ? ray.intersectObject(ship, true)
       .find(renderedHit) : undefined;
@@ -2311,6 +2365,47 @@ async function start() {
       }
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
+      scienceStation.visible = cabin.visible && scene === cabin.parent;
+      if (scienceStation.visible && scienceView) {
+        cabin.localToWorld(camera.position.set(.20, .945, -.39));
+        camera.fov = Math.max(70, camera.fov);
+        camera.updateProjectionMatrix();
+        sciencePanel.getWorldPosition(sciencePoint);
+        camera.lookAt(sciencePoint);
+        camera.updateMatrixWorld();
+      } else if (scienceStation.visible && cameraView === 'cockpit' && camera.aspect < .85) {
+        cabin.localToWorld(camera.position.set(.025, .91, 0));
+        cabin.localToWorld(cameraAim.set(.97, .70, 0));
+        camera.lookAt(cameraAim);
+        lookAngles.set(cameraPitch, cameraYaw, 0);
+        camera.quaternion.multiply(lookRotation.setFromEuler(lookAngles));
+        camera.updateMatrixWorld();
+      }
+      if (scienceStation.visible) {
+        scaleCabinLights(cabin.scale.y);
+        const helmKey = bodyMode.status + bodyMode.instruments + (scienceRecord?.title ?? '');
+        if (now >= nextFlightFeed || helmKey !== lastBodyHelm) {
+          const pullFeed = now >= nextFlightFeed;
+          lastBodyHelm = helmKey;
+          if (pullFeed) nextFlightFeed = now + 130;
+          drawBodyMap(navigationDisplay.screen, bodyMode.navigation, bodyMode.status, bodyMode.instruments);
+          navigationDisplay.texture.needsUpdate = true;
+          drawScienceReadout(scienceDisplay.screen, scienceRecord, bodyMode.status);
+          scienceDisplay.texture.needsUpdate = true;
+          bridgeInk.fillStyle = '#0a1a2b';
+          bridgeInk.fillRect(0, 0, 768, 112);
+          bridgeInk.fillStyle = '#b5edff';
+          bridgeInk.font = 'bold 37px monospace';
+          bridgeInk.fillText(bodyMode.status.toUpperCase(), 20, 46, 725);
+          bridgeInk.fillText(bodyMode.instruments, 20, 93, 725);
+          bridgeReadout.texture.needsUpdate = true;
+          if (pullFeed && !scienceView) {
+            fpvVelocity.set(0, 0, 0);
+            fpv.render(scene, now, { velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit,
+              far: camera.far, speedLabel: bodyMode.instruments, headingLabel: '' });
+          }
+        }
+      }
       inspector.update(camera, 'body');
       renderer.render(scene, camera);
       if (now >= nextDisplay) {

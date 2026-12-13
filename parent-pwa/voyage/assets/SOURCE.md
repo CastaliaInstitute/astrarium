@@ -19,3 +19,7 @@ The aligned skeleton and cardiovascular meshes in `limb-bones.glb` and `limb-ves
 ## Flight and microscopic illustrations
 
 The continuous digestive passage follows the major structures described by [NIDDK](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works). Its geometry and travel distances are illustrative. Microbiome scenes depict relative differences in the density of microbes with illustrative particles. See [Microbiota in the Gastrointestinal Tract](https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/). The digestive route embeds the official Sketchfab viewer for [Realistic Human Stomach](https://sketchfab.com/3d-models/realistic-human-stomach-e0f1952de7204654ba469c3e887a029b) by neshallads on Sketchfab.
+
+## Bacterial cells and matter
+
+The bacterial interiors show generic cell structures described in [OpenStax Microbiology](https://openstax.org/books/microbiology/pages/3-3-unique-characteristics-of-prokaryotic-cells). Specimen colors and relative abundances are illustrative. The molecular close-ups reference [OpenStax molecular geometry](https://openstax.org/books/chemistry-atoms-first-2e/pages/5-2-hybrid-atomic-orbitals), [OpenStax quantum theory](https://openstax.org/books/chemistry-atoms-first-2e/pages/3-3-development-of-quantum-theory), and [CERN subatomic particles](https://home.cern/science/physics/subatomic-particles/). The normalized display scales keep selectable structures visible across changes in magnification.

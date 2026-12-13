@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
+import { createDigestiveFeatures } from './digestive-features.js';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const SIDES = 48;
@@ -163,11 +164,12 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
   };
   scene.add(new THREE.Mesh(lumenGeometry(path, stations, frames, rings), wall));
   if (digestive) showMouth(scene);
+  const features = digestive ? createDigestiveFeatures(scene, path, stations) : null;
 
-  scene.add(new THREE.HemisphereLight(0xfbd5c1, 0xbe6b76, digestive ? 2.1 : 1.35));
-  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .004 : .0018, .096, 2);
-  const fill = new THREE.PointLight(0xc3c7ff, .00013, .042, 2);
-  const bounce = new THREE.PointLight(0xffa691, .001, .11, 2);
+  scene.add(new THREE.HemisphereLight(0xfbd5c1, 0xbe6b76, digestive ? 1.15 : 1.25));
+  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .00034 : .00041, .096, 2);
+  const fill = new THREE.PointLight(0xc3c7ff, .000014, .042, 2);
+  const bounce = new THREE.PointLight(0xffa691, .00015, .11, 2);
   scene.add(lamp, fill, bounce);
 
   const forward = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
@@ -180,6 +182,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     const meters = THREE.MathUtils.lerp(samples[first], samples[first + 1], index - first);
     return { ...stage, progress: THREE.MathUtils.clamp((meters + .004 - start) / (end - start), 0, 1) };
   });
+  const pathFraction = fraction => THREE.MathUtils.lerp(start, end, fraction) / length;
   function atProgress(fraction) {
     const meters = THREE.MathUtils.lerp(start, end, fraction);
     const station = path.getUtoTmapping(meters / length) * (stations.length - 1);
@@ -196,6 +199,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     const cameraMeters = Math.max(0, meters - (view === 'follow' ? chase : 0));
     const eye = path.getPointAt(cameraMeters / length);
     path.getPointAt(at, ship.position);
+    features?.altitude(at, ship.position);
     path.getTangentAt(at, forward);
     const frameIndex = Math.round(at * rings);
     up.copy(frames.normals[frameIndex]);
@@ -208,8 +212,10 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     cabin.scale.copy(ship.scale);
 
     camera.position.copy(eye);
+    features?.altitude(at, camera.position);
     if (ship.visible) camera.position.addScaledVector(up, .0016);
     path.getPointAt(Math.min(.999, (meters + (ship.visible ? .004 : .009)) / length), target);
+    features?.altitude(at, target);
     if (ship.visible) target.lerp(ship.position, .45);
     camera.up.copy(up);
     if (cabin.visible) setWindowCamera(camera, cabin, view, target);
@@ -219,7 +225,31 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     bounce.position.copy(path.getPointAt(Math.min(.999, (meters + .060) / length)));
     fill.position.copy(eye).addScaledVector(side, -.0015);
 
+    features?.draw(at);
     return atProgress(fraction);
   }
-  return { scene, distance: end - start, show, chapters, atProgress };
+  const mapPoints = path.getSpacedPoints(digestive ? 180 : 60).map(point => [point.x, -point.y]);
+  const landmarks = features?.landmarks.map(item => ({
+    ...item, progress: THREE.MathUtils.clamp((item.at * length - start - .010) / (end - start), 0, 1)
+  }));
+  return { scene, distance: end - start, show, chapters, atProgress, mapPoints, landmarks,
+    mapPosition(fraction) { const point = path.getPointAt(pathFraction(fraction)); return [point.x, -point.y]; },
+    advance(dt, fraction, climb) { features?.advance(dt, pathFraction(fraction), climb); },
+    toggleWater(fraction) {
+      if (!features) return fraction;
+      const at = pathFraction(fraction);
+      if (features.action(at)) {
+        features.toggle(at);
+        return fraction;
+      }
+      if (atProgress(fraction).title !== 'Stomach') return fraction;
+      features.toggle(features.entry);
+      return (features.entry * length - start) / (end - start);
+    },
+    waterAction(fraction) {
+      return features?.action(pathFraction(fraction)) ?? (features && atProgress(fraction).title === 'Stomach' ? 'Float' : null);
+    },
+    pick: ray => features?.pick(ray),
+    get medium() { return features?.medium ?? ''; }
+  };
 }

@@ -86,7 +86,7 @@ async function nearbyPlaces(latitude, longitude, signal) {
   return result.query?.geosearch ?? [];
 }
 
-export function createInspector({ panel, title, type, facts, sources, close, plot, nearby, nearbyList, marker, onPlot }) {
+export function createInspector({ panel, title, type, facts, sources, close, plot, nearby, nearbyList, marker, onPlot, zoom }) {
   let active, lookup;
   function dismiss() {
     lookup?.abort();
@@ -99,13 +99,17 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
     onPlot(active.target);
     dismiss();
   });
+  zoom?.addEventListener('click', () => {
+    active?.zoom?.();
+    dismiss();
+  });
   function open(info, point, layer) {
     lookup?.abort();
     active = { ...info, point, layer };
     title.textContent = info.title;
     type.textContent = info.category;
     facts.replaceChildren();
-    for (const [name, value] of info.facts) {
+    for (const [name, value] of info.facts ?? []) {
       const dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = name;
       dd.textContent = value;
@@ -115,6 +119,10 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
     for (const [name, url] of info.links ?? []) appendLink(sources, name, url);
     sources.hidden = sources.childElementCount === 0;
     plot.hidden = !info.target;
+    if (zoom) {
+      zoom.hidden = !info.zoom;
+      zoom.textContent = info.zoomLabel ?? 'Zoom into object';
+    }
     nearby.hidden = true;
     nearbyList.replaceChildren();
     panel.hidden = false;

@@ -109,6 +109,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #bodyRoute:not([hidden]),#bodyLayers:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 #bodyRoute input{width:min(44vw,220px)}
 #bodyControls small{display:block;margin-top:8px}
+#bodyMatter{margin-top:8px}
+#bodyBacteria[hidden]{display:none}
+#matterPath{display:block;color:#b6ecf6;font-size:.86rem}
+.body-mode #touchWaterTransition:not([hidden]){display:inline-block}
+.body-mode.matter-closeup :is(.pilot-pad,.pilot-throttle,#cockpitToggle){display:none}
 .body-mode.body-overview :is(#cockpitToggle,.pilot-pad,.pilot-throttle){display:none}
 .body-mode #touchTelemetry{max-width:180px}
 .body-mode .console #start{display:inline-block}
@@ -131,6 +136,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <div class="row pilot-actions">
         <output id="flightLayer" aria-label="Flight region">Earth</output>
         <button id="start">Blastoff</button>
+        <button id="scienceView" type="button" hidden>Science station</button>
         <button id="bodyToggle" type="button">Body</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
@@ -171,9 +177,24 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </div>
       <div id="bodyRoute" hidden>
         <label>Stop <select id="bodyChapters"></select></label>
+        <label id="bodyValveLabel" hidden>Landmark <select id="bodyValve"></select></label>
         <label>Progress <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
       </div>
       <button id="bodySample" type="button" hidden></button>
+      <div id="bodyBacteria" class="row" hidden>
+        <label>Bacterium <select id="bodySpecimen"></select></label>
+        <button id="bodyInspectSpecimen" type="button">Inspect</button>
+      </div>
+      <button id="bodyExitBacterium" type="button" hidden>Exit bacterium</button>
+      <button id="bodyWater" type="button" hidden>Dive</button>
+      <div id="bodyMatter" hidden>
+        <output id="matterPath" aria-label="Scale path"></output>
+        <div class="row">
+          <label>Focus <select id="matterTarget"></select></label>
+          <button id="matterZoom" type="button">Zoom in</button>
+          <button id="matterBack" type="button" hidden>Zoom out</button>
+        </div>
+      </div>
       <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
       <small><a id="bodyCredit" target="_blank" rel="noopener"></a></small>
       <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect digestive tract</button>
@@ -369,6 +390,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <dl id="objectFacts"></dl>
     <nav id="objectSources" aria-label="Object sources" hidden></nav>
     <details id="objectNearby" hidden><summary>Nearby places</summary><ul id="objectNearbyList"></ul></details>
+    <button id="objectZoom" type="button" hidden>Zoom into object</button>
     <button id="objectPlot" type="button" hidden>Plot course</button>
   </aside>
   <section id="miniMap" class="mini-map" aria-label="Mini map" hidden>
@@ -376,5 +398,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=327"></script>
+<script type="module" src="./saucer-world.js?v=328"></script>
 </body></html>
