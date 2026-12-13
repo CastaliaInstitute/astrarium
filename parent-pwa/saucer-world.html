@@ -37,6 +37,17 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .mini-map canvas{height:auto;aspect-ratio:8/5;border-radius:4px;margin-top:4px}
 .mini-map button{min-width:44px;min-height:44px}
 .mini-map output{font-size:.78rem;color:#d6eafa}
+.touch-flight{display:none}
+@media (any-pointer:coarse){
+  .touch-flight:not([hidden]){position:absolute;inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;justify-content:space-between;pointer-events:none}
+  .thumbstick-wrap{display:grid;justify-items:center;gap:3px;font-size:.72rem;color:#e2effc;text-shadow:0 1px 3px #000}
+  .thumbstick{width:clamp(66px,19vw,84px);aspect-ratio:1;box-sizing:border-box;display:grid;place-items:center;
+    border:1px solid #7fa1be;border-radius:50%;background:#081421a8;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .thumbstick i{width:36%;aspect-ratio:1;border-radius:50%;background:#a7cde6a8;box-shadow:0 0 0 1px #091522;pointer-events:none}
+  .thumbstick[data-active]{border-color:#ffd298}
+  .flight-drawer:has(~ .touch-flight:not([hidden])) > summary{margin-inline:auto}
+  .flight-drawer[open] ~ .touch-flight{display:none}
+}
 .projected-flight .flight-drawer{display:none}
 </style></head><body>
 <main id="world">
@@ -57,7 +68,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </div>
       <p id="status" role="status">Loading global terrain…</p>
       <p id="instruments" class="readout"></p>
-      <label class="pilot-throttle">Throttle <input aria-label="Throttle" id="power" type="range" min="0" max="100" value="55"><output id="throttleValue" for="power">55%</output></label>
+      <label class="pilot-throttle">Throttle <input aria-label="Throttle" id="power" type="range" min="0" max="100" step="any" value="55"><output id="throttleValue" for="power">55%</output></label>
       <div class="pilot-pad" aria-label="Steering">
         <button data-flight="left" aria-label="Turn left"><span aria-hidden="true">←</span><span class="pilot-action-label">Turn left</span></button>
         <button data-flight="right" aria-label="Turn right"><span aria-hidden="true">→</span><span class="pilot-action-label">Turn right</span></button>
@@ -135,10 +146,14 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
   </details>
+  <div id="touchFlight" class="touch-flight" aria-hidden="true" hidden>
+    <div class="thumbstick-wrap"><span>Throttle</span><div id="throttleStick" class="thumbstick"><i></i></div></div>
+    <div class="thumbstick-wrap"><span>Steer</span><div id="steeringStick" class="thumbstick"><i></i></div></div>
+  </div>
   <section id="miniMap" class="mini-map" aria-label="Mini map" hidden>
     <div><output id="miniMapCaption">Earth</output><button id="miniMapClose" type="button" aria-label="Close mini map">×</button></div>
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=300"></script>
+<script type="module" src="./saucer-world.js?v=301"></script>
 </body></html>

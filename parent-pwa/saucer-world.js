@@ -9,6 +9,7 @@ import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
+import { bindThumbstick } from './saucer-thumbsticks.js?v=301';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMiniMap } from './saucer-minimap.js?v=298';
 import { createDaylight } from './saucer-daylight.js?v=292';
@@ -702,7 +703,26 @@ async function start() {
     longitude: $('travelLongitude'), status: $('travelStatus'), onCourse: configureCourse
   });
   function updateThrottleReadout() {
-    $('throttleValue').value = $('power').value + '%';
+    $('throttleValue').value = Math.round($('power').valueAsNumber) + '%';
+  }
+
+  let touchThrottle = 0, touchYaw = 0, touchPitch = 0;
+  if (!projectionMode) {
+    const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
+      onMove: (_, y) => { touchThrottle = y; }
+    });
+    const resetSteering = bindThumbstick($('steeringStick'), {
+      onMove: (x, y) => {
+        touchYaw = x;
+        touchPitch = y;
+        if ((x || y) && following) clearCourseHold();
+      }
+    });
+    const resetThumbsticks = () => { resetThrottle(); resetSteering(); };
+    const drawer = $('flightDrawer');
+    drawer.addEventListener('toggle', () => { if (drawer.open) resetThumbsticks(); });
+    window.addEventListener('blur', resetThumbsticks);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) resetThumbsticks(); });
   }
 
   $('power').addEventListener('input', updateThrottleReadout);
@@ -769,6 +789,8 @@ async function start() {
 
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
+    const touch = plus === 'right' ? touchYaw : touchPitch;
+    if (touch) return touch;
     if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
     return plus === 'right' ? crewInputs.yaw : crewInputs.pitch;
   }
@@ -1108,12 +1130,18 @@ async function start() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
   }).observe(canvas);
+  if (!projectionMode) $('touchFlight').hidden = false;
   let last = performance.now(), nextDisplay = 0;
   renderer.setAnimationLoop(now => {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
     if (!projectionMode) {
+      if (touchThrottle) {
+        const power = $('power');
+        power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
+        updateThrottleReadout();
+      }
       let remaining = dt * Number($('time').value);
       while (remaining > 0) {
         const step = Math.min(.045, remaining);
