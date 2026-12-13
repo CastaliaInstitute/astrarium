@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=311';
+import { landmarks } from './saucer-landmark-catalog.js?v=333';
 
 export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
   const models = new Map();

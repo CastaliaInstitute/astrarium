@@ -97,7 +97,8 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
   return {
     refresh() { dirty = true; },
     instant() { return new Date(override ?? Date.now()); },
-    update(now, latitude, longitude, center, atmosphere = {}, submerged = false) {
+    update(now, latitude, longitude, center, atmosphere = {}, immersion = 0) {
+      const submerged = THREE.MathUtils.clamp(Number(immersion), 0, 1);
       if (dirty || now - lastUpdate >= 750 || submerged !== wasSubmerged) {
         const instant = new Date(override ?? Date.now());
         const sunPosition = solarPosition(instant, latitude, longitude);
@@ -116,24 +117,26 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
         lighting.horizon.value.lerp(overcast, cloudMix * .75);
         lighting.glow.value.copy(sunriseSun).lerp(highSun, direct);
         lighting.glowStrength.value = (.46 * warm + .12 * direct) * (1 - .85 * Math.max(cover, foggy));
-        lighting.sunStrength.value = submerged ? 0 : 1.7 * smooth(elevation, -.833, 1) * (1 - Math.max(cover, foggy) ** 2);
+        lighting.sunStrength.value = (1 - submerged) * 1.7 * smooth(elevation, -.833, 1) * (1 - Math.max(cover, foggy) ** 2);
         lighting.starStrength.value = .7 * dark * (1 - Math.max(cover, foggy));
-        sky.visible = !submerged;
+        const waterLight = .50 + .50 * day;
+        sky.visible = submerged < 1;
         if (submerged) {
-          scene.background.copy(water).multiplyScalar(.50 + .50 * day);
-          fog.color.copy(scene.background);
-        } else {
-          scene.background.copy(lighting.horizon.value);
-          fog.color.copy(lighting.horizon.value);
+          lighting.zenith.value.lerp(water, submerged);
+          lighting.horizon.value.lerp(water, submerged);
+          lighting.glowStrength.value *= 1 - submerged;
+          lighting.starStrength.value *= 1 - submerged;
         }
+        scene.background.copy(lighting.horizon.value).multiplyScalar(mixNight(submerged, 1, waterLight));
+        fog.color.copy(scene.background);
         const visibility = atmosphere.visibility ?? (atmosphere.fog ? 420 : Infinity);
-        fog.density = submerged ? .012 : Math.max(fogBaseDensity, 1 / Math.max(40, visibility * .60));
-        ambient.color.copy(coolAmbient).lerp(daylightAmbient, submerged ? day : .35 + .65 * day);
-        ambient.groundColor.copy(nightGround).lerp(dayGround, submerged ? 1 : day);
-        ambient.intensity = submerged ? mixNight(day, .15, .78) : mixNight(day, 1.05, 1.65);
+        fog.density = mixNight(submerged, Math.max(fogBaseDensity, 1 / Math.max(40, visibility * .60)), .012);
+        ambient.color.copy(coolAmbient).lerp(daylightAmbient, mixNight(submerged, .35 + .65 * day, day));
+        ambient.groundColor.copy(nightGround).lerp(dayGround, mixNight(submerged, day, 1));
+        ambient.intensity = mixNight(submerged, mixNight(day, 1.05, 1.65), mixNight(day, .15, .78));
         sun.color.copy(sunriseSun).lerp(highSun, direct);
-        sun.intensity = 2.6 * direct * (1 - .9 * Math.max(cover, foggy)) * (submerged ? .25 : 1);
-        sun.castShadow = !submerged && sun.intensity > .05;
+        sun.intensity = 2.6 * direct * (1 - .9 * Math.max(cover, foggy)) * mixNight(submerged, 1, .25);
+        sun.castShadow = submerged < .5 && sun.intensity > .05;
         if (status) {
           const phase = elevation >= -.833 ? 'Daylight' : elevation >= -6 ? 'Civil twilight' :
             elevation >= -12 ? 'Nautical twilight' : elevation >= -18 ? 'Astronomical twilight' : 'Night';
