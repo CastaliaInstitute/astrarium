@@ -348,6 +348,9 @@ async function start() {
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
   const minimumDiveDepth = landingClearance + 1;
+  const floatingHeight = 1.1;
+  const minimumFloatingDepth = landingClearance - floatingHeight + .15;
+  const surfaceSpeed = 14;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
   earth.add(ship, cabin);
   const skyLight = new THREE.HemisphereLight(0xeaf5ff, 0x647784, 1.65);
@@ -494,14 +497,38 @@ async function start() {
   const sea = new THREE.Mesh(seaGeometry,
     new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
   const reefWater = { value: 0 }, waterClock = { value: 0 };
+  const wakeOrigin = { value: new THREE.Vector2() }, wakeHeading = { value: new THREE.Vector2() };
+  const wakeAmount = { value: 0 };
   sea.material.onBeforeCompile = shader => {
     shader.uniforms.reefWater = reefWater;
     shader.uniforms.waterClock = waterClock;
+    shader.uniforms.wakeOrigin = wakeOrigin;
+    shader.uniforms.wakeHeading = wakeHeading;
+    shader.uniforms.wakeAmount = wakeAmount;
     shader.vertexShader = 'varying vec2 seaXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nseaXZ = (modelMatrix * vec4(position, 1.)).xz;');
-    shader.fragmentShader = 'uniform float reefWater, waterClock;\nvarying vec2 seaXZ;\n' +
+    shader.fragmentShader = 'uniform float reefWater, waterClock, wakeAmount;\nuniform vec2 wakeOrigin, wakeHeading;\nvarying vec2 seaXZ;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (!gl_FrontFacing) totalEmissiveRadiance += vec3(.005,.022,.035);
+        if (gl_FrontFacing) {
+          vec2 p = seaXZ * .33;
+          float crest = sin(p.x + .64*p.y + waterClock*.53) * cos(.47*p.x - 1.18*p.y - waterClock*.67);
+          float visibleWave = 1. - smoothstep(.5, 2.3, length(fwidth(p)));
+          totalEmissiveRadiance += vec3(.013,.023,.028) * pow(.5 + .5*crest, 4.) * visibleWave;
+        }
+        if (gl_FrontFacing && wakeAmount > .01) {
+          vec2 delta = seaXZ - wakeOrigin;
+          float aft = -dot(delta, wakeHeading) - 12.;
+          float crossWake = abs(dot(delta, vec2(wakeHeading.y, -wakeHeading.x)));
+          float trail = max(0., aft);
+          float outside = (crossWake - 3. - .28 * trail) / (.67 + .044 * trail);
+          float propWash = (crossWake - 4.5) / (.94 + .065 * trail);
+          float foam = exp(-outside * outside) + .42 * exp(-propWash * propWash);
+          float breakup = .77 + .23 * sin(aft * 1.17 + crossWake * .73 + sin(aft * .97) - waterClock * 3.);
+          float lengthFade = 1. - smoothstep(14., 14. + 46. * wakeAmount, trail);
+          totalEmissiveRadiance += vec3(.18,.32,.35) * foam * breakup *
+            smoothstep(0., 3., aft) * lengthFade * wakeAmount;
+        }
         if (reefWater > .0) {
           vec2 q = seaXZ;
           vec2 p = q * .51 + vec2(sin(q.y*.27+q.x*.21+waterClock*.61),
@@ -758,7 +785,7 @@ async function start() {
       detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox, landmark: Boolean(landmark) };
       earth.add(detail.group);
       positionDetail();
-      if (!isFlying && !driving) altitude = Math.max(0, surfaceElevation(latitude, longitude)) + landingClearance;
+      if (!isFlying && !driving && medium !== 'surface') altitude = Math.max(0, surfaceElevation(latitude, longitude)) + landingClearance;
     } catch {
       // Keep the global terrain where local USGS detail is unavailable.
     }
@@ -885,18 +912,19 @@ async function start() {
     outward.copy(globePoint(latitude, longitude));
     forward.crossVectors(outward, eastAt(longitude)).normalize();
     forward.applyAxisAngle(outward, (bearing - 180) * radians);
-    altitude = Math.max(surfaceElevation(latitude, longitude), 0) + landingClearance;
+    const floor = surfaceElevation(latitude, longitude);
+    medium = floor < -minimumFloatingDepth ? 'surface' : 'air';
+    altitude = medium === 'surface' ? floatingHeight : Math.max(floor, 0) + landingClearance;
     isFlying = driving = orbitAscent = false;
     daylight.refresh();
     following = arrived = false;
-    medium = 'air';
     waterManeuver = null;
     speed = vertical = pitch = bank = courseDistance = 0;
     $('latitude').value = lat;
     $('longitude').value = lon;
-    $('power').value = 55;
-    setUnderway(false);
-    updateLandingGear(true);
+    $('power').value = medium === 'surface' ? 0 : 55;
+    setUnderway(medium === 'surface');
+    updateLandingGear(medium === 'air' && floor >= 0);
     rebase();
     sync();
     return loadDetail(latitude, longitude);
@@ -951,6 +979,7 @@ async function start() {
     cancelLocationRequest();
     driving = false;
     isFlying = orbitAscent = true;
+    if (medium === 'surface') medium = 'air';
     waterManeuver = null;
     $('power').value = 100;
     speed = Math.max(speed, 48);
@@ -1028,7 +1057,8 @@ async function start() {
   }
 
   function earthLayer() {
-    if (medium === 'water') return 'World · Sea';
+    if (medium === 'water') return 'World · Underwater';
+    if (medium === 'surface') return 'World · Water surface';
     if (altitude > 12000) return 'Earth · Upper atmosphere';
     const local = detail && detail.point.distanceTo(outward) * earthRadius < 1000;
     return (local ? 'Local' : 'World') + (isFlying ? ' · Air' : '');
@@ -1036,27 +1066,34 @@ async function start() {
 
   function sync() {
     const onEarth = domain === 'earth';
-    const mode = onEarth ? (driving ? 'drive' : isFlying ? medium : 'parked') : running ? 'warp' : 'coast';
+    const afloat = onEarth && medium === 'surface';
+    const mode = onEarth ? (driving ? 'drive' : afloat ? 'surface' : isFlying ? medium : 'parked') : running ? 'warp' : 'coast';
     if (mode !== cueMode) {
       voiceInput.expires = 0;
-      if (cueMode) cues?.play(mode);
+      if (cueMode) cues?.play(afloat ? 'parked' : mode);
       cueMode = mode;
     }
     $('earthControls').hidden = $('hold').hidden = $('worldDaylight').hidden = !onEarth;
     $('spaceControls').hidden = onEarth;
-    $('drive').hidden = !onEarth || isFlying || medium === 'water';
+    $('drive').hidden = !onEarth || isFlying || medium !== 'air';
     $('drive').disabled = !onEarth || surfaceElevation(latitude, longitude) < 0;
     $('drive').textContent = driving ? 'Park' : 'Drive';
-    $('roadBrake').hidden = !onEarth || !driving;
+    $('roadBrake').hidden = !onEarth || (!driving && !afloat);
+    const brakeLabel = afloat ? 'Cut throttle' : 'Brake';
+    $('roadBrake').setAttribute('aria-label', brakeLabel);
+    $('roadBrake').querySelector('.pilot-action-label').textContent = brakeLabel;
+    for (const direction of ['up', 'down'])
+      document.querySelector('[data-flight="' + direction + '"]').hidden = afloat;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
     $('currentLocation').disabled = $('parkNearby').disabled = !onEarth || isFlying || driving;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
     $('status').textContent = onEarth
-      ? (driving ? 'Driving' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
+      ? (driving ? 'Driving' : afloat ? 'Afloat' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
         $('drive').disabled ? 'Ready at selected coordinates' : 'Landed · Ready to drive')
       : { solar: 'Solar system flight', galaxy: 'Galactic free flight', universe: 'Intergalactic flight' }[layer];
     updateCourseDisplay();
+    updateWaterControls();
   }
 
   function updateViewScene() {
@@ -1073,13 +1110,16 @@ async function start() {
       layer = nextLayer;
       sync();
     }
-    setUnderway(domain === 'space' || isFlying || driving);
+    setUnderway(domain === 'space' || isFlying || driving || medium === 'surface');
   }
 
   function waterAction() {
     if (domain !== 'earth' || driving || orbitAscent) return null;
-    if (waterManeuver === 'surface' || medium === 'water') return 'surface';
-    return altitude <= 120 && surfaceElevation(latitude, longitude) < -minimumDiveDepth ? 'dive' : null;
+    if (waterManeuver) return waterManeuver;
+    if (medium === 'water') return 'surface';
+    const floor = surfaceElevation(latitude, longitude);
+    if (medium === 'surface') return floor < -minimumDiveDepth ? 'dive' : null;
+    return altitude <= 120 && floor < -minimumFloatingDepth ? 'alight' : null;
   }
 
   function updateWaterControls() {
@@ -1089,7 +1129,8 @@ async function start() {
       const button = $(id);
       button.hidden = !action;
       button.disabled = active;
-      const label = action === 'surface' ? (active ? 'Surfacing…' : 'Surface') : (active ? 'Diving…' : 'Dive');
+      const labels = { surface: ['Surface', 'Surfacing…'], dive: ['Dive', 'Diving…'], alight: ['Land on water', 'Landing on water…'] };
+      const label = action ? labels[action][Number(active)] : '';
       if (button.textContent !== label) button.textContent = label;
     }
   }
@@ -1100,14 +1141,14 @@ async function start() {
     endLandmarkInspection();
     cancelLocationRequest();
     waterManeuver = action;
+    if (action === 'dive') medium = 'air';
     isFlying = true;
     following = false;
     levelHold = true;
     $('hold').setAttribute('aria-pressed', 'true');
-    $('power').valueAsNumber = Math.max(55, $('power').valueAsNumber);
+    $('power').valueAsNumber = action === 'alight' ? 22 : Math.max(55, $('power').valueAsNumber);
     setUnderway(true);
     sync();
-    updateWaterControls();
   };
 
   $('orbitLaunch').onclick = beginAscent;
@@ -1122,7 +1163,7 @@ async function start() {
     sync();
   };
   $('roadBrake').onclick = () => {
-    speed = 0;
+    if (driving) speed = 0;
     $('power').value = 0;
     updateThrottleReadout();
     cues?.play('brake');
@@ -1245,7 +1286,8 @@ async function start() {
   let touchActionTarget = 'start';
   let resetTouchInput;
   function updateTouchPilot() {
-    const piloting = isFlying || driving || domain === 'space';
+    const afloat = domain === 'earth' && medium === 'surface';
+    const piloting = isFlying || driving || afloat || domain === 'space';
     const mode = piloting ? (driving ? 'road' : domain === 'space' ? 'space' : medium) : 'parked';
     const braking = driving && speed >= .3;
     touchActionTarget = driving ? (braking ? 'roadBrake' : 'drive') : 'start';
@@ -1254,7 +1296,7 @@ async function start() {
     if (action.textContent !== label) action.textContent = label;
     if ($('touchPilot').dataset.mode !== mode) {
       $('touchPilot').dataset.mode = mode;
-      $('touchSteeringLabel').textContent = driving ? 'Steer' : 'Pitch / turn';
+      $('touchSteeringLabel').textContent = driving || afloat ? 'Steer' : 'Pitch / turn';
       if (!piloting) resetTouchInput?.();
       $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = $('touchTelemetry').hidden = !piloting;
     }
@@ -1267,11 +1309,12 @@ async function start() {
       }
     }
     $('touchDrive').hidden = piloting || $('drive').disabled;
+    $('touchWaterBrake').hidden = !afloat || (speed < .1 && $('power').valueAsNumber === 0);
     const height = $('touchHeight');
     height.hidden = domain !== 'earth' || driving;
     if (!height.hidden && piloting) {
       const metres = altitude < 0 ? -altitude : Math.max(0, altitude - Math.max(0, surfaceElevation(latitude, longitude)));
-      height.value = Math.round(metres) + (altitude < 0 ? ' m depth' : ' m AGL');
+      height.value = afloat ? 'Afloat' : Math.round(metres) + (altitude < 0 ? ' m depth' : ' m AGL');
     }
     if (piloting) {
       $('touchSpeed').value = domain === 'earth' ? Math.round(speed * 3.6) + ' km/h' :
@@ -1282,6 +1325,7 @@ async function start() {
   if (!projectionMode) {
     $('touchDrive').onclick = () => $('drive').click();
     $('touchAction').onclick = () => $(touchActionTarget).click();
+    $('touchWaterBrake').onclick = () => $('roadBrake').click();
     $('touchWaterTransition').onclick = () => $('waterTransition').click();
     const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
       onMove: (_, y) => { touchThrottle = y; }
@@ -1313,12 +1357,14 @@ async function start() {
       $('power').value = 0;
       cues?.play('brake');
     } else {
+      const fromWater = medium === 'surface';
       driving = false;
+      medium = 'air';
       isFlying = true;
-      speed = 48;
+      speed = Math.max(speed, 48);
       vertical = 8;
       const ground = Math.max(0, surfaceElevation(latitude, longitude));
-      altitude = Math.max(altitude, ground + landingClearance + 8);
+      if (!fromWater) altitude = Math.max(altitude, ground + landingClearance + 8);
       if (+$('power').value < 32) $('power').value = 55;
       setUnderway(true);
     }
@@ -1332,7 +1378,7 @@ async function start() {
     updateThrottleReadout();
   }
 
-  const inMotion = () => domain === 'space' ? running : isFlying || driving;
+  const inMotion = () => domain === 'space' ? running : isFlying || driving || medium === 'surface';
   const dashboardActions = {
     blastoff: {
       enabled: () => domain === 'space' ? !running : !isFlying,
@@ -1446,14 +1492,38 @@ async function start() {
   };
   if (!projectionMode) watchStationCommands(crewAllowed, applyCrewCommand);
 
+  function settleOnWater(power) {
+    medium = 'surface';
+    isFlying = driving = following = false;
+    waterManeuver = null;
+    altitude = floatingHeight;
+    speed = Math.min(speed, surfaceSpeed);
+    pitch = bank = vertical = 0;
+    $('power').valueAsNumber = power;
+    sync();
+  }
+
   function advanceEarth(dt) {
-    if (!isFlying && !driving) return;
+    const floating = medium === 'surface';
+    if (!isFlying && !driving && !floating) return;
     const underwater = medium === 'water';
     let pitchInput = demand('up', 'down');
-    const openWater = surfaceElevation(latitude, longitude) < -minimumDiveDepth;
+    const floorHere = surfaceElevation(latitude, longitude);
+    if (floating && floorHere >= 0) {
+      medium = 'air';
+      altitude = floorHere + landingClearance;
+      speed = pitch = bank = 0;
+      $('power').value = 0;
+      sync();
+      return;
+    }
+    const openWater = floorHere < -minimumDiveDepth;
     const power = $('power').valueAsNumber / 100;
-    if (pitchInput || !power || (!openWater && waterManeuver === 'dive')) waterManeuver = null;
-    if (waterManeuver) pitchInput = waterManeuver === 'surface' ? 1 : underwater ? -.55 : -.8;
+    if (pitchInput || !power || (!openWater && waterManeuver === 'dive') ||
+        (floorHere >= -minimumFloatingDepth && waterManeuver === 'alight')) waterManeuver = null;
+    if (waterManeuver === 'surface') pitchInput = 1;
+    else if (waterManeuver === 'dive') pitchInput = underwater ? -.55 : -.8;
+    else if (waterManeuver === 'alight') pitchInput = -.38;
     let turn = demand('right', 'left');
     if (following && course.type === 'earth') {
       const remaining = outward.angleTo(courseTarget) * earthRadius;
@@ -1475,40 +1545,54 @@ async function start() {
       }
     }
     if (orbitAscent && !underwater) pitchInput = 1;
-    const attitude = driving ? 0 : pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
+    const levelSurface = driving || floating;
+    const attitude = levelSurface ? 0 : pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
     pitch = mix(pitch, attitude, 1 - Math.exp(-2.2 * dt));
-    bank = mix(bank, driving ? 0 : turn * (underwater ? .19 : .49), 1 - Math.exp(-2.4 * dt));
-    const highClimb = !underwater && !driving && (orbitAscent || (pitchInput > .5 && power > .75));
+    const maxBank = driving ? 0 : floating ? .075 : underwater ? .19 : .49;
+    bank = mix(bank, turn * maxBank, 1 - Math.exp(-2.4 * dt));
+    const highClimb = !underwater && !levelSurface && (orbitAscent || (pitchInput > .5 && power > .75));
     const ascentSpeed = highClimb ? Math.max(orbitAscent ? 240 : 0, clamp(altitude * .045, 0, 2800)) : 0;
-    const targetSpeed = power * (driving ? 16 : underwater ? 24 : 175 + ascentSpeed);
-    speed = mix(speed, targetSpeed, 1 - Math.exp(-(driving ? 1.7 : underwater ? .42 : .23) * dt));
+    const targetSpeed = power * (driving ? 16 : floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed);
+    const speedResponse = driving ? 1.7 : floating ? .85 : underwater ? .42 : .23;
+    speed = mix(speed, targetSpeed, 1 - Math.exp(-speedResponse * dt));
+    if (floating && power === 0 && speed < .05) speed = 0;
     // Blend in ordinary airplane stall as the vehicle climbs away from the water.
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
-    const stall = driving || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
-    vertical = mix(vertical, driving ? 0 : Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
+    const stall = levelSurface || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
+    vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2);
-    forward.applyAxisAngle(outward, turn * (underwater ? .45 : .30) * dt);
+    forward.applyAxisAngle(outward, turn * (floating ? .41 : underwater ? .45 : .30) * dt);
     axis.crossVectors(outward, forward).normalize();
     const distance = speed * Math.cos(pitch) * dt;
-    outward.applyAxisAngle(axis, distance / earthRadius).normalize();
+    samplePoint.copy(outward).applyAxisAngle(axis, distance / earthRadius).normalize();
+    const [nextLat, nextLon] = coordinates(samplePoint);
+    const floor = surfaceElevation(nextLat, nextLon);
+    if (floating && floor >= -minimumFloatingDepth) {
+      speed = 0;
+      return;
+    }
+    outward.copy(samplePoint);
     forward.applyAxisAngle(axis, distance / earthRadius).normalize();
-    [latitude, longitude] = coordinates(outward);
+    latitude = nextLat;
+    longitude = nextLon;
     courseDistance += distance;
     altitude += vertical * dt;
-    const floor = surfaceElevation(latitude, longitude);
     if (driving) {
       if (floor < 0) {
-        driving = false;
-        isFlying = true;
-        setUnderway(true);
-        sync();
+        if (floor < -minimumFloatingDepth) settleOnWater($('power').valueAsNumber);
+        else {
+          driving = false;
+          isFlying = true;
+          setUnderway(true);
+          sync();
+        }
       } else {
         altitude = floor + landingClearance;
       }
     } else if (altitude <= floor + landingClearance && vertical <= 0) {
       altitude = floor + landingClearance;
       vertical = 0;
-      if (floor >= -3) {
+      if (floor >= 0) {
         speed = pitch = bank = 0;
         $('power').value = 0;
         isFlying = false;
@@ -1519,8 +1603,16 @@ async function start() {
         sync();
       }
     }
-    const belowSea = floor < -minimumDiveDepth && altitude < (underwater ? .65 : -.35);
-    if (belowSea !== underwater) {
+    if (floor < -minimumFloatingDepth && !floating && !driving && !orbitAscent) {
+      if (underwater && altitude >= floatingHeight) {
+        settleOnWater($('power').valueAsNumber);
+      } else if (!underwater && altitude <= floatingHeight && vertical <= 0 &&
+          (waterManeuver === 'alight' || (waterManeuver !== 'dive' && pitchInput >= -.1))) {
+        settleOnWater(0);
+      }
+    }
+    const belowSea = floor < -minimumDiveDepth && altitude < -.35;
+    if ((!underwater && belowSea) || (underwater && medium === 'water' && floor >= -minimumFloatingDepth)) {
       medium = belowSea ? 'water' : 'air';
       if (belowSea) {
         speed = Math.min(speed, 24);
@@ -1532,7 +1624,7 @@ async function start() {
       waterManeuver = null;
       pitch = vertical = 0;
     }
-    if (waterManeuver === 'surface' && !belowSea && altitude >= 6) waterManeuver = null;
+    if (waterManeuver === 'surface' && medium === 'air' && altitude >= 6) waterManeuver = null;
     if (anchor.distanceTo(outward) * earthRadius > 14000) rebase();
     if (altitude >= atmosphereHeight && vertical > 0) leaveEarth();
   }
@@ -1703,7 +1795,8 @@ async function start() {
     sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
     setAttitude(sight, bank);
     const submerged = medium === 'water';
-    const parkedOnLand = overLand && !isFlying && !driving;
+    const afloat = medium === 'surface';
+    const parkedOnLand = overLand && medium === 'air' && !isFlying && !driving;
     const onWheels = !submerged && (driving || parkedOnLand);
     updateLandingGear(onWheels || landing, parkedOnLand ? Infinity : dt,
       onWheels ? worldWheelGround : undefined, driving ? speed / hullMetresPerUnit : 0);
@@ -1711,7 +1804,7 @@ async function start() {
     const narrow = camera.aspect < .85;
     const openWater = floor < -minimumDiveDepth;
     const diveBlend = openWater ? 1 - smooth(altitude, -14, 20) : 0;
-    const groundView = overLand && !submerged ? 1 - smooth(heightAboveGear, 0, 24) : 0;
+    const groundView = afloat ? .85 : overLand && !submerged ? 1 - smooth(heightAboveGear, 0, 24) : 0;
     const chase = mix(mix(56, narrow ? 68 : 40, diveBlend), narrow ? 58 : 44, groundView);
     camera.position.copy(ship.position).addScaledVector(sight, -chase);
     const freeChase = openWater ? smooth(Math.abs(altitude), 3, 24) : 1;
@@ -1720,6 +1813,9 @@ async function start() {
     camera.position.x += sight.z * 19 * groundView;
     camera.position.z += mix(mix(-10, -6, diveBlend), -sight.x * 19, groundView);
     sea.position.set(x, y - altitude, z);
+    wakeOrigin.value.set(x, z);
+    wakeHeading.value.set(sight.x, sight.z).normalize();
+    wakeAmount.value = afloat ? smooth(speed, .35, surfaceSpeed * .76) * (.2 + .8 * smooth(earthSun.intensity, 0, 1.5)) : 0;
     drawCabinCamera();
   }
 
@@ -2054,14 +2150,14 @@ async function start() {
 
   function drawBridgeReadout() {
     const status = following ? 'COURSE HOLD' : domain === 'space' ? (running ? 'WARP' : 'COASTING') :
-      driving ? 'DRIVING' : isFlying ? (medium === 'water' ? 'SUBMERGED' : 'FLYING') : 'PARKED';
+      driving ? 'DRIVING' : medium === 'surface' ? 'AFLOAT' : isFlying ? (medium === 'water' ? 'SUBMERGED' : 'FLYING') : 'PARKED';
     bridgeInk.fillStyle = '#091725';
     bridgeInk.fillRect(0, 0, 768, 112);
     bridgeInk.fillStyle = '#a7edff';
     bridgeInk.font = 'bold 36px monospace';
     bridgeInk.fillText(status, 20, 46);
     bridgeInk.fillText(course ? 'COURSE  ' + course.name.toUpperCase() : 'COURSE  —', 20, 92, 725);
-    const fullSpeed = driving ? 16 : medium === 'water' ? 24 : 175;
+    const fullSpeed = driving ? 16 : medium === 'surface' ? surfaceSpeed : medium === 'water' ? 24 : 175;
     const speedRatio = domain === 'earth' ? speed / fullSpeed : spaceSpeed / spaceCruiseSpeed(galactic);
     needles.speed.rotation.z = Math.PI * (.75 - 1.5 * clamp(speedRatio, 0, 1));
     needles.throttle.rotation.z = Math.PI * (.75 - 1.5 * $('power').valueAsNumber / 100);
@@ -2107,7 +2203,7 @@ async function start() {
       positionDetail();
       updateReef(now);
       const floor = Math.max(0, surfaceElevation(latitude, longitude));
-      if (!isFlying && !driving) altitude = floor + landingClearance;
+      if (!isFlying && !driving && medium !== 'surface') altitude = floor + landingClearance;
       if (count !== streamed.tiles || $('terrainDataCredit').hidden === Boolean(streamed.tiles) ||
           $('terrainImageryCredit').hidden === Boolean(streamed.photos)) {
         $('terrainDataCredit').hidden = streamed.tiles === 0;
