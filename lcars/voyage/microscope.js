@@ -1,5 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
+import { bacterium, createBacterialInterior } from './bacteria.js';
+import { createMatterLens } from './matter-lens.js';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -39,13 +41,6 @@ function whiteCell() {
   return named(object,'White blood cell',['Illustrated diameter','11 µm'], sizeSource);
 }
 
-const bacteriaGeometry = new THREE.CapsuleGeometry(.31, 1.02, 9, 18);
-const bacteriaMaterial = new THREE.MeshStandardMaterial({ color:0x65bc90, roughness:.48, emissive:0x082017, emissiveIntensity:.22 });
-function bacterium() {
-  return named(new THREE.Mesh(bacteriaGeometry,bacteriaMaterial),'Rod-shaped bacterium',
-    ['Illustrated length','1.6 µm'],sizeSource);
-}
-
 const virusCore = new THREE.IcosahedronGeometry(.40, 3);
 const coreMaterial = new THREE.MeshStandardMaterial({color:0x9e84ec,roughness:.44});
 const spikeMaterial = new THREE.MeshStandardMaterial({color:0xe1a9d6,roughness:.46});
@@ -69,7 +64,6 @@ function virus() {
     'https://openstax.org/books/microbiology/pages/6-1-viruses');
 }
 
-const microbiomeSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
 const palette = {
   oral: { title:'Oral microbiome', size:11, span:32, flow:.75, scale:.12, distance:4.7, color:0x33211e, limit:5, particles:45 },
   stomach: { title:'Stomach microbiome', size:12, span:34, flow:1.35, scale:.13, distance:5, color:0x3e2722, limit:5, particles:10 },
@@ -78,14 +72,15 @@ const palette = {
   bacteria: { title:'Bacteria sample', size:9, span:35, flow:.85, scale:.11, distance:4.5, color:0x102823, limit:5 },
   biome: { title:'Colon microbiome', particles:82, size:13, span:40, flow:1.7, scale:.14, distance:5.3, color:0x302131, limit:6 },
   virus: { title:'Virus sample', size:6, span:26, flow:.62, scale:.075, distance:3.4, color:0x211737, limit:3.5 },
+  bacterial: { title:'Inside a bacterium', size:1.2, scale:.025, distance:.18, color:0x102b30, limit:.35 },
   cell: { title:'Inside an animal cell', size:24, scale:.25, distance:5.5, color:0x13323c, limit:10.6 }
 };
 
-function chamber(scene) {
+function chamber(environment) {
   const objects = new THREE.Group();
   const membrane = make(sphere, 0x3d8194, { side:THREE.BackSide, roughness:.7, emissive:0x12303c, emissiveIntensity:.65 });
   membrane.scale.setScalar(12);
-  scene.add(membrane, objects);
+  environment.add(membrane, objects);
 
   const nucleus = named(make(sphere,0x8d76b9,{roughness:.61}), 'Nucleus', ['Function','Houses most of the cell’s DNA']);
   nucleus.scale.set(3.95,3.58,3.7);
@@ -157,15 +152,10 @@ function field(scene,type,config) {
   };
   const group = new THREE.Group();
   scene.add(group);
-  const coccal = new THREE.SphereGeometry(.32,20,14);
-  const bioMaterial = new THREE.MeshStandardMaterial({color:0xccb67c,roughness:.53});
-  const factories={blood:redCell,virus};
   const count=config.particles ?? ({blood:55,bacteria:52,virus:40}[type]);
   const extent=config.size*.37;
   const particles=Array.from({length:count},(_,i)=>{
-    const object=type==='blood'&&i%22===0?whiteCell():config.particles&&i%4===0
-      ? named(new THREE.Mesh(coccal,bioMaterial),'Coccus-shaped microbe',['Context',config.title], microbiomeSource)
-      : (factories[type] ?? bacterium)();
+    const object=type==='blood'?(i%22===0?whiteCell():redCell()):type==='virus'?virus():bacterium(type,i);
     const angle=random()*Math.PI*2;
     const radius=Math.sqrt(random())*extent;
     group.add(object);
@@ -185,19 +175,23 @@ function field(scene,type,config) {
   return {objects:group,animate};
 }
 
-export function createMicroscope(type, ship, cabin) {
+export function createMicroscope(type, ship, cabin, profile) {
   const config=palette[type];
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(config.color);
   scene.fog=new THREE.FogExp2(config.color,type==='cell'?.033:1/(config.size*2.2));
-  const fieldView=type==='cell'?chamber(scene):field(scene,type,config);
+  const environment = new THREE.Group();
+  scene.add(environment);
+  const inBacterium = type === 'bacterial';
+  const fieldView=type==='cell'?chamber(environment):inBacterium?createBacterialInterior(environment, profile):field(environment,type,config);
+  const lens = type === 'cell' || inBacterium ? createMatterLens(scene, environment, ship, cabin, inBacterium ? .047 : 1) : null;
   const key=new THREE.DirectionalLight(0xffddd1,2.55);
   key.position.set(-1,2,3);
   const rim=new THREE.DirectionalLight(0x89d9fa,1.65);
   rim.position.set(1,-.3,-2);
   const beam=new THREE.PointLight(type==='blood'?0xff938b:0xb4f4f6,config.size**2*.48,config.size*3,2);
   scene.add(key,rim,new THREE.AmbientLight(0x9ea9dc,1.1),beam);
-  const position=type==='cell'?V(0,1.4,8):V(0,0,config.distance*.78);
+  const position=type==='cell'?V(0,1.4,8):inBacterium?V(0,.10,fieldView.spherical?.31:.48):V(0,0,config.distance*.78);
   const direction=V(0,0,-1), up=V(), side=V(), aim=V(), candidate=V();
   const attitude=new THREE.Matrix4();
   let yaw=0,pitch=0,speed=0,clock=0;
@@ -214,6 +208,11 @@ export function createMicroscope(type, ship, cabin) {
       const nucleus=fieldView.nucleus.position;
       const fromNucleus=aim.subVectors(candidate,nucleus);
       if (fromNucleus.length()<4.1) candidate.copy(nucleus).add(fromNucleus.setLength(4.1));
+    } else if (inBacterium) {
+      const corridor = fieldView.spherical ? 0 : .42;
+      aim.copy(candidate);
+      aim.z -= THREE.MathUtils.clamp(aim.z, -corridor, corridor);
+      if (aim.length() > config.limit) candidate.addScaledVector(aim, config.limit / aim.length() - 1);
     } else {
       candidate.x=THREE.MathUtils.clamp(candidate.x,-config.limit,config.limit);
       candidate.y=THREE.MathUtils.clamp(candidate.y,-config.limit,config.limit);
@@ -269,8 +268,14 @@ export function createMicroscope(type, ship, cabin) {
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   }
 
-  return {scene,advance,show,pick,snapshot,restore,
-    get title(){return config.title;},
+  const bacteria = new Map();
+  for (const object of fieldView.objects.children) {
+    const profile = object.userData.specimen?.bacterium;
+    if (profile && !bacteria.has(profile)) bacteria.set(profile, object);
+  }
+  return {scene,advance,show,pick,snapshot,restore,lens,bacteria,
+    get mapPosition() { return { x: position.x / config.limit, y: -position.z / (config.span ? config.span * .34 : config.limit) }; },
+    get title(){return inBacterium ? 'Inside ' + fieldView.title : config.title;},
     get readout(){return type==='virus'?Math.round(speed*100)+' nm/s':speed.toFixed(1)+' µm/s';}
   };
 }

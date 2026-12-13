@@ -18,12 +18,18 @@ const labels = {
 const aliases = { mouth: 'digestive', gut: 'digestive', microbiome: 'biome' };
 const option = (label, value) => new Option(label, value);
 
-export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
+export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, measure, inspect }) {
   const el = id => document.getElementById(id);
   const environment = el('bodyEnvironment'), focus = el('bodyFocus'), chapters = el('bodyChapters');
   const seek = el('bodySeek'), sampleButton = el('bodySample'), returnButton = el('bodyReturn');
   const credit = el('bodyCredit'), stomachButton = el('bodyStomachModel');
   const stomachView = el('bodyStomachView'), stomachFrame = el('bodyStomachFrame');
+  const matterTarget = el('matterTarget'), matterZoom = el('matterZoom'), matterBack = el('matterBack');
+  const valveSelect = el('bodyValve');
+  const waterButton = el('bodyWater'), bacteriumSelect = el('bodySpecimen');
+  const exitBacterium = el('bodyExitBacterium'), interiorOption = option('Inside a bacterium', 'bacterial');
+  let lastBacteria, bacterialReturn;
+  let matterChoices = [];
   const controls = [...document.querySelectorAll('[data-body-layer]')];
   const empty = new THREE.Scene();
   empty.background = new THREE.Color(0x10232e);
@@ -35,8 +41,12 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
   const guided = () => kind === 'aorta' || kind === 'digestive';
   const passage = () => guided() ? current?.atProgress(progress) : null;
 
-  environment.replaceChildren(...Object.entries(labels).map(([value, label]) => option(label, value)));
+  interiorOption.hidden = true;
+  environment.replaceChildren(...Object.entries(labels).map(([value, label]) => option(label, value)), interiorOption);
   focus.replaceChildren(option('Whole body', ''), ...Object.entries(bodySites).map(([value, [label]]) => option(label, value)));
+
+  const lens = () => current?.lens;
+  const waterAction = () => kind === 'digestive' ? current?.waterAction(progress) : null;
 
   function updateControls() {
     const stage = passage();
@@ -49,7 +59,31 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
       if (sampleButton.textContent !== label) sampleButton.textContent = label;
     }
     returnButton.hidden = returnProgress === null || !samples.has(kind);
+    const bacteria = current?.bacteria;
+    if (bacteria !== lastBacteria) {
+      lastBacteria = bacteria;
+      bacteriumSelect.replaceChildren(...[...(bacteria ?? [])].map(([id, object]) => option(object.userData.specimen.title, id)));
+    }
+    el('bodyBacteria').hidden = !bacteria?.size;
+    exitBacterium.hidden = !bacterialReturn || kind !== 'bacterial';
     stomachButton.hidden = kind !== 'digestive' && kind !== 'stomach';
+    const water = waterAction();
+    waterButton.hidden = !water;
+    if (water && waterButton.textContent !== water) waterButton.textContent = water;
+    const matter = lens();
+    el('bodyMatter').hidden = !matter;
+    if (matter) {
+      const choices = matter.targetList();
+      if (choices.length !== matterChoices.length || choices.some((item, i) => item !== matterChoices[i])) {
+        matterChoices = choices;
+        matterTarget.replaceChildren(...choices.map((item, i) => option(item.userData.matter.title, i)));
+      }
+      const path = matter.breadcrumbs.join(' › ');
+      if (el('matterPath').textContent !== path) el('matterPath').textContent = path;
+      matterZoom.disabled = matter.changing || !choices[matterTarget.value]?.userData.matter.next;
+      matterBack.hidden = !matter.active;
+      matterBack.disabled = matter.changing;
+    }
     change();
   }
 
@@ -57,6 +91,9 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
     el('bodyLayers').hidden = !atlas();
     el('bodyFocusLabel').hidden = kind !== 'atlas';
     el('bodyRoute').hidden = !guided() || pending || !current;
+    el('bodyValveLabel').hidden = !current?.landmarks;
+    if (current?.landmarks) valveSelect.replaceChildren(option('Valves and sphincters', ''),
+      ...current.landmarks.map((item, index) => option(item.detail.title, index)));
     const [label, url] = kind === 'atlas' || kind === 'aorta' ? ['HuBMAP Human Reference Atlas', hraSource] :
       kind === 'limbs' ? ['Z-Anatomy · CC BY-SA 4.0', limbSource] :
       kind === 'digestive' ? ['Illustrated passage · NIDDK anatomy', digestSource] :
@@ -69,7 +106,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
     updateControls();
   }
 
-  function load(name) {
+  function load(name, profile) {
     if (name === 'atlas' || name === 'limbs') {
       const model = createBodyAtlas(name === 'limbs');
       return model.ready.then(results => {
@@ -82,14 +119,17 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
       return response.json();
     }).then(data => createAortaFlight(data, ship, cabin));
     if (name === 'digestive') return createAortaFlight(null, ship, cabin, true);
-    return createMicroscope(name, ship, cabin);
+    return createMicroscope(name, ship, cabin, profile);
   }
 
-  async function set(name, { play = false, position = 0, keepReturn = false } = {}) {
+  async function set(name, { play = false, position = 0, keepReturn = false, profile, restore } = {}) {
     name = Object.hasOwn(aliases, name) ? aliases[name] : name;
-    kind = Object.hasOwn(labels, name) ? name : 'atlas';
+    kind = Object.hasOwn(labels, name) || name === 'bacterial' && profile ? name : 'atlas';
     const id = ++request;
     if (!keepReturn) returnProgress = null;
+    if (kind !== 'bacterial') bacterialReturn = null;
+    measure(null);
+    current?.lens?.reset();
     current = null;
     progress = position;
     turnLook = climbLook = 0;
@@ -101,17 +141,19 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
     dismiss();
     syncPanel();
     const selected = kind;
+    const cacheKey = profile ?? selected;
     try {
-      if (!environments.has(selected)) {
-        const loading = Promise.resolve().then(() => load(selected)).catch(error => {
-          environments.delete(selected);
+      if (!environments.has(cacheKey)) {
+        const loading = Promise.resolve().then(() => load(selected, profile)).catch(error => {
+          environments.delete(cacheKey);
           throw error;
         });
-        environments.set(selected, loading);
+        environments.set(cacheKey, loading);
       }
-      const model = await environments.get(selected);
+      const model = await environments.get(cacheKey);
       if (id !== request) return;
       current = model;
+      if (restore) current.restore?.(restore);
       if (atlas()) {
         focus.value = '';
         current.focus('');
@@ -142,6 +184,40 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
     progress = value;
     updateControls();
   }
+  function zoomInto(node) {
+    if (!node || lens()?.changing) return;
+    running = false;
+    dismiss();
+    lens()?.begin(node);
+    updateControls();
+  }
+  matterZoom.onclick = () => zoomInto(matterChoices[matterTarget.value]);
+  matterBack.onclick = () => { dismiss(); lens()?.back(); updateControls(); };
+  matterTarget.onchange = updateControls;
+  function enterBacterium(profile) {
+    if (!current?.bacteria?.has(profile)) return;
+    bacterialReturn = { kind, snapshot: current.snapshot() };
+    set('bacterial', { profile, keepReturn: true });
+  }
+  function withBacteriumAction(info) {
+    return { ...info, zoomLabel: 'Enter bacterium', zoom: () => enterBacterium(info.bacterium) };
+  }
+  el('bodyInspectSpecimen').onclick = () => {
+    const object = current?.bacteria?.get(bacteriumSelect.value);
+    if (object) {
+      el('flightDrawer').open = false;
+      inspect(withBacteriumAction(object.userData.specimen), object.getWorldPosition(new THREE.Vector3()));
+    }
+  };
+  exitBacterium.onclick = () => {
+    if (!bacterialReturn) return;
+    set(bacterialReturn.kind, { keepReturn: true, restore: bacterialReturn.snapshot });
+  };
+  waterButton.onclick = () => {
+    if (!waterAction()) return;
+    progress = current.toggleWater(progress);
+    updateControls();
+  };
   stomachButton.onclick = () => {
     running = false;
     stomachFrame.src = stomachModel;
@@ -164,6 +240,15 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
     try { await current.layer(input.dataset.bodyLayer, input.checked); }
     catch { input.checked = false; }
   };
+  valveSelect.onchange = () => {
+    if (valveSelect.value === '') return;
+    const item = current?.landmarks?.[valveSelect.value];
+    if (!item) return;
+    jump(item.progress);
+    el('flightDrawer').open = false;
+    inspect(item.detail, item.point);
+    valveSelect.value = '';
+  };
   seek.oninput = () => jump(seek.valueAsNumber);
   chapters.onchange = () => {
     const chapter = current?.chapters.find(stage => stage.title === chapters.value);
@@ -179,6 +264,11 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
 
   function toggle() {
     if (pending) return;
+    if (lens()?.active) {
+      if (matterZoom.disabled) matterBack.click();
+      else matterZoom.click();
+      return;
+    }
     if (failed) return set(kind);
     if (atlas()) return set('aorta', { play: true });
     if (guided() && progress >= 1) progress = 0;
@@ -188,7 +278,13 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
 
   function step(dt, power, turn, climb) {
     if (!current || atlas()) return;
+    if (lens()?.active) {
+      lens().advance(dt);
+      lens().turn(dt, turn);
+      return;
+    }
     if (guided()) {
+      current.advance?.(dt, progress, climb);
       turnLook = THREE.MathUtils.damp(turnLook, turn * .8, 4, dt);
       climbLook = THREE.MathUtils.damp(climbLook, climb * .8, 4, dt);
       if (!running) return;
@@ -207,7 +303,10 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
       camera.fov = THREE.MathUtils.clamp((guided() ? 71 : 58) * zoom, 31, 102);
       const look = { x: Math.sin(yaw) + turnLook, y: Math.sin(-pitch) + climbLook };
       if (guided()) current.show(camera, progress, view, look);
-      else current.show(camera, view, look);
+      else {
+        current.show(camera, view, look);
+        lens()?.draw(camera, yaw, pitch, zoom);
+      }
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -215,21 +314,35 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
   }
 
   function pick(ray) {
+    const matter = lens();
+    const matterHit = matter?.pick(ray);
+    if (matterHit?.detail.zoom) {
+      const down = matterHit.detail.zoom;
+      matterHit.detail.zoom = () => { running = false; down(); updateControls(); };
+    }
+    if (matterHit || matter?.active) return matterHit;
     const hit = current?.pick?.(ray);
+    if (hit?.detail?.bacterium) hit.detail = withBacteriumAction(hit.detail);
     if (!hit || !atlas()) return hit;
     const [label, url] = kind === 'limbs' ? ['Z-Anatomy', limbSource] : ['Human Reference Atlas', hraSource];
-    return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', links: [[label, url]] } };
+    return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', facts: [], links: [[label, url]] } };
   }
 
   return { set, toggle, step, draw, pick, updateControls,
+    get navigation() {
+      if (guided() && current) return { path: current.mapPoints, position: current.mapPosition(progress) };
+      return current?.mapPosition ? { position: current.mapPosition } : null;
+    },
+    get waterAction() { return waterAction(); },
+    get matterActive() { return !!lens()?.active; },
     get pending() { return pending; },
     get overview() { return atlas(); },
     get guided() { return guided(); },
-    get action() { return failed ? 'Retry' : atlas() ? 'Fly the aorta' : running ? 'Pause' :
+    get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : atlas() ? 'Fly the aorta' : running ? 'Pause' :
       guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : 'Pilot'; },
     get status() { return pending ? 'Loading anatomy…' : failed ? 'Anatomy could not load' :
-      passage()?.title ?? labels[kind]; },
-    get instruments() { return guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route') :
-      current?.readout ?? ''; }
+      (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
+    get instruments() { return guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
+      (lens()?.active ? lens().readout : current?.readout) ?? ''; }
   };
 }
