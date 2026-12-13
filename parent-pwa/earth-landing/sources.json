@@ -45,5 +45,22 @@
       720
     ],
     "encoding": "Signed 16-bit little-endian, north-to-south rows, integer metres"
+  },
+  "challengerDeep": {
+    "file": "challenger-deep.i16",
+    "source": "NOAA NCEI PD19MT02 · Challenger_CUBE_75m",
+    "survey": "https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html",
+    "download": "https://data.ngdc.noaa.gov/platforms/ocean/ships/pressure_drop/PD19MT02/multibeam/data/version2/products/Challenger_CUBE_75m.tif.gz",
+    "centerWgs84": {
+      "latitude": 11.369,
+      "longitude": 142.587
+    },
+    "surveySpacingMeters": 75,
+    "rasterSize": [
+      257,
+      257
+    ],
+    "encoding": "Signed 16-bit little-endian, north-to-south rows, integer metres, bilinearly sampled about the specified center",
+    "visualTreatment": "Local slope follows the survey grid. Small rocks, sediment texture, suspended particles and lighting are illustrated."
   }
 }

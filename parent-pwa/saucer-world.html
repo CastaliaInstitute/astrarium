@@ -341,6 +341,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <label>Longitude <input id="longitude" type="number" step="any" min="-180" max="180" value="-105.585" required></label>
         <button>Set location</button><button id="currentLocation" type="button">Use my current location</button><button id="parkNearby" type="button">Find nearby parking</button><button id="ocean" type="button">Start at Pacific dive site</button>
         <button id="hanaumaDive" type="button">Dive Hanauma Bay</button>
+        <button id="challengerDive" type="button">Dive Challenger Deep</button>
       </form>
       <output id="locationStatus" role="status"></output>
       <p><a href="https://tiles.openstreetmap.us/" target="_blank" rel="noopener">Tiles by OSM US</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
@@ -409,6 +410,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </div>
   <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
   <div class="terrain-credit" id="terrainCredits" hidden>
+    <div id="trenchCredit" hidden><a href="https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html" target="_blank" rel="noopener">NOAA NCEI · 75 m multibeam bathymetry</a></div>
     <div id="reefCredit" hidden><a href="https://doi.org/10.25921/ds9v-ky35" target="_blank" rel="noopener">NOAA depths</a> · <a href="https://www.usgs.gov/media/images/coral-seafloor-west-coast-maui" target="_blank" rel="noopener">USGS reef texture</a> · Illustrated marine life</div>
     <div id="terrainDataCredit" hidden>
     <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen elevation</a>
@@ -432,5 +434,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=350"></script>
+<script type="module" src="./saucer-world.js?v=351"></script>
 </body></html>
