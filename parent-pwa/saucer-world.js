@@ -1,5 +1,6 @@
+import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=317';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=313';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=317';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
@@ -13,7 +14,7 @@ import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-proje
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=314';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=312';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=317';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -417,20 +418,25 @@ async function start() {
   terrain.receiveShadow = true;
   earth.add(terrain);
   const detailBounds = new THREE.Vector4(1, 1, -1, -1);
-  const streamed = createStreamTerrain(earth, detailBounds);
+  const reefBounds = new THREE.Vector4(1, 1, -1, -1);
+  const reefPoint = globePoint(hanaumaBay.latitude * radians, hanaumaBay.longitude * radians);
+  let reef, reefLoading, reefRetryAt = 0;
+  const streamed = createStreamTerrain(earth, detailBounds, reefBounds);
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
+    shader.uniforms.reefBounds = { value: reefBounds };
     shader.uniforms.streamedBounds = { value: streamed.coverage };
     shader.uniforms.terrainAnchor = { value: anchor };
     shader.uniforms.terrainEast = { value: east };
     shader.uniforms.terrainSouth = { value: south };
     shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz;');
-    shader.fragmentShader = `uniform vec4 detailBounds, streamedBounds[9];
+    shader.fragmentShader = `uniform vec4 detailBounds, reefBounds, streamedBounds[9];
       uniform vec3 terrainAnchor, terrainEast, terrainSouth;
       varying vec2 terrainXZ;
     ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (all(greaterThan(terrainXZ, detailBounds.xy)) && all(lessThan(terrainXZ, detailBounds.zw))) discard;
+        if (all(greaterThan(terrainXZ, reefBounds.xy)) && all(lessThan(terrainXZ, reefBounds.zw))) discard;
         vec2 local = terrainXZ / ${earthRadius.toFixed(1)};
         vec3 terrainNormal = terrainAnchor * sqrt(max(0., 1. - dot(local, local))) +
                       terrainEast * local.x + terrainSouth * local.y;
@@ -445,7 +451,31 @@ async function start() {
   let detail, detailRequest;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
-  earth.add(sea);
+  const reefWater = { value: 0 }, waterClock = { value: 0 };
+  sea.material.onBeforeCompile = shader => {
+    shader.uniforms.reefWater = reefWater;
+    shader.uniforms.waterClock = waterClock;
+    shader.vertexShader = 'varying vec2 seaXZ;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nseaXZ = (modelMatrix * vec4(position, 1.)).xz;');
+    shader.fragmentShader = 'uniform float reefWater, waterClock;\nvarying vec2 seaXZ;\n' +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (reefWater > .0) {
+          vec2 p = seaXZ * .38;
+          float a = sin(p.x + 1.65 * sin(p.y * .52 + waterClock) + waterClock * .88);
+          float b = sin(p.y * 1.43 + 1.4 * sin(p.x * .73 - waterClock) - waterClock);
+          float ripples = .18 + .40 * pow(1. - abs(a * b), 7.);
+          totalEmissiveRadiance += ripples * vec3(.07, .68, .74) * reefWater;
+        }
+      `);
+  };
+  const reefSurface = new THREE.Mesh(
+    new THREE.PlaneGeometry(1600, 1600, 32, 32).rotateX(-Math.PI / 2), sea.material);
+  reefSurface.visible = false;
+  earth.add(sea, reefSurface);
+  const diveFill = new THREE.HemisphereLight(0x8cddd8, 0x244851, 0);
+  const diveLamp = new THREE.SpotLight(0xb8f5ff, 520, 110, .62, .6, 1.5);
+  diveLamp.visible = false;
+  earth.add(diveFill, diveLamp, diveLamp.target);
   const landLow = new THREE.Color(0x536c3e), landHigh = new THREE.Color(0xb8b4a2);
   const seabed = new THREE.Color(0x22474a), sand = new THREE.Color(0x909079);
   const tint = new THREE.Color();
@@ -525,7 +555,39 @@ async function start() {
     sky.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   }
 
+  function ensureReef() {
+    if (reef) return Promise.resolve(reef);
+    if (!reefLoading) {
+      reefLoading = loadHanaumaBay().then(heights => {
+        reef = buildReef(heights);
+        reef.group.visible = false;
+        earth.add(reef.group);
+        return reef;
+      }).finally(() => { reefLoading = null; });
+    }
+    return reefLoading;
+  }
+
+  function updateReef(now) {
+    reefBounds.set(1, 1, -1, -1);
+    const nearby = outward.distanceTo(reefPoint) * earthRadius;
+    if (!reef && !reefLoading && nearby < 7000 && now >= reefRetryAt) {
+      reefRetryAt = now + 20000;
+      ensureReef().catch(() => {});
+    }
+    if (!reef) return;
+    reef.group.visible = anchor.distanceTo(reefPoint) * earthRadius < 8000 && medium === 'water';
+    if (!reef.group.visible) return;
+    const x = reefPoint.dot(east) * earthRadius, z = reefPoint.dot(south) * earthRadius;
+    reef.group.position.set(x, -(x * x + z * z) / (2 * earthRadius), z);
+    const { min, max } = reef.bounds;
+    reefBounds.set(x + min.x, z + min.z, x + max.x, z + max.z);
+    reef.animate(now, nearby < 650);
+  }
+
   function surfaceElevation(lat, lon) {
+    const reefHeight = reef?.elevation(lat, lon);
+    if (Number.isFinite(reefHeight)) return reefHeight;
     if (detail?.group.visible) {
       const x = wrap(lon - detail.lon + Math.PI, 2 * Math.PI) - Math.PI;
       const height = detail.ground(x * earthRadius * Math.cos(detail.lat), (detail.lat - lat) * earthRadius);
@@ -914,6 +976,40 @@ async function start() {
     activateEarth($('latitude').valueAsNumber, $('longitude').valueAsNumber);
   };
   $('ocean').onclick = () => activateEarth(0, -150);
+  async function startReefDive() {
+    cancelLocationRequest();
+    const revision = launchSiteRevision;
+    $('locationStatus').textContent = 'Loading Hanauma Bay seafloor…';
+    try {
+      const dive = await ensureReef();
+      if (revision !== launchSiteRevision) return;
+      const lat = hanaumaBay.latitude, lon = hanaumaBay.longitude;
+      const floor = dive.elevation(lat * radians, lon * radians);
+      domain = 'earth';
+      activateEarth(lat, lon, 24);
+      chooseCamera('follow');
+      cameraYaw = .44;
+      cameraZoom = 1.12;
+      if (route.get('light') !== 'live') {
+        $('daylightTime').value = '2026-09-16T20:30';
+        $('daylightTime').dispatchEvent(new Event('change'));
+      }
+      altitude = Math.max(floor + landingClearance + 1.2, -10.2);
+      isFlying = levelHold = true;
+      medium = 'water';
+      $('power').value = 0;
+      $('hold').setAttribute('aria-pressed', 'true');
+      $('flightDrawer').open = false;
+      setUnderway(true);
+      updateLandingGear(false);
+      updateViewScene();
+      sync();
+    } catch {
+      if (revision === launchSiteRevision)
+        $('locationStatus').textContent = 'Hanauma Bay seafloor unavailable.';
+    }
+  }
+  $('hanaumaDive').onclick = startReefDive;
   $('currentLocation').onclick = useCurrentLocation;
   $('parkNearby').onclick = () => parkNear(latitude / radians, longitude / radians);
 
@@ -1306,7 +1402,10 @@ async function start() {
     const eastward = x / earthRadius, southward = z / earthRadius;
     surveyNormal.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - eastward ** 2 - southward ** 2)))
       .addScaledVector(east, eastward).addScaledVector(south, southward);
-    const value = streamed.sample(...coordinates(surveyNormal));
+    const [lat, lon] = coordinates(surveyNormal);
+    const reefHeight = reef?.elevation(lat, lon);
+    if (Number.isFinite(reefHeight)) return (earthRadius + reefHeight) * surveyNormal.dot(anchor) - earthRadius;
+    const value = streamed.sample(lat, lon);
     return Number.isFinite(value) ? (earthRadius + value) * surveyNormal.dot(anchor) - earthRadius : worldGround(x, z);
   }
 
@@ -1340,7 +1439,10 @@ async function start() {
     updateLandingGear(!isFlying || landing, dt, undefined, driving ? speed / hullMetresPerUnit : 0);
     sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
     setAttitude(sight, bank);
-    camera.position.copy(ship.position).addScaledVector(sight, -56).add(V(0, 20, -10));
+    const submerged = medium === 'water';
+    const chase = submerged ? (camera.aspect < .85 ? 68 : 40) : 56;
+    camera.position.copy(ship.position).addScaledVector(sight, -chase)
+      .add(V(0, submerged ? 5 : 20, submerged ? -6 : -10));
     sea.position.y = y - altitude;
     drawCabinCamera();
   }
@@ -1564,6 +1666,7 @@ async function start() {
       $('plottedCourse').textContent = 'Destination data unavailable.';
     }
   }
+  if (!projectionMode && route.get('dive') === hanaumaBay.id) await startReefDive();
   const launchPlanet = solarPlanets.find(planet => planet.id === route.get('planet'));
   if (!projectionMode && launchPlanet) {
     configureCourse(launchPlanet);
@@ -1587,7 +1690,7 @@ async function start() {
     }
   } : null);
 
-  if (!projectionMode && !route.has('landmark') && !route.has('tour') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
@@ -1729,6 +1832,7 @@ async function start() {
       const before = surfaceElevation(latitude, longitude);
       streamed.update(now, latitude, longitude, Math.max(0, altitude - before), canvas.clientHeight);
       positionDetail();
+      updateReef(now);
       const floor = Math.max(0, surfaceElevation(latitude, longitude));
       if (!isFlying && !driving) altitude = floor + landingClearance;
       if (count !== streamed.tiles || $('terrainDataCredit').hidden === Boolean(streamed.tiles) ||
@@ -1768,10 +1872,25 @@ async function start() {
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
         nearSurface ? atmosphere : {}, medium === 'water');
       weather.update(dt, camera.position, ship.position, nearSurface);
+      const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
+      sea.visible = !atReef;
+      reefSurface.visible = atReef;
+      if (atReef) reefSurface.position.set(ship.position.x, sea.position.y, ship.position.z);
+      reefWater.value = atReef ? Math.min(1, earthSun.intensity * 1.55) : 0;
+      waterClock.value = now / 1000;
+      diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : 0;
+      diveLamp.visible = atReef;
+      if (atReef) {
+        diveLamp.position.copy(ship.position).addScaledVector(sight, 9);
+        diveLamp.target.position.copy(ship.position).addScaledVector(sight, 33);
+        diveLamp.target.position.y -= 8;
+      }
+      $('reefCredit').hidden = !atReef;
+      $('terrainCredits').hidden = !atReef && streamed.tiles === 0;
       $('worldWeather').hidden = false;
     } else {
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
-      $('worldWeather').hidden = true;
+      $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = true;
       if (weatherSite) clearWeather();
       spaceView(dt);
     }
