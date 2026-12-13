@@ -16,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=321';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=332';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
@@ -99,7 +99,7 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes } = createSaucerCockpit();
+  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true });
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
   for (const button of dashboardButtons) {
     const plate = document.createElement('canvas');
@@ -136,24 +136,16 @@ async function start() {
   const bridgeInk = bridgeReadout.screen.getContext('2d');
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
-  const scienceStation = new THREE.Group();
-  scienceStation.name = 'Port science station';
-  scienceStation.position.set(.72, .625, -.66);
-  scienceStation.rotation.set(-.17, -1.06, 0);
-  const scienceBezel = new THREE.Mesh(new THREE.BoxGeometry(.34, .184, .028),
-    new THREE.MeshStandardMaterial({ color: 0x253c4b, roughness: .52 }));
-  const sciencePanel = new THREE.Mesh(new THREE.PlaneGeometry(.317, .161), new THREE.MeshBasicMaterial());
-  sciencePanel.position.z = .016;
-  scienceStation.add(scienceBezel, sciencePanel);
-  scienceStation.visible = false;
-  cabin.add(scienceStation);
-  const scienceDisplay = fitScreen(sciencePanel);
+  const { panel: sciencePanel, eye: scienceEye, corners: scienceCorners } = scienceStation;
+  const scienceDisplay = fitScreen(sciencePanel, 600, 248);
+  drawScienceReadout(scienceDisplay.screen, null, 'Science station');
+  scienceDisplay.texture.needsUpdate = true;
   const cabinLights = [];
   cabin.traverse(item => {
     if (item.isPointLight) cabinLights.push({ item, intensity: item.intensity, distance: item.distance });
   });
   let scienceRecord, lastBodyHelm;
-  const sciencePoint = V();
+  const sciencePoint = V(), scienceCorner = V();
   function scaleCabinLights(scale) {
     for (const { item, intensity, distance } of cabinLights) {
       item.intensity = intensity * scale * scale;
@@ -1206,7 +1198,8 @@ async function start() {
   function closeBody() {
     ++bodyRequest;
     bodyActive = false;
-    scienceStation.visible = false;
+    drawScienceReadout(scienceDisplay.screen, null, 'Science station');
+    scienceDisplay.texture.needsUpdate = true;
     scaleCabinLights(1);
     resetTouchInput?.();
     inspector.dismiss();
@@ -1919,7 +1912,7 @@ async function start() {
     aimAtPointer(event);
     const ray = boardingRay;
     if (bodyActive) {
-      if (cabin.visible && scienceStation.visible && ray.intersectObject(sciencePanel).length) {
+      if (cabin.visible && ray.intersectObject(sciencePanel).length) {
         if (scienceRecord) return inspector.open(scienceRecord, sciencePanel.getWorldPosition(sciencePoint), 'body');
         $('flightDrawer').open = true;
         return;
@@ -2428,15 +2421,21 @@ async function start() {
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
-      scienceStation.visible = cabin.visible && scene === cabin.parent;
-      if (scienceStation.visible && scienceView) {
-        cabin.localToWorld(camera.position.set(.20, .945, -.39));
-        camera.fov = Math.max(70, camera.fov);
-        camera.updateProjectionMatrix();
+      const dashboardVisible = cabin.visible && scene === cabin.parent;
+      if (dashboardVisible && scienceView) {
+        cabin.localToWorld(camera.position.copy(scienceEye));
         sciencePanel.getWorldPosition(sciencePoint);
         camera.lookAt(sciencePoint);
         camera.updateMatrixWorld();
-      } else if (scienceStation.visible && cameraView === 'cockpit' && camera.aspect < .85) {
+        let extent = 0;
+        for (const corner of scienceCorners) {
+          cabin.localToWorld(scienceCorner.copy(corner)).applyMatrix4(camera.matrixWorldInverse);
+          extent = Math.max(extent, Math.abs(scienceCorner.x / scienceCorner.z / camera.aspect),
+            Math.abs(scienceCorner.y / scienceCorner.z));
+        }
+        camera.fov = clamp(2 * Math.atan(extent * 1.19) / radians, 58, 100);
+        camera.updateProjectionMatrix();
+      } else if (dashboardVisible && cameraView === 'cockpit' && camera.aspect < .85) {
         cabin.localToWorld(camera.position.set(.025, .91, 0));
         cabin.localToWorld(cameraAim.set(.97, .70, 0));
         camera.lookAt(cameraAim);
@@ -2444,7 +2443,7 @@ async function start() {
         camera.quaternion.multiply(lookRotation.setFromEuler(lookAngles));
         camera.updateMatrixWorld();
       }
-      if (scienceStation.visible) {
+      if (dashboardVisible) {
         scaleCabinLights(cabin.scale.y);
         const helmKey = bodyMode.status + bodyMode.instruments + (scienceRecord?.title ?? '');
         if (now >= nextFlightFeed || helmKey !== lastBodyHelm) {
