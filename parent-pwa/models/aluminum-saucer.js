@@ -81,11 +81,13 @@ function buildCanopy(panelMaterial, windowMaterial, trimMaterial = panelMaterial
     mesh.scale.set(...canopyRadii);
     canopy.add(mesh);
   }
-  let last = 0;
+  patch(0, windows[0].from, 0, Math.PI, panelMaterial, 'Starboard aft cabin wall');
+  let last = windows[0].from;
   for (const { name, from, to, top, bottom } of windows) {
-    patch(last, from, 0, Math.PI, trimMaterial, 'Canopy pillar');
+    if (from > last) patch(last, from, 0, Math.PI, trimMaterial, 'Canopy pillar');
     patch(from, to, 0, top, panelMaterial, 'Canopy roof');
-    patch(from, to, bottom, Math.PI, trimMaterial, 'Window sill');
+    patch(from, to, bottom, bottom + .045, trimMaterial, 'Window sill');
+    patch(from, to, bottom + .045, Math.PI, panelMaterial, 'Lower cabin shell');
     patch(from, to, top, bottom, windowMaterial, name);
     last = to;
   }

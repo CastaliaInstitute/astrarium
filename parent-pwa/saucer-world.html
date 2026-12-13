@@ -238,6 +238,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <p><a href="https://tiles.openstreetmap.us/" target="_blank" rel="noopener">Tiles by OSM US</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
       <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
     </details>
+      <details id="worldWeather">
+        <summary>Live weather</summary>
+        <p id="worldWeatherStatus" role="status">Checking local weather…</p>
+        <a id="worldWeatherSource" target="_blank" rel="noopener" hidden></a>
+      </details>
       <details id="worldDaylight">
         <summary>Daylight</summary>
         <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
@@ -284,5 +289,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=313"></script>
+<script type="module" src="./saucer-world.js?v=314"></script>
 </body></html>
