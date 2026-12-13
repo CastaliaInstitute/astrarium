@@ -4,7 +4,7 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=296';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
-import { defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=298';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=302';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -276,9 +276,10 @@ async function start() {
       new THREE.PointsMaterial({ color: planet.color, size: 4, sizeAttenuation: false })));
   }
 
-  const terrainSize = 190000;
+  const terrainSize = 190000, terrainEdge = terrainSize / 2;
   const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 128, 128).rotateX(-Math.PI / 2);
   const vertices = geometry.attributes.position;
+  const worldGround = createTerrainHeightSampler(geometry, -terrainEdge, terrainEdge, -terrainEdge, terrainEdge);
   const colors = new THREE.BufferAttribute(new Float32Array(vertices.count * 3), 3);
   geometry.setAttribute('color', colors);
   const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
@@ -950,6 +951,35 @@ async function start() {
     sync();
   }
 
+  function cameraFloor(x, z) {
+    if (detail?.group.visible && x > detailBounds.x && x < detailBounds.z &&
+        z > detailBounds.y && z < detailBounds.w) {
+      const origin = detail.group.position;
+      return origin.y + detail.ground(x - origin.x, z - origin.z);
+    }
+    return worldGround(x, z);
+  }
+
+  function constrainEarthCamera() {
+    const eye = camera.position;
+    const previousY = eye.y;
+    const clearance = 1.4;
+    let floor = cameraFloor(eye.x, eye.z);
+    if (medium === 'water') {
+      const ceiling = sea.position.y - camera.near * 2;
+      if (floor + clearance > ceiling && !cabin.visible) {
+        eye.x = ship.position.x;
+        eye.z = ship.position.z;
+        floor = cameraFloor(eye.x, eye.z);
+      }
+      eye.y = Math.min(eye.y, ceiling);
+      eye.y = Math.max(eye.y, Math.min(floor + clearance, Math.max(floor + camera.near * 2, ceiling)));
+    } else {
+      eye.y = Math.max(eye.y, Math.max(floor, sea.position.y) + clearance);
+    }
+    if (cabin.visible) cameraAim.y += eye.y - previousY;
+  }
+
   function earthView(dt) {
     const x = outward.dot(east) * earthRadius, z = outward.dot(south) * earthRadius;
     const y = altitude - (x * x + z * z) / (2 * earthRadius);
@@ -962,8 +992,6 @@ async function start() {
     setAttitude(sight, bank);
     camera.position.copy(ship.position).addScaledVector(sight, -56).add(V(0, 20, -10));
     sea.position.y = y - altitude;
-    const submerged = medium === 'water';
-    if (submerged) camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
     drawCabinCamera();
   }
 
@@ -991,11 +1019,9 @@ async function start() {
         orbit.phi = clamp(orbit.phi + cameraPitch, .15, Math.PI - .15);
         orbit.radius *= cameraZoom;
         camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
-        if (domain === 'earth' && medium === 'water') {
-          camera.position.y = Math.min(camera.position.y, sea.position.y - 2);
-        }
       }
     }
+    if (domain === 'earth') constrainEarthCamera();
     camera.lookAt(cameraAim);
     if (cabin.visible && (cameraPitch || cameraYaw)) {
       lookAngles.set(cameraPitch, cameraYaw, 0);

@@ -92,18 +92,7 @@ export async function loadLandingTerrain(site, signal) {
   }
   geometry.computeVertexNormals();
 
-  function meshHeight(x, z) {
-    if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
-    const u = (x - minX) / (maxX - minX) * size;
-    const v = (z - minZ) / (maxZ - minZ) * size;
-    const col = Math.min(Math.floor(u), size - 1), row = Math.min(Math.floor(v), size - 1);
-    const du = u - col, dv = v - row;
-    const i = row * (size + 1) + col;
-    const a = vertices.getY(i), b = vertices.getY(i + size + 1);
-    const c = vertices.getY(i + size + 2), d = vertices.getY(i + 1);
-    return du + dv <= 1 ? a + du * (d - a) + dv * (b - a) :
-      c + (1 - du) * (b - c) + (1 - dv) * (d - c);
-  }
+  const meshHeight = createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ);
 
   const texture = aerial ? new THREE.Texture(aerial) : null;
   if (texture) {
@@ -129,6 +118,24 @@ export async function loadLandingTerrain(site, signal) {
       texture?.dispose();
       aerial?.close();
     }
+  };
+}
+
+// Sample the same triangles used to render the terrain instead of smoothing across valleys.
+export function createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ) {
+  const vertices = geometry.attributes.position;
+  const { widthSegments: xSegments, heightSegments: zSegments } = geometry.parameters;
+  return (x, z) => {
+    if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
+    const u = (x - minX) / (maxX - minX) * xSegments;
+    const v = (z - minZ) / (maxZ - minZ) * zSegments;
+    const col = Math.min(Math.floor(u), xSegments - 1), row = Math.min(Math.floor(v), zSegments - 1);
+    const du = u - col, dv = v - row;
+    const i = row * (xSegments + 1) + col;
+    const a = vertices.getY(i), b = vertices.getY(i + xSegments + 1);
+    const c = vertices.getY(i + xSegments + 2), d = vertices.getY(i + 1);
+    return du + dv <= 1 ? a + du * (d - a) + dv * (b - a) :
+      c + (1 - du) * (b - c) + (1 - dv) * (d - c);
   };
 }
 
