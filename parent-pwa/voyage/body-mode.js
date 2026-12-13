@@ -13,7 +13,7 @@ const hraSource = 'https://humanatlas.io/3d-reference-library';
 const limbSource = 'https://github.com/Z-Anatomy/Models-of-human-anatomy';
 const samples = new Set(['oral', 'stomach', 'smallGut', 'biome']);
 const labels = {
-  origins: 'From stars to life', earthTime: 'Earth through time', atlas: 'Female reference anatomy', limbs: 'Skeleton and peripheral vessels', aorta: 'Aortic passage',
+  voyager: 'Voyager 1 escort', origins: 'From stars to life', earthTime: 'Earth through time', atlas: 'Female reference anatomy', limbs: 'Skeleton and peripheral vessels', aorta: 'Aortic passage',
   digestive: 'Digestive journey', oral: 'Oral microbiome', stomach: 'Stomach microbiome',
   smallGut: 'Small intestine microbiome', biome: 'Colon microbiome', blood: 'Blood flow',
   bacteria: 'Bacteria sample', virus: 'Virus sample', cell: 'Inside an animal cell'
@@ -70,7 +70,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   let turnLook = 0, climbLook = 0, lateralTrim = 0, verticalTrim = 0;
   let returnProgress = null, request = 0;
   const atlas = () => kind === 'atlas' || kind === 'limbs';
-  const guided = () => kind === 'aorta' || kind === 'digestive' || kind === 'origins' || kind === 'earthTime';
+  const guided = () => kind === 'aorta' || kind === 'digestive' || kind === 'origins' || kind === 'earthTime' || kind === 'voyager';
   const passage = () => guided() ? current?.atProgress(progress) : null;
 
   interiorOption.hidden = true;
@@ -133,7 +133,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     el('bodyLayers').hidden = !atlas();
     el('bodyFocusLabel').hidden = kind !== 'atlas';
     el('bodyRoute').hidden = !guided() || pending || !current;
-    el('bodySeekLabel').textContent = kind === 'earthTime' ? 'Geologic timeline' : 'Progress';
+    el('bodySeekLabel').textContent = kind === 'earthTime' ? 'Geologic timeline' : kind === 'voyager' ? 'Mission timeline' : 'Progress';
     el('bodyValveLabel').hidden = !current?.landmarks;
     if (current?.landmarks) valveSelect.replaceChildren(option('Valves and sphincters', ''),
       ...current.landmarks.map((item, index) => option(item.detail.title, index)));
@@ -141,6 +141,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       kind === 'limbs' ? ['Z-Anatomy · CC BY-SA 4.0', limbSource] :
       kind === 'digestive' ? ['Illustrated passage · NIDDK anatomy', digestSource] :
       kind === 'origins' ? ['NASA Astrobiology · Life’s building blocks', 'https://science.nasa.gov/astrobiology/learning-resources/alp/where-lifes-building-blocks-come-from/'] :
+      kind === 'voyager' ? ['JPL Horizons · Modeled Voyager 1 trajectory', 'https://ssd.jpl.nasa.gov/horizons/'] :
       kind === 'earthTime' ? ['NPS · Grand Canyon geologic history', 'https://www.nps.gov/grca/learn/nature/grca-geology.htm'] :
       samples.has(kind) ? ['Illustrated microbes · Microbiota in the Gastrointestinal Tract', gutSource] :
       ['Illustrated cell and sample models', 'https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells'];
@@ -159,6 +160,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         return model;
       });
     }
+    if (name === 'voyager') return import('./voyager-flight.js').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
     if (name === 'earthTime') return import('./earth-time.js?v=4').then(({ createEarthTime }) => createEarthTime(ship, cabin));
     if (name === 'origins') return import('./origins.js?v=3').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
@@ -369,7 +371,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       lateralTrim = THREE.MathUtils.damp(lateralTrim, manualTrim ? turn * .0025 : 0, 5, dt);
       verticalTrim = THREE.MathUtils.damp(verticalTrim, manualTrim && !current.medium ? climb * .002 : 0, 5, dt);
       if (!running) return;
-      progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : kind === 'earthTime' ? 16 : 13));
+      progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : kind === 'earthTime' ? 16 : kind === 'voyager' ? 48 : 13));
       if (progress === 1) running = false;
     } else current.advance(dt, running ? power : 0, running ? turn : 0, running ? climb : 0);
   }
@@ -391,8 +393,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
           progress: Math.min(1, study / 2.7), time: study });
       }
     } else {
-      camera.near = kind === 'earthTime' ? .16 : kind === 'origins' ? .02 : guided() ? .00015 : .015;
-      camera.far = guided() ? (kind === 'earthTime' ? 36000 : kind === 'origins' ? 170 : kind === 'digestive' ? 12 : .25) : 260;
+      camera.near = kind === 'voyager' ? .06 : kind === 'earthTime' ? .16 : kind === 'origins' ? .02 : guided() ? .00015 : .015;
+      camera.far = kind === 'voyager' ? 210000 : guided() ? (kind === 'earthTime' ? 36000 : kind === 'origins' ? 170 : kind === 'digestive' ? 12 : .25) : 260;
       camera.fov = THREE.MathUtils.clamp((guided() ? 71 : 58) * zoom, 31, 102);
       const look = { x: Math.sin(yaw) + turnLook, y: Math.sin(-pitch) + climbLook };
       if (guided()) current.show(camera, progress, view, look, lateralTrim, verticalTrim);
@@ -439,7 +441,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   function openScale(scale) {
-    if ((kind === 'origins' || kind === 'earthTime' || kind === 'digestive') && current) {
+    if ((kind === 'origins' || kind === 'earthTime' || kind === 'digestive' || kind === 'voyager') && current) {
       const stage = current.chapters.find(entry => (entry.id ?? entry.title.toLowerCase().replaceAll(' ', '-')) === scale);
       if (stage) jump(stage.progress);
       return;
@@ -469,7 +471,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       updateControls();
     },
     get flying() { return running || Boolean(current?.inspecting); },
-    get region() { return kind === 'origins' ? 'Origins' : kind === 'earthTime' ? 'Earth timeline' : 'Body'; },
+    get spacecraft() { return kind === 'voyager'; },
+    get region() { return kind === 'voyager' ? 'Spacecraft' : kind === 'origins' ? 'Origins' : kind === 'earthTime' ? 'Earth timeline' : 'Body'; },
     get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {
       if (guided() && current) return current.navigation?.(progress) ?? { path: current.mapPoints, position: current.mapPosition(progress) };
@@ -482,10 +485,11 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     get guided() { return guided(); },
     get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : current?.enteringSun ? 'Skip to core' : atlas() ? 'Fly the aorta' : current?.inspecting ? 'Stop approach' : running ? 'Pause' :
       kind === 'earthTime' ? progress >= 1 ? 'Restart rewind' : progress ? 'Resume rewind' : 'Rewind' :
+      kind === 'voyager' ? progress >= 1 ? 'Replay mission' : 'Follow Voyager' :
       guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : current?.swimming ? 'Swim' : 'Fly'; },
     get status() { return pending ? 'Loading scene…' : failed ? 'Scene could not load' :
       (current?.enteringSun && 'Approaching the Sun') || (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
-    get instruments() { return kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.solarTelemetry ?? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
+    get instruments() { return kind === 'voyager' ? current?.telemetry() ?? '' : kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.solarTelemetry ?? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
       (lens()?.active ? lens().readout : current?.readout) ?? ''; }
   };
 }
