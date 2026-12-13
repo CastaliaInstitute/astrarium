@@ -36,6 +36,7 @@ const solarRenderUnits = 10000000;
 const clamp = THREE.MathUtils.clamp;
 const wrap = THREE.MathUtils.euclideanModulo;
 const mix = THREE.MathUtils.lerp;
+const smooth = THREE.MathUtils.smoothstep;
 
 function globePoint(lat, lon) {
   return V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
@@ -346,6 +347,7 @@ async function start() {
   });
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
+  const minimumDiveDepth = landingClearance + 1;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
   earth.add(ship, cabin);
   const skyLight = new THREE.HemisphereLight(0xeaf5ff, 0x647784, 1.65);
@@ -480,7 +482,16 @@ async function start() {
         }`);
   };
   let detail, detailRequest;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize).rotateX(-Math.PI / 2),
+  // Small triangles near the ship keep near-plane clipping stable on either side of the water.
+  const seaGeometry = new THREE.PlaneGeometry(2, 2, 96, 96).rotateX(-Math.PI / 2);
+  const seaVertices = seaGeometry.attributes.position;
+  const spreadSea = coordinate => terrainEdge * Math.sinh(6 * coordinate) / Math.sinh(6);
+  for (let i = 0; i < seaVertices.count; i++) {
+    const x = spreadSea(seaVertices.getX(i)), z = spreadSea(seaVertices.getZ(i));
+    seaVertices.setXYZ(i, x, -(x * x + z * z) / (2 * earthRadius), z);
+  }
+  seaGeometry.computeVertexNormals();
+  const sea = new THREE.Mesh(seaGeometry,
     new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
   const reefWater = { value: 0 }, waterClock = { value: 0 };
   sea.material.onBeforeCompile = shader => {
@@ -490,6 +501,7 @@ async function start() {
       '#include <begin_vertex>', '#include <begin_vertex>\nseaXZ = (modelMatrix * vec4(position, 1.)).xz;');
     shader.fragmentShader = 'uniform float reefWater, waterClock;\nvarying vec2 seaXZ;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (!gl_FrontFacing) totalEmissiveRadiance += vec3(.005,.022,.035);
         if (reefWater > .0) {
           vec2 q = seaXZ;
           vec2 p = q * .51 + vec2(sin(q.y*.27+q.x*.21+waterClock*.61),
@@ -502,10 +514,10 @@ async function start() {
         }
       `);
   };
-  const reefSurface = new THREE.Mesh(
-    new THREE.PlaneGeometry(1600, 1600, 32, 32).rotateX(-Math.PI / 2), sea.material);
-  reefSurface.visible = false;
-  earth.add(sea, reefSurface);
+  earth.add(sea);
+  function seaHeight(x, z) {
+    return sea.position.y - ((x - sea.position.x) ** 2 + (z - sea.position.z) ** 2) / (2 * earthRadius);
+  }
   const diveFill = new THREE.HemisphereLight(0x8cddd8, 0x244851, 0);
   const updateDiveLights = createDiveLights(earth, headlights);
   earth.add(diveFill);
@@ -520,6 +532,7 @@ async function start() {
   let parkingRequest;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
+  let waterManeuver = null;
   let orbitAscent = false;
   let cueMode;
   let tourReadyAt = 0, tourDeadline = 0;
@@ -678,7 +691,7 @@ async function start() {
       ensureReef().catch(() => {});
     }
     if (!reef) return;
-    reef.group.visible = anchor.distanceTo(reefPoint) * earthRadius < 8000 && medium === 'water';
+    reef.group.visible = nearby < 1500 && altitude < 24;
     if (!reef.group.visible) return;
     const x = reefPoint.dot(east) * earthRadius, z = reefPoint.dot(south) * earthRadius;
     reef.group.position.set(x, -(x * x + z * z) / (2 * earthRadius), z);
@@ -877,6 +890,7 @@ async function start() {
     daylight.refresh();
     following = arrived = false;
     medium = 'air';
+    waterManeuver = null;
     speed = vertical = pitch = bank = courseDistance = 0;
     $('latitude').value = lat;
     $('longitude').value = lon;
@@ -915,6 +929,7 @@ async function start() {
   function configureCourse(target) {
     course = target;
     arrived = following = orbitAscent = false;
+    waterManeuver = null;
     if (target.type === 'earth') {
       courseTarget = globePoint(target.latitude * radians, target.longitude * radians);
     } else if (target.type === 'solar') {
@@ -936,6 +951,7 @@ async function start() {
     cancelLocationRequest();
     driving = false;
     isFlying = orbitAscent = true;
+    waterManeuver = null;
     $('power').value = 100;
     speed = Math.max(speed, 48);
     vertical = Math.max(vertical, 10);
@@ -972,6 +988,7 @@ async function start() {
   $('followCourse').onclick = () => {
     if (!course || arrived) return;
     endLandmarkInspection();
+    waterManeuver = null;
     following = !following;
     if (following) {
       if (domain === 'earth') {
@@ -1057,6 +1074,40 @@ async function start() {
     }
     setUnderway(domain === 'space' || isFlying || driving);
   }
+
+  function waterAction() {
+    if (domain !== 'earth' || driving || orbitAscent) return null;
+    if (waterManeuver === 'surface' || medium === 'water') return 'surface';
+    return altitude <= 120 && surfaceElevation(latitude, longitude) < -minimumDiveDepth ? 'dive' : null;
+  }
+
+  function updateWaterControls() {
+    const action = waterAction();
+    const active = waterManeuver === action && action !== null;
+    for (const id of ['waterTransition', 'touchWaterTransition']) {
+      const button = $(id);
+      button.hidden = !action;
+      button.disabled = active;
+      const label = action === 'surface' ? (active ? 'Surfacing…' : 'Surface') : (active ? 'Diving…' : 'Dive');
+      if (button.textContent !== label) button.textContent = label;
+    }
+  }
+
+  $('waterTransition').onclick = () => {
+    const action = waterAction();
+    if (!action || waterManeuver === action) return;
+    endLandmarkInspection();
+    cancelLocationRequest();
+    waterManeuver = action;
+    isFlying = true;
+    following = false;
+    levelHold = true;
+    $('hold').setAttribute('aria-pressed', 'true');
+    $('power').valueAsNumber = Math.max(55, $('power').valueAsNumber);
+    setUnderway(true);
+    sync();
+    updateWaterControls();
+  };
 
   $('orbitLaunch').onclick = beginAscent;
   $('drive').onclick = () => {
@@ -1221,6 +1272,7 @@ async function start() {
   if (!projectionMode) {
     $('touchDrive').onclick = () => $('drive').click();
     $('touchAction').onclick = () => $(touchActionTarget).click();
+    $('touchWaterTransition').onclick = () => $('waterTransition').click();
     const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
       onMove: (_, y) => { touchThrottle = y; }
     });
@@ -1246,6 +1298,7 @@ async function start() {
       running = !running;
       if (!running) following = false;
     } else if (isFlying) {
+      waterManeuver = null;
       following = orbitAscent = false;
       $('power').value = 0;
       cues?.play('brake');
@@ -1325,6 +1378,7 @@ async function start() {
   }
 
   function cutCrewThrust() {
+    waterManeuver = null;
     $('power').value = 0;
     running = false;
     if (driving) speed = 0;
@@ -1386,6 +1440,10 @@ async function start() {
     if (!isFlying && !driving) return;
     const underwater = medium === 'water';
     let pitchInput = demand('up', 'down');
+    const openWater = surfaceElevation(latitude, longitude) < -minimumDiveDepth;
+    const power = $('power').valueAsNumber / 100;
+    if (pitchInput || !power || (!openWater && waterManeuver === 'dive')) waterManeuver = null;
+    if (waterManeuver) pitchInput = waterManeuver === 'surface' ? 1 : underwater ? -.55 : -.8;
     let turn = demand('right', 'left');
     if (following && course.type === 'earth') {
       const remaining = outward.angleTo(courseTarget) * earthRadius;
@@ -1406,7 +1464,6 @@ async function start() {
         pitchInput = clamp((highest + 800 - altitude) / 700, -.6, 1);
       }
     }
-    const power = Number($('power').value) / 100;
     if (orbitAscent && !underwater) pitchInput = 1;
     const attitude = driving ? 0 : pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
     pitch = mix(pitch, attitude, 1 - Math.exp(-2.2 * dt));
@@ -1415,7 +1472,9 @@ async function start() {
     const ascentSpeed = highClimb ? Math.max(orbitAscent ? 240 : 0, clamp(altitude * .045, 0, 2800)) : 0;
     const targetSpeed = power * (driving ? 16 : underwater ? 24 : 175 + ascentSpeed);
     speed = mix(speed, targetSpeed, 1 - Math.exp(-(driving ? 1.7 : underwater ? .42 : .23) * dt));
-    const stall = driving || underwater ? 0 : Math.max(0, 38 - speed) * .43;
+    // Blend in ordinary airplane stall as the vehicle climbs away from the water.
+    const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
+    const stall = driving || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
     vertical = mix(vertical, driving ? 0 : Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2);
     forward.applyAxisAngle(outward, turn * (underwater ? .45 : .30) * dt);
@@ -1448,13 +1507,20 @@ async function start() {
         sync();
       }
     }
-    const belowSea = floor < -4 && altitude < 0;
-    const wasBelowSea = medium === 'water';
-    if (belowSea !== wasBelowSea) {
+    const belowSea = floor < -minimumDiveDepth && altitude < (underwater ? .65 : -.35);
+    if (belowSea !== underwater) {
       medium = belowSea ? 'water' : 'air';
-      if (belowSea) speed = Math.min(speed, 24);
+      if (belowSea) {
+        speed = Math.min(speed, 24);
+        vertical = Math.max(vertical, -7);
+      }
       sync();
     }
+    if (waterManeuver === 'dive' && belowSea && altitude <= Math.max(-8, floor + landingClearance + .6)) {
+      waterManeuver = null;
+      pitch = vertical = 0;
+    }
+    if (waterManeuver === 'surface' && !belowSea && altitude >= 6) waterManeuver = null;
     if (anchor.distanceTo(outward) * earthRadius > 14000) rebase();
     if (altitude >= atmosphereHeight && vertical > 0) leaveEarth();
   }
@@ -1535,7 +1601,7 @@ async function start() {
       .find(hit => Math.abs(cameraFloor(hit.point.x, hit.point.z) - hit.point.y) < 5);
     const tiled = streamed.pick(ray);
     const ground = tiled && (!onLand || tiled.distance < onLand.distance) ? tiled : onLand;
-    if (medium !== 'water' && sea.visible) {
+    if (camera.position.y >= seaHeight(camera.position.x, camera.position.z)) {
       const water = ray.intersectObject(sea, false)[0];
       if (water && (!ground || water.distance < ground.distance) &&
           cameraFloor(water.point.x, water.point.z) < water.point.y - .5) return { ...water, water: true };
@@ -1601,20 +1667,7 @@ async function start() {
   function constrainEarthCamera() {
     const eye = camera.position;
     const previousY = eye.y;
-    const clearance = 1.4;
-    let floor = cameraFloor(eye.x, eye.z);
-    if (medium === 'water') {
-      const ceiling = sea.position.y - camera.near * 2;
-      if (floor + clearance > ceiling && !cabin.visible) {
-        eye.x = ship.position.x;
-        eye.z = ship.position.z;
-        floor = cameraFloor(eye.x, eye.z);
-      }
-      eye.y = Math.min(eye.y, ceiling);
-      eye.y = Math.max(eye.y, Math.min(floor + clearance, Math.max(floor + camera.near * 2, ceiling)));
-    } else {
-      eye.y = Math.max(eye.y, Math.max(floor, sea.position.y) + clearance);
-    }
+    eye.y = Math.max(eye.y, cameraFloor(eye.x, eye.z) + 1.4);
     if (cabin.visible) cameraAim.y += eye.y - previousY;
   }
 
@@ -1641,11 +1694,19 @@ async function start() {
       driving ? speed / hullMetresPerUnit : 0);
     updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
     const narrow = camera.aspect < .85;
-    const chase = submerged ? (narrow ? 68 : 40) : driving ? (narrow ? 60 : 44) : 56;
+    const openWater = floor < -minimumDiveDepth;
+    const diveBlend = openWater ? 1 - smooth(altitude, -14, 20) : 0;
+    const chase = driving ? (narrow ? 60 : 44) : mix(56, narrow ? 68 : 40, diveBlend);
     camera.position.copy(ship.position).addScaledVector(sight, -chase);
-    if (driving) camera.position.add(V(-sight.z * 19, 10, sight.x * 19));
-    else camera.position.add(V(0, submerged ? 5 : 20, submerged ? -6 : -10));
-    sea.position.y = y - altitude;
+    if (driving) {
+      camera.position.add(V(-sight.z * 19, 10, sight.x * 19));
+    } else {
+      const freeChase = openWater ? smooth(Math.abs(altitude), 3, 24) : 1;
+      const rise = altitude < 0 ? Math.min(5, -altitude * .5) : 20 * freeChase;
+      camera.position.y = y + rise - sight.y * chase * freeChase;
+      camera.position.z += mix(-10, -6, diveBlend);
+    }
+    sea.position.set(x, y - altitude, z);
     drawCabinCamera();
   }
 
@@ -2002,11 +2063,7 @@ async function start() {
   }
 
   function constrainFlightFeed(point, clearance) {
-    const ground = cameraFloor(point.x, point.z);
-    if (medium === 'water') {
-      const ceiling = sea.position.y - .35;
-      point.y = clamp(point.y, Math.min(ground + clearance, ceiling), ceiling);
-    } else point.y = Math.max(point.y, Math.max(ground, sea.position.y) + clearance);
+    point.y = Math.max(point.y, cameraFloor(point.x, point.z) + clearance);
   }
 
   function renderFlightMonitor(now) {
@@ -2072,15 +2129,14 @@ async function start() {
       landmarkScenery.update(now);
       updateWeatherPosition(now);
       const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
-      const nearSurface = weatherEnabled.checked && medium !== 'water' && heightAboveTerrain < 3200;
+      const cameraSubmerged = camera.position.y < seaHeight(camera.position.x, camera.position.z);
+      const nearSurface = weatherEnabled.checked && !cameraSubmerged && medium !== 'water' && heightAboveTerrain < 3200;
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
-        nearSurface ? atmosphere : {}, medium === 'water');
+        nearSurface ? atmosphere : {}, cameraSubmerged);
       weather.update(dt, camera.position, ship.position, nearSurface);
       const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
-      sea.visible = !atReef;
-      reefSurface.visible = atReef;
-      if (atReef) reefSurface.position.set(ship.position.x, sea.position.y, ship.position.z);
-      reefWater.value = atReef ? Math.min(1, earthSun.intensity * 1.55) : 0;
+      const reefSurfaceVisible = atReef || (cameraSubmerged && reef?.group.visible);
+      reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;
       waterClock.value = now / 1000;
       diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : 0;
       updateDiveLights(medium === 'water', ship.quaternion, dt);
@@ -2103,7 +2159,10 @@ async function start() {
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
-    if (!projectionMode) updateTouchPilot();
+    if (!projectionMode) {
+      updateTouchPilot();
+      updateWaterControls();
+    }
     if (miniMap?.visible || cabin.visible) {
       const mapState = layer === 'earth' ? {
         layer, latitude: latitude / radians, longitude: longitude / radians, altitude,

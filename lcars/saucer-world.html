@@ -113,6 +113,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="start">Blastoff</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
+        <button id="waterTransition" type="button" hidden>Dive</button>
         <button id="orbitLaunch">Launch to orbit</button>
         <button id="followCourse" hidden>Follow course</button>
         <button id="explorePlanet" hidden>Explore planet</button>
@@ -288,6 +289,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <output id="touchSpeed" aria-label="Speed"></output>
         <output id="touchHeight" aria-label="Altitude or depth"></output>
       </div>
+      <button id="touchWaterTransition" type="button" hidden>Dive</button>
       <div class="touch-pilot-actions">
         <button id="touchDrive" type="button">Drive</button>
         <button id="touchAction" type="button">Blastoff</button>
@@ -323,5 +325,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=321"></script>
+<script type="module" src="./saucer-world.js?v=322"></script>
 </body></html>
