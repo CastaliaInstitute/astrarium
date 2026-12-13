@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=304';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=308';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=302';
 import {
@@ -1161,8 +1161,8 @@ async function start() {
       cabin.quaternion.copy(ship.quaternion);
       cabin.scale.copy(ship.scale);
       if (cameraView === 'cockpit' && camera.aspect < .85) {
-        cabin.localToWorld(camera.position.set(.13, .91, 0));
-        cabin.localToWorld(cameraAim.set(.97, .71, 0));
+        cabin.localToWorld(camera.position.set(.025, .91, 0));
+        cabin.localToWorld(cameraAim.set(.97, .70, 0));
         camera.up.set(0, 1, 0).applyQuaternion(cabin.quaternion);
       } else setWindowCamera(camera, cabin, cameraView, cameraAim);
     } else {

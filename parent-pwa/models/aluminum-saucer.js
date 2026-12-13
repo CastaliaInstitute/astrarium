@@ -127,25 +127,77 @@ function buildCockpitFurniture() {
   const dashboard = new THREE.Group();
   dashboard.name = 'Flight dashboard';
   furniture.add(dashboard);
-  box(dashboard, 'Console plinth', base, [.18, .16, .69], [1.075, .41, 0]);
-  box(dashboard, 'Console fascia', silver, [.14, .24, .67], [1.06, .53, 0]);
-  box(dashboard, 'Instrument bezel', base, [.025, .113, .62], [.98, .58, 0]);
-  const display = new THREE.Mesh(new THREE.PlaneGeometry(.585, .089), screen);
-  display.name = 'Flight readout';
-  display.position.set(.966, .58, 0);
-  display.rotation.y = -Math.PI / 2;
-  dashboard.add(display);
+  const halfSpan = .89;
+  const consoleFront = z => 1.015 - .55 * z * z;
+  const consoleAngle = z => Math.atan(-1.10 * z);
+  const shellEdge = (y, z) => canopyCenter[0] + canopyRadii[0] * Math.sqrt(Math.max(0,
+    1 - ((y - canopyCenter[1]) / canopyRadii[1]) ** 2 - (z / canopyRadii[2]) ** 2)) - .045;
+
+  // Sweep each console surface from port to starboard. The rear edge follows
+  // the canopy section at its own height, leaving a gap below the glazing.
+  function consoleSurface(name, material, span, firstEdge, secondEdge) {
+    const geometry = new THREE.BufferGeometry();
+    const positions = [], uv = [], indices = [];
+    const segments = 36;
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      const z = (2 * u - 1) * span;
+      positions.push(...firstEdge(z), ...secondEdge(z));
+      uv.push(u, 0, u, 1);
+      if (i < segments) {
+        const v = i * 2;
+        indices.push(v, v + 2, v + 1, v + 2, v + 3, v + 1);
+      }
+    }
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const surface = new THREE.Mesh(geometry, material);
+    surface.name = name;
+    dashboard.add(surface);
+    return surface;
+  }
+  const lowerLip = z => [consoleFront(z) + .035, .37, z];
+  const upperLip = z => [consoleFront(z), .642, z];
+  const sill = canopyCenter[1] + canopyRadii[1] * Math.cos(windows[1].bottom) - .02;
+  const shellTop = z => [shellEdge(sill, z), sill, z];
+  const shellBottom = z => [shellEdge(.37, z), .37, z];
+  consoleSurface('Curved dashboard fascia', silver, halfSpan, lowerLip, upperLip);
+  consoleSurface('Dashboard below the windshield', base, halfSpan, upperLip, shellTop);
+  consoleSurface('Dashboard underside', base, halfSpan, shellBottom, lowerLip);
+  for (const side of [-1, 1]) {
+    const z = side * halfSpan;
+    const cap = new THREE.BufferGeometry();
+    cap.setAttribute('position', new THREE.Float32BufferAttribute([
+      ...lowerLip(z), ...upperLip(z), ...shellTop(z), ...shellBottom(z)
+    ], 3));
+    cap.setIndex(side < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+    cap.computeVertexNormals();
+    dashboard.add(new THREE.Mesh(cap, base));
+  }
+
+  const readoutBottom = z => [consoleFront(z) - .013, .524, z];
+  const readoutTop = z => [consoleFront(z) - .013, .619, z];
+  consoleSurface('Curved instrument bezel', base, .322,
+    z => [consoleFront(z) - .008, .516, z], z => [consoleFront(z) - .008, .627, z]);
+  const display = consoleSurface('Flight readout', screen.clone(), .302, readoutBottom, readoutTop);
 
   const helmDisplays = {};
-  for (const [name, z] of [['flight', -.235], ['navigation', .235]]) {
-    box(dashboard, `${name} monitor housing`, base, [.058, .228, .439], [1.005, .762, z]);
-    const monitor = new THREE.Mesh(new THREE.PlaneGeometry(.410, .199),
+  for (const [name, z] of [['flight', -.226], ['navigation', .226]]) {
+    const mount = new THREE.Group();
+    mount.name = `${name} monitor mount`;
+    mount.position.set(consoleFront(z) + .045, .742, z);
+    mount.rotation.y = consoleAngle(z);
+    dashboard.add(mount);
+    box(mount, `${name} monitor housing`, base, [.058, .202, .42], [0, 0, 0]);
+    const monitor = new THREE.Mesh(new THREE.PlaneGeometry(.391, .174),
       new THREE.MeshBasicMaterial({ color: 0x12283b, toneMapped: false }));
     monitor.name = `${name} monitor`;
-    monitor.position.set(.974, .762, z);
+    monitor.position.x = -.031;
     monitor.rotation.y = -Math.PI / 2;
     monitor.userData.dashboardAction = 'openHelm';
-    dashboard.add(monitor);
+    mount.add(monitor);
     helmDisplays[name] = monitor;
   }
 
@@ -155,13 +207,13 @@ function buildCockpitFurniture() {
   for (const [name, side] of [['speed', -1], ['throttle', 1]]) {
     const wing = new THREE.Group();
     wing.name = `${name} instrument pod`;
-    wing.position.set(.974, .53, side * .419);
-    wing.rotation.y = side * .43;
+    const z = side * .448;
+    wing.position.set(consoleFront(z), .514, z);
+    wing.rotation.y = consoleAngle(z);
     dashboard.add(wing);
-    box(wing, 'Curved console wing', silver, [.15, .218, .25], [0, 0, 0]);
     const dial = new THREE.Group();
     dial.name = `${name} analog gauge`;
-    dial.position.x = -.081;
+    dial.position.x = -.031;
     dial.rotation.y = -Math.PI / 2;
     wing.add(dial);
     const face = new THREE.Mesh(new THREE.CircleGeometry(.084, 32), screen);
@@ -190,9 +242,11 @@ function buildCockpitFurniture() {
     [4, 'return', 'HOME', 0xc4a7f4]
   ]) {
     const z = (index - 2) * .114;
-    box(controls, 'Control housing', base, [.028, .067, .100], [.978, .479, z]);
+    const x = consoleFront(z);
+    const housing = box(controls, 'Control housing', base, [.034, .067, .100], [x + .008, .477, z]);
     const button = box(controls, label, new THREE.MeshStandardMaterial({ color, roughness: .54 }),
-      [.018, .050, .084], [.958, .479, z]);
+      [.018, .050, .084], [x - .016, .477, z]);
+    housing.rotation.y = button.rotation.y = consoleAngle(z);
     button.userData.dashboardAction = action;
   }
   const yokes = [-.31, .31].map(z => {
