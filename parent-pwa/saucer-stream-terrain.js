@@ -1,0 +1,281 @@
+import * as THREE from './vendor/three.module.js';
+
+const radius = 6371000;
+const rootZoom = 8;
+const maxZoom = 14;
+const grid = 32;
+const tileKey = (z, x, y) => z + '/' + x + '/' + y;
+const clamp = THREE.MathUtils.clamp;
+const wrap = THREE.MathUtils.euclideanModulo;
+export const terrariumOrigin = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/';
+const imageryRoot = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+
+function mercatorY(lat) {
+  return .5 - Math.asinh(Math.tan(clamp(lat, -1.484422, 1.484422))) / (2 * Math.PI);
+}
+
+function latitudeAt(y) {
+  return Math.atan(Math.sinh(Math.PI * (1 - 2 * y)));
+}
+
+function surfacePoint(latitude, longitude, height) {
+  const r = radius + height;
+  return new THREE.Vector3(r * Math.cos(latitude) * Math.cos(longitude), r * Math.sin(latitude),
+    r * Math.cos(latitude) * Math.sin(longitude));
+}
+
+async function imageAt(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8500) });
+  if (!response.ok) throw new Error('Terrain tile HTTP ' + response.status);
+  const data = await response.blob();
+  if (typeof createImageBitmap === 'function') return createImageBitmap(data);
+  const image = new Image();
+  const src = URL.createObjectURL(data);
+  try {
+    image.src = src;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
+function makeMesh(tile, pixels, size, texture, detailBounds) {
+  const centres = [];
+  const height = new Float32Array((grid + 1) ** 2);
+  const color = new THREE.Color();
+  const origin = surfacePoint(latitudeAt((tile.y + .5) / tile.count),
+    ((tile.x + .5) / tile.count - .5) * Math.PI * 2, 0);
+  const positions = [], uvs = [], colors = [], indices = [];
+  const readHeight = (u, v) => {
+    const x = clamp(u * size - .5, 0, size - 1), y = clamp(v * size - .5, 0, size - 1);
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(size - 1, x0 + 1), y1 = Math.min(size - 1, y0 + 1);
+    const decode = (column, row) => {
+      const i = (row * size + column) * 4;
+      return pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256 - 32768;
+    };
+    return THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(decode(x0, y0), decode(x1, y0), x - x0),
+      THREE.MathUtils.lerp(decode(x0, y1), decode(x1, y1), x - x0), y - y0);
+  };
+  function addVertex(point, u, v, h) {
+    positions.push(point.x - origin.x, point.y - origin.y, point.z - origin.z);
+    uvs.push(u, 1 - v);
+    color.setHSL(h < 0 ? .48 : .21 - clamp(h / 7500, 0, 1) * .11, .24, .28 + clamp(h / 5000, 0, 1) * .38);
+    if (texture && h >= 0) color.set(0xffffff);
+    colors.push(color.r, color.g, color.b);
+  }
+  const stride = grid + 1;
+  for (let row = 0; row <= grid; row++) {
+    const v = row / grid;
+    const lat = latitudeAt((tile.y + v) / tile.count);
+    for (let column = 0; column <= grid; column++) {
+      const u = column / grid;
+      const lon = ((tile.x + u) / tile.count - .5) * Math.PI * 2;
+      const h = readHeight(u, v);
+      const point = surfacePoint(lat, lon, h);
+      centres.push(point);
+      height[row * stride + column] = h;
+      addVertex(point, u, v, h);
+      if (row < grid && column < grid) {
+        const a = row * stride + column;
+        indices.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride);
+      }
+    }
+  }
+
+  // Drop vertices around the tile edges to hide gaps at mixed LOD boundaries.
+  const skirts = [
+    i => i, i => i * stride + grid,
+    i => grid * stride + (grid - i), i => (grid - i) * stride
+  ];
+  const skirtDepth = clamp(2 * Math.PI * radius / tile.count * .024, 14, 1600);
+  for (const edge of skirts) {
+    const skirtStart = positions.length / 3;
+    for (let i = 0; i <= grid; i++) {
+      const a = edge(i);
+      const u = (a % stride) / grid, v = Math.floor(a / stride) / grid;
+      const lowered = centres[a].clone().setLength(radius + height[a] - skirtDepth);
+      addVertex(centres[a], u, v, height[a]);
+      addVertex(lowered, u, v, height[a]);
+      const top = skirtStart + i * 2;
+      if (i) indices.push(top - 2, top - 1, top, top, top - 1, top + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: texture, roughness: 1 });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.localTerrainCutout = { value: detailBounds };
+    shader.vertexShader = 'varying vec2 worldTerrainXZ;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nworldTerrainXZ = (modelMatrix * vec4(position, 1.)).xz;');
+    shader.fragmentShader = 'uniform vec4 localTerrainCutout;\nvarying vec2 worldTerrainXZ;\n' +
+      shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (all(greaterThan(worldTerrainXZ, localTerrainCutout.xy)) &&
+            all(lessThan(worldTerrainXZ, localTerrainCutout.zw))) discard;`);
+  };
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.copy(origin);
+  mesh.visible = false;
+  mesh.receiveShadow = true;
+  return { mesh, height };
+}
+
+export function createStreamTerrain(scene, detailBounds) {
+  const earth = new THREE.Group();
+  earth.name = 'Streamed Earth terrain';
+  earth.matrixAutoUpdate = false;
+  scene.add(earth);
+  const coverage = Array.from({ length: 9 }, () => new THREE.Vector4(1, 1, -1, -1));
+  const cache = new Map();
+  let active = new Map(), pending = 0, nextUpdate = 0, imageryCount = 0;
+  const raw = document.createElement('canvas');
+  const ctx = raw.getContext('2d', { willReadFrequently: true });
+
+  function address(z, x, y) {
+    const count = 2 ** z;
+    y = clamp(y, 0, count - 1);
+    x = wrap(x, count);
+    const key = tileKey(z, x, y);
+    let tile = cache.get(key);
+    if (!tile) {
+      tile = { z, x, y, count, key };
+      cache.set(key, tile);
+    }
+    return tile;
+  }
+
+  function request(tile, now) {
+    if (tile.mesh || tile.loading || now < (tile.retryAfter ?? 0) || pending >= 6) return;
+    tile.loading = true;
+    pending++;
+    Promise.all([
+      imageAt(terrariumOrigin + tile.key + '.png'),
+      imageAt(imageryRoot + tile.z + '/' + tile.y + '/' + tile.x).catch(() => null)
+    ]).then(([dem, photo]) => {
+      const size = dem.width;
+      raw.width = raw.height = size;
+      ctx.drawImage(dem, 0, 0);
+      dem.close?.();
+      const pixels = ctx.getImageData(0, 0, size, size).data;
+      let texture = null;
+      if (photo) {
+        texture = new THREE.Texture(photo);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        if (typeof ImageBitmap !== 'undefined' && photo instanceof ImageBitmap) {
+          texture.flipY = false;
+          // ImageBitmap data is already vertically ordered from the north edge.
+        }
+        texture.anisotropy = 4;
+        texture.needsUpdate = true;
+      }
+      Object.assign(tile, makeMesh(tile, pixels, size, texture, detailBounds), { photo });
+      if (texture && !texture.flipY) {
+        const uv = tile.mesh.geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+      }
+      earth.add(tile.mesh);
+    }).catch(() => { tile.retryAfter = performance.now() + 16000; }).finally(() => {
+      pending--;
+      tile.loading = false;
+    });
+  }
+
+  function rebase(anchor, east, south) {
+    earth.matrix.set(east.x, east.y, east.z, 0,
+      anchor.x, anchor.y, anchor.z, -radius,
+      south.x, south.y, south.z, 0,
+      0, 0, 0, 1);
+    earth.matrixWorldNeedsUpdate = true;
+  }
+
+  function update(now, lat, lon, flyingHeight, viewportHeight) {
+    if (now < nextUpdate) return;
+    nextUpdate = now + 170;
+    const u = (lon / (2 * Math.PI) + .5), v = mercatorY(lat);
+    const count = 2 ** rootZoom;
+    const rootX = Math.floor(u * count), rootY = Math.floor(v * count);
+    const roots = [address(rootZoom, rootX, rootY)];
+    for (const [x, y] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+      roots.push(address(rootZoom, rootX+x, rootY+y));
+    }
+    const next = new Map();
+    const open = new Set();
+    let splits = 0;
+    const consider = tile => {
+      tile.lastUsed = now;
+      open.add(tile.key);
+      if (!tile.mesh) {
+        request(tile, now);
+        return;
+      }
+      const width = 2 * Math.PI * radius * Math.cos(lat) / tile.count;
+      const du = wrap(u - (tile.x + .5) / tile.count + .5, 1) - .5;
+      const dv = v - (tile.y + .5) / tile.count;
+      const distance = Math.hypot(
+        Math.max(0, Math.abs(du * tile.count) - .46) * width,
+        Math.max(0, Math.abs(dv * tile.count) - .46) * width, Math.max(55, flyingHeight));
+      const projectedPixels = width * Math.min(900, viewportHeight) / Math.max(distance, 60);
+      if (splits < 20 && tile.z < maxZoom && distance < width * 1.1 && projectedPixels > 240) {
+        const children = [[0,0],[1,0],[0,1],[1,1]].map(([x,y]) => address(tile.z+1, tile.x*2+x, tile.y*2+y));
+        for (const child of children) {
+          open.add(child.key);
+          child.lastUsed = now;
+          request(child, now);
+        }
+        if (children.every(child => child.mesh)) {
+          splits++;
+          const proximity = child => Math.hypot(
+            wrap(u * child.count - child.x - .5 + child.count / 2, child.count) - child.count / 2,
+            v * child.count - child.y - .5);
+          children.sort((a,b) => proximity(a) - proximity(b)).forEach(consider);
+          return;
+        }
+      }
+      next.set(tile.key, tile);
+    };
+    roots.forEach((tile, i) => {
+      consider(tile);
+      if (tile.mesh) coverage[i].set(tile.x / tile.count, tile.y / tile.count, (tile.x+1) / tile.count, (tile.y+1) / tile.count);
+      else coverage[i].set(1, 1, -1, -1);
+    });
+    for (const tile of active.values()) tile.mesh.visible = false;
+    for (const tile of next.values()) tile.mesh.visible = true;
+    active = next;
+    imageryCount = [...active.values()].filter(tile => tile.photo).length;
+    if (cache.size > 108) {
+      const stale = [...cache.values()].filter(tile => !tile.loading && !open.has(tile.key))
+        .sort((a,b) => (a.lastUsed ?? 0) - (b.lastUsed ?? 0));
+      for (const tile of stale.slice(0, cache.size - 108)) {
+        tile.mesh?.removeFromParent();
+        tile.mesh?.geometry.dispose();
+        tile.mesh?.material.map?.dispose();
+        tile.mesh?.material.dispose();
+        tile.photo?.close?.();
+        cache.delete(tile.key);
+      }
+    }
+  }
+
+  function sample(latitude, longitude) {
+    const u = wrap(longitude / (2 * Math.PI) + .5, 1), v = mercatorY(latitude);
+    for (let z = maxZoom; z >= rootZoom; z--) {
+      const count = 2 ** z, x = Math.floor(u * count), y = Math.floor(v * count);
+      const tile = active.get(tileKey(z, x, y));
+      if (!tile) continue;
+      const gx = (u * count - x) * grid, gy = (v * count - y) * grid;
+      const col = Math.min(grid - 1, Math.floor(gx)), row = Math.min(grid - 1, Math.floor(gy));
+      const dx = gx - col, dy = gy - row, offset = row * (grid + 1) + col;
+      const a = tile.height[offset], b = tile.height[offset+1];
+      const c = tile.height[offset+grid+1], d = tile.height[offset+grid+2];
+      return dx + dy <= 1 ? a + dx * (b-a) + dy * (c-a) : d + (1-dx) * (c-d) + (1-dy) * (b-d);
+    }
+    return NaN;
+  }
+
+  return { rebase, update, sample, coverage, get tiles() { return active.size; }, get photos() { return imageryCount; } };
+}

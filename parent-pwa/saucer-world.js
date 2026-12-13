@@ -1,3 +1,5 @@
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=313';
+import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import { landmarks } from './saucer-landmark-catalog.js?v=311';
@@ -384,13 +386,30 @@ async function start() {
   terrain.receiveShadow = true;
   earth.add(terrain);
   const detailBounds = new THREE.Vector4(1, 1, -1, -1);
+  const streamed = createStreamTerrain(earth, detailBounds);
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
+    shader.uniforms.streamedBounds = { value: streamed.coverage };
+    shader.uniforms.terrainAnchor = { value: anchor };
+    shader.uniforms.terrainEast = { value: east };
+    shader.uniforms.terrainSouth = { value: south };
     shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz;');
-    shader.fragmentShader = 'uniform vec4 detailBounds;\nvarying vec2 terrainXZ;\n' +
-      shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        if (all(greaterThan(terrainXZ, detailBounds.xy)) && all(lessThan(terrainXZ, detailBounds.zw))) discard;`);
+    shader.fragmentShader = `uniform vec4 detailBounds, streamedBounds[9];
+      uniform vec3 terrainAnchor, terrainEast, terrainSouth;
+      varying vec2 terrainXZ;
+    ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (all(greaterThan(terrainXZ, detailBounds.xy)) && all(lessThan(terrainXZ, detailBounds.zw))) discard;
+        vec2 local = terrainXZ / ${earthRadius.toFixed(1)};
+        vec3 terrainNormal = terrainAnchor * sqrt(max(0., 1. - dot(local, local))) +
+                      terrainEast * local.x + terrainSouth * local.y;
+        float latitude = asin(clamp(terrainNormal.y, -.99627, .99627));
+        vec2 tileUV = vec2(fract(atan(terrainNormal.z, terrainNormal.x) / 6.2831853 + .5),
+          .5 - log(tan(.78539816 + .5 * latitude)) / 6.2831853);
+        for (int i = 0; i < 9; i++) {
+          vec4 bounds = streamedBounds[i];
+          if (all(greaterThanEqual(tileUV, bounds.xy)) && all(lessThanEqual(tileUV, bounds.zw))) discard;
+        }`);
   };
   let detail, detailRequest;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize).rotateX(-Math.PI / 2),
@@ -409,6 +428,8 @@ async function start() {
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
   let orbitAscent = false;
   let cueMode;
+  let tourReadyAt = 0, tourDeadline = 0;
+  const surveyNormal = V();
   let voiceInput = { yaw: 0, pitch: 0, expires: 0 };
   let layer = 'earth';
   let viewScene = earth;
@@ -474,19 +495,22 @@ async function start() {
   }
 
   function surfaceElevation(lat, lon) {
-    if (detail) {
+    if (detail?.group.visible) {
       const x = wrap(lon - detail.lon + Math.PI, 2 * Math.PI) - Math.PI;
       const height = detail.ground(x * earthRadius * Math.cos(detail.lat), (detail.lat - lat) * earthRadius);
       if (Number.isFinite(height)) return height + detail.elevation;
     }
-    return elevation(lat, lon);
+    const tiled = streamed.sample(lat, lon);
+    return Number.isFinite(tiled) ? tiled : elevation(lat, lon);
   }
 
   function positionDetail() {
     detailBounds.set(1, 1, -1, -1);
     if (!detail) return;
     const x = detail.point.dot(east) * earthRadius, z = detail.point.dot(south) * earthRadius;
-    detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000;
+    const covered = Number.isFinite(streamed.sample(detail.lat, detail.lon));
+    detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000 && !(covered && detail.landmark);
+    for (const tree of detail.group.children.slice(1)) tree.visible = !covered;
     if (!detail.group.visible) return;
     detail.group.position.set(x, detail.elevation - (x * x + z * z) / (2 * earthRadius), z);
     const { min, max } = detail.bounds;
@@ -523,7 +547,7 @@ async function start() {
       const mesh = next.group.children[0];
       mesh.geometry.computeBoundingBox();
       mesh.receiveShadow = true;
-      detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox };
+      detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox, landmark: Boolean(landmark) };
       earth.add(detail.group);
       positionDetail();
       if (!isFlying && !driving) altitude = Math.max(0, surfaceElevation(latitude, longitude)) + landingClearance;
@@ -617,6 +641,7 @@ async function start() {
     anchor.copy(outward);
     east.copy(eastAt(longitude));
     south.crossVectors(east, anchor).negate();
+    streamed.rebase(anchor, east, south);
     for (let i = 0; i < vertices.count; i++) {
       const x = vertices.getX(i), z = vertices.getZ(i);
       at.copy(anchor).addScaledVector(east, x / earthRadius).addScaledVector(south, z / earthRadius).normalize();
@@ -640,6 +665,8 @@ async function start() {
 
   function activateEarth(lat, lon, bearing = 180) {
     endLandmarkInspection();
+    tourReadyAt = tourDeadline = 0;
+    $('terrainTourTitle').hidden = true;
     cancelLocationRequest();
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
@@ -1231,7 +1258,11 @@ async function start() {
       const origin = detail.group.position;
       return origin.y + detail.ground(x - origin.x, z - origin.z);
     }
-    return worldGround(x, z);
+    const eastward = x / earthRadius, southward = z / earthRadius;
+    surveyNormal.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - eastward ** 2 - southward ** 2)))
+      .addScaledVector(east, eastward).addScaledVector(south, southward);
+    const value = streamed.sample(...coordinates(surveyNormal));
+    return Number.isFinite(value) ? (earthRadius + value) * surveyNormal.dot(anchor) - earthRadius : worldGround(x, z);
   }
 
   function constrainEarthCamera() {
@@ -1377,6 +1408,40 @@ async function start() {
     drawCabinCamera();
   }
 
+  function startTerrainTour(stop) {
+    chooseCamera('follow');
+    domain = 'earth';
+    activateEarth(stop.latitude, stop.longitude, stop.heading);
+    altitude = Math.max(altitude + 100, stop.altitude);
+    speed = 175 * stop.throttle / 100;
+    $('power').valueAsNumber = stop.throttle;
+    isFlying = true;
+    levelHold = true;
+    $('hold').setAttribute('aria-pressed', 'true');
+    cameraYaw = stop.yaw;
+    cameraPitch = -.04;
+    cameraZoom = 1.65;
+    $('saucerPaint').value = 'red';
+    $('saucerPaint').dispatchEvent(new Event('change'));
+    $('daylightTime').value = stop.time;
+    $('daylightTime').dispatchEvent(new Event('change'));
+    $('terrainTourTitle').textContent = stop.name;
+    $('terrainTourTitle').hidden = false;
+    $('terrainTourChoice').value = stop.id;
+    $('flightDrawer').open = false;
+    tourReadyAt = performance.now() + 1800;
+    tourDeadline = performance.now() + 10000;
+    sync();
+  }
+
+  function bindTerrainTour() {
+    const select = $('terrainTourChoice');
+    for (const stop of terrainTour) select.add(new Option(stop.name, stop.id));
+    $('terrainTourStart').disabled = false;
+    $('terrainTourStart').onclick = () => startTerrainTour(terrainTour.find(stop => stop.id === select.value));
+    return terrainTour.find(stop => stop.id === route.get('tour'));
+  }
+
   buildGalaxy();
   const fromLat = parseFloat(route.get('fromLat')), fromLon = parseFloat(route.get('fromLon'));
   const bearing = parseFloat(route.get('bearing'));
@@ -1436,7 +1501,7 @@ async function start() {
     }
   } : null);
 
-  if (!projectionMode && !route.has('landmark') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!projectionMode && !route.has('landmark') && !route.has('tour') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
@@ -1455,6 +1520,8 @@ async function start() {
       panel.addEventListener('toggle', () => { if (!panel.open) cancelVoice?.(); });
     }
     window.addEventListener('blur', () => { voiceInput.expires = 0; });
+    const tour = bindTerrainTour();
+    if (tour) startTerrainTour(tour);
     const landmark = bindLandmarkControls();
     if (landmark) inspectLandmark(landmark);
     const stopMissionMusic = bindMissions({ setCourse: configureCourse, stopTheme });
@@ -1571,7 +1638,21 @@ async function start() {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
-    if (!projectionMode) {
+    if (domain === 'earth') {
+      const count = streamed.tiles;
+      const before = surfaceElevation(latitude, longitude);
+      streamed.update(now, latitude, longitude, Math.max(0, altitude - before), canvas.clientHeight);
+      positionDetail();
+      const floor = Math.max(0, surfaceElevation(latitude, longitude));
+      if (!isFlying && !driving) altitude = floor + landingClearance;
+      if (count !== streamed.tiles || $('terrainDataCredit').hidden === Boolean(streamed.tiles) ||
+          $('terrainImageryCredit').hidden === Boolean(streamed.photos)) {
+        $('terrainDataCredit').hidden = streamed.tiles === 0;
+        $('terrainImageryCredit').hidden = streamed.photos === 0;
+      }
+    }
+    const tourWarmingUp = tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12);
+    if (!projectionMode && !tourWarmingUp) {
       if (touchThrottle) {
         const power = $('power');
         power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
@@ -1596,7 +1677,10 @@ async function start() {
       earthView(dt);
       landmarkScenery.update(now);
       daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
-    } else spaceView(dt);
+    } else {
+      $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
+      spaceView(dt);
+    }
     if (cameraView === 'cockpit' && now >= nextFlightFeed) {
       nextFlightFeed = now + 72;
       renderFlightMonitor(now);

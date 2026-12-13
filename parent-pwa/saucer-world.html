@@ -72,6 +72,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .landmark-view span{background:#091827e6;border-radius:6px;padding:6px 10px;text-align:center}
 .landmark-view button{pointer-events:auto;min-height:44px}
 .flight-drawer[open] ~ .landmark-view{display:none}
+.terrain-credit{
+  position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  padding:3px 6px;border-radius:4px;background:#081421aa;font-size:.69rem
+}
+.terrain-credit a{color:#dbe7ef}
+.terrain-tour-title{
+  position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:max-content;max-width:90%;
+  border-radius:6px;background:#081421e8;font-weight:700;padding:8px 12px;color:#eaf5ff;text-align:center;pointer-events:none
+}
+.flight-drawer[open] ~ .terrain-tour-title{display:none}
 .projected-flight .flight-drawer{display:none}
 </style></head><body>
 <main id="world">
@@ -132,6 +142,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </div>
       <output id="pilotVoiceStatus" role="status">Tap Listen and say one command.</output>
       <p>Try “Blastoff,” “Turn left,” “Throttle fifty percent,” or “Plot course for Eiffel Tower.”</p>
+    </details>
+    <details id="terrainTourControls">
+      <summary>Terrain tour</summary>
+      <div class="row">
+        <label>Flyover <select id="terrainTourChoice"></select></label>
+        <button type="button" id="terrainTourStart" disabled>Start flyover</button>
+      </div>
     </details>
     <details id="landmarkControls">
       <summary>Landmarks</summary>
@@ -257,10 +274,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <span id="landmarkViewName"></span>
     <button id="exitLandmark" type="button">Back to ship</button>
   </div>
+  <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
+  <div class="terrain-credit" id="terrainDataCredit" hidden>
+    <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen elevation</a>
+    <a id="terrainImageryCredit" href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener" hidden> · Esri, Maxar, Earthstar, GIS community</a>
+  </div>
   <section id="miniMap" class="mini-map" aria-label="Mini map" hidden>
     <div><output id="miniMapCaption">Earth</output><button id="miniMapClose" type="button" aria-label="Close mini map">×</button></div>
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=312"></script>
+<script type="module" src="./saucer-world.js?v=313"></script>
 </body></html>
