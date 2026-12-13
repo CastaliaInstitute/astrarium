@@ -19,6 +19,7 @@
     h1 { font-size: clamp(1.6rem, 5vw, 2.75rem); line-height: 1.1; margin: .75rem 0 1.5rem; }
     a { color: #b9d9ee; text-underline-offset: .18em; }
     a:focus-visible, video:focus-visible { outline: 2px solid #ffd59b; outline-offset: 4px; }
+    video::cue { background: #091523; color: #fff; font-size: clamp(14px, 2.2vw, 23px); }
     video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .65rem; background: #000; }
     .chapter-bar { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: end; margin-top: 1rem; }
     .chapter-bar label { display: grid; gap: .35rem; min-width: 0; }
@@ -33,6 +34,7 @@
     <h1>Nautilus demo</h1>
     <video controls autoplay muted playsinline preload="metadata" poster="./undersea-preview.jpg?v=origins-through-time" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
       <source src="./nautilus-earth-sea-space.mp4?v=origins-through-time" type="video/mp4">
+      <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt">
       <a href="./nautilus-earth-sea-space.mp4?v=origins-through-time">Open the MP4</a>
     </video>
     <div class="chapter-bar">
