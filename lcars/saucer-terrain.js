@@ -120,6 +120,7 @@ export async function loadLandingTerrain(site, signal) {
   cover?.close();
   return {
     group, ground: meshHeight, elevation, aerial: !!aerial, trees,
+    map: aerial ? { image: aerial, west, south, east, north } : null,
     dispose() {
       group.traverse(part => {
         part.geometry?.dispose();

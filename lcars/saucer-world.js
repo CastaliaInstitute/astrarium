@@ -4,11 +4,12 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=296';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
-import { defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=261';
+import { defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=298';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
+import { createMiniMap } from './saucer-minimap.js?v=298';
 import { createDaylight } from './saucer-daylight.js?v=292';
 
 const $ = id => document.getElementById(id);
@@ -50,6 +51,10 @@ function makeRelief(buffer) {
 async function start() {
   const route = new URLSearchParams(location.search);
   const projectionMode = route.has('projection');
+  const miniMap = !projectionMode && createMiniMap({
+    panel: $('miniMap'), canvas: $('miniMapCanvas'), toggle: $('miniMapToggle'),
+    close: $('miniMapClose'), caption: $('miniMapCaption')
+  });
   document.documentElement.classList.toggle('projected-flight', projectionMode);
   if (!projectionMode) {
     const drawer = $('flightDrawer');
@@ -1098,6 +1103,17 @@ async function start() {
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
+    if (miniMap?.visible) {
+      if (layer === 'earth') {
+        miniMap.draw({
+          layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
+          heading: Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)),
+          earthTarget: course?.type === 'earth' ? course : null, aerialMap: detail?.map
+        });
+      } else {
+        miniMap.draw({ layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null });
+      }
+    }
     updateCourseDisplay();
     $('flightLayer').textContent = domain === 'earth' ? earthLayer() :
       { solar: 'Solar system', galaxy: 'Galaxy', universe: 'Universe' }[layer];
