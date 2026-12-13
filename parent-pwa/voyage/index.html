@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07121b">
+<meta name="description" content="Explore the HuBMAP reference body and pilot the Nautilus through the aorta.">
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="./voyage.css?v=1">
+<title>Fantastic Voyage · Astrarium</title>
+</head>
+<body>
+  <header class="top">
+    <a href="../" class="home">Astrarium</a>
+    <h1>Fantastic Voyage</h1>
+    <div class="modes" role="group" aria-label="View mode">
+      <button id="atlasMode" type="button" aria-pressed="true">Body atlas</button>
+      <button id="flightMode" type="button" aria-pressed="false" disabled>Aorta flight</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="stage" aria-label="3D view">
+      <canvas id="view" tabindex="0" aria-label="Interactive 3D human anatomy. Use arrow keys to look around."></canvas>
+      <p id="viewStatus" class="view-status" role="status">Loading reference anatomy…</p>
+      <div class="stage-bottom">
+        <output id="gesture" class="gesture">Drag to orbit · Scroll or pinch to zoom</output>
+        <button id="reset" type="button" disabled>Reset view</button>
+        <button id="fullscreen" type="button" hidden>Full screen</button>
+      </div>
+    </section>
+    <aside class="panel">
+      <div id="atlasPanel">
+        <section aria-labelledby="layerTitle">
+          <h2 id="layerTitle">Anatomy layers</h2>
+          <div class="layers">
+            <label><input type="checkbox" data-layer="vessels" checked disabled><i style="--layer:#e36e73"></i> Blood vessels</label>
+            <label><input type="checkbox" data-layer="organs" checked disabled><i style="--layer:#d49d9b"></i> Organs</label>
+            <label><input type="checkbox" data-layer="skin" checked disabled><i style="--layer:#7b9fae"></i> Body outline</label>
+            <label><input type="checkbox" data-layer="skeleton" disabled><i style="--layer:#e2cf9e"></i> Skeleton</label>
+          </div>
+        </section>
+        <div class="focus">
+          <label for="focus">Go to</label>
+          <select id="focus" disabled>
+            <option value="body">Whole body</option>
+            <option value="heart">Heart</option>
+            <option value="aorta">Aortic arch</option>
+            <option value="brain">Brain</option>
+            <option value="lungs">Lungs</option>
+            <option value="liver">Liver</option>
+            <option value="kidneys">Kidneys</option>
+            <option value="intestines">Intestines</option>
+          </select>
+        </div>
+        <section class="selection" aria-labelledby="structureName">
+          <h2 id="structureName">Visible Human Male</h2>
+          <p id="structureDetail">Select an organ or vessel to identify it.</p>
+        </section>
+      </div>
+      <div id="flightPanel" hidden>
+        <section class="selection" aria-labelledby="flightTitle">
+          <h2 id="flightTitle">Aorta</h2>
+          <p id="leg">Ascending aorta</p>
+        </section>
+        <div class="journey">
+          <label for="progress">Along the route</label>
+          <output id="distance" for="progress"></output>
+          <input id="progress" aria-label="Distance along the aorta" type="range" min="0" max="1000" value="0">
+        </div>
+        <div class="flight-actions">
+          <button id="play" type="button">Play</button>
+          <button id="restart" type="button">Restart</button>
+        </div>
+        <div class="flight-options">
+          <label>Camera
+            <select id="camera">
+              <option value="chase">Follow Nautilus</option>
+              <option value="bow">Forward view</option>
+            </select>
+          </label>
+          <label>Speed
+            <select id="speed">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+        <p class="note">Guided route through an illustrated lumen derived from the atlas mesh.</p>
+      </div>
+      <p class="credits">Reference anatomy by Browne and Schlehlein, <a href="https://doi.org/10.48539/HBM833.WZWN.425">HuBMAP HRA v1.10</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    </aside>
+  </main>
+  <script type="module" src="./voyage.js?v=1"></script>
+</body>
+</html>
