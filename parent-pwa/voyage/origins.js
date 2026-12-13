@@ -1,4 +1,5 @@
-import { frameScaleFlight } from './scale-flight.js';
+import { createStellarApproach, solarApproachSeconds, solarImageSource } from './stellar-approach.js';
+import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
 
 const stages = [
@@ -172,7 +173,7 @@ function createTissue() {
   } };
 }
 
-export function createOriginsFlight(ship, cabin) {
+export async function createOriginsFlight(ship, cabin) {
   const scene = new THREE.Scene();
   scene.background = color(0x080b19);
   const { sky, uniforms } = fluidSky();
@@ -220,7 +221,18 @@ export function createOriginsFlight(ship, cabin) {
       depthWrite: false, blending: THREE.AdditiveBlending })));
   scene.add(fusion, molecule, rna.group, vesicle.group, tissue.group, coldOrbital);
 
-  let clock = 0, stageIndex = 0, elapsed = 0;
+  let clock = 0, stageIndex = 0, elapsed = 0, arrival = 0;
+  const flight = createInvestigationFlight(ship, scene);
+  const solar = await createStellarApproach(scene, ship).catch(() => null);
+  let sunArrival = null;
+  const secondsFromEntry = () => sunArrival === null ? Infinity : clock - sunArrival;
+  function beginSunApproach() {
+    if (solar) sunArrival = clock;
+  }
+  function endSunApproach() {
+    sunArrival = null;
+    solar?.finish();
+  }
   const mapPoints = stages.map((_, index) => [index, -.35 * Math.sin(index * .61)]);
   function indexAt(progress) {
     return Math.max(0, stages.findLastIndex(stage => progress >= stage.progress));
@@ -242,8 +254,21 @@ export function createOriginsFlight(ship, cabin) {
   }
   function advance(dt) { clock += dt; }
   function show(camera, progress, view, look) {
-    stageIndex = indexAt(progress);
+    const next = indexAt(progress);
+    if (next !== stageIndex) arrival = clock;
+    stageIndex = next;
     const stage = stages[stageIndex];
+    const solarTime = secondsFromEntry();
+    if (solarTime < solarApproachSeconds && stageIndex === 0) {
+      sky.visible = dust.visible = fusion.visible = molecule.visible = false;
+      rna.group.visible = vesicle.group.visible = tissue.group.visible = coldOrbital.visible = false;
+      cabin.visible = false;
+      flight.clear();
+      solar.show(camera, solarTime / solarApproachSeconds, look);
+      return;
+    }
+    solar?.finish(solarTime - solarApproachSeconds);
+    sky.visible = dust.visible = true;
     const stop = stages[stageIndex + 1]?.progress ?? 1;
     elapsed = THREE.MathUtils.clamp((progress - stage.progress) / (stop - stage.progress), 0, 1);
     uniforms.clock.value = clock;
@@ -255,10 +280,12 @@ export function createOriginsFlight(ship, cabin) {
     cabin.visible = false;
     ship.visible = stageIndex === 0;
     if (ship.visible) {
-      scene.add(ship);
+      flight.clear();
+      if (ship.parent !== scene) scene.add(ship);
       ship.scale.set(.63, .50, .50);
       ship.position.set(-1.1, -.38 + .09 * Math.sin(clock * 2), mix(2, -5, elapsed));
-      ship.rotation.set(0, Math.PI * .53, -.04);
+      ship.rotation.set(0, Math.PI * .53, -.13 * Math.sin(elapsed * Math.PI));
+      ship.position.x -= Math.sin(elapsed * Math.PI) * .55;
     }
     fusion.visible = stageIndex >= 1 && stageIndex <= 3;
     if (fusion.visible) {
@@ -298,13 +325,28 @@ export function createOriginsFlight(ship, cabin) {
     const aim = stageIndex === 0 ? V(-.15, -.1, -2.1 - 2.5 * elapsed) : V();
     camera.up.set(0, 1, 0);
     camera.lookAt(aim);
-    if (stageIndex > 0) frameScaleFlight(ship, scene, camera, camera.position.distanceTo(aim), clock);
+    if (stageIndex > 0) {
+      const study = Math.max(elapsed, Math.min(1, (clock - arrival) / 4.1));
+      const radius = stageIndex === 6 ? 2.5 : stageIndex === 7 ? 2.35 :
+        stageIndex < 3 ? mix(3.15, 1.02, smooth(elapsed, .12, .80)) : stageIndex === 4 ? 1.43 : 1.25;
+      flight.show(camera, aim, { specimen: stage.id, radius, progress: study, time: clock - arrival });
+    }
   }
   return {
-    scene, chapters: stages, mapPoints, advance, show,
+    scene, chapters: stages, mapPoints, advance, show, beginSunApproach, endSunApproach,
+    get enteringSun() { return secondsFromEntry() < solarApproachSeconds; },
+    get solarTelemetry() {
+      if (!this.enteringSun) return;
+      const distance = solar.distanceAU(secondsFromEntry() / solarApproachSeconds);
+      return distance >= .01 ? distance.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' AU from the Sun' :
+        Math.round(distance * 149597870.7).toLocaleString() + ' km from the center';
+    },
     atProgress(progress) { return stages[indexAt(progress)]; },
     mapPosition(progress) { return [progress * (stages.length - 1), -.35 * Math.sin(progress * 4.27)]; },
     pick() {
+      if (this.enteringSun) return { point: V(), detail: { title: 'Solar photosphere', category: 'Star',
+        facts: [['Image', 'SDO/HMI continuum · 10 May 2024'], ['Camera path', 'Illustrative descent across the visible surface']],
+        links: [['NASA Solar Dynamics Observatory', solarImageSource]] } };
       const item = stages[stageIndex];
       return { point: V(), detail: { title: item.title, category: 'Origins',
         facts: [['What you are seeing', item.detail], ['Representation', 'Illustrated scale transition']],

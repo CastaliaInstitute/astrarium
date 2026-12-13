@@ -49,3 +49,7 @@ The model represents human chromosome 21 from the [T2T-CHM13 v2.0 reference asse
 ### Planetary flight sky
 
 Nautilus flight views and the reel's asteroid, Jupiter, and Saturn shots use 40,000 bright Gaia DR3 stars. The catalog file and its archive query are in `sky/gaia-dr3-bright.f32` and `sky/gaia-dr3-bright.json`. The sky uses measured celestial directions. Where the spacecraft can fly through the catalog in three dimensions, distances use the subset with parallax signal-to-noise greater than five. The Whirlpool sequence retains the telescope's observed field. Jupiter's clouds use the [Cassini PIA07782 mosaic](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/) credited to NASA/JPL/Space Science Institute.
+
+### Solar arrival
+
+The solar approach uses the measured Gaia background and a colorized visible-surface disk from [NASA SDO/HMI on 10 May 2024 at 12:00 UTC](https://sdo.gsfc.nasa.gov/assets/img/browse/2024/05/10/20240510_120000_4096_HMIIC.jpg). The image maps the visible hemisphere. The travel timing and transition from the photosphere into the stellar interior are illustrative.

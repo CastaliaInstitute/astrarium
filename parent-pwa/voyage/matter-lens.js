@@ -1,6 +1,6 @@
 import { chromosomeSample, referenceLink } from './chromosome-reference.js';
 import { humanDNA } from './human-reference-dna.js';
-import { frameScaleFlight } from './scale-flight.js';
+import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
 import { dnaAtoms, dnaBonds } from './dna-1bna.js';
 
@@ -252,7 +252,12 @@ function doubleHelix(reference = chromosomeSample) {
   group.rotation.z = -.36;
   return { group, targets, reference, title: 'DNA double helix',
     scale: reference.id + ' · ' + count + ' base pairs · ' + (reference.assembly || 'GRCh38'),
-    radius: count * rise * .43, rotate: true };
+    radius: count * rise * .43, inspectionRadius: 1.87, rotate: true,
+    inspectionAt(progress, point) {
+      const row = Math.round(THREE.MathUtils.lerp(.38, .63, progress) * (count - 1));
+      point.copy(strands[0][row]).lerp(strands[1][row], .5);
+      group.localToWorld(point);
+    } };
 }
 
 function measuredHelix() {
@@ -403,7 +408,11 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
   const history = [], genes = [];
   const orbit = new THREE.Spherical(), eye = V(), center = V(), anchor = V();
   const origin = V(), sampleEye = V(), sampleUp = V(), sampleAim = V(), transitionFrom = V();
-  let transition = null, age = 0, pilotAim = false, zoom = 0;
+  const survey = createInvestigationFlight(ship, scene);
+  const approach = createInvestigationFlight(ship, scene);
+  let transition = null, age = 0, enteredAt = 0, pilotAim = false, zoom = 0;
+  let selectedTarget;
+  const selectedPoint = V(), encounter = V();
   const current = () => history.at(-1);
 
   function begin(node) {
@@ -450,7 +459,12 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     const { next, ...info } = metadata;
     if (next) info.zoom = () => begin(hit.object.userData.matter ? hit.object :
       selected?.targets.find(target => target.userData.matter.title === metadata.title));
-    return { detail: info, point: hit.point };
+    return { detail: info, point: hit.point, approach: selected ? () => {
+      selectedTarget = selected;
+      selected.group.worldToLocal(selectedPoint.copy(hit.point));
+      enteredAt = age;
+      survey.reset();
+    } : undefined };
   }
   function advance(dt) {
     age += dt;
@@ -458,6 +472,10 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
   }
   function applyStage(stage) {
     lens.clear();
+    selectedTarget = undefined;
+    enteredAt = age;
+    survey.reset();
+    approach.reset();
     if (stage) lens.add(stage.group);
     const active = !!stage;
     specimenRoot.visible = !active;
@@ -470,7 +488,11 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
 
   function draw(camera, yaw, pitch, magnification) {
     let stage = current();
-    if (!stage && !transition) return false;
+    if (!stage && !transition) {
+      approach.clear();
+      survey.clear();
+      return false;
+    }
     if (!pilotAim) {
       pilotAim = true;
       sampleEye.copy(camera.position);
@@ -508,6 +530,7 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     stage = current();
     ship.visible = cabin.visible = false;
     if (!stage) {
+      survey.clear();
       if (transition && !transition.switched) transition.node.getWorldPosition(anchor);
       const phase = transition?.direction === 1 ? Math.min(progress * 2, 1) : Math.min((1 - progress) * 2, 1);
       const blend = THREE.MathUtils.smoothstep(phase, 0, 1);
@@ -518,10 +541,13 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
       } else camera.position.lerp(anchor, blend * .89);
       camera.up.copy(sampleUp);
       camera.lookAt(transitionFrom.copy(sampleAim).lerp(anchor, blend));
-      if (transition) frameScaleFlight(ship, scene, camera, camera.position.distanceTo(anchor), age);
+      if (transition) approach.show(camera, anchor, {
+        specimen: transition, progress: blend * .53, time: age
+      });
       if (!transition) pilotAim = false;
       return !!transition;
     }
+    approach.clear();
     lens.position.copy(origin);
     if (stage.rotate) stage.group.rotation.y = age * .42;
     stage.coils?.forEach((coil, index) => {
@@ -547,7 +573,19 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
       camera.up.lerp(sampleUp, 1 - blend).normalize();
     }
     camera.lookAt(center);
-    frameScaleFlight(ship, scene, camera, camera.position.distanceTo(center), age);
+    const studyTime = age - enteredAt;
+    const progressThroughStudy = Math.min(1, studyTime / 2.35);
+    encounter.copy(center);
+    stage.inspectionAt?.(THREE.MathUtils.smoothstep(progressThroughStudy, .26, .94), encounter);
+    if (selectedTarget === stage) {
+      encounter.copy(selectedPoint);
+      stage.group.localToWorld(encounter);
+      encounter.lerp(center, .44);
+    }
+    survey.show(camera, encounter, {
+      specimen: stage, radius: stage.inspectionRadius ?? stage.radius * .66,
+      progress: progressThroughStudy, time: studyTime
+    });
     return true;
   }
   function selectDNA(id) {
