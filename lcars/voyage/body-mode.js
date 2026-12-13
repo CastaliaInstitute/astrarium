@@ -1,7 +1,10 @@
+import { chromosomeLength, chromosomeSample, readChromosome } from './chromosome-reference.js';
+import { humanDNA } from './human-reference-dna.js';
+import { frameScaleFlight } from './scale-flight.js';
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js?v=338';
 import { createAortaFlight } from './aorta-flight.js';
-import { createMicroscope } from './microscope.js?v=5';
+import { createMicroscope } from './microscope.js?v=6';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
 const gutSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
@@ -24,6 +27,35 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   const seek = el('bodySeek'), sampleButton = el('bodySample'), returnButton = el('bodyReturn');
   const credit = el('bodyCredit'), stomachButton = el('bodyStomachModel');
   const stomachView = el('bodyStomachView'), stomachFrame = el('bodyStomachFrame');
+  const dnaPicker = el('dnaReference'), dnaBases = el('dnaBases');
+  const dnaStart = el('dnaStart'), dnaLoad = el('dnaLoad'), dnaStatus = el('dnaStatus');
+  dnaStart.max = chromosomeLength - 143;
+  for (const item of [chromosomeSample, ...humanDNA]) dnaPicker.add(new Option(item.id + ' · ' + item.chrom, item.id));
+  dnaPicker.onchange = () => {
+    lens()?.selectDNA(dnaPicker.value);
+    dnaStatus.textContent = '';
+    resetCamera();
+    dismiss();
+    updateControls();
+  };
+  dnaLoad.onclick = async () => {
+    const microscope = lens(), previous = microscope?.dnaReference;
+    dnaLoad.disabled = true;
+    dnaStatus.textContent = 'Loading chromosome sequence…';
+    try {
+      const sequence = await readChromosome(dnaStart.valueAsNumber);
+      if (lens() === microscope && microscope.dnaReference === previous) {
+        microscope.selectDNA(sequence);
+        dismiss();
+        updateControls();
+      }
+      dnaStatus.textContent = '';
+    } catch (error) {
+      dnaStatus.textContent = error.message;
+    } finally {
+      dnaLoad.disabled = false;
+    }
+  };
   const matterTarget = el('matterTarget'), matterZoom = el('matterZoom'), matterBack = el('matterBack');
   const valveSelect = el('bodyValve');
   const waterButton = el('bodyWater'), bacteriumSelect = el('bodySpecimen');
@@ -72,6 +104,16 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     if (water && waterButton.textContent !== water) waterButton.textContent = water;
     const matter = lens();
     el('bodyMatter').hidden = !matter;
+    const reference = matter?.dnaReference;
+    el('dnaViewer').hidden = !reference;
+    if (reference && dnaPicker.value !== reference.id) dnaPicker.value = reference.id;
+    el('dnaPosition').hidden = reference?.id !== chromosomeSample.id;
+    if (reference) {
+      const text = reference.chrom + ':' + reference.start + '–' + reference.end +
+        ' · ' + (reference.assembly || 'GRCh38') + ' forward strand (5′→3′)';
+      if (el('dnaInterval').textContent !== text) el('dnaInterval').textContent = text;
+      if (dnaBases.textContent !== reference.sequence) dnaBases.textContent = reference.sequence;
+    }
     if (matter) {
       const choices = matter.targetList();
       if (choices.length !== matterChoices.length || choices.some((item, i) => item !== matterChoices[i])) {
@@ -292,7 +334,9 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     updateControls();
   }
 
+  let visualTime = 0;
   function step(dt, power, turn, climb) {
+    visualTime += dt;
     if (!current || atlas()) return;
     if (lens()?.active) {
       lens().advance(dt);
@@ -316,6 +360,10 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     if (!current || atlas()) {
       camera.near = .002; camera.far = 16; camera.fov = 37;
       current?.view(camera, yaw, pitch, zoom);
+      if (current && atlas()) {
+        cabin.visible = false;
+        frameScaleFlight(ship, current.scene, camera, camera.position.length(), visualTime);
+      }
     } else {
       camera.near = kind === 'earthTime' ? .16 : kind === 'origins' ? .02 : guided() ? .00015 : .015;
       camera.far = guided() ? (kind === 'earthTime' ? 36000 : kind === 'origins' ? 170 : kind === 'digestive' ? 1.5 : .25) : 260;
@@ -359,7 +407,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     const molecule = [...dna, 'Adenine–thymine pair'];
     const atom = [...molecule, 'Carbon'];
     const paths = {
-      chromosome, chromatin, dna, molecule, atom,
+      chromosome, chromatin, dna, measuredDna: [...dna, 'Measured B-DNA comparison'], molecule, atom,
       proton: [...atom, 'Carbon-12 nucleus', 'Proton']
     };
     if (!Object.hasOwn(paths, scale)) return;

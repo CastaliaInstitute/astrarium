@@ -2,6 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 
 export const defaultSite = { latitude: 40.3356, longitude: -105.585 };
+export const monumentDriveway = {
+  latitude: 39.124146, longitude: -104.880685, bearing: 37,
+  terrain: { dem: './earth-landing/monument/dem.tif', aerial: './earth-landing/monument/aerial.jpg',
+    cover: './earth-landing/monument/woodland.png', woodland: true }
+};
 export const planetRadius = 6371000;
 const degrees = Math.PI / 180;
 const forestColors = new Set(['104,171,95', '28,95,44', '181,197,143', '108,159,184']);
@@ -42,7 +47,7 @@ function rasterUrls(site) {
 
 export async function loadLandingTerrain(site, signal, localTerrain) {
   const isDefault = site.latitude === defaultSite.latitude && site.longitude === defaultSite.longitude;
-  const urls = localTerrain ? { dem: localTerrain.dem } : isDefault ?
+  const urls = localTerrain ? localTerrain : isDefault ?
     { dem: './earth-landing/dem.tif', aerial: './earth-landing/aerial.jpg', cover: './earth-landing/cover.png' } : rasterUrls(site);
   const [demBlob, aerial, cover] = await Promise.all([
     fetchRaster(urls.dem, signal),
@@ -106,7 +111,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   const group = new THREE.Group();
   group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture,
     color: texture ? 0xffffff : (localTerrain?.color ?? 0x777b67), roughness: 1 })));
-  const trees = cover ? addForest(group, cover, meshHeight, minX, maxX, minZ, maxZ) : 0;
+  const trees = cover ? addForest(group, cover, meshHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland) : 0;
   cover?.close();
   return {
     group, ground: meshHeight, elevation, aerial: !!aerial, trees,
@@ -140,7 +145,7 @@ export function createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ) {
   };
 }
 
-function addForest(group, cover, ground, minX, maxX, minZ, maxZ) {
+function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
   const canvas = document.createElement('canvas');
   canvas.width = cover.width;
   canvas.height = cover.height;
@@ -153,16 +158,17 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ) {
     return seed / 4294967296;
   }
   const trees = [];
-  for (let row = minZ + 8; row < maxZ - 8; row += 18) {
-    for (let col = minX + 8; col < maxX - 8; col += 18) {
-      const x = col + random() * 12 - 6, z = row + random() * 12 - 6;
+  const spacing = woodland ? 12 : 18;
+  for (let row = minZ + 8; row < maxZ - 8; row += spacing) {
+    for (let col = minX + 8; col < maxX - 8; col += spacing) {
+      const x = col + (random() - .5) * spacing * .66, z = row + (random() - .5) * spacing * .66;
       const distance = Math.hypot(x, z);
-      if (distance < 22 || (distance > 360 && random() > .47)) continue;
+      if (distance < (woodland ? 13 : 22) || (distance > 360 && random() > (woodland ? .16 : .47))) continue;
       const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
         Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
       if (!forestColors.has(pixels.slice(i, i + 3).join(','))) continue;
       const y = ground(x, z);
-      if (Number.isFinite(y)) trees.push([x, y, z, 18 + random() * 14]);
+      if (Number.isFinite(y)) trees.push([x, y, z, woodland ? 5.5 + random() * 10 : 18 + random() * 14]);
     }
   }
   if (!trees.length) return 0;

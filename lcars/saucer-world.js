@@ -18,7 +18,7 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=332';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=343';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -833,7 +833,7 @@ async function start() {
     detailBounds.set(1, 1, -1, -1);
     if (!detail) return;
     const x = detail.point.dot(east) * earthRadius, z = detail.point.dot(south) * earthRadius;
-    const covered = Number.isFinite(streamed.sample(detail.lat, detail.lon));
+    const covered = !detail.woodland && Number.isFinite(streamed.sample(detail.lat, detail.lon));
     detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000 && !(covered && detail.landmark);
     for (const tree of detail.group.children.slice(1)) tree.visible = !covered;
     if (!detail.group.visible) return;
@@ -848,7 +848,13 @@ async function start() {
     const landmark = landmarks.find(entry =>
       point.angleTo(landmarkNormals.get(entry.id)) * earthRadius < 2300);
     if (!landmark && (Math.abs(lat / radians) > 80 || elevation(lat, lon) < 0)) return;
-    if (landmark) {
+    const driveway = point.angleTo(globePoint(monumentDriveway.latitude * radians,
+      monumentDriveway.longitude * radians)) * earthRadius < 650;
+    if (driveway) {
+      lat = monumentDriveway.latitude * radians;
+      lon = monumentDriveway.longitude * radians;
+      if (detail?.lat === lat && detail?.lon === lon) return;
+    } else if (landmark) {
       lat = landmark.latitude * radians;
       lon = landmark.longitude * radians;
       if (detail?.lat === lat && detail?.lon === lon) return;
@@ -857,7 +863,7 @@ async function start() {
     detailRequest = request;
     try {
       const site = { latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) };
-      const localTerrain = landmark && {
+      const localTerrain = driveway ? monumentDriveway.terrain : landmark && {
         dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor
       };
       const next = await loadLandingTerrain(site, request.signal, localTerrain);
@@ -872,7 +878,7 @@ async function start() {
       const mesh = next.group.children[0];
       mesh.geometry.computeBoundingBox();
       mesh.receiveShadow = true;
-      detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox, landmark: Boolean(landmark) };
+      detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox, landmark: Boolean(landmark), woodland: driveway };
       earth.add(detail.group);
       positionDetail();
       if (!isFlying && !driving && medium !== 'surface') altitude = Math.max(0, surfaceElevation(latitude, longitude)) + landingClearance;
@@ -1196,7 +1202,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=9');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=10');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -2235,9 +2241,12 @@ async function start() {
   const fromLat = parseFloat(route.get('fromLat')), fromLon = parseFloat(route.get('fromLon'));
   const bearing = parseFloat(route.get('bearing'));
   const hasLaunchSite = Math.abs(fromLat) <= 90 && Math.abs(fromLon) <= 180;
+  const drivewayStart = route.get('site') === 'monument';
   const isOceanStart = route.get('site') === 'pacific' || route.get('mode') === 'ocean';
   if (hasLaunchSite) {
     activateEarth(fromLat, fromLon, Number.isFinite(bearing) ? bearing % 360 : 180);
+  } else if (drivewayStart) {
+    activateEarth(monumentDriveway.latitude, monumentDriveway.longitude, monumentDriveway.bearing);
   } else activateEarth(defaultSite.latitude, defaultSite.longitude);
   const transferredAltitude = parseFloat(route.get('msl'));
   if (route.get('driving') === '1') {
@@ -2300,7 +2309,7 @@ async function start() {
   const startsInBody = route.get('mode') === 'body';
   if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'));
 
-  if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
