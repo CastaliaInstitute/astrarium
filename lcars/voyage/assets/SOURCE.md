@@ -31,3 +31,9 @@ The rod material uses surface patches from the [NIAID Rocky Mountain Laboratorie
 The DNA close-up illustrates complementary base pairing using the [NHGRI Base Pair glossary](https://www.genome.gov/genetics-glossary/Base-Pair). The adenine detail shows an isolated base and follows the [PubChem adenine structure](https://pubchem.ncbi.nlm.nih.gov/compound/Adenine).
 
 The illustrative whole chromosome follows the structural features in the [NHGRI Chromosome glossary](https://www.genome.gov/genetics-glossary/Chromosome). The atomic DNA view uses the experimental B-DNA dodecamer from [RCSB PDB 1BNA](https://www.rcsb.org/structure/1BNA). The cell and organelle microrelief is procedural.
+
+## Origins and Earth through time
+
+The illustrated stellar and prebiotic stages follow [NASA Astrobiology’s account of where life’s elements come from](https://science.nasa.gov/astrobiology/learning-resources/alp/where-lifes-building-blocks-come-from/) and its [discussion of the RNA world hypothesis](https://science.nasa.gov/astrobiology/learning-resources/alp/life-competes-and-evolves/). The visualized scales and rates are illustrative. The folded RNA and protocell are conceptual models.
+
+The modern Grand Canyon terrain uses [Mapzen Terrarium elevation data](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The rewind fills the surveyed canyon to illustrate relative incision. It is informed by the [NPS Grand Canyon geology inventory](https://irma.nps.gov/DataStore/FileSource/Get/2279886?filename=GRCA_GRI_Report_2020.pdf#page=20). The Late Jurassic floodplain is a regional reconstruction informed by the [NPS Morrison Formation fossil inventory](https://irma.nps.gov/DataStore/FileSource/Get/2303613?filename=COLM_paleontology_inventory_2024_public.pdf#page=72). Creature meshes are [Brachiosaurus](https://mint.gg/free-3d-models/brachiosaurus) and [Stegosaurus](https://mint.gg/free-3d-models/stegosaurus) from Mint, CC0.
