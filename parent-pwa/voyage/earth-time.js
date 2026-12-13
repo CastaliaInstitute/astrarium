@@ -3,7 +3,7 @@ import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
 import { createJurassicLandscape, floodplainBounds, floodplainHeight, floodplainPalette } from './jurassic-landscape.js';
-import { beltStudy, chicxulubStudy, createChicxulub } from './chicxulub.js';
+import { beltStudy, chicxulubStudy, createChicxulub } from './chicxulub.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = THREE.MathUtils.smoothstep;

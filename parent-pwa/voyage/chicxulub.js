@@ -172,7 +172,8 @@ export async function createChicxulub() {
   const samples = chicxulubTrajectory(limit);
   group.add(earth, atmosphere, asteroid, flare, ...wake);
   const catalog = await gaiaCatalog().catch(() => []);
-  const starField = gaiaPoints(catalog, { radius: 34000, size: 1.2, brightness: .93 });
+  const starFieldRadius = 34000;
+  const starField = gaiaPoints(catalog, { radius: starFieldRadius, size: 1.2, brightness: .93 });
   const outbound = vector(), tracking = vector(), eye = vector(), aim = vector(), peak = vector(), nose = vector();
   const basis = new THREE.Matrix4();
 
@@ -209,6 +210,8 @@ export async function createChicxulub() {
       .addScaledVector(crossTrack, 4 * cameraRange);
     camera.up.copy(up);
     camera.position.copy(eye);
+    // The far side of the star sphere is beyond its radius from this Earth-centered camera.
+    camera.far = Math.max(camera.far, starFieldRadius + eye.length() + 1000);
     camera.lookAt(aim);
     ship.position.copy(eye).lerp(aim, .59).addScaledVector(crossTrack, 5.6 * cameraRange)
       .addScaledVector(up, -5.9 * cameraRange);
