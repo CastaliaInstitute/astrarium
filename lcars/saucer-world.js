@@ -1,3 +1,4 @@
+import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=2';
@@ -550,6 +551,18 @@ async function start() {
   const reefPoint = globePoint(hanaumaBay.latitude * radians, hanaumaBay.longitude * radians);
   let reef, reefLoading, reefRetryAt = 0;
   let trench, trenchLoading, trenchGuide;
+  const squidSite = globePoint(rossSeaSquid.latitude * radians, rossSeaSquid.longitude * radians);
+  let rossSquid, rossTransit, rossApproach = false;
+  let rossRouteLength = 0;
+  const rossRouteLegs = rossSeaRoute.slice(1).map(([lat, lon], i) => {
+    const from = globePoint(rossSeaRoute[i][0] * radians, rossSeaRoute[i][1] * radians);
+    const to = globePoint(lat * radians, lon * radians);
+    const arc = from.angleTo(to);
+    const leg = { from, axis: V().crossVectors(from, to).normalize(), arc, start: rossRouteLength };
+    rossRouteLength += arc;
+    return leg;
+  });
+  const rossSteer = V();
   const trenchPoint = globePoint(challengerDeep.latitude * radians, challengerDeep.longitude * radians);
   const trenchMotes = createTrenchMotes();
   const trenchHaze = new THREE.Color(0x030914);
@@ -999,6 +1012,8 @@ async function start() {
     parkingRequest?.abort();
     launchSiteRevision++;
     trenchGuide = null;
+    rossApproach = false;
+    rossTransit = null;
     $('locationStatus').textContent = '';
   }
 
@@ -1286,11 +1301,13 @@ async function start() {
       document.querySelector('[data-flight="' + direction + '"]').hidden = afloat;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
     $('currentLocation').disabled = $('parkNearby').disabled = !onEarth || isFlying || driving;
-    $('start').textContent = trenchGuide ? (trenchGuide.paused ? 'Resume descent' : 'Pause descent') :
+    $('start').textContent = rossTransit ? (rossTransit.paused ? 'Resume transit' : 'Pause transit') :
+      trenchGuide ? (trenchGuide.paused ? 'Resume descent' : 'Pause descent') :
       onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
-    $('status').textContent = trenchGuide ? (trenchGuide.paused ? 'Descent paused · Challenger Deep' : 'Challenger Deep · Guided descent') :
-      onEarth && medium === 'water' && Number.isFinite(trench?.elevation(latitude, longitude)) ? 'Challenger Deep · Submerged' : onEarth
+    $('status').textContent = rossTransit ? (rossTransit.paused ? 'Underwater transit paused' : 'Underwater transit · Ross Sea') : trenchGuide ? (trenchGuide.paused ? 'Descent paused · Challenger Deep' : 'Challenger Deep · Guided descent') :
+      onEarth && medium === 'water' && Number.isFinite(trench?.elevation(latitude, longitude)) ? 'Challenger Deep · Submerged' :
+      onEarth && medium === 'water' && rossSquid?.group.visible ? (rossApproach ? 'Ross Sea · Approaching colossal squid' : 'Ross Sea · Colossal squid habitat') : onEarth
       ? (driving ? 'Driving' : afloat ? 'Afloat' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
         $('drive').disabled ? 'Ready at selected coordinates' : 'Landed · Ready to drive')
       : { solar: 'Solar system flight', galaxy: 'Galactic free flight', universe: 'Intergalactic flight' }[layer];
@@ -1476,6 +1493,78 @@ async function start() {
   }
   $('challengerDive').onclick = () => startChallengerDive();
 
+  function startRossSeaDive() {
+    if (!rossSquid) {
+      rossSquid = createColossalSquid();
+      earth.add(rossSquid.group);
+    }
+    domain = 'earth';
+    activateEarth(rossSeaSquid.latitude + .00028, rossSeaSquid.longitude + .00070, 227);
+    chooseCamera('follow');
+    cameraYaw = 0;
+    cameraZoom = 1;
+    altitude = -rossSeaSquid.depth;
+    isFlying = true;
+    levelHold = true;
+    medium = 'water';
+    $('hold').setAttribute('aria-pressed', 'true');
+    $('power').value = 28;
+    speed = 3.3;
+    rossApproach = true;
+    $('flightDrawer').open = false;
+    setUnderway(true);
+    updateLandingGear(false);
+    updateRossSquid(performance.now());
+    updateViewScene();
+    sync();
+  }
+  $('rossSeaDive').onclick = startRossSeaDive;
+
+  async function startRossTransit() {
+    await startChallengerDive(true);
+    if (!trench || !Number.isFinite(trench.elevation(latitude, longitude)) || altitude > -10000) return;
+    rossTransit = { elapsed: 0, startAltitude: altitude, paused: false };
+    sync();
+  }
+  $('rossSeaTransit').onclick = startRossTransit;
+
+  function advanceRossTransit(dt) {
+    if (rossTransit.paused) return;
+    rossTransit.elapsed = Math.min(63, rossTransit.elapsed + dt);
+    const time = rossTransit.elapsed;
+    const ascent = smooth(time, 0, 9);
+    const traveled = clamp((time - 9) / 48, 0, 1) * rossRouteLength;
+    const leg = rossRouteLegs.findLast(item => traveled >= item.start) ?? rossRouteLegs[0];
+    outward.copy(leg.from).applyAxisAngle(leg.axis, clamp(traveled - leg.start, 0, leg.arc));
+    [latitude, longitude] = coordinates(outward);
+    forward.crossVectors(leg.axis, outward).normalize();
+    const arrival = smooth(time, 57, 63);
+    altitude = mix(mix(rossTransit.startAltitude, -615, ascent), -rossSeaSquid.depth, arrival);
+    pitch = .32 * Math.sin(ascent * Math.PI) - .23 * Math.sin(arrival * Math.PI);
+    vertical = bank = 0;
+    speed = time < 9 || time > 57 ? 6 : 20;
+    if (time === 63) startRossSeaDive();
+  }
+
+
+  function updateRossSquid(now) {
+    if (!rossSquid) return false;
+    const nearby = outward.distanceTo(squidSite) * earthRadius;
+    const inHabitat = nearby < 440 && medium === 'water';
+    const animal = rossSquid.group;
+    animal.visible = inHabitat && Math.abs(altitude + rossSeaSquid.depth) < 108;
+    if (!animal.visible) return inHabitat;
+    const x = squidSite.dot(east) * earthRadius, z = squidSite.dot(south) * earthRadius;
+    const time = now / 1000;
+    animal.position.set(x - 13 + Math.sin(time * .31) * 6,
+      -rossSeaSquid.depth + 2.0 + Math.sin(time * .75) * .8 - (x * x + z * z) / (2 * earthRadius),
+      z + 13 + Math.cos(time * .31) * 3.5);
+    animal.rotation.set(.08 * Math.sin(time * .66), 2.31 + .27 * Math.sin(time * .31), .11 * Math.sin(time * .52));
+    rossSquid.swim(time);
+    return inHabitat;
+  }
+
+
   $('currentLocation').onclick = useCurrentLocation;
   $('parkNearby').onclick = () => parkNear(latitude / radians, longitude / radians);
 
@@ -1637,6 +1726,11 @@ async function start() {
   $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
     if (bodyActive) return bodyMode?.toggle();
+    if (rossTransit) {
+      rossTransit.paused = !rossTransit.paused;
+      sync();
+      return;
+    }
     if (trenchGuide) {
       trenchGuide.paused = !trenchGuide.paused;
       sync();
@@ -1807,6 +1901,29 @@ async function start() {
   }
 
   function advanceEarth(dt) {
+    if (rossTransit) {
+      const steering = demand('up', 'down') || demand('right', 'left') || $('power').valueAsNumber > 0;
+      if (!steering) return advanceRossTransit(dt);
+      rossTransit = null;
+      rebase();
+      sync();
+    }
+    if (rossApproach) {
+      const target = rossSquid.group.position;
+      const x = target.x - ship.position.x, z = target.z - ship.position.z;
+      if (demand('up', 'down') || demand('right', 'left') || medium !== 'water' || !rossSquid.group.visible) {
+        rossApproach = false;
+        sync();
+      } else if (Math.hypot(x, z) < 17) {
+        rossApproach = false;
+        $('power').value = 0;
+        speed = 0;
+        sync();
+      } else {
+        rossSteer.copy(east).multiplyScalar(x).addScaledVector(south, z).normalize();
+        forward.lerp(rossSteer, 1 - Math.exp(-2.3 * dt)).normalize();
+      }
+    }
     if (trenchGuide) {
       if (demand('up', 'down') || demand('right', 'left') || $('power').valueAsNumber > 0) {
         trenchGuide = null;
@@ -2068,6 +2185,10 @@ async function start() {
     if (domain === 'earth') {
       const ground = terrainHit(ray);
       const building = landmarkScenery.pick(ray);
+      const wildlife = rossSquid?.group.visible ? ray.intersectObject(rossSquid.group, true)[0] : null;
+      if (wildlife && (!ground || wildlife.distance < ground.distance) && (!hull || wildlife.distance < hull.distance)) {
+        return inspector.open(colossalSquid, wildlife.point, layer);
+      }
       const hit = building && (!ground || building.distance < ground.distance) ? building : ground;
       if (!hit) {
         if (hull) return inspector.dismiss();
@@ -2200,6 +2321,11 @@ async function start() {
       camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
     } else {
       cameraAim.copy(ship.position);
+      if (domain === 'earth' && rossSquid?.group.visible && rossSquid.group.position.distanceToSquared(ship.position) < 4900) {
+        const narrow = camera.aspect < .85;
+        cameraAim.lerp(rossSquid.group.position, narrow ? .65 : .48);
+        camera.position.copy(cameraAim).add(V(36, 8, 15).multiplyScalar(narrow ? 1.35 : 1));
+      }
       if (cameraYaw || cameraPitch || cameraZoom !== 1) {
         orbit.setFromVector3(cameraOffset.subVectors(camera.position, cameraAim));
         orbit.theta += cameraYaw;
@@ -2397,6 +2523,10 @@ async function start() {
   }
   if (!projectionMode && route.get('dive') === hanaumaBay.id) await startReefDive();
   if (!projectionMode && route.get('dive') === challengerDeep.id) await startChallengerDive(route.get('arrival') === 'bottom');
+  if (!projectionMode && route.get('dive') === rossSeaSquid.id) {
+    if (route.get('via') === challengerDeep.id) await startRossTransit();
+    else startRossSeaDive();
+  }
   const launchPlanet = solarPlanets.find(planet => planet.id === route.get('planet'));
   if (!projectionMode && launchPlanet) {
     configureCourse(launchPlanet);
@@ -2641,7 +2771,7 @@ async function start() {
       const nearTaj = tajInspection || outward.angleTo(landmarkNormals.get('taj-mahal')) * earthRadius < 1200;
       const terrainLatitude = tajInspection ? inspectedLandmark.latitude * radians : latitude;
       const terrainLongitude = tajInspection ? inspectedLandmark.longitude * radians : longitude;
-      streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
+      if (!rossTransit) streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
       positionDetail();
       updateReef(now);
       updateTrench();
@@ -2667,6 +2797,7 @@ async function start() {
         else advanceSpace(step);
         remaining -= step;
       }
+      if (rossTransit && anchor.distanceTo(outward) * earthRadius > 110000) rebase();
       publishFlight(now, () => ({
         domain, isFlying, driving, latitude, longitude, altitude, pitch, bank, vertical, medium,
         running, speed, spaceSpeed, throttle: $('power').valueAsNumber,
@@ -2694,7 +2825,8 @@ async function start() {
       reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;
       waterClock.value = now / 1000;
       const atTrench = medium === 'water' && trench?.group.visible;
-      const dark = atTrench ? smooth(waterDepth, 10, 940) : 0;
+      const atRossSea = updateRossSquid(now);
+      const dark = atTrench || atRossSea || rossTransit ? smooth(waterDepth, 10, 940) : 0;
       if (dark) {
         earth.background.lerp(trenchHaze, dark);
         earth.fog.color.copy(earth.background);
@@ -2704,14 +2836,15 @@ async function start() {
       }
       diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : atTrench ? .20 * dark : 0;
       trenchDeckLight.intensity = dark * 470;
-      trenchSurveyLight.intensity = dark * 2450;
+      trenchSurveyLight.intensity = dark * (atRossSea ? 980 : 2450);
       if (dark) {
         trenchDeckLight.position.set(-8, 9, 3).applyQuaternion(ship.quaternion).add(ship.position);
         trenchSurveyLight.position.set(5, 2.8, 0).applyQuaternion(ship.quaternion).add(ship.position);
         trenchLampAim.set(17, -15, -3).applyQuaternion(ship.quaternion);
         trenchSurveyLight.target.position.copy(trenchSurveyLight.position).add(trenchLampAim);
+        if (atRossSea && rossSquid.group.visible) trenchSurveyLight.target.position.copy(rossSquid.group.position);
       }
-      trenchMotes.visible = Boolean(atTrench && dark > .1);
+      trenchMotes.visible = Boolean((atTrench || atRossSea) && dark > .1);
       if (trenchMotes.visible) {
         trenchMotes.position.copy(ship.position);
         trenchMotes.position.y += Math.sin(now * .00055) * 1.5;
@@ -2760,7 +2893,8 @@ async function start() {
       { solar: 'Solar system', galaxy: 'Galaxy', universe: 'Universe' }[layer];
     if (domain === 'earth') {
       const heightLabel = altitude >= 0 ? `MSL ${Math.round(altitude)} m` : `Depth ${Math.round(-altitude)} m`;
-      $('instruments').textContent = `${(latitude / radians).toFixed(4)}°, ${(longitude / radians).toFixed(4)}° · ${heightLabel} · ${Math.round(speed * 3.6)} km/h`;
+      const movementLabel = rossTransit || trenchGuide ? 'Time compressed' : `${Math.round(speed * 3.6)} km/h`;
+      $('instruments').textContent = `${(latitude / radians).toFixed(4)}°, ${(longitude / radians).toFixed(4)}° · ${heightLabel} · ${movementLabel}`;
     } else if (layer === 'solar') {
       solarCoordinates(galactic, solarApproach);
       let nearest, range = .012 * auMetres;
