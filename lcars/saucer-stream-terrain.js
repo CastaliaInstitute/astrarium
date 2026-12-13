@@ -280,5 +280,13 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
     return NaN;
   }
 
-  return { rebase, update, sample, coverage, get tiles() { return active.size; }, get photos() { return imageryCount; } };
+  function pick(ray) {
+    const inside = (point, bounds) => point.x > bounds.x && point.x < bounds.z &&
+      point.z > bounds.y && point.z < bounds.w;
+    const meshes = Array.from(active.values(), tile => tile.mesh);
+    return ray.intersectObjects(meshes, false).find(hit =>
+      !inside(hit.point, reefBounds) && !inside(hit.point, detailBounds));
+  }
+
+  return { rebase, update, sample, pick, coverage, get tiles() { return active.size; }, get photos() { return imageryCount; } };
 }

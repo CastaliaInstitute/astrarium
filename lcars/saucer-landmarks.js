@@ -70,5 +70,16 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
     }
   }
 
-  return { load, place, update };
+  function pick(ray) {
+    let nearest;
+    for (const landmark of landmarks) {
+      const model = readyModels.get(landmark.id);
+      if (!model?.visible) continue;
+      const hit = ray.intersectObject(model, true)[0];
+      if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { ...hit, landmark };
+    }
+    return nearest;
+  }
+
+  return { load, place, update, pick };
 }
