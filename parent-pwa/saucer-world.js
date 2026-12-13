@@ -1253,7 +1253,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=15');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=16');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },

@@ -31,38 +31,110 @@ function canyonMaterial(erosion, alluvial, aerial) {
   rock.onBeforeCompile = shader => {
     shader.uniforms.rewind = erosion;
     shader.uniforms.alluvial = alluvial;
-    shader.vertexShader = 'attribute float ancient; uniform float rewind; varying vec3 rockPoint;\n' +
+    shader.vertexShader = 'attribute float ancient; uniform float rewind; varying vec3 rockPoint; varying float restoredHeight;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        transformed.y += ancient * rewind; rockPoint = transformed.xyz;`);
-    shader.fragmentShader = `varying vec3 rockPoint; uniform float rewind, alluvial;
-      ${floodplainPalette}
-    ` +
-      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        float h = rockPoint.y + 18.*sin(rockPoint.x*.00068) + 12.*cos(rockPoint.z*.0012);
-        vec3 clay = vec3(.48,.205,.109);
-        vec3 sand = vec3(.79,.50,.30);
-        vec3 bands = mix(clay,sand, .56+.32*sin(h*.027)+.09*cos(h*.090));
-        bands = mix(bands,vec3(.53,.36,.21),smoothstep(1680.,2030.,h)*.66);
-        if (alluvial > .5 && abs(rockPoint.x) < ${floodplainBounds.x.toFixed(1)} && abs(rockPoint.z) < ${floodplainBounds.z.toFixed(1)}) discard;
-        float grain = .05 * (field(rockPoint.xz * .18) - .5);
-        vec3 plateau = alluvium(rockPoint.xz);
-        vec3 sediment = mix(bands * (.76 + grain),plateau,smoothstep(.30,.95,rewind));
-        vec3 observed = diffuseColor.rgb;
-        diffuseColor.rgb = mix(observed, sediment, smoothstep(.0,.84,rewind)) * (1. + grain*.64);
-      `).replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
-        #include <color_fragment>
-        #include <map_fragment>
-      `).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        vec3 rockNormal = normalize(cross(dFdx(rockPoint), dFdy(rockPoint)));
-        normal = normalize(mat3(viewMatrix) * rockNormal);
+        restoredHeight = ancient * rewind;
+        transformed.y += restoredHeight;
+        rockPoint = transformed.xyz;
       `);
+    shader.fragmentShader = `varying vec3 rockPoint;
+      varying float restoredHeight;
+      uniform float rewind, alluvial;
+      ${floodplainPalette}
+
+      // Smooth out frequencies smaller than one pixel as the camera approaches the rim.
+      float weathering(vec2 position) {
+        float footprint = max(length(dFdx(position)), length(dFdy(position)));
+        return mix(field(position), .5, smoothstep(.5, 1.6, footprint));
+      }
+
+      vec3 exposedRock(float height, vec2 p) {
+        float relief = weathering(p * .0017);
+        float h = height + (relief - .5) * 31. + (weathering(p * .018) - .5) * 5.;
+        float aa = max(8., fwidth(h) * 1.4);
+        // Illustrative lithology palette. Heights guide the appearance of beds, rather
+        // than assigning named formations to this reconstructed surface.
+        vec3 beds = mix(vec3(.104,.063,.054), vec3(.215,.126,.095), smoothstep(970.-aa,970.+aa,h));
+        beds = mix(beds, vec3(.322,.126,.072), smoothstep(1130.-aa,1130.+aa,h));
+        beds = mix(beds, vec3(.345,.239,.158), smoothstep(1330.-aa,1330.+aa,h));
+        beds = mix(beds, vec3(.286,.094,.052), smoothstep(1530.-aa,1530.+aa,h));
+        beds = mix(beds, vec3(.421,.316,.219), smoothstep(1810.-aa,1810.+aa,h));
+        beds = mix(beds, vec3(.385,.330,.252), smoothstep(1985.-aa,1985.+aa,h));
+        vec2 seam = vec2(h * .064, relief * 2.6 + p.x * .0007);
+        float laminations = weathering(seam);
+        float fractures = weathering(vec2((p.x+p.y*.73)*.091, h*.010));
+        float blocks = weathering(vec2(p.x*.045-p.y*.031, h*.047));
+        return beds * (.55 + .45*laminations + .26*fractures + .20*blocks + .26*relief);
+      }
+
+      vec3 preCanyonSurface(vec2 p, float rockiness) {
+        float broad = weathering(p*.0016 + 5.);
+        float gravel = weathering(p*.032) * .62 + weathering(p*.14) * .38;
+        float fans = weathering(vec2(p.x*.008 + 3.2*broad, p.y*.0036));
+        vec3 soil = mix(vec3(.168,.100,.059), vec3(.333,.234,.151), smoothstep(.17,.82,.68*broad+.32*fans));
+        vec3 scrub = vec3(.145,.166,.078) * (.80+.48*gravel);
+        float patches = smoothstep(.38,.73, broad*.58+fans*.39) * (1.-rockiness);
+        return mix(soil, scrub, patches * .78) * (.82 + .33*gravel);
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (alluvial > .5 && abs(rockPoint.x) < ${floodplainBounds.x.toFixed(1)} && abs(rockPoint.z) < ${floodplainBounds.z.toFixed(1)}) discard;
+      if (rewind > 0.) {
+        vec2 p = rockPoint.xz;
+        vec3 faceNormal = normalize(cross(dFdx(rockPoint), dFdy(rockPoint)));
+        float rockiness = 1. - smoothstep(.49,.91,faceNormal.y);
+        float remade = smoothstep(18.,320.,abs(restoredHeight));
+        float exposure = smoothstep(.015,.31,rewind) * (.16 + .84*remade);
+        vec3 strata = exposedRock(rockPoint.y,p);
+        vec3 slope = mix(preCanyonSurface(p,rockiness), strata, .43+.57*rockiness);
+
+        // Retain photographic texture on the rims. Suppress the baked shadows and
+        // present-day detail only where the simulated terrain has substantially changed.
+        const vec3 luminance = vec3(.2126,.7152,.0722);
+        float aerialDetail = dot(diffuseColor.rgb,luminance);
+        float aerialAverage = dot(texture2D(map,vMapUv,3.0).rgb,luminance);
+        slope *= 1. + clamp((aerialDetail-aerialAverage)*.90,-.16,.20)*(1.-smoothstep(.53,.88,rewind));
+        vec3 reconstructed = mix(diffuseColor.rgb, slope, exposure);
+        float terrace = smoothstep(.56,.94,rewind) * (1. - rockiness * .72);
+        reconstructed = mix(reconstructed, preCanyonSurface(p,rockiness), terrace);
+        diffuseColor.rgb = mix(reconstructed, alluvium(p), smoothstep(.84,1.,rewind));
+      }
+    `).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      vec3 rockNormal = normalize(cross(dFdx(rockPoint), dFdy(rockPoint)));
+      normal = normalize(mat3(viewMatrix) * rockNormal);
+    `);
   };
   return rock;
 }
 
+function riverMaterial(erosion, clock) {
+  const water = material(0xffffff, { roughness: .38, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+  water.onBeforeCompile = shader => {
+    shader.uniforms.rewind = erosion;
+    shader.uniforms.riverClock = clock;
+    shader.vertexShader = 'varying vec2 channelUv;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nchannelUv = uv;');
+    shader.fragmentShader = `varying vec2 channelUv;
+      uniform float rewind, riverClock;
+      ${floodplainPalette}
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 flow = vec2(channelUv.x * 170. + riverClock*.31, channelUv.y * 7.);
+      float sediment = field(flow) * .52 + field(flow * vec2(.28,1.9)) * .48;
+      float bank = abs(channelUv.y * 2. - 1.);
+      float shallows = smoothstep(.54,.94,bank + (sediment-.5)*.39);
+      float riffles = smoothstep(.61,.82,field(flow * vec2(3.1,.36)));
+      vec3 current = mix(vec3(.074,.121,.117),vec3(.151,.189,.161),sediment);
+      vec3 margin = mix(vec3(.175,.137,.093),vec3(.286,.231,.154),sediment);
+      diffuseColor.rgb = mix(current,margin,shallows) + riffles*.046;
+      diffuseColor.a *= smoothstep(.095,.215,rewind) * (1.-smoothstep(.79,.94,rewind));
+      diffuseColor.a *= 1.-smoothstep(.86,1.,bank);
+    `);
+  };
+  return water;
+}
+
 function makeCanyon(heights, aerial) {
   const group = new THREE.Group();
-  const elevation = { value: 0 }, alluvial = { value: 0 };
+  const elevation = { value: 0 }, alluvial = { value: 0 }, riverClock = { value: 0 };
   const geography = new THREE.PlaneGeometry(width, width, points - 1, points - 1).rotateX(-Math.PI / 2);
   const position = geography.attributes.position;
   const rise = new Float32Array(position.count);
@@ -78,11 +150,14 @@ function makeCanyon(heights, aerial) {
   group.add(terrain);
   const length = 124, river = new THREE.BufferGeometry();
   const positions = new Float32Array(length * 2 * 3);
+  const riverUv = new Float32Array(length * 2 * 2);
+  for (let i = 0; i < length; i++) riverUv.set([i / (length - 1), 0, i / (length - 1), 1], i * 4);
+  river.setAttribute('uv', new THREE.BufferAttribute(riverUv, 2));
   const faces = [];
   for (let i = 0; i < length - 1; i++) faces.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
   river.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   river.setIndex(faces);
-  const channel = new THREE.Mesh(river, new THREE.MeshBasicMaterial({ color: 0x627f72, side: THREE.DoubleSide }));
+  const channel = new THREE.Mesh(river, riverMaterial(elevation, riverClock));
   channel.frustumCulled = false;
   group.add(channel);
   let centre = (points - 1) / 2;
@@ -100,20 +175,22 @@ function makeCanyon(heights, aerial) {
     x: (col / (points - 1) - .5) * width,
     z: (row / (points - 1) - .5) * width
   });
-  function rewind(value, showFloodplain = false) {
+  function rewind(value, showFloodplain = false, clock = 0) {
+    riverClock.value = clock;
     alluvial.value = showFloodplain ? 1 : 0;
     if (elevation.value === value && channel.userData.ready) return;
     elevation.value = value;
-    channel.visible = value > .15 && value < .92;
+    channel.visible = value > .095 && value < .94;
     for (let i = 0; i < length; i++) {
       const { col, row } = thalweg[i], index = row * points + col;
       const point = riverPoint(col, row);
       const y = heights[index] + rise[index] * value + mix(12, 25, value);
-      const halfWidth = mix(64, 115, value);
+      const halfWidth = mix(55, 97, value);
       for (const side of [-1, 1]) river.attributes.position.setXYZ(i * 2 + (side + 1) / 2,
         point.x, y, point.z + side * halfWidth);
     }
     river.attributes.position.needsUpdate = true;
+    if (channel.visible) river.computeVertexNormals();
     channel.userData.ready = true;
   }
   rewind(0);
@@ -232,7 +309,7 @@ export async function createEarthTime(ship, cabin) {
     scene.fog.density = mix(.000065, .0075, smooth(descent, .955, 1));
     floodplain.group.visible = progress > .58;
     terrain.group.visible = true;
-    terrain.rewind(rewind, floodplain.group.visible);
+    terrain.rewind(rewind, floodplain.group.visible, clock);
     cabin.visible = false;
     if (ship.parent !== scene) scene.add(ship);
     ship.visible = true;

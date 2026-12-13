@@ -159,7 +159,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         return model;
       });
     }
-    if (name === 'earthTime') return import('./earth-time.js?v=2').then(({ createEarthTime }) => createEarthTime(ship, cabin));
+    if (name === 'earthTime') return import('./earth-time.js?v=3').then(({ createEarthTime }) => createEarthTime(ship, cabin));
     if (name === 'origins') return import('./origins.js?v=3').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
       if (!response.ok) throw new Error('Aortic passage unavailable.');
