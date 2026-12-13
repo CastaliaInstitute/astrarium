@@ -112,9 +112,9 @@
     <div class="helm-bar"><h2>Helm monitors</h2><button id="helmClose">Close helm</button></div>
     <div class="helm-card">
       <h2>Flight controls</h2>
-      <div id="helmFlightScreen" class="helm-screen" role="img" aria-label="Live external view of the ship and its flight path"></div>
+      <div id="helmFlightScreen" class="helm-screen" role="img" aria-label="Forward camera with projected flight-path gates"></div>
       <div class="helm-body">
-        <span class="helm-legend">Cyan trail · amber projected path</span>
+        <span class="helm-legend">Amber next gate · cyan upcoming gates</span>
         <div class="helm-actions" aria-label="Directional helm controls">
           <button data-steer="up" aria-label="Helm pitch up" disabled>↑</button>
           <button data-steer="down" aria-label="Helm pitch down" disabled>↓</button>
@@ -222,6 +222,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=308"></script>
+<script type="module" src="./saucer-flight.js?v=309"></script>
 </body>
 </html>

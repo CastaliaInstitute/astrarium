@@ -1,3 +1,4 @@
+import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=306';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
@@ -119,10 +120,8 @@ async function start() {
   }
   const bridgeReadout = fitScreen(display, 768, 112);
   const bridgeInk = bridgeReadout.screen.getContext('2d');
-  const flightDisplay = fitScreen(helmDisplays.flight);
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
-  const ink = flightDisplay.screen.getContext('2d');
   const cameraAim = V();
   const orbit = new THREE.Spherical();
   const cameraOffset = V();
@@ -246,6 +245,11 @@ async function start() {
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
   const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
+  helmDisplays.flight.material.map = fpv.target.texture;
+  helmDisplays.flight.material.color.set(0xffffff);
+  const fpvVelocity = V();
+
   const stairs = ship.getObjectByName('Rear-left boarding stairs');
   const boardingRay = new THREE.Raycaster();
   const rayPoint = new THREE.Vector2();
@@ -1343,47 +1347,31 @@ async function start() {
     bridgeReadout.texture.needsUpdate = true;
   }
 
-  function drawFlightMonitor(heading) {
-    const onEarth = domain === 'earth';
-    const bearing = Math.round(wrap(heading / radians, 360)) % 360;
-    ink.fillStyle = '#081725';
-    ink.fillRect(0, 0, 512, 248);
-    ink.font = 'bold 22px monospace';
-    ink.fillStyle = '#beefff';
-    ink.fillText('FLIGHT', 22, 34);
-    ink.fillText(`${String(bearing).padStart(3, '0')}°`, 428, 34);
-    ink.save();
-    ink.beginPath();
-    ink.rect(22, 51, 468, 139);
-    ink.clip();
-    ink.translate(256, 121);
-    ink.rotate(onEarth ? -bank : 0);
-    const horizon = clamp((onEarth ? pitch : galacticPitch) * 115, -120, 120);
-    ink.fillStyle = onEarth ? '#29577e' : '#162b45';
-    ink.fillRect(-520, -520, 1040, 520 + horizon);
-    ink.fillStyle = onEarth && medium !== 'water' ? '#66513b' : '#19445a';
-    ink.fillRect(-520, horizon, 1040, 520);
-    ink.fillStyle = '#c9dfe9';
-    ink.fillRect(-520, horizon, 1040, 2);
-    ink.restore();
-    ink.strokeStyle = '#ffdc87';
-    ink.lineWidth = 3;
-    ink.beginPath();
-    ink.moveTo(210, 121);
-    ink.lineTo(236, 121);
-    ink.lineTo(256, 134);
-    ink.lineTo(276, 121);
-    ink.lineTo(302, 121);
-    ink.stroke();
-    const velocity = onEarth ? `${Math.round(speed * 3.6)} KM/H` :
-      layer === 'solar' ? `${(spaceSpeed / auLightYears).toFixed(2)} AU/S` : `${spaceSpeed.toFixed(2)} LY/S`;
-    ink.fillText(velocity, 22, 225, 160);
-    ink.fillText(`THR ${Math.round($('power').valueAsNumber)}%`, 192, 225);
-    if (onEarth) ink.fillText(`${Math.round(Math.abs(altitude))} M ${altitude < 0 ? 'DEP' : 'MSL'}`, 350, 225, 140);
-    flightDisplay.texture.needsUpdate = true;
+  function constrainFlightFeed(point, clearance) {
+    const ground = cameraFloor(point.x, point.z);
+    if (medium === 'water') {
+      const ceiling = sea.position.y - .35;
+      point.y = clamp(point.y, Math.min(ground + clearance, ceiling), ceiling);
+    } else point.y = Math.max(point.y, Math.max(ground, sea.position.y) + clearance);
   }
 
-  let last = performance.now(), nextDisplay = 0;
+  function renderFlightMonitor(now) {
+    const onEarth = domain === 'earth';
+    const heading = onEarth ? Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)) : galacticYaw;
+    const bearing = Math.round(wrap(heading / radians, 360)) % 360;
+    const renderSpeed = layer === 'solar' ? spaceSpeed / auLightYears * solarRenderUnits : spaceSpeed;
+    if (onEarth) fpvVelocity.set(sight.x * speed, vertical, sight.z * speed);
+    else fpvVelocity.copy(sight).multiplyScalar(renderSpeed);
+    const speedLabel = onEarth ? Math.round(speed * 3.6) + ' km/h' :
+      layer === 'solar' ? (spaceSpeed / auLightYears).toFixed(3) + ' AU/s' : spaceSpeed.toFixed(2) + ' ly/s';
+    fpv.render(viewScene, now, {
+      velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit, far: camera.far,
+      constrain: onEarth ? constrainFlightFeed : undefined,
+      speedLabel, headingLabel: String(bearing).padStart(3, '0') + '°'
+    });
+  }
+
+  let last = performance.now(), nextDisplay = 0, nextFlightFeed = 0;
   renderer.setAnimationLoop(now => {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
@@ -1413,6 +1401,10 @@ async function start() {
       earthView(dt);
       daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
     } else spaceView(dt);
+    if (cameraView === 'cockpit' && now >= nextFlightFeed) {
+      nextFlightFeed = now + 72;
+      renderFlightMonitor(now);
+    }
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
@@ -1427,7 +1419,6 @@ async function start() {
       if (cabin.visible) {
         drawNavigation(mapState);
         navigationDisplay.texture.needsUpdate = true;
-        drawFlightMonitor(mapState.heading ?? galacticYaw);
         drawBridgeReadout();
       }
     }

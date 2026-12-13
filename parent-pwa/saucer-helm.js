@@ -1,3 +1,4 @@
+import { createFlightFeed } from './saucer-fpv.js?v=309';
 import * as THREE from './vendor/three.module.js';
 import { galacticPosition } from './saucer-destinations.js?v=267';
 import { solarPosition } from './saucer-daylight.js?v=268';
@@ -88,12 +89,12 @@ function makeGalaxy() {
   return scene;
 }
 
-export function createHelm({ renderer, scene, ship, cabin, position, velocity, heading, groundHeight,
+export function createHelm({ renderer, scene, vehicle, ship, cabin, position, velocity, heading, groundHeight,
   canvas, panel, getTime, flightScreen, navScreen, zoom, scaleLabel, onOpen }) {
   const size = [480, 300];
-  const flightFeed = new THREE.WebGLRenderTarget(...size);
+  const fpv = createFlightFeed(renderer, vehicle, [ship, cabin], ...size);
+  const flightFeed = fpv.target;
   const navFeed = new THREE.WebGLRenderTarget(...size);
-  const flightCamera = new THREE.PerspectiveCamera(49, size[0] / size[1], .3, 5000);
   const mapCamera = new THREE.PerspectiveCamera(44, size[0] / size[1], .1, 300000);
   const focus = new THREE.Vector3();
   const aim = new THREE.Vector3();
@@ -130,7 +131,7 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
   scene.add(mapMarks);
 
   let points = 0;
-  let nextFrame = 0;
+  let nextFrame = 0, nextFlightFrame = 0;
   let pan = 0;
   let gesture;
   let bandIndex = 0;
@@ -264,7 +265,19 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
 
   function renderFeeds(now, inside) {
     record();
-    if ((panel.hidden && !inside) || now < nextFrame) return;
+    if (panel.hidden && !inside) return;
+    if (now >= nextFlightFrame) {
+      nextFlightFrame = now + 72;
+      const bearing = Math.round(THREE.MathUtils.euclideanModulo(
+        THREE.MathUtils.radToDeg(Math.atan2(heading.x, -heading.z)), 360)) % 360;
+      fpv.render(scene, now, {
+        velocity, far: 12000,
+        constrain: (point, clearance) => { point.y = Math.max(point.y, groundHeight(point.x, point.z) + clearance); },
+        speedLabel: Math.round(velocity.length() * 3.6) + ' km/h',
+        headingLabel: String(bearing).padStart(3, '0') + '°'
+      });
+    }
+    if (now < nextFrame) return;
     nextFrame = now + (panel.hidden ? 180 : 100);
     const exteriorVisible = ship.visible, interiorVisible = cabin.visible;
     const updateShadows = renderer.shadowMap.autoUpdate;
@@ -279,15 +292,7 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
     path.needsUpdate = true;
     projection.computeLineDistances();
     mapMarks.visible = true;
-    marker.visible = false;
     mapCamera.up.set(0, 1, 0);
-    flightCamera.position.copy(position).addScaledVector(heading, -48).add(V(0, 23, -12));
-    flightCamera.position.y = Math.max(flightCamera.position.y, groundHeight(flightCamera.position.x, flightCamera.position.z) + 5);
-    flightCamera.lookAt(position);
-    renderer.setRenderTarget(flightFeed);
-    renderer.render(scene, flightCamera);
-
-    marker.visible = true;
     const mapScene = prepareNavigation();
     renderer.setRenderTarget(navFeed);
     renderer.render(mapScene, mapCamera);
@@ -316,7 +321,7 @@ export function createHelm({ renderer, scene, ship, cabin, position, velocity, h
 
   function open(opened) {
     panel.hidden = !opened;
-    nextFrame = 0;
+    nextFrame = nextFlightFrame = 0;
     onOpen(opened);
   }
 
