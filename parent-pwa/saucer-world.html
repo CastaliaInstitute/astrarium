@@ -10,6 +10,7 @@ a{color:#ffd298}button,input,select{font:inherit}
 button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
 button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
 .flight-drawer{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);margin:0;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+.flight-drawer[open]{z-index:1}
 .flight-drawer > summary{width:max-content;min-height:40px;box-sizing:border-box;margin-inline-start:auto;padding:9px 12px}
 .flight-drawer > summary,.console{pointer-events:auto;background:#081421f5;border:1px solid #41516c;border-radius:8px}
 .console{--pilot-background:#081421;--pilot-directions:4;box-sizing:border-box;width:100%;max-height:65vh;max-height:65dvh;overflow:auto;margin-top:8px;padding:8px 10px}
@@ -31,6 +32,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   .flight-drawer > summary{min-height:44px}
   .pilot-actions button{min-height:44px}
 }
+.mini-map{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));box-sizing:border-box;width:min(240px,calc(100% - 16px));background:#081421f5;border:1px solid #41516c;border-radius:8px;padding:6px}
+.mini-map div{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.mini-map canvas{height:auto;aspect-ratio:8/5;border-radius:4px;margin-top:4px}
+.mini-map button{min-width:44px;min-height:44px}
+.mini-map output{font-size:.78rem;color:#d6eafa}
 .projected-flight .flight-drawer{display:none}
 </style></head><body>
 <main id="world">
@@ -63,6 +69,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <p><output id="plottedCourse"></output></p>
     <div class="row">
       <label>Camera <select id="cameraView"></select></label>
+      <button id="miniMapToggle" type="button" aria-controls="miniMap" aria-expanded="false">Show mini map</button>
       <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
     </div>
@@ -127,6 +134,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
   </details>
+  <section id="miniMap" class="mini-map" aria-label="Mini map" hidden>
+    <div><output id="miniMapCaption">Earth</output><button id="miniMapClose" type="button" aria-label="Close mini map">×</button></div>
+    <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
+  </section>
 </main>
-<script type="module" src="./saucer-world.js?v=297"></script>
+<script type="module" src="./saucer-world.js?v=298"></script>
 </body></html>
