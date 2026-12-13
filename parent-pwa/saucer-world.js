@@ -1253,7 +1253,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=18');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=19');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1277,6 +1277,7 @@ async function start() {
   function closeBody() {
     ++bodyRequest;
     bodyActive = false;
+    bodyMode?.deactivate();
     drawScienceReadout(scienceDisplay.screen, null, 'Science station');
     scienceDisplay.texture.needsUpdate = true;
     scaleCabinLights(1);
@@ -1308,7 +1309,7 @@ async function start() {
   $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
   $('followVoyager').onclick = () => {
     $('flightDrawer').open = false;
-    openBody('voyager', 'latest');
+    openBody('voyager', 'launch');
   };
   $('timeTravel').onclick = () => openBody('earthTime');
   $('originsFlight').onclick = () => openBody('origins');
@@ -2662,7 +2663,7 @@ async function start() {
 
   const startsWithVoyager = !projectionMode && route.get('mode') === 'spacecraft' && route.get('probe') === 'voyager1';
   const startsInBody = route.get('mode') === 'body' || startsWithVoyager;
-  if (startsWithVoyager) openBody('voyager', route.get('scale') || 'latest');
+  if (startsWithVoyager) openBody('voyager', route.get('scale') || 'launch');
   else if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
 
   if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
@@ -2802,12 +2803,17 @@ async function start() {
     last = now;
     if (bodyActive) {
       if (!bodyMode || $('bodyStomachView').open) return;
+      if (bodyMode.launching) {
+        openOrbitHelm.hidden = true;
+        if (orbitHelm.open) orbitHelm.close();
+        return;
+      }
       if (touchThrottle) {
         const power = $('power');
         power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
         updateThrottleReadout();
       }
-      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'));
+      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now);
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;

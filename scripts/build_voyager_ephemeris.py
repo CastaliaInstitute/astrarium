@@ -12,6 +12,7 @@ from urllib.request import urlopen
 
 API = "https://ssd.jpl.nasa.gov/api/horizons.api"
 START = "1977-09-07"
+FIRST_TRACK = "1977-09-05 14:00"  # First minute boundary within Horizons coverage (TDB).
 AU_KM = 149597870.7
 
 
@@ -46,6 +47,8 @@ def main():
     until = args.snapshot + timedelta(days=18)
     jobs = {
         "probe": ("-31", START, until, "15 d"),
+        "probeDeparture": ("-31", FIRST_TRACK, START, "5 m"),
+        "earthDeparture": ("399", FIRST_TRACK, START, "5 m"),
         "recent": ("-31", args.snapshot - timedelta(days=30), until, "1 d"),
         "earth": ("399", START, until, "8 d"),
         "probeJupiter": ("-31", "1979-02-22", "1979-03-18", "2 h"),
@@ -57,10 +60,12 @@ def main():
     for name, query in jobs.items():
         trajectories[name] = vectors(*query)
         print(f"{name}: {len(trajectories[name])} vectors", flush=True)
-    for key in ("recent", "probeJupiter", "probeSaturn"):
+    for key in ("probeDeparture", "recent", "probeJupiter", "probeSaturn"):
         fine = trajectories.pop(key)
         trajectories["probe"] = ([row for row in trajectories["probe"] if row[0] < fine[0][0]]
                                  + fine + [row for row in trajectories["probe"] if row[0] > fine[-1][0]])
+    early_earth = trajectories.pop("earthDeparture")
+    trajectories["earth"] = early_earth + [row for row in trajectories["earth"] if row[0] > early_earth[-1][0]]
     assert all(a[0] < b[0] for rows in trajectories.values() for a, b in zip(rows, rows[1:]))
     record = {
         "snapshot": args.snapshot.isoformat(), "end": until.isoformat(), "target": "-31",
