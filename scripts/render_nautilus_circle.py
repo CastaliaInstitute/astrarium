@@ -241,7 +241,7 @@ def main():
             start, end, title = chapters[chapter]
             progress = min(1, (time - start) / (end - start))
             frame = reframe(frame, title, progress)
-            label_title = "Crossing the photosphere" if title == "Zoom into the Sun" and time >= 94.6 else title
+            label_title = "Crossing the photosphere" if title == "Zoom into the Sun" and time - start >= 4.3 else title
             label, alpha = captions[label_title]
             if LABELS.get(label_title, (label_title,))[0]:
                 fade = max(0, min(1, (time - start) / .25, (end - time) / .22))
