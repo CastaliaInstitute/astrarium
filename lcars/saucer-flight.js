@@ -835,8 +835,13 @@ function startSimulator() {
         .addScaledVector(up, 15 * distance).addScaledVector(right, -3);
       look.copy(position).addScaledVector(heading, -1.3);
     }
-    if (!cockpit && !boarding && terrain) {
-      camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 1.4);
+    if (terrain) {
+      const clearance = cockpit || boarding ? camera.near * 2 : 1.4;
+      const lift = groundHeight(camera.position.x, camera.position.z) + clearance - camera.position.y;
+      if (lift > 0) {
+        camera.position.y += lift;
+        if (cockpit || boarding) look.y += lift;
+      }
     }
     camera.lookAt(look);
     drawLandingGear(dt);
