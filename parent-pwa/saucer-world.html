@@ -132,6 +132,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #bodyStomachView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
+#orbitHelmView{width:min(42rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;color:#e8f6ff;background:#0b1928;border:1px solid #466077;border-radius:14px}
+#orbitHelmView::backdrop{background:#020810c9}
+#orbitHelmView header{display:flex;justify-content:space-between;gap:.8rem;align-items:center;margin-bottom:.75rem}
+#orbitHelmView h2{margin:0;font-size:1rem}
+#orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
+#orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style></head><body>
 <main id="world">
@@ -188,6 +194,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <label>Stop <select id="bodyChapters"></select></label>
         <label id="bodyValveLabel" hidden>Landmark <select id="bodyValve"></select></label>
         <label><span id="bodySeekLabel">Progress</span> <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
+        <button id="openOrbitHelm" type="button" aria-haspopup="dialog" hidden>Enlarge orbit map</button>
       </div>
       <button id="bodySample" type="button" hidden></button>
       <div id="bodyBacteria" class="row" hidden>
@@ -363,6 +370,14 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
   </details>
+  <dialog id="orbitHelmView" aria-labelledby="orbitHelmTitle">
+    <header>
+      <h2 id="orbitHelmTitle">Navigation helm</h2>
+      <form method="dialog"><button>Close</button></form>
+    </header>
+    <canvas id="orbitHelmMap" width="512" height="248" aria-label="Asteroid trajectory and elapsed time"></canvas>
+    <output id="orbitHelmTelemetry"></output>
+  </dialog>
   <dialog id="bodyStomachView" aria-labelledby="bodyStomachTitle">
     <header>
       <h2 id="bodyStomachTitle">Digestive tract exterior</h2>
@@ -417,5 +432,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=345"></script>
+<script type="module" src="./saucer-world.js?v=346"></script>
 </body></html>

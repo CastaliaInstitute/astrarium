@@ -19,7 +19,7 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=332';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=343';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -27,7 +27,7 @@ import {
 import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
-import { createDaylight, solarPosition } from './saucer-daylight.js?v=333';
+import { createDaylight, solarPosition } from './saucer-daylight.js?v=346';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -137,6 +137,17 @@ async function start() {
   const bridgeInk = bridgeReadout.screen.getContext('2d');
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
+  const orbitHelm = $('orbitHelmView');
+  const orbitMap = $('orbitHelmMap');
+  const orbitTelemetry = $('orbitHelmTelemetry');
+  const openOrbitHelm = $('openOrbitHelm');
+  openOrbitHelm.onclick = () => {
+    const navigation = bodyMode?.navigation;
+    if (!bodyActive || !navigation?.orbit || orbitHelm.open) return;
+    drawBodyMap(orbitMap, navigation, bodyMode.status, bodyMode.instruments);
+    orbitTelemetry.value = navigation.telemetry;
+    orbitHelm.showModal();
+  };
   const { panel: sciencePanel, eye: scienceEye, corners: scienceCorners } = scienceStation;
   const scienceDisplay = fitScreen(sciencePanel, 600, 248);
   drawScienceReadout(scienceDisplay.screen, null, 'Science station');
@@ -283,7 +294,8 @@ async function start() {
           }
           const hit = hitDashboard(event);
           const control = hit?.userData.dashboardAction;
-          if (control === 'blastoff') $('start').click();
+          if (hit === helmDisplays.navigation && bodyMode?.navigation?.orbit) openOrbitHelm.click();
+          else if (control === 'blastoff') $('start').click();
           else if (control === 'raiseThrust' || control === 'lowerThrust') {
             const power = $('power');
             power.valueAsNumber = clamp(power.valueAsNumber + (control === 'raiseThrust' ? 10 : -10), 0, 100);
@@ -479,6 +491,8 @@ async function start() {
   const planetMarkers = [];
   const solarSkyTargets = [], galacticSkyTargets = [], earthSkyTargets = [];
   let earthStars, earthStarCatalog, nextEarthSkyUpdate = 0;
+  $('daylightTime').addEventListener('change', () => { nextEarthSkyUpdate = 0; });
+  $('daylightLive').addEventListener('click', () => { nextEarthSkyUpdate = 0; });
   const sunDetails = () => ({
     title: 'Sun', category: 'Star', facts: [['Mean radius', '695,700 km'], ['Spectral type', 'G2 V']],
     links: [['NASA Sun facts', 'https://science.nasa.gov/sun/facts/']]
@@ -1901,9 +1915,18 @@ async function start() {
   function terrainHit(ray) {
     const local = [];
     if (reef?.group.visible) local.push(reef.group.children[0]);
-    if (detail?.group.visible) local.push(detail.group.children[0]);
-    const onLand = ray.intersectObjects([...local, terrain], false)
-      .find(hit => Math.abs(cameraFloor(hit.point.x, hit.point.z) - hit.point.y) < 5);
+    if (detail?.group.visible) {
+      if (detail.apron) local.push(detail.apron);
+      local.push(detail.group.children[0]);
+    }
+    const onLand = ray.intersectObjects([...local, terrain], false).find(hit => {
+      if (hit.object === detail?.group.children[0] && detail.apron) {
+        const { x, z } = detail.group.position, bounds = detail.apron.geometry.boundingBox;
+        if (hit.point.x - x > bounds.min.x && hit.point.x - x < bounds.max.x &&
+            hit.point.z - z > bounds.min.z && hit.point.z - z < bounds.max.z) return false;
+      }
+      return Math.abs(cameraFloor(hit.point.x, hit.point.z) - hit.point.y) < 5;
+    });
     const tiled = streamed.pick(ray);
     const ground = tiled && (!onLand || tiled.distance < onLand.distance) ? tiled : onLand;
     if (camera.position.y >= seaHeight(camera.position.x, camera.position.z)) {
@@ -1924,7 +1947,8 @@ async function start() {
         return;
       }
       if (cabin.visible && ray.intersectObject(helmDisplays.navigation).length) {
-        $('flightDrawer').open = true;
+        if (bodyMode?.navigation?.orbit) openOrbitHelm.click();
+        else $('flightDrawer').open = true;
         return;
       }
       const hit = bodyMode?.pick(ray);
@@ -2432,6 +2456,14 @@ async function start() {
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
+      const navigation = bodyMode.navigation;
+      const orbitVisible = Boolean(navigation?.orbit);
+      if (openOrbitHelm.hidden === orbitVisible) openOrbitHelm.hidden = !orbitVisible;
+      if (orbitHelm.open && !orbitVisible) orbitHelm.close();
+      if (orbitHelm.open && orbitTelemetry.value !== navigation.telemetry) {
+        drawBodyMap(orbitMap, navigation, bodyMode.status, bodyMode.instruments);
+        orbitTelemetry.value = navigation.telemetry;
+      }
       if (dashboardVisible && scienceView) {
         cabin.localToWorld(camera.position.copy(scienceEye));
         sciencePanel.getWorldPosition(sciencePoint);
@@ -2447,7 +2479,11 @@ async function start() {
         camera.updateProjectionMatrix();
       } else if (dashboardVisible && cameraView === 'cockpit' && camera.aspect < .85) {
         cabin.localToWorld(camera.position.set(.025, .91, 0));
-        cabin.localToWorld(cameraAim.set(.97, .70, 0));
+        cabin.localToWorld(cameraAim.set(.97, .70, orbitVisible ? .10 : 0));
+        if (orbitVisible) {
+          camera.fov = clamp(camera.fov + 5, 32, 102);
+          camera.updateProjectionMatrix();
+        }
         camera.lookAt(cameraAim);
         lookAngles.set(cameraPitch, cameraYaw, 0);
         camera.quaternion.multiply(lookRotation.setFromEuler(lookAngles));
@@ -2460,7 +2496,7 @@ async function start() {
           const pullFeed = now >= nextFlightFeed;
           lastBodyHelm = helmKey;
           if (pullFeed) nextFlightFeed = now + 130;
-          drawBodyMap(navigationDisplay.screen, bodyMode.navigation, bodyMode.status, bodyMode.instruments);
+          drawBodyMap(navigationDisplay.screen, navigation, bodyMode.status, bodyMode.instruments);
           navigationDisplay.texture.needsUpdate = true;
           drawScienceReadout(scienceDisplay.screen, scienceRecord, bodyMode.status);
           scienceDisplay.texture.needsUpdate = true;

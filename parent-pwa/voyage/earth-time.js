@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
-import { createJurassicLandscape } from './jurassic-landscape.js';
+import { createJurassicLandscape, floodplainBounds, floodplainHeight, floodplainPalette } from './jurassic-landscape.js';
 import { beltStudy, chicxulubStudy, createChicxulub } from './chicxulub.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -26,26 +26,16 @@ const hash = n => ((Math.sin(n * 16.389 + .171) * 43758.5453) % 1 + 1) % 1;
 const fieldSite = V(0, 2180, 0);
 const fieldApproach = .69;
 
-function antiquity(vertex, x, z) {
-  const rim = 2180 + (105 * Math.cos(x / 4900) + 73 * Math.sin(z / 2400 + x / 2950)) *
-    smooth(Math.hypot(x, z), 220, 2450);
-  return rim - vertex;
-}
-
-function canyonMaterial(erosion, aerial) {
+function canyonMaterial(erosion, alluvial, aerial) {
   const rock = material(0xffffff, { map: aerial });
   rock.onBeforeCompile = shader => {
     shader.uniforms.rewind = erosion;
+    shader.uniforms.alluvial = alluvial;
     shader.vertexShader = 'attribute float ancient; uniform float rewind; varying vec3 rockPoint;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         transformed.y += ancient * rewind; rockPoint = transformed.xyz;`);
-    shader.fragmentShader = `varying vec3 rockPoint; uniform float rewind;
-      float landscapeNoise(vec2 p) {
-        vec2 cell = floor(p), t = fract(p); t = t * t * (3. - 2. * t);
-        float h = dot(cell, vec2(127.1, 311.7));
-        vec4 seeds = fract(sin(h + vec4(0., 127.1, 311.7, 438.8)) * 43758.5453);
-        return mix(mix(seeds.x, seeds.y, t.x), mix(seeds.z, seeds.w, t.x), t.y);
-      }
+    shader.fragmentShader = `varying vec3 rockPoint; uniform float rewind, alluvial;
+      ${floodplainPalette}
     ` +
       shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         float h = rockPoint.y + 18.*sin(rockPoint.x*.00068) + 12.*cos(rockPoint.z*.0012);
@@ -53,10 +43,10 @@ function canyonMaterial(erosion, aerial) {
         vec3 sand = vec3(.79,.50,.30);
         vec3 bands = mix(clay,sand, .56+.32*sin(h*.027)+.09*cos(h*.090));
         bands = mix(bands,vec3(.53,.36,.21),smoothstep(1680.,2030.,h)*.66);
-        float grain = .05 * (landscapeNoise(rockPoint.xz * .18) - .5);
-        float cover = .62 * landscapeNoise(rockPoint.xz * .0031) + .38 * landscapeNoise(rockPoint.xz * .017);
-        vec3 plateau = mix(vec3(.37,.27,.15),vec3(.20,.25,.11), smoothstep(.22,.79,cover));
-        vec3 sediment = mix(bands,plateau,smoothstep(.30,.95,rewind)) * (.76 + grain);
+        if (alluvial > .5 && abs(rockPoint.x) < ${floodplainBounds.x.toFixed(1)} && abs(rockPoint.z) < ${floodplainBounds.z.toFixed(1)}) discard;
+        float grain = .05 * (field(rockPoint.xz * .18) - .5);
+        vec3 plateau = alluvium(rockPoint.xz);
+        vec3 sediment = mix(bands * (.76 + grain),plateau,smoothstep(.30,.95,rewind));
         vec3 observed = diffuseColor.rgb;
         diffuseColor.rgb = mix(observed, sediment, smoothstep(.0,.84,rewind)) * (1. + grain*.64);
       `).replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
@@ -72,18 +62,18 @@ function canyonMaterial(erosion, aerial) {
 
 function makeCanyon(heights, aerial) {
   const group = new THREE.Group();
-  const elevation = { value: 0 };
+  const elevation = { value: 0 }, alluvial = { value: 0 };
   const geography = new THREE.PlaneGeometry(width, width, points - 1, points - 1).rotateX(-Math.PI / 2);
   const position = geography.attributes.position;
   const rise = new Float32Array(position.count);
   for (let row = 0; row < points; row++) for (let col = 0; col < points; col++) {
     const i = row * points + col;
     position.setY(i, heights[i]);
-    rise[i] = antiquity(heights[i], position.getX(i), position.getZ(i));
+    rise[i] = fieldSite.y + floodplainHeight(position.getX(i), position.getZ(i)) - heights[i];
   }
   geography.setAttribute('ancient', new THREE.BufferAttribute(rise, 1));
   geography.computeVertexNormals();
-  const terrain = new THREE.Mesh(geography, canyonMaterial(elevation, aerial));
+  const terrain = new THREE.Mesh(geography, canyonMaterial(elevation, alluvial, aerial));
   terrain.frustumCulled = false;
   group.add(terrain);
   const length = 124, river = new THREE.BufferGeometry();
@@ -110,7 +100,8 @@ function makeCanyon(heights, aerial) {
     x: (col / (points - 1) - .5) * width,
     z: (row / (points - 1) - .5) * width
   });
-  function rewind(value) {
+  function rewind(value, showFloodplain = false) {
+    alluvial.value = showFloodplain ? 1 : 0;
     if (elevation.value === value && channel.userData.ready) return;
     elevation.value = value;
     channel.visible = value > .15 && value < .92;
@@ -173,7 +164,7 @@ export async function createEarthTime(ship, cabin) {
   terrain.group.add(farGround);
   scene.add(impact.group, impact.rocks, impact.starField);
   const floodplain = createJurassicLandscape();
-  floodplain.group.position.copy(fieldSite).y += 3;
+  floodplain.group.position.copy(fieldSite);
   scene.add(floodplain.group);
   const walkers = [
     ...createHerd(longneck, 'brachiosaurus', 11.8, [
@@ -241,7 +232,7 @@ export async function createEarthTime(ship, cabin) {
     scene.fog.density = mix(.000065, .0075, smooth(descent, .955, 1));
     floodplain.group.visible = progress > .58;
     terrain.group.visible = true;
-    terrain.rewind(rewind);
+    terrain.rewind(rewind, floodplain.group.visible);
     cabin.visible = false;
     if (ship.parent !== scene) scene.add(ship);
     ship.visible = true;
