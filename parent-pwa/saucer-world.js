@@ -3,13 +3,13 @@ import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=330';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=320';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=336';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import { landmarks } from './saucer-landmark-catalog.js?v=333';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=333';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=336';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
@@ -925,6 +925,7 @@ async function start() {
       $('landmarkViewName').textContent = landmark.name;
       $('landmarkView').hidden = false;
       $('touchFlight').hidden = true;
+      landmarkLight.intensity = landmark.id === 'taj-mahal' ? .65 : .95;
       landmarkLight.visible = true;
       $('flightDrawer').open = false;
       await terrainReady;
@@ -2497,7 +2498,11 @@ async function start() {
     if (domain === 'earth') {
       const count = streamed.tiles;
       const before = surfaceElevation(latitude, longitude);
-      streamed.update(now, latitude, longitude, Math.max(0, altitude - before), canvas.clientHeight);
+      const tajInspection = inspectedLandmark?.id === 'taj-mahal';
+      const nearTaj = tajInspection || outward.angleTo(landmarkNormals.get('taj-mahal')) * earthRadius < 1200;
+      const terrainLatitude = tajInspection ? inspectedLandmark.latitude * radians : latitude;
+      const terrainLongitude = tajInspection ? inspectedLandmark.longitude * radians : longitude;
+      streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
       positionDetail();
       updateReef(now);
       const floor = Math.max(0, surfaceElevation(latitude, longitude));

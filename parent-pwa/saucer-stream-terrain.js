@@ -2,7 +2,8 @@ import * as THREE from './vendor/three.module.js';
 
 const radius = 6371000;
 const rootZoom = 8;
-const maxZoom = 14;
+const elevationZoom = 14;
+const imageryZoom = 18;
 const grid = 32;
 const tileKey = (z, x, y) => z + '/' + x + '/' + y;
 const clamp = THREE.MathUtils.clamp;
@@ -40,24 +41,22 @@ async function imageAt(url) {
   }
 }
 
-function makeMesh(tile, pixels, size, texture, detailBounds, reefBounds) {
+function tileElevation(tile, u, v) {
+  const gx = clamp(u, 0, 1) * grid, gy = clamp(v, 0, 1) * grid;
+  const col = Math.min(grid - 1, Math.floor(gx)), row = Math.min(grid - 1, Math.floor(gy));
+  const dx = gx - col, dy = gy - row, offset = row * (grid + 1) + col;
+  const a = tile.height[offset], b = tile.height[offset + 1];
+  const c = tile.height[offset + grid + 1], d = tile.height[offset + grid + 2];
+  return dx + dy <= 1 ? a + dx * (b - a) + dy * (c - a) : d + (1 - dx) * (c - d) + (1 - dy) * (b - d);
+}
+
+function makeMesh(tile, readHeight, texture, detailBounds, reefBounds) {
   const centres = [];
   const height = new Float32Array((grid + 1) ** 2);
   const color = new THREE.Color();
   const origin = surfacePoint(latitudeAt((tile.y + .5) / tile.count),
     ((tile.x + .5) / tile.count - .5) * Math.PI * 2, 0);
   const positions = [], uvs = [], colors = [], indices = [];
-  const readHeight = (u, v) => {
-    const x = clamp(u * size - .5, 0, size - 1), y = clamp(v * size - .5, 0, size - 1);
-    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(size - 1, x0 + 1), y1 = Math.min(size - 1, y0 + 1);
-    const decode = (column, row) => {
-      const i = (row * size + column) * 4;
-      return pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256 - 32768;
-    };
-    return THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(decode(x0, y0), decode(x1, y0), x - x0),
-      THREE.MathUtils.lerp(decode(x0, y1), decode(x1, y1), x - x0), y - y0);
-  };
   function addVertex(point, u, v, h) {
     positions.push(point.x - origin.x, point.y - origin.y, point.z - origin.z);
     uvs.push(u, 1 - v);
@@ -122,10 +121,25 @@ function makeMesh(tile, pixels, size, texture, detailBounds, reefBounds) {
             all(lessThan(worldTerrainXZ, reefCutout.zw))) discard;`);
   };
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = `Earth tile ${tile.key}`;
   mesh.position.copy(origin);
   mesh.visible = false;
   mesh.receiveShadow = true;
   return { mesh, height };
+}
+
+function demSampler(pixels, size) {
+  return (u, v) => {
+    const x = clamp(u * size - .5, 0, size - 1), y = clamp(v * size - .5, 0, size - 1);
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(size - 1, x0 + 1), y1 = Math.min(size - 1, y0 + 1);
+    const decode = (column, row) => {
+      const i = (row * size + column) * 4;
+      return pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256 - 32768;
+    };
+    return THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(decode(x0, y0), decode(x1, y0), x - x0),
+      THREE.MathUtils.lerp(decode(x0, y1), decode(x1, y1), x - x0), y - y0);
+  };
 }
 
 export function createStreamTerrain(scene, detailBounds, reefBounds) {
@@ -152,19 +166,26 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
     return tile;
   }
 
-  function request(tile, now) {
+  function request(tile, now, parent) {
     if (tile.mesh || tile.loading || now < (tile.retryAfter ?? 0) || pending >= 6) return;
     tile.loading = true;
     pending++;
     Promise.all([
-      imageAt(terrariumOrigin + tile.key + '.png'),
+      parent ? null : imageAt(terrariumOrigin + tile.key + '.png'),
       imageAt(imageryRoot + tile.z + '/' + tile.y + '/' + tile.x).catch(() => null)
     ]).then(([dem, photo]) => {
-      const size = dem.width;
-      raw.width = raw.height = size;
-      ctx.drawImage(dem, 0, 0);
-      dem.close?.();
-      const pixels = ctx.getImageData(0, 0, size, size).data;
+      let readHeight;
+      if (parent) {
+        if (!photo) throw new Error('No higher-resolution imagery for this terrain tile');
+        readHeight = (u, v) => tileElevation(parent,
+          (tile.x % 2 + u) / 2, (tile.y % 2 + v) / 2);
+      } else {
+        const size = dem.width;
+        raw.width = raw.height = size;
+        ctx.drawImage(dem, 0, 0);
+        dem.close?.();
+        readHeight = demSampler(ctx.getImageData(0, 0, size, size).data, size);
+      }
       let texture = null;
       if (photo) {
         texture = new THREE.Texture(photo);
@@ -176,7 +197,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
         texture.anisotropy = 4;
         texture.needsUpdate = true;
       }
-      Object.assign(tile, makeMesh(tile, pixels, size, texture, detailBounds, reefBounds), { photo });
+      Object.assign(tile, makeMesh(tile, readHeight, texture, detailBounds, reefBounds), { photo });
       if (texture && !texture.flipY) {
         const uv = tile.mesh.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -196,7 +217,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
     earth.matrixWorldNeedsUpdate = true;
   }
 
-  function update(now, lat, lon, flyingHeight, viewportHeight) {
+  function update(now, lat, lon, flyingHeight, viewportHeight, sharpen = false) {
     if (now < nextUpdate) return;
     nextUpdate = now + 170;
     const u = (lon / (2 * Math.PI) + .5), v = mercatorY(lat);
@@ -209,6 +230,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
     const next = new Map();
     const open = new Set();
     let splits = 0;
+    const maxZoom = sharpen ? imageryZoom : elevationZoom;
     const consider = tile => {
       tile.lastUsed = now;
       open.add(tile.key);
@@ -228,7 +250,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
         for (const child of children) {
           open.add(child.key);
           child.lastUsed = now;
-          request(child, now);
+          request(child, now, tile.z >= elevationZoom ? tile : undefined);
         }
         if (children.every(child => child.mesh)) {
           splits++;
@@ -266,16 +288,10 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
 
   function sample(latitude, longitude) {
     const u = wrap(longitude / (2 * Math.PI) + .5, 1), v = mercatorY(latitude);
-    for (let z = maxZoom; z >= rootZoom; z--) {
+    for (let z = imageryZoom; z >= rootZoom; z--) {
       const count = 2 ** z, x = Math.floor(u * count), y = Math.floor(v * count);
       const tile = active.get(tileKey(z, x, y));
-      if (!tile) continue;
-      const gx = (u * count - x) * grid, gy = (v * count - y) * grid;
-      const col = Math.min(grid - 1, Math.floor(gx)), row = Math.min(grid - 1, Math.floor(gy));
-      const dx = gx - col, dy = gy - row, offset = row * (grid + 1) + col;
-      const a = tile.height[offset], b = tile.height[offset+1];
-      const c = tile.height[offset+grid+1], d = tile.height[offset+grid+2];
-      return dx + dy <= 1 ? a + dx * (b-a) + dy * (c-a) : d + (1-dx) * (c-d) + (1-dy) * (b-d);
+      if (tile) return tileElevation(tile, u * count - x, v * count - y);
     }
     return NaN;
   }
