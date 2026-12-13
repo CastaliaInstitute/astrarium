@@ -31,6 +31,34 @@ const communities = {
   bacteria: Object.keys(examples)
 };
 const finishes = new Map();
+const surfaceTextures = new Map(), surfaceMaterials = new Map();
+const loader = new THREE.TextureLoader();
+
+function microscopyTexture(family, kind) {
+  const texture = loader.load(new URL('./assets/' + family + '-sem-' + kind + '.webp', import.meta.url).href);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(family === 'rods' ? 2 : 1.5, 1.5);
+  texture.anisotropy = 4;
+  if (kind === 'albedo') texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function microscopyMaterial(color, family) {
+  const id = color + ':' + family;
+  if (!surfaceMaterials.has(id)) {
+    if (!surfaceTextures.has(family)) surfaceTextures.set(family, {
+      map: microscopyTexture(family, 'albedo'), normalMap: microscopyTexture(family, 'normal')
+    });
+    const hue = new THREE.Color(color);
+    const hsl = hue.getHSL({});
+    hue.setHSL(hsl.h, hsl.s * .48, hsl.l * .70);
+    surfaceMaterials.set(id, new THREE.MeshStandardMaterial({
+      color: hue, ...surfaceTextures.get(family), normalScale: new THREE.Vector2(.83, .83),
+      roughness: .68, emissive: hue, emissiveIntensity: .08
+    }));
+  }
+  return surfaceMaterials.get(id);
+}
 function material(color) {
   if (!finishes.has(color)) finishes.set(color, new THREE.MeshStandardMaterial({
     color, emissive: color, emissiveIntensity: .14, roughness: .46
@@ -63,10 +91,15 @@ export function bacterium(type, index) {
     piece(group, shape === 'short' ? shortRod : rod, color);
     if (shape === 'tail') piece(group, thread, color);
   }
+  group.traverse(object => {
+    if (object.isMesh && object.geometry !== thread)
+      object.material = microscopyMaterial(color, object.geometry === round ? 'cocci' : 'rods');
+  });
   group.userData.specimen = {
     title, category: 'Illustrated bacterium', facts: [['Cell shape', morphology],
       ['Identification', 'Illustrated form. Shape alone cannot identify bacteria.']],
-    links: [['Bacterial anatomy and morphology · OpenStax', source]], bacterium: key
+    links: [['Bacterial anatomy and morphology · OpenStax', source],
+      ['Surface image sources and licenses', new URL('./assets/SOURCE.md', import.meta.url).href]], bacterium: key
   };
   return group;
 }

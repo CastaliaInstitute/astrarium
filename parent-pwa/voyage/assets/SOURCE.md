@@ -23,3 +23,7 @@ The continuous digestive passage follows the major structures described by [NIDD
 ## Bacterial cells and matter
 
 The bacterial interiors show generic cell structures described in [OpenStax Microbiology](https://openstax.org/books/microbiology/pages/3-3-unique-characteristics-of-prokaryotic-cells). Specimen colors and relative abundances are illustrative. The molecular close-ups reference [OpenStax molecular geometry](https://openstax.org/books/chemistry-atoms-first-2e/pages/5-2-hybrid-atomic-orbitals), [OpenStax quantum theory](https://openstax.org/books/chemistry-atoms-first-2e/pages/3-3-development-of-quantum-theory), and [CERN subatomic particles](https://home.cern/science/physics/subatomic-particles/). The normalized display scales keep selectable structures visible across changes in magnification.
+
+## Electron micrograph surface textures
+
+The rod material uses surface patches from the [NIAID Rocky Mountain Laboratories E. coli micrograph](https://commons.wikimedia.org/wiki/File:EscherichiaColi_NIAID.jpg) (NIAID, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)). The coccus material uses patches from the [CDC Public Health Image Library micrograph 10046](https://wwwn.cdc.gov/phil/Details.aspx?pid=10046) (CDC / Janice Haney Carr, U.S. public domain). Patches were converted to grayscale, flattened for lighting, tiled with blended seams, and used to derive an illustrative tangent-space normal map. The textures depict representative surface detail. The color, relief depth, and appearances across species are interpreted for the simulator.
