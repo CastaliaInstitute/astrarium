@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=308';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=310';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=302';
 import {
