@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js';
 import { createAortaFlight } from './aorta-flight.js';
-import { createMicroscope } from './microscope.js?v=4';
+import { createMicroscope } from './microscope.js?v=5';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
 const gutSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
@@ -342,7 +342,24 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', facts: [], links: [[label, url]] } };
   }
 
-  return { set, toggle, pilot, brake, step, draw, pick, updateControls,
+  function openScale(scale) {
+    const chromosome = ['Nuclear DNA'];
+    const chromatin = [...chromosome, 'Sister chromatid'];
+    const dna = [...chromatin, 'DNA double helix'];
+    const molecule = [...dna, 'Adenine–thymine pair'];
+    const atom = [...molecule, 'Carbon'];
+    const paths = {
+      chromosome, chromatin, dna, molecule, atom,
+      proton: [...atom, 'Carbon-12 nucleus', 'Proton']
+    };
+    if (!Object.hasOwn(paths, scale)) return;
+    if (current?.lens?.openPath(paths[scale])) {
+      running = false;
+      updateControls();
+    }
+  }
+
+  return { set, toggle, pilot, brake, step, draw, pick, updateControls, openScale,
     get flying() { return running; },
     get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {

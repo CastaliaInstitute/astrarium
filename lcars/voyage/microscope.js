@@ -1,7 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
 import { bacterium, createBacterialInterior } from './bacteria.js?v=3';
-import { createMatterLens } from './matter-lens.js?v=2';
+import { cellSurface } from './cell-surface.js';
+import { createMatterLens } from './matter-lens.js?v=3';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -78,22 +79,44 @@ const palette = {
 
 function chamber(environment) {
   const objects = new THREE.Group();
-  const membrane = make(sphere, 0x3d8194, { side:THREE.BackSide, roughness:.7, emissive:0x12303c, emissiveIntensity:.65 });
+  const membrane = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48),
+    cellSurface(0x4caab2, 35, .105, { side: THREE.BackSide, roughness: .65, emissive: 0x143741, emissiveIntensity: .52 }));
+  membrane.name = 'Cell membrane';
   membrane.scale.setScalar(12);
   environment.add(membrane, objects);
 
-  const nucleus = named(make(sphere,0x8d76b9,{roughness:.61}), 'Nucleus', ['Function','Houses most of the cell’s DNA']);
+  const nucleusShape = new THREE.SphereGeometry(1, 64, 44);
+  const nucleus = named(new THREE.Mesh(nucleusShape, cellSurface(0x9986bf, 39, .049, { roughness: .56 })),
+    'Nucleus', ['Function','Houses most of the cell’s DNA']);
   nucleus.scale.set(3.95,3.58,3.7);
   nucleus.position.set(-3.8,.9,-1.3);
   objects.add(nucleus);
+  const pores = new THREE.InstancedMesh(new THREE.TorusGeometry(.019,.0035,6,12),
+    new THREE.MeshStandardMaterial({ color: 0xcbb5e5, roughness: .61 }), 160);
+  const pore = new THREE.Object3D(), normal = V(), out = V(0,0,1);
+  for (let i = 0; i < pores.count; i++) {
+    const y = 1 - 2 * (i + .5) / pores.count;
+    const r = Math.sqrt(1 - y*y), angle = i * 2.39996;
+    normal.set(r*Math.cos(angle), y, r*Math.sin(angle));
+    pore.position.copy(normal).multiplyScalar(1.0015);
+    pore.quaternion.setFromUnitVectors(out, normal);
+    pore.updateMatrix();
+    pores.setMatrixAt(i, pore.matrix);
+  }
+  nucleus.add(pores);
+
+  const mitochondrialSkin = cellSurface(0xda9a7d, 32, .026,
+    { transparent: true, opacity: .53, depthWrite: false, roughness: .56 });
+  const cristaMaterial = cellSurface(0xf4bc8b, 34, .05, { roughness: .59 });
+  const golgiMaterial = cellSurface(0x90cba1, 21, .055, { roughness: .61 });
 
   for (const [x,y,z,roll] of [[2,3,-4,.65],[6,-2,-3,-.2],[-1,-4,-5,.3],[3,3,4,-.5],[1,-4,4,.7]]) {
     const group = named(new THREE.Group(),'Mitochondrion',['Function','Produces ATP through cellular respiration']);
-    const shell = make(new THREE.CapsuleGeometry(.47,1.25,10,24),0xf0a373,{transparent:true,opacity:.55,depthWrite:false});
+    const shell = new THREE.Mesh(new THREE.CapsuleGeometry(.47,1.25,12,30), mitochondrialSkin);
     shell.rotation.z=Math.PI/2;
     group.add(shell);
     for(let i=0;i<6;i++){
-      const fold=make(new THREE.TorusGeometry(.29,.042,8,24,Math.PI*1.65),0xf5b57d);
+      const fold=new THREE.Mesh(new THREE.TorusGeometry(.29,.042,9,28,Math.PI*1.65), cristaMaterial);
       fold.position.x=(i-2.5)*.24;
       fold.rotation.y=Math.PI/2;
       fold.rotation.z=i*.62;
@@ -107,7 +130,7 @@ function chamber(environment) {
   const golgi = named(new THREE.Group(),'Golgi apparatus',['Function','Sorts and packages cargo for transport']);
   for (let i=0;i<6;i++) {
     const bend=new THREE.CatmullRomCurve3([V(-1.6,0,.7),V(-.65,.28,.18),V(.4,.3,-.16),V(1.65,0,.18)]);
-    const slab=make(new THREE.TubeGeometry(bend,28,.16,10,false),0x89d494);
+    const slab=new THREE.Mesh(new THREE.TubeGeometry(bend,34,.16,12,false), golgiMaterial);
     slab.scale.z=2;
     slab.position.y=i*.33;
     slab.rotation.y=i*.075;
@@ -186,7 +209,7 @@ export function createMicroscope(type, ship, cabin, profile) {
   const swimming = type === 'cell' || inBacterium;
   const fieldView=type==='cell'?chamber(environment):inBacterium?createBacterialInterior(environment, profile):field(environment,type,config);
   const lens = type === 'cell' || inBacterium ? createMatterLens(scene, environment, ship, cabin, inBacterium ? .047 : 1) : null;
-  if (lens) lens.addGeneticFocus(inBacterium ? fieldView.dna : fieldView.nucleus, inBacterium ? 'Nucleoid DNA' : 'Nuclear DNA');
+  if (lens) lens.addGeneticFocus(inBacterium ? fieldView.dna : fieldView.nucleus, inBacterium ? 'Nucleoid DNA' : 'Nuclear DNA', !inBacterium);
   const key=new THREE.DirectionalLight(0xffddd1,2.55);
   key.position.set(-1,2,3);
   const rim=new THREE.DirectionalLight(0x89d9fa,1.65);

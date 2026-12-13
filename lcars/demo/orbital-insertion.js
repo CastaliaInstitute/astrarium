@@ -12,7 +12,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x02050d);
+const nightSky = new THREE.Color(0x02050d), daySky = new THREE.Color(0x558fc7);
+scene.background = nightSky.clone();
 const camera = new THREE.PerspectiveCamera(40, 1, .0008, 120000);
 const sunDirection = V(.55, .36, -.75).normalize();
 const sun = new THREE.DirectionalLight(0xffefd8, 3.3);
@@ -37,9 +38,11 @@ for (let i = 0; i < 7200; i++) {
 }
 stars.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
 stars.setAttribute('color', new THREE.Float32BufferAttribute(starColors, 3));
-scene.add(new THREE.Points(stars, new THREE.PointsMaterial({
-  size: 1.05, sizeAttenuation: false, depthWrite: false, vertexColors: true, toneMapped: false
-})));
+const starField = new THREE.Points(stars, new THREE.PointsMaterial({
+  size: 1.05, sizeAttenuation: false, depthWrite: false, vertexColors: true, toneMapped: false,
+  transparent: true
+}));
+scene.add(starField);
 
 const planet = new THREE.Group();
 const map = await new THREE.TextureLoader().loadAsync('../observations/earth-blue-marble.webp');
@@ -193,6 +196,15 @@ const target = V(0, 0, 0);
 const duration = 13;
 const ignitionAt = 1.35, cutoffAt = 9.35, reverseAngleAt = 6.35;
 const earthRotationRate = 2 * Math.PI / 86164;
+const launchDuration = 6.4;
+const entry = trajectory(-cutoffAt * burnSeconds / (cutoffAt - ignitionAt));
+const entryUp = entry.position.clone().normalize();
+const entryHeading = entry.velocity.clone().normalize();
+const orbitalAxis = entryUp.clone().cross(entryHeading).normalize();
+const stagingRadius = entry.position.length();
+const launchPoint = V(0, 0, 0), launchOffset = V(0, 0, 0), launchRadial = V(0, 0, 0);
+const opts = new URLSearchParams(location.search);
+const withLaunch = opts.has('launch');
 
 function positionCamera(time) {
   const first = time < reverseAngleAt;
@@ -217,6 +229,10 @@ function draw(time) {
   // Use a ship-centred origin for rendering while preserving the inertial trajectory.
   planet.position.copy(position).negate();
   earth.rotation.y = 1.95 + earthRotationRate * seconds;
+  scene.background.copy(nightSky);
+  starField.material.opacity = 1;
+  atmosphere.visible = true;
+  bounce.intensity = 1.04;
   const firing = time >= ignitionAt && time < cutoffAt;
   const light = firing ? .65 + .35 * smooth(time, ignitionAt, ignitionAt + .23) : 0;
   exhaustClock.value = time;
@@ -227,6 +243,43 @@ function draw(time) {
   renderer.render(scene, camera);
 }
 
+function drawLaunch(time) {
+  const u = THREE.MathUtils.clamp(time / launchDuration, 0, 1);
+  const altitude = THREE.MathUtils.lerp(.055, stagingRadius - earthRadiusKm, u ** 3.55);
+  const curve = -1.14 * (1 - u) ** 1.4;
+  up.copy(entryUp).applyAxisAngle(orbitalAxis, curve);
+  launchRadial.copy(up);
+  launchPoint.copy(up).multiplyScalar(earthRadiusKm + altitude);
+  velocity.copy(entryHeading).applyAxisAngle(orbitalAxis, curve)
+    .lerp(up, (1 - smooth(u, .14, .94)) * .95).normalize();
+  starboard.crossVectors(velocity, up).normalize();
+  up.crossVectors(starboard, velocity).normalize();
+  ship.quaternion.setFromRotationMatrix(attitude.makeBasis(velocity, up, starboard));
+  planet.position.copy(launchPoint).negate();
+  earth.rotation.y = 1.95 - earthRotationRate * 54;
+
+  const altitudeBlend = smooth(altitude, 0, 88);
+  scene.background.copy(daySky).lerp(nightSky, altitudeBlend);
+  starField.material.opacity = smooth(altitude, 25, 128);
+  bounce.intensity = 1.04 + (1 - altitudeBlend) * .62;
+  atmosphere.visible = altitude > 79;
+  const light = .75 + .25 * smooth(time, 0, .5);
+  exhaustClock.value = time;
+  exhaustPower.value = light;
+  chamber.emissiveIntensity = .03 + light * 2.6;
+  for (const plume of plumeSheets) plume.visible = true;
+
+  const late = smooth(u, .43, 1);
+  launchOffset.set(THREE.MathUtils.lerp(-.013 + .018 * (1 - smooth(u, 0, .24)), -.052, late), .029,
+    THREE.MathUtils.lerp(.071, .039, late));
+  camera.position.copy(launchOffset.applyQuaternion(ship.quaternion));
+  camera.up.copy(launchRadial).lerp(up, late).normalize();
+  target.set(-.006, -.005, 0).applyQuaternion(ship.quaternion);
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+  return altitude;
+}
+
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -235,8 +288,16 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 window.renderInsertionFrame = draw;
-if (new URLSearchParams(location.search).has('render')) draw(0);
-else {
+window.renderLaunchFrame = drawLaunch;
+if (opts.has('render')) {
+  if (withLaunch) drawLaunch(0);
+  else draw(0);
+} else {
   const start = performance.now();
-  renderer.setAnimationLoop(now => draw(((now - start) / 1000) % duration));
+  const prelude = withLaunch ? launchDuration : 0;
+  renderer.setAnimationLoop(now => {
+    const time = ((now - start) / 1000) % (duration + prelude);
+    if (time < prelude) drawLaunch(time);
+    else draw(time - prelude);
+  });
 }

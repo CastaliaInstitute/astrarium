@@ -1,6 +1,9 @@
 // Geographic coordinates and target height in metres. The assets are display models,
 // aligned to the simulated terrain rather than supplied as georeferenced surveys.
 export const landmarks = [
+  { id: 'taj-mahal', name: 'Taj Mahal', latitude: 27.17514, longitude: 78.04214, height: 73,
+    viewDistance: 190, model: 'taj-mahal.glb', credit: 'Mint · CC0',
+    source: 'https://mint.gg/free-3d-models/taj-mahal' },
   { id: 'eiffel-tower', name: 'Eiffel Tower', latitude: 48.85830, longitude: 2.29448, height: 330,
     model: 'eiffel-tower.glb', credit: 'Mint · CC0', source: 'https://mint.gg/free-3d-models/eiffel-tower' },
   { id: 'big-ben', name: 'Big Ben (Elizabeth Tower)', latitude: 51.50067, longitude: -.12457, height: 96.3,

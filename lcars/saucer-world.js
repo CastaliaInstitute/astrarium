@@ -8,8 +8,8 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=311';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=320';
+import { landmarks } from './saucer-landmark-catalog.js?v=333';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=333';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
@@ -26,7 +26,7 @@ import {
 import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
-import { createDaylight, solarPosition } from './saucer-daylight.js?v=292';
+import { createDaylight, solarPosition } from './saucer-daylight.js?v=333';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -571,25 +571,22 @@ async function start() {
   const sea = new THREE.Mesh(seaGeometry,
     new THREE.MeshStandardMaterial({ color: 0x295c80, roughness: .4, metalness: .16, side: THREE.DoubleSide }));
   const reefWater = { value: 0 }, waterClock = { value: 0 };
+  const waterHaze = new THREE.Color(0x8fbedc);
+  const waterSky = { value: new THREE.Color(0x9fc6ea) };
   const wakeOrigin = { value: new THREE.Vector2() }, wakeHeading = { value: new THREE.Vector2() };
   const wakeAmount = { value: 0 };
   sea.material.onBeforeCompile = shader => {
     shader.uniforms.reefWater = reefWater;
+    shader.uniforms.waterSky = waterSky;
     shader.uniforms.waterClock = waterClock;
     shader.uniforms.wakeOrigin = wakeOrigin;
     shader.uniforms.wakeHeading = wakeHeading;
     shader.uniforms.wakeAmount = wakeAmount;
     shader.vertexShader = 'varying vec2 seaXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nseaXZ = (modelMatrix * vec4(position, 1.)).xz;');
-    shader.fragmentShader = 'uniform float reefWater, waterClock, wakeAmount;\nuniform vec2 wakeOrigin, wakeHeading;\nvarying vec2 seaXZ;\n' +
+    shader.fragmentShader = 'uniform float reefWater, waterClock, wakeAmount;\nuniform vec3 waterSky;\nuniform vec2 wakeOrigin, wakeHeading;\nvarying vec2 seaXZ;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (!gl_FrontFacing) totalEmissiveRadiance += vec3(.005,.022,.035);
-        if (gl_FrontFacing) {
-          vec2 p = seaXZ * .33;
-          float crest = sin(p.x + .64*p.y + waterClock*.53) * cos(.47*p.x - 1.18*p.y - waterClock*.67);
-          float visibleWave = 1. - smoothstep(.5, 2.3, length(fwidth(p)));
-          totalEmissiveRadiance += vec3(.013,.023,.028) * pow(.5 + .5*crest, 4.) * visibleWave;
-        }
         if (gl_FrontFacing && wakeAmount > .01) {
           vec2 delta = seaXZ - wakeOrigin;
           float aft = -dot(delta, wakeHeading) - 12.;
@@ -611,8 +608,27 @@ async function start() {
           float b = sin(p.y*1.27 + 1.3*sin(p.x*.67-waterClock*.38)-waterClock*.72);
           float tint = .12 + .1*sin(q.x*.35+q.y*.14+waterClock) * cos(q.y*.29-q.x*.18-waterClock*.4);
           float ripples = tint + .17*pow(1.-abs(a*b), 8.);
-          totalEmissiveRadiance += ripples * vec3(.16,.46,.49) * reefWater;
+          totalEmissiveRadiance += ripples * vec3(.085,.25,.30) * reefWater;
         }
+      `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        const vec2 swell = vec2(.252,.158);
+        const vec2 chop = vec2(-.49,.63);
+        const vec2 capillary = vec2(1.44,-.94);
+        float s = dot(seaXZ, swell) - waterClock * .92;
+        float c = dot(seaXZ, chop) - waterClock * 1.48;
+        float r = dot(seaXZ, capillary) - waterClock * 3.1 + .23 * sin(s);
+        float chopWeight = 1. - smoothstep(.22, 1.45, fwidth(c));
+        float rippleWeight = 1. - smoothstep(.15, 1.1, fwidth(r));
+        vec2 slope = .46 * swell * cos(s) + .115 * chop * cos(c) * chopWeight
+          + .026 * capillary * cos(r) * rippleWeight;
+        vec3 waveNormal = normalize(vec3(-slope.x, 1., -slope.y));
+        normal = normalize(mat3(viewMatrix) * (gl_FrontFacing ? waveNormal : -waveNormal));
+      `).replace('#include <opaque_fragment>', `
+        if (gl_FrontFacing) {
+          float grazing = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 5.);
+          outgoingLight = mix(outgoingLight, waterSky, .40 * grazing);
+        }
+        #include <opaque_fragment>
       `);
   };
   earth.add(sea);
@@ -1153,7 +1169,7 @@ async function start() {
     if (!projectionMode) updateTouchPilot();
   }
 
-  async function openBody(view = 'atlas') {
+  async function openBody(view = 'atlas', scale) {
     const request = ++bodyRequest;
     if (!bodyActive) {
       previousBodyPower = $('power').value;
@@ -1177,7 +1193,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=6');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=7');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1188,6 +1204,7 @@ async function start() {
       }
       $('bodyControls').hidden = false;
       await bodyMode.set(view);
+      if (request === bodyRequest && scale) bodyMode.openScale(scale);
     } catch (error) {
       if (request !== bodyRequest) return;
       $('status').textContent = 'Body mode could not load.';
@@ -2236,6 +2253,7 @@ async function start() {
     sync();
   }
   if (isOceanStart) activateEarth(0, -150);
+  if (!projectionMode && route.get('launch') === 'orbit') beginAscent();
   if (route.get('mode') === 'galaxy') {
     domain = 'space';
     updateViewScene();
@@ -2275,7 +2293,7 @@ async function start() {
   } : null);
 
   const startsInBody = route.get('mode') === 'body';
-  if (startsInBody) openBody(route.get('view') || 'atlas');
+  if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'));
 
   if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
@@ -2518,10 +2536,13 @@ async function start() {
       landmarkScenery.update(now);
       updateWeatherPosition(now);
       const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
-      const cameraSubmerged = camera.position.y < seaHeight(camera.position.x, camera.position.z);
+      const waterDepth = seaHeight(camera.position.x, camera.position.z) - camera.position.y;
+      const cameraSubmerged = waterDepth > 0;
+      const immersion = smooth(waterDepth, -.48, .65);
       const nearSurface = weatherEnabled.checked && !cameraSubmerged && medium !== 'water' && heightAboveTerrain < 3200;
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
-        nearSurface ? atmosphere : {}, cameraSubmerged);
+        nearSurface ? atmosphere : {}, immersion);
+      waterSky.value.copy(earth.background).lerp(waterHaze, .18);
       weather.update(dt, camera.position, ship.position, nearSurface);
       const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
       const reefSurfaceVisible = atReef || (cameraSubmerged && reef?.group.visible);
