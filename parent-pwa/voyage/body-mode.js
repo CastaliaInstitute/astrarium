@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { bodySites, createBodyAtlas } from './body-atlas.js';
+import { bodySites, createBodyAtlas } from './body-atlas.js?v=338';
 import { createAortaFlight } from './aorta-flight.js';
 import { createMicroscope } from './microscope.js?v=5';
 
@@ -10,7 +10,7 @@ const hraSource = 'https://humanatlas.io/3d-reference-library';
 const limbSource = 'https://github.com/Z-Anatomy/Models-of-human-anatomy';
 const samples = new Set(['oral', 'stomach', 'smallGut', 'biome']);
 const labels = {
-  atlas: 'Human reference atlas', limbs: 'Skeleton and peripheral vessels', aorta: 'Aortic passage',
+  atlas: 'Female reference anatomy', limbs: 'Skeleton and peripheral vessels', aorta: 'Aortic passage',
   digestive: 'Digestive journey', oral: 'Oral microbiome', stomach: 'Stomach microbiome',
   smallGut: 'Small intestine microbiome', biome: 'Colon microbiome', blood: 'Blood flow',
   bacteria: 'Bacteria sample', virus: 'Virus sample', cell: 'Inside an animal cell'
@@ -94,7 +94,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     el('bodyValveLabel').hidden = !current?.landmarks;
     if (current?.landmarks) valveSelect.replaceChildren(option('Valves and sphincters', ''),
       ...current.landmarks.map((item, index) => option(item.detail.title, index)));
-    const [label, url] = kind === 'atlas' || kind === 'aorta' ? ['HuBMAP Human Reference Atlas', hraSource] :
+    const [label, url] = kind === 'atlas' || kind === 'aorta' ? ['HuBMAP female reference anatomy · CC BY 4.0', hraSource] :
       kind === 'limbs' ? ['Z-Anatomy · CC BY-SA 4.0', limbSource] :
       kind === 'digestive' ? ['Illustrated passage · NIDDK anatomy', digestSource] :
       samples.has(kind) ? ['Illustrated microbes · Microbiota in the Gastrointestinal Tract', gutSource] :
@@ -114,7 +114,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         return model;
       });
     }
-    if (name === 'aorta') return fetch(new URL('./assets/aorta.json', import.meta.url)).then(response => {
+    if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
       if (!response.ok) throw new Error('Aortic passage unavailable.');
       return response.json();
     }).then(data => createAortaFlight(data, ship, cabin));

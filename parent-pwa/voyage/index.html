@@ -8,12 +8,12 @@
   const source = new URLSearchParams(location.search);
   const destination = new URL('../saucer-world.html', location.href);
   destination.searchParams.set('mode', 'body');
-  for (const key of ['view', 'camera', 'projection']) {
+  for (const key of ['view', 'camera', 'projection', 'scale']) {
     if (source.has(key)) destination.searchParams.set(key, source.get(key));
   }
-  destination.searchParams.set('v', '332');
+  destination.searchParams.set('v', '339');
   location.replace(destination);
 </script>
 </head>
-<body><p><a href="../saucer-world.html?mode=body&amp;v=332">Open Fantastic Voyage in Nautilus</a></p></body>
+<body><p><a href="../saucer-world.html?mode=body&amp;v=339">Open Fantastic Voyage in Nautilus</a></p></body>
 </html>

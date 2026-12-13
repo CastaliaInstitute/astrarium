@@ -2,20 +2,21 @@ import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt-decoder-1.3.0.js';
 export const bodySites = {
-  heart: ['Heart', 'organs', 'VH_M_heart'],
-  aorta: ['Aortic arch', 'vessels', 'VH_M_aortic_arch'],
+  heart: ['Heart', 'organs', 'VH_F_heart'],
+  aorta: ['Aortic arch', 'vessels', 'VH_F_aortic_arch'],
   brain: ['Brain', 'organs', 'Allen_brain'],
-  lungs: ['Lungs', 'organs', 'VH_M_lungs'],
-  liver: ['Liver', 'organs', 'VH_M_liver'],
-  kidneys: ['Kidneys', 'organs', 'VH_M_upper_urinary_tract'],
-  intestines: ['Intestines', 'organs', 'VH_M_small_intestine', 'VH_M_colon']
+  lungs: ['Lungs', 'organs', 'VH_F_lungs'],
+  liver: ['Liver', 'organs', 'VH_F_liver'],
+  kidneys: ['Kidneys', 'organs', 'VH_F_upper_urinary_tract'],
+  intestines: ['Intestines', 'organs', 'VH_F_small_intestine', 'VH_F_colon'],
+  pelvis: ['Uterus and ovaries', 'organs', 'VH_F_uterus', 'VH_F_ovary', 'VH_F_fallopian_tube']
 };
 
 const organColors = {
-  Allen_brain: 0xd1a4b1, VH_M_heart: 0xae4654, VH_M_respiratory_system: 0xc8878b,
-  VH_M_liver: 0xa76845, VH_M_pancreas: 0xc79a57, VH_M_small_intestine: 0xc7967b,
-  VH_M_colon: 0xb58767, VH_M_gallbladder_: 0x739d56, VH_M_urinary_system: 0xa36c59,
-  VH_M_spleen: 0xa06882
+  Allen_brain: 0xd1a4b1, VH_F_heart: 0xae4654, VH_F_respiratory_system: 0xc8878b,
+  VH_F_liver: 0xa76845, VH_F_pancreas: 0xc79a57, VH_F_small_intestine: 0xc7967b,
+  VH_F_colon: 0xb58767, VH_F_gallbladder_: 0x739d56, VH_F_urinary_system: 0xa36c59,
+  VH_F_spleen: 0xa06882, VH_F_uterus: 0xb36f80, VH_F_ovary: 0xc18cab, VH_F_fallopian_tube: 0xc07d8a
 };
 function light(color, intensity, x, y, z) {
   const source = new THREE.DirectionalLight(color, intensity);
@@ -94,7 +95,7 @@ export function createBodyAtlas(limbs = false) {
       const group = new THREE.Group();
       reference.add(group);
       const file = limbs ? (name === 'skeleton' ? 'limb-bones' : 'limb-vessels') : name;
-      const load = loader.loadAsync(asset(file + '.glb')).then(({ scene: model }) => {
+      const load = loader.loadAsync(asset(file + (limbs ? '.glb' : '.glb?v=338'))).then(({ scene: model }) => {
         for (const root of model.children)
           root.traverse(mesh => { if (mesh.isMesh) paint(mesh, root.name, name); });
         group.add(model);
@@ -127,7 +128,7 @@ export function createBodyAtlas(limbs = false) {
 
   function source(node) {
     for (let item = node; item; item = item.parent)
-      if (/^(VH_M_|Allen_|ZA)/.test(item.name)) return item;
+      if (/^(VH_F_|Allen_|ZA)/.test(item.name)) return item;
     return node;
   }
 
@@ -136,7 +137,7 @@ export function createBodyAtlas(limbs = false) {
     const hit = ray.intersectObjects(groups, true).find(result => result.object.visible);
     if (!hit) return null;
     const node = source(hit.object);
-    const name = (node.userData.name || node.name).replace(/^(VH_M_|Allen_|ZA[ _]?)/, '')
+    const name = (node.userData.name || node.name).replace(/^(VH_F_|Allen_|ZA[ _]?)/, '')
       .replace(/\.l$/i, ' (left)').replace(/\.r$/i, ' (right)').replace(/_([ab]|\d+)$/, '')
       .replace(/_L$/, '_left').replace(/_R$/, '_right').replaceAll('_', ' ').trim();
     if (!name) return null;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Astrarium's layers and aortic flight path from HuBMAP United Male v1.10."""
+"""Build Astrarium's layers and aortic flight path from HuBMAP United Female or Male v1.10."""
 import argparse
 import copy
 import json
@@ -65,7 +65,7 @@ def write_glb(path, model, binary_path, offset, binary_size):
         shutil.copyfileobj(binary, output)
 
 
-def aorta_path(model, path, offset):
+def aorta_path(model, path, offset, female):
     node_names = {node.get("name"): node for node in model["nodes"]}
     buffer = np.memmap(path, dtype="u1", mode="r")
 
@@ -85,6 +85,13 @@ def aorta_path(model, path, offset):
         ("VH_M_descending_aorta_a", 1, [.541, .534, .528, .520, .510, .495, .480, .464, .448, .432, .416, .404]),
         ("VH_M_descending_aorta_b", 1, [.401, .388, .370, .352, .332, .315, .298, .282, .265, .244, .225, .207, .198]),
     ]
+    if female:
+        sections = [
+            ("VH_F_ascending_aorta", 1, [.467, .474, .483, .492, .501, .510, .518]),
+            ("VH_F_aortic_arch", 2, [-.060, -.066, -.073, -.080, -.087, -.094, -.101]),
+            ("VH_F_descending_aorta_a", 1, [.521, .512, .502, .490, .475, .460, .445, .430, .415, .400, .386]),
+            ("VH_F_descending_aorta_b", 1, [.376, .363, .348, .333, .318, .303, .288, .273, .258, .243, .228, .213, .198, .183]),
+        ]
     stations = []
     for name, axis, levels in sections:
         node = node_names[name]
@@ -125,6 +132,17 @@ def main():
                          "VH_M_urinary_system", "VH_M_spleen"]),
         ("skeleton", .32, ["VH_M_skeletal_system"])
     ]
+    female = any(node.get("name") == "VH_F_skin" for node in document["nodes"])
+    if female:
+        layers = [
+            ("skin", .24, ["VH_F_skin"]),
+            ("vessels", .70, ["VH_F_blood_vasculature"]),
+            ("organs", .27, ["Allen_brain", "VH_F_eyes", "VH_F_mouth", "VH_F_heart", "VH_F_respiratory_system",
+                             "VH_F_liver", "VH_F_pancreas", "VH_F_small_intestine", "VH_F_colon", "VH_F_gallbladder_",
+                             "VH_F_urinary_system", "VH_F_spleen", "VH_F_uterus", "VH_F_ovary", "VH_F_fallopian_tube"]),
+            ("skeleton", .32, ["VH_F_skeletal_system", "VH_F_lower_limb"]),
+        ]
+    stations = aorta_path(document, args.source, binary, female)
     with tempfile.TemporaryDirectory() as directory:
         temporary = Path(directory) / "layer.glb"
         for name, ratio, roots in layers:
@@ -133,7 +151,6 @@ def main():
                             "-c", "-kn", "-vp", "16", "-vn", "10", "-si", str(ratio),
                             "-se", "0.002", "-slb"], check=True)
     path = args.output / "aorta.json"
-    stations = aorta_path(document, args.source, binary)
     path.write_text(json.dumps(stations, separators=(",", ":")) + "\n")
 
 
