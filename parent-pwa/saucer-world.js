@@ -1,12 +1,13 @@
+import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=320';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=317';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=320';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import { landmarks } from './saucer-landmark-catalog.js?v=311';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=311';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=320';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
@@ -23,7 +24,7 @@ import {
 import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
-import { createDaylight } from './saucer-daylight.js?v=292';
+import { createDaylight, solarPosition } from './saucer-daylight.js?v=292';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -231,7 +232,7 @@ async function start() {
           const navigation = hit === helmDisplays.navigation;
           if (navigation) $('courseControls').open = true;
           requestAnimationFrame(() => $(navigation ? 'travelType' : 'power').focus());
-        }
+        } else if (!hit) inspectAt(event);
       }
       endPointer(event);
     });
@@ -242,6 +243,13 @@ async function start() {
     }
     canvas.addEventListener('pointercancel', endPointer);
     canvas.addEventListener('lostpointercapture', endPointer);
+    canvas.addEventListener('keydown', event => {
+      if (event.code !== 'Enter') return;
+      event.preventDefault();
+      const box = canvas.getBoundingClientRect();
+      inspectAt({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+    });
+    window.addEventListener('keydown', event => { if (event.code === 'Escape') inspector.dismiss(); });
     window.addEventListener('blur', releaseYoke);
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseYoke(); });
     canvas.addEventListener('wheel', event => {
@@ -265,6 +273,15 @@ async function start() {
   const stairs = ship.getObjectByName('Rear-left boarding stairs');
   const boardingRay = new THREE.Raycaster();
   const rayPoint = new THREE.Vector2();
+  const inspector = createInspector({
+    panel: $('objectInfo'), title: $('objectName'), type: $('objectType'), facts: $('objectFacts'),
+    sources: $('objectSources'), close: $('objectClose'), plot: $('objectPlot'), nearby: $('objectNearby'),
+    nearbyList: $('objectNearbyList'), marker: $('objectMarker'), onPlot(target) {
+      configureCourse(target);
+      $('flightDrawer').open = $('courseControls').open = true;
+      $('plottedCourse').scrollIntoView({ block: 'nearest' });
+    }
+  });
 
   function hitBoardingStairs(event) {
     if (domain !== 'earth' || isFlying || driving || cameraView !== 'follow' || !stairs?.visible) return false;
@@ -377,6 +394,15 @@ async function start() {
   solarSystem.add(sun);
   const planetMaps = new THREE.TextureLoader();
   const planetCenters = new Map();
+  const planetBodies = [sun];
+  const planetMarkers = [];
+  const solarSkyTargets = [], galacticSkyTargets = [], earthSkyTargets = [];
+  let earthStars, earthStarCatalog, nextEarthSkyUpdate = 0;
+  const sunDetails = () => ({
+    title: 'Sun', category: 'Star', facts: [['Mean radius', '695,700 km'], ['Spectral type', 'G2 V']],
+    links: [['NASA Sun facts', 'https://science.nasa.gov/sun/facts/']]
+  });
+  sun.userData.inspection = sunDetails;
   const solarApproach = V(0, 0, 0);
   const planetOffset = V(0, 0, 0);
   for (const planet of solarPlanets) {
@@ -396,6 +422,8 @@ async function start() {
     body.position.copy(center).multiplyScalar(solarRenderUnits);
     body.scale.setScalar(planet.radius / auMetres * solarRenderUnits);
     if (planet.id === 'saturn') addSaturnRings(body);
+    body.userData.inspection = () => planetDetails(planet);
+    planetBodies.push(body);
     solarSystem.add(body);
     const points = Array.from({ length: 129 }, (_, index) => {
       const angle = index * Math.PI / 64;
@@ -403,8 +431,10 @@ async function start() {
     });
     solarSystem.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
       new THREE.LineBasicMaterial({ color: 0x344a6a, transparent: true, opacity: .55 })));
-    solarSystem.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([body.position]),
-      new THREE.PointsMaterial({ color: planet.color, size: 4, sizeAttenuation: false })));
+    const marker = new THREE.Points(new THREE.BufferGeometry().setFromPoints([body.position]),
+      new THREE.PointsMaterial({ color: planet.color, size: 4, sizeAttenuation: false }));
+    solarSystem.add(marker);
+    planetMarkers.push({ points: marker, getDetails: body.userData.inspection, radius: 15 });
   }
 
   const terrainSize = 190000, terrainEdge = terrainSize / 2;
@@ -523,11 +553,19 @@ async function start() {
     const stars = new THREE.BufferGeometry();
     stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     space.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xb4c9ff, size: 1.7, sizeAttenuation: false })));
-    space.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([sunPosition]),
-      new THREE.PointsMaterial({ color: 0xffd074, size: 5, sizeAttenuation: false })));
-    const neighboring = galaxies.map(galacticPosition);
-    space.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(neighboring),
-      new THREE.PointsMaterial({ color: 0xffce9b, size: 11, sizeAttenuation: false })));
+    const sunMarker = new THREE.Points(new THREE.BufferGeometry().setFromPoints([sunPosition]),
+      new THREE.PointsMaterial({ color: 0xffd074, size: 5, sizeAttenuation: false }));
+    space.add(sunMarker);
+    galacticSkyTargets.push({ points: sunMarker, getDetails: sunDetails, radius: 13 });
+    const neighboring = new THREE.Points(new THREE.BufferGeometry().setFromPoints(galaxies.map(galacticPosition)),
+      new THREE.PointsMaterial({ color: 0xffce9b, size: 11, sizeAttenuation: false }));
+    space.add(neighboring);
+    galacticSkyTargets.push({ points: neighboring, radius: 17, getDetails(index) {
+      const galaxy = galaxies[index];
+      return { title: galaxy.name, category: 'Galaxy',
+        facts: [['Distance from the Sun', galaxy.distance.toLocaleString() + ' ly']],
+        target: galaxy };
+    } });
     const solarStars = [];
     for (let i = 0; i < 900; i++) {
       const y = random() * 2 - 1, angle = random() * 2 * Math.PI;
@@ -538,6 +576,7 @@ async function start() {
       new THREE.PointsMaterial({ color: 0xaeb8d4, size: 1, sizeAttenuation: false }));
     solarSystem.add(sky);
     loadCatalogSky(sky).catch(() => {});
+    loadNamedStars().catch(() => {});
   }
 
   async function loadCatalogSky(sky) {
@@ -556,6 +595,66 @@ async function start() {
     sky.geometry.dispose();
     sky.geometry = new THREE.BufferGeometry();
     sky.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    solarSkyTargets.push({ points: sky, radius: 7, getDetails(index) {
+      return starDetails({ ra: coordinates.getFloat32(index * 8, true) / radians,
+        dec: coordinates.getFloat32(index * 8 + 4, true) / radians });
+    } });
+  }
+
+  async function loadNamedStars() {
+    const response = await fetch('./named-stars.json');
+    if (!response.ok) return;
+    const { stars } = await response.json();
+    const entries = stars.filter(star => typeof star.name === 'string' &&
+      Number.isFinite(star.ra) && Number.isFinite(star.dec) && Number.isFinite(star.distanceLy));
+    earthStarCatalog = entries;
+    const earthStarGeometry = new THREE.BufferGeometry();
+    earthStarGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(entries.length * 3), 3));
+    earthStars = new THREE.Points(earthStarGeometry,
+      new THREE.PointsMaterial({ color: 0xdbefff, transparent: true, size: 2.6, sizeAttenuation: false, fog: false }));
+    earthStars.frustumCulled = false;
+    earthStars.visible = false;
+    earth.add(earthStars);
+    earthSkyTargets.push({ points: earthStars, radius: 13, getDetails: index => starDetails(entries[index]) });
+    const points = entries.map(star => galacticPosition({
+      ra: star.ra / 15, dec: star.dec, distance: star.distanceLy
+    }));
+    const directions = points.map(point => point.clone().sub(sunPosition).setLength(500 * solarRenderUnits));
+    for (const [scene, positions, targets] of [
+      [space, points, galacticSkyTargets], [solarSystem, directions, solarSkyTargets]
+    ]) {
+      const markers = new THREE.Points(new THREE.BufferGeometry().setFromPoints(positions),
+        new THREE.PointsMaterial({ color: 0xdbefff, size: 3, sizeAttenuation: false }));
+      markers.name = 'Named stars';
+      scene.add(markers);
+      targets.unshift({ points: markers, radius: 14, getDetails: index => starDetails(entries[index]) });
+    }
+  }
+
+  function updateEarthStars(now) {
+    if (!earthStars) return;
+    if (medium === 'water') {
+      earthStars.visible = false;
+      return;
+    }
+    if (now < nextEarthSkyUpdate) return;
+    nextEarthSkyUpdate = now + 800;
+    const instant = daylight.instant();
+    const sunAltitude = solarPosition(instant, latitude / radians, longitude / radians).elevation;
+    const haze = weatherEnabled.checked && altitude < 3200 ? atmosphere.cover ?? 0 : 0;
+    const opacity = (1 - THREE.MathUtils.smoothstep(sunAltitude, -17, -7)) * (1 - haze * .95);
+    earthStars.visible = opacity > .09;
+    if (!earthStars.visible) return;
+    earthStars.material.opacity = opacity;
+    const days = instant.getTime() / 86400000 - 10957.5;
+    const sidereal = wrap(280.46061837 + 360.98564736629 * days, 360);
+    const positions = earthStars.geometry.attributes.position;
+    for (let i = 0; i < earthStarCatalog.length; i++) {
+      const star = earthStarCatalog[i];
+      const normal = globePoint(star.dec * radians, (star.ra - sidereal) * radians);
+      positions.setXYZ(i, normal.dot(east) * 245000, normal.dot(anchor) * 245000, normal.dot(south) * 245000);
+    }
+    positions.needsUpdate = true;
   }
 
   function ensureReef() {
@@ -734,6 +833,8 @@ async function start() {
   }
 
   function rebase() {
+    inspector.dismiss();
+    nextEarthSkyUpdate = 0;
     anchor.copy(outward);
     east.copy(eastAt(longitude));
     south.crossVectors(east, anchor).negate();
@@ -1412,6 +1513,91 @@ async function start() {
     return Number.isFinite(value) ? (earthRadius + value) * surveyNormal.dot(anchor) - earthRadius : worldGround(x, z);
   }
 
+  const earthNormalAt = V();
+  function renderedHit(hit) {
+    for (let object = hit.object; object; object = object.parent) {
+      if (!object.visible) return false;
+    }
+    return true;
+  }
+  function pickedCoordinates(point) {
+    const x = point.x / earthRadius, z = point.z / earthRadius;
+    earthNormalAt.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - x * x - z * z)))
+      .addScaledVector(east, x).addScaledVector(south, z);
+    return coordinates(earthNormalAt);
+  }
+
+  function terrainHit(ray) {
+    const local = [];
+    if (reef?.group.visible) local.push(reef.group.children[0]);
+    if (detail?.group.visible) local.push(detail.group.children[0]);
+    const onLand = ray.intersectObjects([...local, terrain], false)
+      .find(hit => Math.abs(cameraFloor(hit.point.x, hit.point.z) - hit.point.y) < 5);
+    const tiled = streamed.pick(ray);
+    const ground = tiled && (!onLand || tiled.distance < onLand.distance) ? tiled : onLand;
+    if (medium !== 'water' && sea.visible) {
+      const water = ray.intersectObject(sea, false)[0];
+      if (water && (!ground || water.distance < ground.distance) &&
+          cameraFloor(water.point.x, water.point.z) < water.point.y - .5) return { ...water, water: true };
+    }
+    return ground;
+  }
+
+  function inspectAt(event) {
+    aimAtPointer(event);
+    const ray = boardingRay;
+    const hull = cameraView === 'follow' ? ray.intersectObject(ship, true)
+      .find(renderedHit) : undefined;
+    if (domain === 'earth') {
+      const ground = terrainHit(ray);
+      const building = landmarkScenery.pick(ray);
+      const hit = building && (!ground || building.distance < ground.distance) ? building : ground;
+      if (!hit) {
+        if (hull) return inspector.dismiss();
+        const bounds = canvas.getBoundingClientRect();
+        const star = pickSkyPoint(earthSkyTargets, camera, ray.ray, rayPoint, bounds.width, bounds.height);
+        if (star?.point.y > 0) return inspector.open(star.getDetails(star.index), star.point, layer);
+        return inspector.dismiss();
+      }
+      if (hull && hull.distance < hit.distance) return inspector.dismiss();
+      const [lat, lon] = pickedCoordinates(hit.point);
+      const latitude = lat / radians, longitude = lon / radians;
+      const location = `${Math.abs(latitude).toFixed(5)}° ${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(5)}° ${longitude < 0 ? 'W' : 'E'}`;
+      if (hit.landmark) {
+        const landmark = hit.landmark;
+        inspector.open({ title: landmark.name, category: 'Landmark',
+          facts: [['Coordinates', location], ['Model height', landmark.height + ' m']],
+          links: [[landmark.credit, landmark.source]], target: landmark,
+          nearby: { latitude, longitude } }, hit.point, layer);
+        return;
+      }
+      const floor = surfaceElevation(lat, lon);
+      const depth = floor < 0;
+      const summit = nearbySummit(latitude, longitude, floor);
+      const title = summit?.title ?? (hit.water ? 'Water surface' : depth ? 'Seafloor' : 'Terrain');
+      const facts = [['Coordinates', location],
+        [depth ? 'Seafloor depth' : 'Elevation above mean sea level', Math.abs(Math.round(floor)).toLocaleString() + ' m']];
+      inspector.open({ title, category: summit ? 'Summit area' : 'Earth', facts,
+        links: summit ? [['Summit reference', summit.source]] : undefined,
+        nearby: { latitude, longitude },
+        target: { type: 'earth', id: 'coordinates', name: summit?.title ?? location, latitude, longitude } }, hit.point, layer);
+      return;
+    }
+    const solar = layer === 'solar';
+    const body = solar ? ray.intersectObjects(planetBodies, true)[0] : null;
+    if (body) {
+      if (hull && hull.distance < body.distance) return inspector.dismiss();
+      const details = body.object.userData.inspection ?? body.object.parent?.userData.inspection;
+      if (details) return inspector.open(details(), body.point, layer);
+    }
+    if (hull) return inspector.dismiss();
+    const bounds = canvas.getBoundingClientRect();
+    const point = pickSkyPoint(solar ? [...planetMarkers, ...solarSkyTargets] : galacticSkyTargets,
+      camera, ray.ray, rayPoint, bounds.width, bounds.height);
+    if (point) inspector.open(point.getDetails(point.index), point.point, layer);
+    else inspector.dismiss();
+  }
+
   function constrainEarthCamera() {
     const eye = camera.position;
     const previousY = eye.y;
@@ -1882,6 +2068,7 @@ async function start() {
     if (domain === 'earth') {
       ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
       earthView(dt);
+      updateEarthStars(now);
       landmarkScenery.update(now);
       updateWeatherPosition(now);
       const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
@@ -1915,6 +2102,8 @@ async function start() {
       nextFlightFeed = now + 72;
       renderFlightMonitor(now);
     }
+    camera.updateMatrixWorld();
+    inspector.update(camera, layer);
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
