@@ -22,7 +22,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #status:empty{display:none}
 #rocketThemePlayer{margin-block:6px 10px}
 #rocketThemePlayer iframe{display:block;width:min(100%,480px);height:max(200px,min(56vw,270px));border:0;margin-bottom:5px}
-#saucerPaint, #travelType, #travelDestination, #cameraView { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
+#saucerPaint, #travelType, #travelDestination, #cameraView, #bodyControls select { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
   border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
 #missionChoice, #missionForm input, #missionForm select, #missionAudio { max-width:100%; }
 .pilot-pad:has(#roadBrake:not([hidden])) { --pilot-directions:5; }
@@ -101,6 +101,26 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 }
 .flight-drawer[open] ~ .terrain-tour-title{display:none}
 .projected-flight .flight-drawer{display:none}
+.body-mode :is(#drive,#orbitLaunch,#waterTransition,#followCourse,#explorePlanet,#hold,#roadBrake,#miniMapToggle,#timeLabel,
+  #rocketTheme,#crewControls,#voiceControls,#terrainTourControls,#landmarkControls,#missionControls,#courseControls,#earthControls,#spaceControls,
+  #plottedCourse,#terrainCredits,#terrainTourTitle,#touchWaterTransition){display:none}
+#bodyControls{border-top:1px solid #354559;margin-top:12px;padding-top:10px}
+#bodyControls label{display:inline-flex;align-items:center;gap:6px}
+#bodyRoute:not([hidden]),#bodyLayers:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#bodyRoute input{width:min(44vw,220px)}
+#bodyControls small{display:block;margin-top:8px}
+.body-mode.body-overview :is(#cockpitToggle,.pilot-pad,.pilot-throttle){display:none}
+.body-mode #touchTelemetry{max-width:180px}
+.body-mode .console #start{display:inline-block}
+#bodyStomachView{width:min(880px,calc(100% - 30px));max-width:none;box-sizing:border-box;border:1px solid #64879e;
+  border-radius:10px;background:#081421;color:#edf8fc;padding:12px}
+#bodyStomachView::backdrop{background:#030811db}
+#bodyStomachView header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
+#bodyStomachView h2{margin:0;font-size:1.1rem}
+#bodyStomachView p{margin:0 0 8px;color:#d7e9f2;font-size:.88rem}
+#bodyStomachView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
+#bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
+
 </style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -111,6 +131,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <div class="row pilot-actions">
         <output id="flightLayer" aria-label="Flight region">Earth</output>
         <button id="start">Blastoff</button>
+        <button id="bodyToggle" type="button">Body</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
         <button id="waterTransition" type="button" hidden>Dive</button>
@@ -137,6 +158,26 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
     </div>
+    <section id="bodyControls" aria-label="Body exploration" hidden>
+      <div class="row">
+        <label>Explore <select id="bodyEnvironment"></select></label>
+        <label id="bodyFocusLabel">Focus <select id="bodyFocus"></select></label>
+      </div>
+      <div id="bodyLayers" hidden>
+        <label><input type="checkbox" data-body-layer="skin"> Outline</label>
+        <label><input type="checkbox" data-body-layer="organs"> Organs</label>
+        <label><input type="checkbox" data-body-layer="vessels"> Vessels</label>
+        <label><input type="checkbox" data-body-layer="skeleton"> Skeleton</label>
+      </div>
+      <div id="bodyRoute" hidden>
+        <label>Stop <select id="bodyChapters"></select></label>
+        <label>Progress <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
+      </div>
+      <button id="bodySample" type="button" hidden></button>
+      <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
+      <small><a id="bodyCredit" target="_blank" rel="noopener"></a></small>
+      <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect stomach exterior</button>
+    </section>
     <section id="rocketTheme" aria-label="Red rocket theme" hidden>
       <button id="rocketThemeToggle" type="button" aria-controls="rocketThemePlayer" aria-expanded="false">Play Little Einsteins theme</button>
       <div id="rocketThemePlayer" hidden>
@@ -282,6 +323,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
   </section>
   </details>
+  <dialog id="bodyStomachView" aria-labelledby="bodyStomachTitle">
+    <header>
+      <h2 id="bodyStomachTitle">Stomach exterior</h2>
+      <form method="dialog"><button>Back to journey</button></form>
+    </header>
+    <p>Rotate the stomach to see where food enters from the esophagus and leaves for the small intestine.</p>
+    <iframe id="bodyStomachFrame" title="Interactive 3D model of a human stomach" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <small>Realistic Human Stomach by neshallads · CC BY-NC · Sketchfab</small>
+  </dialog>
   <div id="touchFlight" class="touch-flight" aria-label="Touch flight controls" hidden>
     <div id="touchThrottlePad" class="thumbstick-wrap" hidden><span id="touchThrottleLabel">Throttle</span><div id="throttleStick" class="thumbstick"><i></i></div></div>
     <div id="touchPilot" class="touch-pilot" data-mode="parked">
@@ -326,5 +376,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=325"></script>
+<script type="module" src="./saucer-world.js?v=326"></script>
 </body></html>

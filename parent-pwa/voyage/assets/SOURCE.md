@@ -11,3 +11,11 @@ Changes include splitting the reference mesh into layers, selecting supported or
 With NumPy and gltfpack 1.3 installed, regenerate the assets with:
 
     python3 scripts/build_voyage_atlas.py /path/to/3d-vh-m-united.glb parent-pwa/voyage/assets
+
+## Full skeleton and peripheral vessels
+
+The aligned skeleton and cardiovascular meshes in `limb-bones.glb` and `limb-vessels.glb` are derived from the [Z-Anatomy project](https://github.com/Z-Anatomy/Models-of-human-anatomy) by Gauthier Kervyn and contributors, based in part on BodyParts3D by DBCLS. These adapted meshes are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes include filtering the anatomy collections, converting curves to meshes, simplification and Meshopt compression. The skeleton and vessels retain the common Z-Anatomy pose.
+
+## Flight and microscopic illustrations
+
+The continuous digestive passage follows the major structures described by [NIDDK](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works). Its geometry and travel distances are illustrative. Microbiome scenes depict relative differences in the density of microbes with illustrative particles. See [Microbiota in the Gastrointestinal Tract](https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/). The stomach chapter embeds the official Sketchfab viewer for [Realistic Human Stomach](https://sketchfab.com/3d-models/realistic-human-stomach-e0f1952de7204654ba469c3e887a029b) by neshallads on Sketchfab.
