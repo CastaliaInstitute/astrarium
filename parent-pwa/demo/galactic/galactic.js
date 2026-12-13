@@ -54,7 +54,7 @@ const targets = [
     filters: [
       observation('hubble', 'Hubble XDF composite', '0.43–1.60 μm · 9 filters', archive + 'hudf12/hudf-xdf-composite.png',
         'Years of Hubble observations combine visible and near-infrared light in a small patch of sky.',
-        hubbleCredit, 'https://science.nasa.gov/asset/hubble/hubble-extreme-deep-field/'),
+        hubbleCredit, 'https://archive.stsci.edu/hlsp/xdf'),
       deepWebb('webb', 'Webb JEMS composite', '1.82–4.80 μm · 5 filters', 'hudf-jwst-jems-composite.png',
         'Webb’s longer wavelengths reveal details beyond Hubble’s wavelength range in the same field.'),
       deepWebb('f182m', 'Webb F182M', '1.82 μm · medium band', 'hudf-jwst-f182m-aligned.png',
