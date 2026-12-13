@@ -189,7 +189,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     const stage = stages.findLast(stage => station >= stage.station) ?? stages[0];
     return { ...stage, meters: meters - start };
   }
-  function show(camera, fraction, view, look) {
+  function show(camera, fraction, view, look, lateralTrim = 0, verticalTrim = 0) {
     if (ship.parent !== scene) scene.add(ship, cabin);
     const scale = digestive ? .00068 : .00042;
     ship.scale.set(scale * hullLengthScale, scale, scale);
@@ -204,6 +204,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     const frameIndex = Math.round(at * rings);
     up.copy(frames.normals[frameIndex]);
     side.crossVectors(forward, up).normalize();
+    ship.position.addScaledVector(side, lateralTrim).addScaledVector(up, verticalTrim);
     ship.quaternion.setFromRotationMatrix(frame.makeBasis(forward, up, side));
     ship.visible = view === 'follow';
     cabin.visible = !ship.visible;
@@ -211,7 +212,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     cabin.quaternion.copy(ship.quaternion);
     cabin.scale.copy(ship.scale);
 
-    camera.position.copy(eye);
+    camera.position.copy(eye).addScaledVector(side, lateralTrim).addScaledVector(up, verticalTrim);
     features?.altitude(at, camera.position);
     if (ship.visible) camera.position.addScaledVector(up, .0016);
     path.getPointAt(Math.min(.999, (meters + (ship.visible ? .004 : .009)) / length), target);

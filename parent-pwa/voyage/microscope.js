@@ -183,6 +183,7 @@ export function createMicroscope(type, ship, cabin, profile) {
   const environment = new THREE.Group();
   scene.add(environment);
   const inBacterium = type === 'bacterial';
+  const swimming = type === 'cell' || inBacterium;
   const fieldView=type==='cell'?chamber(environment):inBacterium?createBacterialInterior(environment, profile):field(environment,type,config);
   const lens = type === 'cell' || inBacterium ? createMatterLens(scene, environment, ship, cabin, inBacterium ? .047 : 1) : null;
   const key=new THREE.DirectionalLight(0xffddd1,2.55);
@@ -194,15 +195,20 @@ export function createMicroscope(type, ship, cabin, profile) {
   const position=type==='cell'?V(0,1.4,8):inBacterium?V(0,.10,fieldView.spherical?.31:.48):V(0,0,config.distance*.78);
   const direction=V(0,0,-1), up=V(), side=V(), aim=V(), candidate=V();
   const attitude=new THREE.Matrix4();
+  const velocity=V(), desiredVelocity=V();
   let yaw=0,pitch=0,speed=0,clock=0;
 
   function advance(dt, power, turn, climb) {
     clock+=dt;
     yaw+=turn*dt*1.25;
-    pitch=THREE.MathUtils.clamp(pitch+climb*dt*.95,-1.36,1.36);
+    pitch=swimming ? THREE.MathUtils.damp(pitch, 0, 6, dt) :
+      THREE.MathUtils.clamp(pitch+climb*dt*.95,-1.36,1.36);
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
-    speed=power*config.size*.23;
-    candidate.copy(position).addScaledVector(direction,speed*dt);
+    const thrust = power * config.size * (swimming ? .15 : .23);
+    desiredVelocity.copy(direction).multiplyScalar(thrust);
+    if (swimming) desiredVelocity.y = climb * config.size * .11;
+    velocity.lerp(desiredVelocity, swimming ? 1 - Math.exp(-5 * dt) : 1);
+    candidate.copy(position).addScaledVector(velocity, dt);
     if (type==='cell') {
       if (candidate.length()>config.limit) candidate.setLength(config.limit);
       const nucleus=fieldView.nucleus.position;
@@ -217,6 +223,10 @@ export function createMicroscope(type, ship, cabin, profile) {
       candidate.x=THREE.MathUtils.clamp(candidate.x,-config.limit,config.limit);
       candidate.y=THREE.MathUtils.clamp(candidate.y,-config.limit,config.limit);
       candidate.z=THREE.MathUtils.clamp(candidate.z,-config.span*.34,config.span*.34);
+    }
+    if (dt > 0) {
+      velocity.subVectors(candidate, position).multiplyScalar(1 / dt);
+      speed = velocity.length();
     }
     position.copy(candidate);
   }
@@ -265,6 +275,7 @@ export function createMicroscope(type, ship, cabin, profile) {
     pitch=state.pitch;
     speed=state.speed;
     position.fromArray(state.position);
+    velocity.set(0, 0, 0);
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
   }
 
@@ -273,9 +284,15 @@ export function createMicroscope(type, ship, cabin, profile) {
     const profile = object.userData.specimen?.bacterium;
     if (profile && !bacteria.has(profile)) bacteria.set(profile, object);
   }
-  return {scene,advance,show,pick,snapshot,restore,lens,bacteria,
+  return {scene,advance,show,pick,snapshot,restore,lens,bacteria,swimming,
     get mapPosition() { return { x: position.x / config.limit, y: -position.z / (config.span ? config.span * .34 : config.limit) }; },
     get title(){return inBacterium ? 'Inside ' + fieldView.title : config.title;},
-    get readout(){return type==='virus'?Math.round(speed*100)+' nm/s':speed.toFixed(1)+' µm/s';}
+    get readout(){
+      if (swimming) {
+        const depth = (inBacterium ? .45 : 12) - position.y;
+        return speed.toFixed(2) + ' µm/s · depth ' + depth.toFixed(inBacterium ? 2 : 1) + ' µm';
+      }
+      return type==='virus'?Math.round(speed*100)+' nm/s':speed.toFixed(1)+' µm/s';
+    }
   };
 }

@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js';
 import { createAortaFlight } from './aorta-flight.js';
-import { createMicroscope } from './microscope.js?v=2';
+import { createMicroscope } from './microscope.js?v=3';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
 const gutSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
@@ -35,7 +35,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   empty.background = new THREE.Color(0x10232e);
   const environments = new Map();
   let current, kind, pending = false, failed = false, running = false, progress = 0;
-  let turnLook = 0, climbLook = 0;
+  let turnLook = 0, climbLook = 0, lateralTrim = 0, verticalTrim = 0;
   let returnProgress = null, request = 0;
   const atlas = () => kind === 'atlas' || kind === 'limbs';
   const guided = () => kind === 'aorta' || kind === 'digestive';
@@ -132,7 +132,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     current?.lens?.reset();
     current = null;
     progress = position;
-    turnLook = climbLook = 0;
+    turnLook = climbLook = lateralTrim = verticalTrim = 0;
     pending = true;
     failed = false;
     running = false;
@@ -276,6 +276,17 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     updateControls();
   }
 
+  function pilot() {
+    if (!current || atlas() || lens()?.active || guided() && progress >= 1 || running) return;
+    running = true;
+    updateControls();
+  }
+  function brake() {
+    if (!running) return;
+    running = false;
+    updateControls();
+  }
+
   function step(dt, power, turn, climb) {
     if (!current || atlas()) return;
     if (lens()?.active) {
@@ -287,6 +298,9 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       current.advance?.(dt, progress, climb);
       turnLook = THREE.MathUtils.damp(turnLook, turn * .8, 4, dt);
       climbLook = THREE.MathUtils.damp(climbLook, climb * .8, 4, dt);
+      const manualTrim = running && kind === 'digestive';
+      lateralTrim = THREE.MathUtils.damp(lateralTrim, manualTrim ? turn * .0025 : 0, 5, dt);
+      verticalTrim = THREE.MathUtils.damp(verticalTrim, manualTrim && !current.medium ? climb * .002 : 0, 5, dt);
       if (!running) return;
       progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : 13));
       if (progress === 1) running = false;
@@ -302,7 +316,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       camera.far = guided() ? (kind === 'digestive' ? 1.5 : .25) : 260;
       camera.fov = THREE.MathUtils.clamp((guided() ? 71 : 58) * zoom, 31, 102);
       const look = { x: Math.sin(yaw) + turnLook, y: Math.sin(-pitch) + climbLook };
-      if (guided()) current.show(camera, progress, view, look);
+      if (guided()) current.show(camera, progress, view, look, lateralTrim, verticalTrim);
       else {
         current.show(camera, view, look);
         lens()?.draw(camera, yaw, pitch, zoom);
@@ -328,7 +342,9 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', facts: [], links: [[label, url]] } };
   }
 
-  return { set, toggle, step, draw, pick, updateControls,
+  return { set, toggle, pilot, brake, step, draw, pick, updateControls,
+    get flying() { return running; },
+    get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {
       if (guided() && current) return { path: current.mapPoints, position: current.mapPosition(progress) };
       return current?.mapPosition ? { position: current.mapPosition } : null;
@@ -339,7 +355,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     get overview() { return atlas(); },
     get guided() { return guided(); },
     get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : atlas() ? 'Fly the aorta' : running ? 'Pause' :
-      guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : 'Pilot'; },
+      guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : current?.swimming ? 'Swim' : 'Fly'; },
     get status() { return pending ? 'Loading anatomy…' : failed ? 'Anatomy could not load' :
       (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
     get instruments() { return guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
