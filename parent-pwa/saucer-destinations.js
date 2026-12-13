@@ -66,6 +66,14 @@ export async function resolveCourse(params) {
   return null;
 }
 
+export function findNamedDestination(normalizedName, normalize) {
+  for (const destination of [...earth, ...solarPlanets, ...galaxies]) {
+    const label = destination.name.split(' (')[0];
+    if ([destination.name, label, destination.id].some(name => normalize(name) === normalizedName)) return destination;
+  }
+  return null;
+}
+
 export function courseParams(target) {
   const result = new URLSearchParams({ course: target.type, destination: target.id });
   if (target.type === 'earth' && target.id === 'coordinates') {

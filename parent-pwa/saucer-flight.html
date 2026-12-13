@@ -185,6 +185,15 @@
       <button id="centerCockpit" hidden>Center cockpit view</button>
     </div>
     <div class="options">
+      <details id="voiceControls">
+        <summary>Voice &amp; sound</summary>
+        <div class="controls">
+          <button type="button" id="pilotListen" aria-pressed="false" disabled>Listen</button>
+          <label><input type="checkbox" id="marimbaCues" checked> Marimba cues</label>
+        </div>
+        <output id="pilotVoiceStatus" role="status">Tap Listen and say one command.</output>
+        <p>Try “Blastoff,” “Turn left,” “Brake,” or “Throttle fifty percent.”</p>
+      </details>
       <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
       <details class="site">
         <summary>Earth landing site</summary>
@@ -222,6 +231,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=310"></script>
+<script type="module" src="./saucer-flight.js?v=312"></script>
 </body>
 </html>
