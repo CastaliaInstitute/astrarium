@@ -98,6 +98,7 @@ async function start() {
     $('cockpitToggle').disabled = false;
     $('cockpitToggle').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
     const pointers = new Map();
+    let tap;
     const separation = () => {
       if (pointers.size !== 2) return 0;
       const [a, b] = pointers.values();
@@ -112,12 +113,22 @@ async function start() {
     };
     canvas.addEventListener('pointerdown', event => {
       if (event.button !== 0 || pointers.size >= 2) return;
+      tap = pointers.size ? null : { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     });
     canvas.addEventListener('pointermove', event => {
       const previous = pointers.get(event.pointerId);
-      if (!previous) return;
+      if (!previous) {
+        if (!pointers.size && event.pointerType === 'mouse') {
+          canvas.style.cursor = hitBoardingStairs(event) ? 'pointer' : 'grab';
+        }
+        return;
+      }
+      if (tap?.id === event.pointerId) {
+        if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6) return;
+        tap = null;
+      }
       const before = separation();
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 2) {
@@ -129,9 +140,20 @@ async function start() {
           cameraView === 'follow' ? -1.25 : -.85, cameraView === 'follow' ? 1.25 : .85);
       }
     });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      canvas.addEventListener(type, event => pointers.delete(event.pointerId));
+    canvas.addEventListener('pointerup', event => {
+      if (tap?.id === event.pointerId &&
+          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6 && hitBoardingStairs(event)) {
+        chooseCamera('cockpit');
+        canvas.style.cursor = 'grab';
+      }
+      endPointer(event);
+    });
+    function endPointer(event) {
+      pointers.delete(event.pointerId);
+      if (tap?.id === event.pointerId) tap = null;
     }
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('lostpointercapture', endPointer);
     canvas.addEventListener('wheel', event => {
       if (event.ctrlKey) return;
       event.preventDefault();
@@ -145,6 +167,19 @@ async function start() {
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
   const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  const stairs = ship.getObjectByName('Rear-left boarding stairs');
+  const boardingRay = new THREE.Raycaster();
+  const rayPoint = new THREE.Vector2();
+
+  function hitBoardingStairs(event) {
+    if (domain !== 'earth' || isFlying || driving || cameraView !== 'follow' || !stairs?.visible) return false;
+    const rect = canvas.getBoundingClientRect();
+    rayPoint.set((event.clientX - rect.left) / rect.width * 2 - 1,
+      1 - (event.clientY - rect.top) / rect.height * 2);
+    boardingRay.setFromCamera(rayPoint, camera);
+    return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
+  }
+
   bindSaucerPaint($('saucerPaint'), setPaint);
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
