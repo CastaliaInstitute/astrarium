@@ -142,6 +142,7 @@ async function start() {
   const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ');
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
+  let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower;
   let inspectedLandmark;
   let yokeDrag, yokeYaw = 0, yokePitch = 0;
   function releaseYoke() {
@@ -179,7 +180,7 @@ async function start() {
     };
     canvas.addEventListener('pointerdown', event => {
       if (event.button !== 0 || yokeDrag || pointers.size >= 2) return;
-      if (!pointers.size && yokes.includes(hitDashboard(event))) {
+      if (!bodyActive && !pointers.size && yokes.includes(hitDashboard(event))) {
         yokeDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
         canvas.setPointerCapture(event.pointerId);
         return;
@@ -199,7 +200,7 @@ async function start() {
       const previous = pointers.get(event.pointerId);
       if (!previous) {
         if (!pointers.size && event.pointerType === 'mouse') {
-          canvas.style.cursor = (hitBoardingStairs(event) || hitDashboard(event)) ? 'pointer' : 'grab';
+          canvas.style.cursor = (!bodyActive && (hitBoardingStairs(event) || hitDashboard(event))) ? 'pointer' : 'grab';
         }
         return;
       }
@@ -221,6 +222,11 @@ async function start() {
     canvas.addEventListener('pointerup', event => {
       if (tap?.id === event.pointerId &&
           Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6) {
+        if (bodyActive) {
+          inspectAt(event);
+          endPointer(event);
+          return;
+        }
         if (hitBoardingStairs(event)) {
           chooseCamera('cockpit');
           endPointer(event);
@@ -1064,7 +1070,84 @@ async function start() {
     return (local ? 'Local' : 'World') + (isFlying ? ' · Air' : '');
   }
 
+  function syncBody() {
+    if (!bodyActive) return;
+    $('world').classList.toggle('body-overview', !!bodyMode?.overview);
+    $('flightLayer').textContent = 'Body';
+    const status = bodyMode?.status ?? 'Loading anatomy…';
+    if ($('status').textContent !== status) $('status').textContent = status;
+    $('instruments').textContent = bodyMode?.instruments ?? '';
+    $('start').textContent = bodyMode?.action ?? 'Loading…';
+    $('start').disabled = !bodyMode || bodyMode.pending;
+    updateThrottleReadout();
+    if (!projectionMode) updateTouchPilot();
+  }
+
+  async function openBody(view = 'atlas') {
+    const request = ++bodyRequest;
+    if (!bodyActive) {
+      previousBodyPower = $('power').value;
+      cancelLocationRequest();
+      endLandmarkInspection();
+      inspector.dismiss();
+      resetTouchInput?.();
+      if (miniMap?.visible) $('miniMapToggle').click();
+      $('power').value = 70;
+      bodyActive = true;
+      $('world').classList.add('body-mode');
+      $('bodyToggle').textContent = 'Exit Body';
+      $('bodyControls').hidden = !bodyMode;
+      setUnderway(true);
+      updateLandingGear(false);
+      updatePropellers(false, 1);
+      voiceInput.expires = 0;
+      for (const direction of ['up', 'down'])
+        document.querySelector('[data-flight="' + direction + '"]').hidden = false;
+      syncBody();
+    }
+    try {
+      if (!bodyMode) {
+        const { createBodyMode } = await import('./voyage/body-mode.js');
+        if (request !== bodyRequest) return;
+        bodyMode = createBodyMode(ship, cabin, {
+          resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
+          change: syncBody, dismiss: () => inspector.dismiss()
+        });
+      }
+      $('bodyControls').hidden = false;
+      await bodyMode.set(view);
+    } catch (error) {
+      if (request !== bodyRequest) return;
+      $('status').textContent = 'Body mode could not load.';
+      console.error(error);
+    }
+  }
+
+  function closeBody() {
+    ++bodyRequest;
+    bodyActive = false;
+    resetTouchInput?.();
+    inspector.dismiss();
+    $('world').classList.remove('body-mode', 'body-overview');
+    $('bodyToggle').textContent = 'Body';
+    $('bodyControls').hidden = true;
+    $('power').value = previousBodyPower;
+    $('start').disabled = false;
+    viewScene.add(ship, cabin);
+    camera.near = viewScene === solarSystem ? .001 : .22;
+    camera.far = viewScene === earth ? 400000 : viewScene === solarSystem ? 650 * solarRenderUnits : 120000000;
+    cameraYaw = cameraPitch = 0;
+    cameraZoom = 1;
+    chooseCamera(cameraView);
+    $('worldWeather').hidden = domain !== 'earth';
+    sync();
+    if (!projectionMode) updateTouchPilot();
+  }
+
+  $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
+
   function sync() {
+    if (bodyActive) return syncBody();
     const onEarth = domain === 'earth';
     const afloat = onEarth && medium === 'surface';
     const mode = onEarth ? (driving ? 'drive' : afloat ? 'surface' : isFlying ? medium : 'parked') : running ? 'warp' : 'coast';
@@ -1286,6 +1369,20 @@ async function start() {
   let touchActionTarget = 'start';
   let resetTouchInput;
   function updateTouchPilot() {
+    if (bodyActive) {
+      touchActionTarget = 'start';
+      $('touchPilot').dataset.mode = 'body';
+      $('touchAction').textContent = $('start').textContent;
+      $('touchAction').disabled = $('start').disabled;
+      $('touchDrive').hidden = $('touchWaterBrake').hidden = true;
+      $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = !bodyMode || bodyMode.overview;
+      $('touchTelemetry').hidden = $('touchHeight').hidden = false;
+      $('touchSteeringLabel').textContent = bodyMode?.guided ? 'Look' : 'Pitch / turn';
+      $('touchSpeed').value = bodyMode?.status ?? '';
+      $('touchHeight').value = bodyMode?.instruments ?? '';
+      return;
+    }
+    $('touchAction').disabled = false;
     const afloat = domain === 'earth' && medium === 'surface';
     const piloting = isFlying || driving || afloat || domain === 'space';
     const mode = piloting ? (driving ? 'road' : domain === 'space' ? 'space' : medium) : 'parked';
@@ -1333,8 +1430,8 @@ async function start() {
     const resetSteering = bindThumbstick($('steeringStick'), {
       onMove: (x, y) => {
         touchYaw = x;
-        touchPitch = driving ? 0 : y;
-        if ((touchYaw || touchPitch) && (following || orbitAscent)) clearCourseHold();
+        touchPitch = !bodyActive && driving ? 0 : y;
+        if (!bodyActive && (touchYaw || touchPitch) && (following || orbitAscent)) clearCourseHold();
       }
     });
     resetTouchInput = () => { resetThrottle(); resetSteering(); };
@@ -1346,6 +1443,7 @@ async function start() {
 
   $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
+    if (bodyActive) return bodyMode?.toggle();
     endLandmarkInspection();
     cancelLocationRequest();
     if (domain === 'space') {
@@ -1402,7 +1500,7 @@ async function start() {
   function setAction(action, held) {
     if (held) {
       actions.add(action);
-      if (following) {
+      if (!bodyActive && following) {
         following = orbitAscent = false;
         sync();
       }
@@ -1424,7 +1522,7 @@ async function start() {
   });
   window.addEventListener('keyup', event => setAction(keys[event.code], false));
   window.addEventListener('blur', () => actions.clear());
-  const crewAllowed = () => !projectionMode && $('acceptCrew').checked;
+  const crewAllowed = () => !bodyActive && !projectionMode && $('acceptCrew').checked;
   let crewInputs = { yaw: 0, pitch: 0, expires: 0 };
   let crewNavigation = 0;
 
@@ -1716,6 +1814,10 @@ async function start() {
   function inspectAt(event) {
     aimAtPointer(event);
     const ray = boardingRay;
+    if (bodyActive) {
+      const hit = bodyMode?.pick(ray);
+      return hit ? inspector.open(hit.detail, hit.point, 'body') : inspector.dismiss();
+    }
     const hull = cameraView === 'follow' ? ray.intersectObject(ship, true)
       .find(renderedHit) : undefined;
     if (domain === 'earth') {
@@ -2063,7 +2165,10 @@ async function start() {
     }
   } : null);
 
-  if (!projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  const startsInBody = route.get('mode') === 'body';
+  if (startsInBody) openBody(route.get('view') || 'atlas');
+
+  if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
@@ -2090,6 +2195,7 @@ async function start() {
     themeToggle.addEventListener('click', stopMissionMusic);
   }
   function runVoiceCommand(command) {
+    if (bodyActive) return 'Use the Body flight controls.';
     if (!command) {
       cues.play('reject');
       return 'Command not recognized.';
@@ -2196,6 +2302,23 @@ async function start() {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
+    if (bodyActive) {
+      if (!bodyMode) return;
+      if (touchThrottle) {
+        const power = $('power');
+        power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
+        updateThrottleReadout();
+      }
+      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'));
+      const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
+      inspector.update(camera, 'body');
+      renderer.render(scene, camera);
+      if (now >= nextDisplay) {
+        nextDisplay = now + 100;
+        bodyMode.updateControls();
+      }
+      return;
+    }
     if (domain === 'earth') {
       const count = streamed.tiles;
       const before = surfaceElevation(latitude, longitude);

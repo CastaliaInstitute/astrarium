@@ -1,0 +1,276 @@
+import * as THREE from '../vendor/three.module.js';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const sphere = new THREE.SphereGeometry(1, 32, 20);
+const make = (geometry, color, extra = {}) => new THREE.Mesh(geometry,
+  new THREE.MeshStandardMaterial({ color, roughness: .44, ...extra }));
+const cellularSource = 'https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells';
+const sizeSource = 'https://openstax.org/books/microbiology/pages/1-3-types-of-microorganisms';
+const bloodSource = 'https://openstax.org/books/anatomy-and-physiology-2e/pages/18-3-erythrocytes';
+
+function named(object, title, fact, url = cellularSource) {
+  object.userData.specimen = { title, category: 'Illustrated anatomy', facts: [fact],
+    links: [['OpenStax reference', url]] };
+  return object;
+}
+
+const profiles = [[0,.47],[.19,.48],[.4,.62],[.62,.96],[.78,1.08],[.91,.83],[.98,.43],[1,0],
+  [.98,-.43],[.91,-.83],[.78,-1.08],[.62,-.96],[.4,-.62],[.19,-.48],[0,-.47]];
+const redGeometry = new THREE.LatheGeometry(profiles.slice().reverse().map(([x,y])=>new THREE.Vector2(x * 3.75,y)), 44);
+const redMaterial = new THREE.MeshStandardMaterial({ color: 0xc23a4a, roughness: .38, metalness: .04 });
+function redCell() {
+  return named(new THREE.Mesh(redGeometry, redMaterial), 'Red blood cell', ['Typical diameter', '7–8 µm'], bloodSource);
+}
+
+function whiteCell() {
+  const object = make(sphere, 0xc7a9d4, { roughness: .55 });
+  const geometry = sphere.clone();
+  const a = geometry.attributes.position;
+  for (let i=0; i<a.count; i++) {
+    const x=a.getX(i), y=a.getY(i), z=a.getZ(i);
+    const bump=1+.041*Math.sin(x*22+y*17)*Math.cos(z*21-y*18);
+    a.setXYZ(i,x*bump,y*bump,z*bump);
+  }
+  geometry.computeVertexNormals();
+  object.geometry = geometry;
+  object.scale.setScalar(5.7);
+  return named(object,'White blood cell',['Illustrated diameter','11 µm'], sizeSource);
+}
+
+const bacteriaGeometry = new THREE.CapsuleGeometry(.31, 1.02, 9, 18);
+const bacteriaMaterial = new THREE.MeshStandardMaterial({ color:0x65bc90, roughness:.48, emissive:0x082017, emissiveIntensity:.22 });
+function bacterium() {
+  return named(new THREE.Mesh(bacteriaGeometry,bacteriaMaterial),'Rod-shaped bacterium',
+    ['Illustrated length','1.6 µm'],sizeSource);
+}
+
+const virusCore = new THREE.IcosahedronGeometry(.40, 3);
+const coreMaterial = new THREE.MeshStandardMaterial({color:0x9e84ec,roughness:.44});
+const spikeMaterial = new THREE.MeshStandardMaterial({color:0xe1a9d6,roughness:.46});
+const spike = new THREE.CapsuleGeometry(.020, .105, 4, 7);
+const axisY = V(0,1,0);
+function virus() {
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(virusCore, coreMaterial));
+  const pins = new THREE.InstancedMesh(spike,spikeMaterial,32);
+  const dummy = new THREE.Object3D();
+  for (let i=0; i<32; i++) {
+    const y=(i+.5)/16-1, a=i*2.399963, r=Math.sqrt(1-y*y);
+    const dir=V(r*Math.cos(a),y,r*Math.sin(a));
+    dummy.position.copy(dir).multiplyScalar(.44);
+    dummy.quaternion.setFromUnitVectors(axisY,dir);
+    dummy.updateMatrix();
+    pins.setMatrixAt(i,dummy.matrix);
+  }
+  group.add(pins);
+  return named(group,'Illustrative enveloped virus',['Illustrated diameter','About 100 nm'],
+    'https://openstax.org/books/microbiology/pages/6-1-viruses');
+}
+
+const microbiomeSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
+const palette = {
+  oral: { title:'Oral microbiome', size:11, span:32, flow:.75, scale:.12, distance:4.7, color:0x33211e, limit:5, particles:45 },
+  stomach: { title:'Stomach microbiome', size:12, span:34, flow:1.35, scale:.13, distance:5, color:0x3e2722, limit:5, particles:10 },
+  smallGut: { title:'Small intestine microbiome', size:12, span:34, flow:1.2, scale:.13, distance:5, color:0x342227, limit:5, particles:28 },
+  blood: { title:'Blood flow', size:40, span:140, flow:7, scale:.38, distance:9, color:0x260e18, limit:19 },
+  bacteria: { title:'Bacteria sample', size:9, span:35, flow:.85, scale:.11, distance:4.5, color:0x102823, limit:5 },
+  biome: { title:'Colon microbiome', particles:82, size:13, span:40, flow:1.7, scale:.14, distance:5.3, color:0x302131, limit:6 },
+  virus: { title:'Virus sample', size:6, span:26, flow:.62, scale:.075, distance:3.4, color:0x211737, limit:3.5 },
+  cell: { title:'Inside an animal cell', size:24, scale:.25, distance:5.5, color:0x13323c, limit:10.6 }
+};
+
+function chamber(scene) {
+  const objects = new THREE.Group();
+  const membrane = make(sphere, 0x3d8194, { side:THREE.BackSide, roughness:.7, emissive:0x12303c, emissiveIntensity:.65 });
+  membrane.scale.setScalar(12);
+  scene.add(membrane, objects);
+
+  const nucleus = named(make(sphere,0x8d76b9,{roughness:.61}), 'Nucleus', ['Function','Houses most of the cell’s DNA']);
+  nucleus.scale.set(3.95,3.58,3.7);
+  nucleus.position.set(-3.8,.9,-1.3);
+  objects.add(nucleus);
+
+  for (const [x,y,z,roll] of [[2,3,-4,.65],[6,-2,-3,-.2],[-1,-4,-5,.3],[3,3,4,-.5],[1,-4,4,.7]]) {
+    const group = named(new THREE.Group(),'Mitochondrion',['Function','Produces ATP through cellular respiration']);
+    const shell = make(new THREE.CapsuleGeometry(.47,1.25,10,24),0xf0a373,{transparent:true,opacity:.55,depthWrite:false});
+    shell.rotation.z=Math.PI/2;
+    group.add(shell);
+    for(let i=0;i<6;i++){
+      const fold=make(new THREE.TorusGeometry(.29,.042,8,24,Math.PI*1.65),0xf5b57d);
+      fold.position.x=(i-2.5)*.24;
+      fold.rotation.y=Math.PI/2;
+      fold.rotation.z=i*.62;
+      group.add(fold);
+    }
+    group.position.set(x,y,z);
+    group.rotation.z=roll;
+    objects.add(group);
+  }
+
+  const golgi = named(new THREE.Group(),'Golgi apparatus',['Function','Sorts and packages cargo for transport']);
+  for (let i=0;i<6;i++) {
+    const bend=new THREE.CatmullRomCurve3([V(-1.6,0,.7),V(-.65,.28,.18),V(.4,.3,-.16),V(1.65,0,.18)]);
+    const slab=make(new THREE.TubeGeometry(bend,28,.16,10,false),0x89d494);
+    slab.scale.z=2;
+    slab.position.y=i*.33;
+    slab.rotation.y=i*.075;
+    golgi.add(slab);
+  }
+  golgi.position.set(4.8,-2,-5.4);
+  golgi.rotation.z=.35;
+  objects.add(golgi);
+
+  const er = named(new THREE.Group(),'Endoplasmic reticulum',['Function','A membrane network involved in protein and lipid production']);
+  for(let i=0;i<8;i++){
+    const arc=make(new THREE.TorusGeometry(4+i*.21,.071,8,64,Math.PI*(.68+(i%3)*.12)),0x52a9b5);
+    arc.rotation.set(i*.35,.38+i*.66,.33);
+    er.add(arc);
+  }
+  er.position.copy(nucleus.position);
+  objects.add(er);
+
+  const vesicleMaterial=new THREE.MeshStandardMaterial({color:0x82e0cf,roughness:.38,emissive:0x154e51,emissiveIntensity:.34});
+  const cargo = Array.from({length:44},(_,i)=>{
+    const item=named(new THREE.Mesh(sphere,vesicleMaterial),'Transport vesicle',['Function','Moves cargo within the cell']);
+    item.scale.setScalar(.1+(i%4)*.041);
+    objects.add(item);
+    return item;
+  });
+  function animate(time) {
+    for(let i=0;i<cargo.length;i++){
+      const angle=i*2.39996+time*(.21+(i%7)*.046);
+      const phase=i*.91+time*.27;
+      const r=4.4+(i%8)*.65;
+      cargo[i].position.set(r*Math.cos(angle),Math.sin(phase)*(2+(i%6)*.75),r*Math.sin(angle));
+    }
+  }
+  return {objects,animate,nucleus};
+}
+
+function field(scene,type,config) {
+  let seed=56580;
+  const random=()=> {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  };
+  const group = new THREE.Group();
+  scene.add(group);
+  const coccal = new THREE.SphereGeometry(.32,20,14);
+  const bioMaterial = new THREE.MeshStandardMaterial({color:0xccb67c,roughness:.53});
+  const factories={blood:redCell,virus};
+  const count=config.particles ?? ({blood:55,bacteria:52,virus:40}[type]);
+  const extent=config.size*.37;
+  const particles=Array.from({length:count},(_,i)=>{
+    const object=type==='blood'&&i%22===0?whiteCell():config.particles&&i%4===0
+      ? named(new THREE.Mesh(coccal,bioMaterial),'Coccus-shaped microbe',['Context',config.title], microbiomeSource)
+      : (factories[type] ?? bacterium)();
+    const angle=random()*Math.PI*2;
+    const radius=Math.sqrt(random())*extent;
+    group.add(object);
+    return {object,x:Math.cos(angle)*radius,y:Math.sin(angle)*radius,z:random()*config.span,
+      rate:.72+random()*.6,phase:random()*Math.PI*2};
+  });
+  // A nearby specimen always provides a readable scale even before the first drift cycle.
+  Object.assign(particles[1],{x:-config.size*.14,y:config.size*.018,z:config.span*.48,phase:.65});
+  function animate(time) {
+    for (const {object,x,y,z,rate,phase} of particles) {
+      const downstream=THREE.MathUtils.euclideanModulo(z-time*config.flow*rate,config.span)-config.span*.5;
+      const drift=config.size*.018;
+      object.position.set(x+drift*Math.sin(time*.61+phase),y+drift*Math.cos(time*.46+phase),downstream);
+      object.rotation.set(.5*Math.sin(phase+time*.39*rate),phase+time*.31*rate,.23*Math.cos(phase+time*.43));
+    }
+  }
+  return {objects:group,animate};
+}
+
+export function createMicroscope(type, ship, cabin) {
+  const config=palette[type];
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(config.color);
+  scene.fog=new THREE.FogExp2(config.color,type==='cell'?.033:1/(config.size*2.2));
+  const fieldView=type==='cell'?chamber(scene):field(scene,type,config);
+  const key=new THREE.DirectionalLight(0xffddd1,2.55);
+  key.position.set(-1,2,3);
+  const rim=new THREE.DirectionalLight(0x89d9fa,1.65);
+  rim.position.set(1,-.3,-2);
+  const beam=new THREE.PointLight(type==='blood'?0xff938b:0xb4f4f6,config.size**2*.48,config.size*3,2);
+  scene.add(key,rim,new THREE.AmbientLight(0x9ea9dc,1.1),beam);
+  const position=type==='cell'?V(0,1.4,8):V(0,0,config.distance*.78);
+  const direction=V(0,0,-1), up=V(), side=V(), aim=V(), candidate=V();
+  const attitude=new THREE.Matrix4();
+  let yaw=0,pitch=0,speed=0,clock=0;
+
+  function advance(dt, power, turn, climb) {
+    clock+=dt;
+    yaw+=turn*dt*1.25;
+    pitch=THREE.MathUtils.clamp(pitch+climb*dt*.95,-1.36,1.36);
+    direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+    speed=power*config.size*.23;
+    candidate.copy(position).addScaledVector(direction,speed*dt);
+    if (type==='cell') {
+      if (candidate.length()>config.limit) candidate.setLength(config.limit);
+      const nucleus=fieldView.nucleus.position;
+      const fromNucleus=aim.subVectors(candidate,nucleus);
+      if (fromNucleus.length()<4.1) candidate.copy(nucleus).add(fromNucleus.setLength(4.1));
+    } else {
+      candidate.x=THREE.MathUtils.clamp(candidate.x,-config.limit,config.limit);
+      candidate.y=THREE.MathUtils.clamp(candidate.y,-config.limit,config.limit);
+      candidate.z=THREE.MathUtils.clamp(candidate.z,-config.span*.34,config.span*.34);
+    }
+    position.copy(candidate);
+  }
+
+  function show(camera, view, look) {
+    if (ship.parent!==scene) scene.add(ship,cabin);
+    fieldView.animate(clock);
+    side.crossVectors(direction,axisY).normalize();
+    up.crossVectors(side,direction).normalize();
+    ship.scale.set(config.scale*hullLengthScale,config.scale,config.scale);
+    ship.position.copy(position);
+    ship.quaternion.setFromRotationMatrix(attitude.makeBasis(direction,up,side));
+    ship.visible=view==='follow';
+    cabin.visible=!ship.visible;
+    cabin.position.copy(position);
+    cabin.quaternion.copy(ship.quaternion);
+    cabin.scale.copy(ship.scale);
+    beam.position.copy(position).addScaledVector(direction,config.distance*.6).addScaledVector(up,config.distance*.3);
+    if (ship.visible) {
+      const chase=type==='cell'?2.1:config.distance*.65;
+      camera.position.copy(position).addScaledVector(direction,-chase).addScaledVector(up,chase*.37);
+      if (type==='cell' && camera.position.length()>11.55) camera.position.setLength(11.55);
+      aim.copy(position).addScaledVector(direction,chase*.6);
+      camera.up.copy(up);
+    } else {
+      setWindowCamera(camera,cabin,view,aim);
+    }
+    aim.addScaledVector(side,look.x*config.scale*3).addScaledVector(up,look.y*config.scale*3);
+    camera.lookAt(aim);
+  }
+
+  function pick(ray) {
+    const hit=ray.intersectObject(fieldView.objects,true)[0];
+    for (let item=hit?.object;item;item=item.parent)
+      if (item.userData.specimen) return { detail:item.userData.specimen, point:hit.point };
+    return null;
+  }
+
+  function snapshot() {
+    return {clock,yaw,pitch,position:position.toArray(),speed};
+  }
+
+  function restore(state) {
+    clock=state.clock;
+    yaw=state.yaw;
+    pitch=state.pitch;
+    speed=state.speed;
+    position.fromArray(state.position);
+    direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  }
+
+  return {scene,advance,show,pick,snapshot,restore,
+    get title(){return config.title;},
+    get readout(){return type==='virus'?Math.round(speed*100)+' nm/s':speed.toFixed(1)+' µm/s';}
+  };
+}
