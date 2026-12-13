@@ -1043,5 +1043,6 @@ async function start() {
 
 start().catch(error => {
   $('status').textContent = error.message || 'Global flight could not start.';
+  $('flightDrawer').open = true;
   for (const button of document.querySelectorAll('button')) button.disabled = true;
 });
