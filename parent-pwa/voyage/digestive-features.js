@@ -1,3 +1,4 @@
+import { bacterium } from './bacteria.js?v=3';
 import * as THREE from '../vendor/three.module.js';
 
 const anatomy = 'https://www.ncbi.nlm.nih.gov/books/NBK613074/';
@@ -52,18 +53,35 @@ export function createDigestiveFeatures(scene, path, stations) {
   water.setIndex(index);
   const poolMaterial = new THREE.MeshStandardMaterial({
     color: 0xbe8042, emissive: 0x422c12, emissiveIntensity: .22,
-    roughness: .24, metalness: .11, transparent: true, opacity: .73, side: THREE.DoubleSide, depthWrite: false
+    roughness: .24, metalness: .11, transparent: true, opacity: .51, side: THREE.DoubleSide, depthWrite: false
   });
   const pool = new THREE.Mesh(water, poolMaterial);
   pool.frustumCulled = false;
   scene.add(pool);
   const flow = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7),
-    new THREE.MeshStandardMaterial({ color: 0xf4bd6e, transparent: true, opacity: .67,
+    new THREE.MeshStandardMaterial({ color: 0xf5d6a0, transparent: true, opacity: .38,
       roughness: .37, emissive: 0x865620, emissiveIntensity: .4 }), 120);
   flow.frustumCulled = false;
   flow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  flow.visible = false;
   scene.add(flow);
   const mote = new THREE.Object3D();
+  const microbes = new THREE.Group();
+  const colonies = [
+    { from: 1, to: 4, type: 'oral', count: 10, reach: .012 },
+    { from: 15, to: 21, type: 'stomach', count: 11, reach: .018 },
+    { from: 23, to: 48, type: 'smallGut', count: 28, reach: .007 },
+    { from: 49, to: stations.length - 5, type: 'biome', count: 64, reach: .013 }
+  ].flatMap(({ from, to, type, count, reach }) => {
+    const lo = atStation(from), hi = atStation(to);
+    return Array.from({ length: count }, (_, index) => {
+      const object = bacterium(type, index);
+      object.scale.setScalar(.00089 + (index % 5) * .00029);
+      microbes.add(object);
+      return { object, lo, hi, reach, phase: (index + .5) / count, angle: index * 2.39996 };
+    });
+  });
+  scene.add(microbes);
   let age = 0, depth = 0, mode = 'track';
 
   function axes(at) {
@@ -123,11 +141,28 @@ export function createDigestiveFeatures(scene, path, stations) {
       mote.updateMatrix();
       flow.setMatrixAt(i, mote.matrix);
     }
+    flow.visible = true;
     flow.instanceMatrix.needsUpdate = true;
+    for (const colony of colonies) {
+      const { object, lo, hi, reach, phase, angle } = colony;
+      const fraction = THREE.MathUtils.lerp(lo, hi, (phase + age * .005 / (hi - lo)) % 1);
+      object.visible = Math.abs(fraction - at) < .092;
+      if (!object.visible) continue;
+      axes(fraction);
+      const drift = angle + age * .23, radius = reach * (.60 + .36 * Math.sin(phase * 57));
+      path.getPointAt(fraction, object.position).addScaledVector(lateral, radius * Math.cos(drift))
+        .addScaledVector(vertical, radius * Math.sin(drift));
+      object.rotation.set(angle * .3 + age * .46, drift, phase * 8);
+    }
   }
   return { advance, draw, altitude, toggle, landmarks,
     pick(ray) {
       const hit = ray.intersectObject(valves, true)[0];
+      const specimens = ray.intersectObjects(microbes.children.filter(object => object.visible), true);
+      const sample = specimens[0];
+      if (sample && (!hit || sample.distance < hit.distance)) {
+        return { detail: sample.object.parent.userData.specimen, point: sample.point };
+      }
       return hit ? { detail: hit.object.userData.anatomy, point: hit.point } : null;
     },
     action(at) { return contains(at) ? ({ track: 'Float', float: 'Dive', dive: 'Surface' })[mode] : null; },

@@ -1,100 +1,108 @@
 import * as THREE from '../../vendor/three.module.js';
 import { createAluminumSaucer, hullLengthScale } from '../../models/aluminum-saucer.js?v=321';
+import { equatorialDirection, gaiaCatalog, gaiaPoints } from '../../sky/gaia-starfield.js';
 
-const duration = 12;
+const duration = 6;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
-camera.position.set(0, 1.0, 11);
-camera.lookAt(0, 0, 0);
+scene.background = new THREE.Color(0x02040b);
+const camera = new THREE.PerspectiveCamera(44, 1, .04, 470);
 const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-const cut = 6.4;
 const credit = document.querySelector('#credit a');
-const sources = {
-  hubble: ['https://esahubble.org/images/heic0506a/', 'Hubble, visible light · NASA, ESA, S. Beckwith (STScI), and the Hubble Heritage Team (STScI/AURA)'],
-  webb: ['https://esawebb.org/images/potm2308b/', 'Webb, near-infrared · ESA/Webb, NASA & CSA, A. Adamo (Stockholm University) and the FEAST JWST team'],
-  infrared: ['https://esawebb.org/images/potm2308d/', 'Webb, mid-infrared · ESA/Webb, NASA & CSA, A. Adamo (Stockholm University) and the FEAST JWST team']
-};
+const title = document.querySelector('#destination');
+const sources = [
+  ['https://esahubble.org/images/heic0506a/', 'Hubble visible light · NASA, ESA and the Hubble Heritage Team'],
+  ['https://esawebb.org/images/potm2308b/', 'Webb near-infrared · ESA/Webb, NASA & CSA, A. Adamo and FEAST'],
+  ['https://esawebb.org/images/potm2308d/', 'Webb mid-infrared · ESA/Webb, NASA & CSA, A. Adamo and FEAST']
+];
 const loader = new THREE.TextureLoader();
-const textures = await Promise.all(['m51-hubble', 'm51-nircam', 'm51-miri'].map(async name => {
-  const texture = await loader.loadAsync('./assets/' + name + '.jpg');
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}));
+const [catalog, ...images] = await Promise.all([gaiaCatalog().catch(() => []),
+  ...['m51-hubble', 'm51-nircam', 'm51-miri'].map(async name => {
+    const texture = await loader.loadAsync('./assets/' + name + '.jpg');
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 6;
+    return texture;
+  })
+]);
 
+const direction = equatorialDirection({ ra: THREE.MathUtils.degToRad(202.47), dec: THREE.MathUtils.degToRad(47.20) });
+const sky = gaiaPoints(catalog, { radius: 332, size: 1.28, brightness: 1.25 });
+sky.quaternion.setFromUnitVectors(direction, new THREE.Vector3(0, 0, -1));
+scene.add(sky);
+
+const depthImage = document.createElement('canvas');
+depthImage.width = depthImage.height = 128;
+const ink = depthImage.getContext('2d');
+ink.drawImage(images[0].image, 0, 0, 128, 128);
+const pixels = ink.getImageData(0, 0, 128, 128).data;
+const diskGeometry = new THREE.PlaneGeometry(29, 27, 105, 105);
+const uv = diskGeometry.attributes.uv, vertices = diskGeometry.attributes.position;
+for (let i = 0; i < vertices.count; i++) {
+  const x = Math.round(uv.getX(i) * 127), y = Math.round((1 - uv.getY(i)) * 127);
+  const offset = (y * 128 + x) * 4;
+  const light = (pixels[offset] * 2 + pixels[Math.max(0, offset - 1024)] +
+    pixels[Math.min(pixels.length - 4, offset + 1024)]) / 1020;
+  vertices.setZ(i, 1.08 * light * light - .54 * Math.hypot(uv.getX(i) - .5, uv.getY(i) - .5));
+}
 const photo = new THREE.ShaderMaterial({
-  uniforms: { primary: { value: textures[0] }, infrared: { value: textures[2] },
-    frame: { value: new THREE.Vector2(1, 1) }, centre: { value: new THREE.Vector2(.5, .5) },
-    filterMix: { value: 0 } },
-  depthTest: false, depthWrite: false, toneMapped: false,
-  vertexShader: `
-    varying vec2 screenUV;
+  uniforms: { visibleLight: { value: images[0] }, nearIR: { value: images[1] }, midIR: { value: images[2] },
+    webb: { value: 0 }, miri: { value: 0 } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  vertexShader: `varying vec2 imageUV;
+    void main() { imageUV=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D visibleLight, nearIR, midIR;
+    uniform float webb,miri;
+    varying vec2 imageUV;
     void main() {
-      screenUV = uv;
-      gl_Position = vec4(position.xy, 0., 1.);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D primary, infrared;
-    uniform vec2 frame, centre;
-    uniform float filterMix;
-    varying vec2 screenUV;
-    void main() {
-      vec2 point = centre + (screenUV - .5) * frame;
-      vec3 rgb = mix(texture2D(primary, point).rgb, texture2D(infrared, point).rgb, filterMix);
-      float shade = 1. - .44 * smoothstep(.33,.78,length((screenUV-.5)*vec2(1.,.76)));
-      gl_FragColor = vec4(rgb * shade, 1.);
+      vec2 p=imageUV;
+      vec2 local=vec2(.5)+(p-vec2(.48,.505))*1.06;
+      vec3 hubble=texture2D(visibleLight,p).rgb;
+      vec3 infrared=mix(texture2D(nearIR,local).rgb,texture2D(midIR,local).rgb,miri);
+      vec3 light=max(vec3(0.),mix(hubble,infrared,webb)-vec3(.009,.010,.013));
+      vec2 edge=min(p,1.-p);
+      float mask=smoothstep(.006,.115,min(edge.x,edge.y));
+      gl_FragColor=vec4(light,mask);
       #include <colorspace_fragment>
-    }
-  `
+    }`
 });
-const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), photo);
-backdrop.frustumCulled = false;
-backdrop.renderOrder = -1;
-scene.add(backdrop);
+const disk = new THREE.Mesh(diskGeometry, photo);
+disk.rotation.set(-.14, -.24, -.11);
+scene.add(disk);
 
 const { ship, setPaint, setUnderway, updateLandingGear } = createAluminumSaucer();
 setPaint('red');
 setUnderway(true);
 updateLandingGear(false);
 scene.add(ship);
-function light(color, intensity, x, y, z) {
-  const source = new THREE.DirectionalLight(color, intensity);
-  source.position.set(x, y, z);
-  scene.add(source);
-  return source;
-}
-const key = light(0xffdcc8, 3.4, -2, 3, -1);
-light(0x88afff, 1.8, 2, .8, 3);
-scene.add(new THREE.HemisphereLight(0xe7e1ff, 0x3f304c, 1.0));
+const key = new THREE.DirectionalLight(0xffdcc8, 3.4);
+key.position.set(-2, 3, -1);
+const fill = new THREE.DirectionalLight(0x88afff, 1.8);
+fill.position.set(2, .8, 3);
+scene.add(key, fill, new THREE.HemisphereLight(0xe7e1ff, 0x3f304c, 1.0));
 
-const smooth = THREE.MathUtils.smoothstep;
+const { smoothstep, lerp } = THREE.MathUtils;
 let source;
 function draw(time) {
-  const approach = time < cut;
-  const progress = approach ? smooth(time, 0, cut) : smooth(time, cut, duration);
-  const infrared = smooth(time, 8.6, 10.15);
-  const texture = textures[approach ? 0 : 1];
-  const imageAspect = texture.image.width / texture.image.height;
-  const scale = approach ? 1.025 + .17 * progress : 1.35 + .18 * progress;
-  photo.uniforms.primary.value = texture;
-  photo.uniforms.frame.value.set(Math.min(1, camera.aspect / imageAspect) / scale,
-    Math.min(1, imageAspect / camera.aspect) / scale);
-  photo.uniforms.centre.value.set(approach ? .51 - .035 * progress : .53 - .009 * progress,
-    approach ? .515 + .014 * progress : .48 - .041 * progress);
-  photo.uniforms.filterMix.value = approach ? 0 : infrared;
-
-  const hullScale = approach ? .44 + .058 * progress : .51 - .11 * progress;
-  ship.scale.set(hullScale * hullLengthScale, hullScale, hullScale);
-  ship.position.set(approach ? 2.85 - 1.2 * progress : 1.63 - 2.65 * progress,
-    approach ? -.95 - .58 * progress : -1.43 + .08 * progress, approach ? .05 : .1 + .12 * progress);
-  ship.rotation.set(-.06 + .13 * progress, 2.53 + .42 * progress, -.1 + .11 * progress);
-  key.color.setHex(approach ? 0xffdcc8 : 0xfcb58f);
-  const nextSource = approach ? 'hubble' : infrared > .5 ? 'infrared' : 'webb';
-  if (source !== nextSource) {
-    source = nextSource;
+  const t = THREE.MathUtils.clamp(time / duration, 0, 1);
+  const cruise = t < .70 ? (t / .70) ** 1.28 : 1 + .10 * smoothstep(t, .7, 1);
+  const range = 17 + 146 * (1 - Math.min(cruise, 1)) ** 1.22 - (cruise - 1) * 44 * Number(cruise > 1);
+  const bank = smoothstep(t, .50, 1);
+  camera.position.set(lerp(-10, 5.6, bank), lerp(3.2, -1.25, bank), range);
+  camera.up.set(-.16 * bank, 1, 0);
+  camera.lookAt(lerp(.7, -2.4, bank), lerp(.40, .7, bank), 0);
+  sky.position.copy(camera.position).multiplyScalar(.80);
+  photo.uniforms.webb.value = smoothstep(t, .61, .79);
+  photo.uniforms.miri.value = smoothstep(t, .83, 1);
+  const scale = lerp(.56, .41, bank);
+  ship.position.set(camera.position.x + lerp(2.3, -2.35, bank),
+    camera.position.y - 1.15 - .28 * bank, camera.position.z - 6.65 - 1.1 * bank);
+  ship.scale.set(scale * hullLengthScale, scale, scale);
+  ship.rotation.set(-.14 * bank, 1.54 + .78 * bank, -.16 + .32 * bank);
+  if (source !== (t < .70 ? 0 : t < .92 ? 1 : 2)) {
+    source = t < .70 ? 0 : t < .92 ? 1 : 2;
     [credit.href, credit.textContent] = sources[source];
+    title.textContent = source === 0 ? 'Approaching the Whirlpool Galaxy' : 'Whirlpool Galaxy · M51';
   }
   renderer.render(scene, camera);
 }

@@ -2,8 +2,8 @@ import { chromosomeLength, chromosomeSample, readChromosome } from './chromosome
 import { humanDNA } from './human-reference-dna.js';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
-import { bodySites, createBodyAtlas } from './body-atlas.js?v=338';
-import { createAortaFlight } from './aorta-flight.js';
+import { bodySites, createBodyAtlas } from './body-atlas.js?v=339';
+import { createAortaFlight } from './aorta-flight.js?v=2';
 import { createMicroscope } from './microscope.js?v=7';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
@@ -151,7 +151,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     updateControls();
   }
 
-  function load(name, profile) {
+  async function load(name, profile) {
     if (name === 'atlas' || name === 'limbs') {
       const model = createBodyAtlas(name === 'limbs');
       return model.ready.then(results => {
@@ -160,12 +160,15 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       });
     }
     if (name === 'earthTime') return import('./earth-time.js').then(({ createEarthTime }) => createEarthTime(ship, cabin));
-    if (name === 'origins') return import('./origins.js?v=2').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
+    if (name === 'origins') return import('./origins.js?v=3').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
       if (!response.ok) throw new Error('Aortic passage unavailable.');
       return response.json();
     }).then(data => createAortaFlight(data, ship, cabin));
-    if (name === 'digestive') return createAortaFlight(null, ship, cabin, true);
+    if (name === 'digestive') {
+      const model = await (environments.get('atlas') ?? load('atlas'));
+      return createAortaFlight(null, ship, cabin, model.reference);
+    }
     return createMicroscope(name, ship, cabin, profile);
   }
 
@@ -245,8 +248,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   matterBack.onclick = () => { dismiss(); lens()?.back(); updateControls(); };
   matterTarget.onchange = updateControls;
   function enterBacterium(profile) {
-    if (!current?.bacteria?.has(profile)) return;
-    bacterialReturn = { kind, snapshot: current.snapshot() };
+    if (kind !== 'digestive' && !current?.bacteria?.has(profile)) return;
+    bacterialReturn = { kind, position: progress, snapshot: current.snapshot?.() };
     set('bacterial', { profile, keepReturn: true });
   }
   function withBacteriumAction(info) {
@@ -261,7 +264,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   };
   exitBacterium.onclick = () => {
     if (!bacterialReturn) return;
-    set(bacterialReturn.kind, { keepReturn: true, restore: bacterialReturn.snapshot });
+    const { kind: previous, position, snapshot } = bacterialReturn;
+    set(previous, { keepReturn: true, position, restore: snapshot });
   };
   waterButton.onclick = () => {
     if (!waterAction()) return;
@@ -388,7 +392,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       }
     } else {
       camera.near = kind === 'earthTime' ? .16 : kind === 'origins' ? .02 : guided() ? .00015 : .015;
-      camera.far = guided() ? (kind === 'earthTime' ? 36000 : kind === 'origins' ? 170 : kind === 'digestive' ? 1.5 : .25) : 260;
+      camera.far = guided() ? (kind === 'earthTime' ? 36000 : kind === 'origins' ? 170 : kind === 'digestive' ? 12 : .25) : 260;
       camera.fov = THREE.MathUtils.clamp((guided() ? 71 : 58) * zoom, 31, 102);
       const look = { x: Math.sin(yaw) + turnLook, y: Math.sin(-pitch) + climbLook };
       if (guided()) current.show(camera, progress, view, look, lateralTrim, verticalTrim);
@@ -435,8 +439,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   function openScale(scale) {
-    if ((kind === 'origins' || kind === 'earthTime') && current) {
-      const stage = current.chapters.find(entry => entry.id === scale);
+    if ((kind === 'origins' || kind === 'earthTime' || kind === 'digestive') && current) {
+      const stage = current.chapters.find(entry => (entry.id ?? entry.title.toLowerCase().replaceAll(' ', '-')) === scale);
       if (stage) jump(stage.progress);
       return;
     }
