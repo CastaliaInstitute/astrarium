@@ -1160,7 +1160,9 @@ async function start() {
     $('world').classList.toggle('body-overview', !!bodyMode?.overview);
     $('world').classList.toggle('matter-closeup', !!bodyMode?.matterActive);
     $('scienceView').hidden = !bodyMode || bodyMode.overview || bodyMode.matterActive;
-    $('flightLayer').textContent = 'Body';
+    const region = bodyMode?.region ?? 'Body';
+    $('flightLayer').textContent = region;
+    $('bodyToggle').textContent = 'Exit ' + region;
     const status = bodyMode?.status ?? 'Loading anatomy…';
     if ($('status').textContent !== status) $('status').textContent = status;
     $('instruments').textContent = bodyMode?.instruments ?? '';
@@ -1194,7 +1196,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=8');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=9');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1245,6 +1247,8 @@ async function start() {
     if (show) $('flightDrawer').open = false;
   };
   $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
+  $('timeTravel').onclick = () => openBody('earthTime');
+  $('originsFlight').onclick = () => openBody('origins');
 
   function sync() {
     if (bodyActive) return syncBody();

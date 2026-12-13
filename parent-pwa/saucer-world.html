@@ -144,6 +144,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="start">Blastoff</button>
         <button id="scienceView" type="button" hidden>Science station</button>
         <button id="bodyToggle" type="button">Body</button>
+        <button id="timeTravel" type="button">Earth through time</button>
+        <button id="originsFlight" type="button">From stars to life</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
         <button id="waterTransition" type="button" hidden>Dive</button>
@@ -184,7 +186,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <div id="bodyRoute" hidden>
         <label>Stop <select id="bodyChapters"></select></label>
         <label id="bodyValveLabel" hidden>Landmark <select id="bodyValve"></select></label>
-        <label>Progress <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
+        <label><span id="bodySeekLabel">Progress</span> <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
       </div>
       <button id="bodySample" type="button" hidden></button>
       <div id="bodyBacteria" class="row" hidden>
@@ -404,5 +406,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=339"></script>
+<script type="module" src="./saucer-world.js?v=341"></script>
 </body></html>
