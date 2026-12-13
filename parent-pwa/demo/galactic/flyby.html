@@ -6,14 +6,41 @@
 <title>Whirlpool Galaxy flyby · Astrarium</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #030409; color: #fff; font-family: system-ui, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #flight-panel { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; }
+  #flight-panel[hidden] { display: none; }
+  #flight-panel a, #flight-panel button, #flight-panel select { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: .5rem .65rem; color: inherit; font: inherit; background: #071224eb; border: 1px solid #45627c; border-radius: .4rem; }
+  #flight-panel a, #flight-panel button { cursor: pointer; }
+  #flight-panel input { width: min(18rem, 100%); margin: 0; }
+  #flight-panel label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+  .flight-tools { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .4rem; }
+  :focus-visible { outline: 2px solid #ffd59b; outline-offset: 2px; }
+  @media(max-width:520px) { #flight-panel input { width: min(12rem, 55vw); } }
+
   #credit { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); margin: 0; max-width: 86%; text-align: right; font-size: clamp(9px, 1.05vw, 14px); line-height: 1.35; text-shadow: 0 1px 4px #000, 0 1px 10px #000; }
   #credit a { color: inherit; text-decoration: none; }
   #credit a:hover, #credit a:focus-visible { text-decoration: underline; }
   #destination { position: absolute; bottom: max(38px, env(safe-area-inset-bottom)); left: max(28px, env(safe-area-inset-left)); margin: 0; font-size: clamp(18px, 2.6vw, 34px); font-weight: 650; text-shadow: 0 1px 5px #000, 0 2px 13px #000; }
 </style>
 <canvas aria-label="Nautilus flying past the Whirlpool Galaxy in telescope imagery"></canvas>
+<nav id="flight-panel" aria-label="Whirlpool flight" hidden>
+  <a href="../?chapter=whirlpool-galaxy-approach">Back to reel</a>
+  <div class="flight-tools">
+    <button id="flight-toggle" type="button">Pause</button>
+    <button id="flight-replay" type="button">Replay</button>
+    <label>Filter
+      <select id="flight-filter">
+        <option value="auto">Automatic</option>
+        <option value="0">Hubble visible</option>
+        <option value="1">Webb near-infrared</option>
+        <option value="2">Webb mid-infrared</option>
+      </select>
+    </label>
+    <label>Approach <input id="flight-progress" type="range" min="0" max="6" step="0.01" value="0"></label>
+    <button id="flight-camera-reset" type="button">Reset camera</button>
+  </div>
+</nav>
 <p id="destination">Whirlpool Galaxy</p>
 <p id="credit"><a href="https://esahubble.org/images/heic0506a/"></a></p>
-<script type="module" src="./flyby.js?v=2"></script>
+<script type="module" src="./flyby.js?v=3"></script>
 </html>

@@ -23,14 +23,17 @@
     main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding-block: clamp(1.5rem, 5vw, 4rem); }
     h1 { font-size: clamp(1.6rem, 5vw, 2.75rem); line-height: 1.1; margin: .75rem 0 1.5rem; }
     a { color: #b9d9ee; text-underline-offset: .18em; }
-    a:focus-visible, video:focus-visible { outline: 2px solid #ffd59b; outline-offset: 4px; }
+    a:focus-visible, button:focus-visible, select:focus-visible, video:focus-visible { outline: 2px solid #ffd59b; outline-offset: 4px; }
     video::cue { background: #091523; color: #fff; font-size: clamp(14px, 2.2vw, 23px); }
     video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .65rem; background: #000; }
     .chapter-bar { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: end; margin-top: 1rem; }
     .chapter-bar label { display: grid; gap: .35rem; min-width: 0; }
-    select, .chapter-bar a { box-sizing: border-box; min-height: 44px; padding: .55rem .75rem; }
+    select, .chapter-bar a, .chapter-bar button { box-sizing: border-box; min-height: 44px; padding: .55rem .75rem; }
     select { max-width: 100%; border-radius: .45rem; font: inherit; background: #162537; color: inherit; }
     .chapter-bar a { display: inline-flex; align-items: center; }
+    .chapter-bar button { border: 1px solid #45627c; border-radius: .45rem; font: inherit; background: #101e30; color: inherit; cursor: pointer; }
+    #share-status { margin: 0; font-size: .875rem; color: #b9d9ee; }
+    #share-fallback { width: min(100%, 30rem); margin-top: .5rem; padding: .5rem; background: #101e30; color: inherit; border: 1px solid #45627c; }
     .player-only { background: #000; }
     .player-only main { width: 100%; padding: 0; }
     .player-only main > :not(video) { display: none; }
@@ -42,75 +45,135 @@
     <a href="../">Astrarium</a>
     <h1>Nautilus demo</h1>
     <video controls autoplay muted loop playsinline preload="metadata" poster="./driveway-fidelity-preview.jpg?v=driveway-loop" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
-      <source src="./nautilus-earth-sea-space.mp4?v=chicxulub-starfield" type="video/mp4">
+      <source src="./nautilus-earth-sea-space.mp4?v=chapter-handoff" type="video/mp4">
       <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt?v=earth-origins-voyage">
-      <a href="./nautilus-earth-sea-space.mp4?v=chicxulub-starfield">Open the MP4</a>
+      <a href="./nautilus-earth-sea-space.mp4?v=chapter-handoff">Open the MP4</a>
     </video>
     <div class="chapter-bar">
       <label for="chapter">Watch chapter
         <select id="chapter">
-          <option value="0" data-scene="../saucer-world.html?site=monument&amp;camera=follow&amp;v=349">Driveway departure</option>
-          <option value="7" data-scene="../saucer-world.html?landmark=taj-mahal&amp;v=349">Taj Mahal</option>
-          <option value="10" data-scene="../saucer-world.html?dive=hanauma-bay&amp;v=349">Hanauma Bay</option>
-          <option value="18" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=present&amp;v=349">Grand Canyon flyby</option>
-          <option value="21.3" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=incision&amp;v=349">Grand Canyon rewind</option>
-          <option value="27" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=jurassic&amp;v=349">Late Jurassic dinosaurs</option>
-          <option value="31.5" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=impact&amp;v=349">Chicxulub trajectory rewind</option>
-          <option value="38.8" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=belt&amp;camera=cockpit&amp;v=349">Outer main asteroid belt</option>
-          <option value="45.3" data-scene="../saucer-world.html?planet=jupiter&amp;v=349">Jupiter</option>
-          <option value="50.1" data-scene="../saucer-world.html?planet=saturn&amp;v=349">Saturn’s rings</option>
-          <option value="58.1" data-scene="./galactic/flyby.html">Whirlpool Galaxy approach</option>
-          <option value="64.1" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;entry=sun&amp;v=349">Zoom into the Sun</option>
-          <option value="69.3" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=core&amp;v=349">Inside the Sun</option>
-          <option value="72.2" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=hydrogen&amp;v=349">Hydrogen fusion</option>
-          <option value="74.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=carbon&amp;v=349">Helium fusion</option>
-          <option value="77.6" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=atom&amp;v=349">Carbon atoms</option>
-          <option value="79.8" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=molecule&amp;v=349">Molecular clouds</option>
-          <option value="82" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=molecule&amp;v=349">Organic chemistry · Adenine</option>
-          <option value="83.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=disk&amp;v=349">The young solar disk</option>
-          <option value="88.4" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=accretion&amp;v=349">Earth takes shape</option>
-          <option value="91.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=cooling&amp;v=349">Earth cools</option>
-          <option value="95.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=pool&amp;v=349">Primordial Earth · Volcanic tide pool</option>
-          <option value="101.2" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=rna&amp;v=349">RNA world</option>
-          <option value="105" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=protocell&amp;v=349">A possible protocell</option>
-          <option value="108.3" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=chromosome&amp;v=349">Human chromosome 21</option>
-          <option value="110.7" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=dna&amp;v=349">DNA inside chromosome 21</option>
-          <option value="112.9" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;v=349">A living cell</option>
-          <option value="116.4" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=tissue&amp;v=349">Cells become tissue</option>
-          <option value="119.2" data-scene="../saucer-world.html?mode=body&amp;view=atlas&amp;v=349">Female anatomy atlas</option>
-          <option value="121.4" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;camera=follow&amp;v=349">Fly into the mouth</option>
-          <option value="125.43" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=stomach&amp;camera=follow&amp;v=349">Stomach</option>
-          <option value="127.88" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=duodenum&amp;camera=follow&amp;v=349">Small intestine</option>
-          <option value="133.3" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=transverse-colon&amp;camera=follow&amp;v=349">Colon</option>
-          <option value="136.36" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=anus&amp;camera=follow&amp;v=349">Exit through the anus</option>
-          <option value="137.59" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=look-back-at-the-anatomy-atlas&amp;camera=follow&amp;v=349">Look back at the anatomy atlas</option>
-          <option value="138.9" data-scene="../saucer-world.html?site=monument&amp;camera=cockpit&amp;v=349">Back in the driveway</option>
+          <option value="0" data-scene="../saucer-world.html?site=monument&amp;camera=follow&amp;v=350" data-chapter="driveway-departure">Driveway departure</option>
+          <option value="7" data-scene="../saucer-world.html?landmark=taj-mahal&amp;v=350" data-chapter="taj-mahal">Taj Mahal</option>
+          <option value="10" data-scene="../saucer-world.html?dive=hanauma-bay&amp;v=350" data-chapter="hanauma-bay">Hanauma Bay</option>
+          <option value="18" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=present&amp;v=350" data-chapter="grand-canyon-flyby">Grand Canyon flyby</option>
+          <option value="21.3" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=incision&amp;v=350" data-chapter="grand-canyon-rewind">Grand Canyon rewind</option>
+          <option value="27" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=jurassic&amp;v=350" data-chapter="late-jurassic-dinosaurs">Late Jurassic dinosaurs</option>
+          <option value="31.5" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=impact&amp;v=350" data-chapter="chicxulub-trajectory-rewind">Chicxulub trajectory rewind</option>
+          <option value="38.8" data-scene="../saucer-world.html?mode=body&amp;view=earthTime&amp;scale=belt&amp;camera=cockpit&amp;v=350" data-chapter="outer-main-asteroid-belt">Outer main asteroid belt</option>
+          <option value="45.3" data-scene="../saucer-world.html?planet=jupiter&amp;v=350" data-chapter="jupiter">Jupiter</option>
+          <option value="50.1" data-scene="../saucer-world.html?planet=saturn&amp;v=350" data-chapter="saturns-rings">Saturn’s rings</option>
+          <option value="58.1" data-scene="./galactic/flyby.html" data-chapter="whirlpool-galaxy-approach">Whirlpool Galaxy approach</option>
+          <option value="64.1" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;entry=sun&amp;v=350" data-chapter="zoom-into-the-sun">Zoom into the Sun</option>
+          <option value="69.3" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=core&amp;v=350" data-chapter="inside-the-sun">Inside the Sun</option>
+          <option value="72.2" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=hydrogen&amp;v=350" data-chapter="hydrogen-fusion">Hydrogen fusion</option>
+          <option value="74.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=carbon&amp;v=350" data-chapter="helium-fusion">Helium fusion</option>
+          <option value="77.6" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=atom&amp;v=350" data-chapter="carbon-atoms">Carbon atoms</option>
+          <option value="79.8" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=molecule&amp;v=350" data-chapter="molecular-clouds">Molecular clouds</option>
+          <option value="82" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=molecule&amp;v=350" data-chapter="organic-chemistry-adenine">Organic chemistry · Adenine</option>
+          <option value="83.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=disk&amp;v=350" data-chapter="the-young-solar-disk">The young solar disk</option>
+          <option value="88.4" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=accretion&amp;v=350" data-chapter="earth-takes-shape">Earth takes shape</option>
+          <option value="91.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=cooling&amp;v=350" data-chapter="earth-cools">Earth cools</option>
+          <option value="95.9" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=pool&amp;v=350" data-chapter="primordial-earth-volcanic-tide-pool">Primordial Earth · Volcanic tide pool</option>
+          <option value="101.2" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=rna&amp;v=350" data-chapter="rna-world">RNA world</option>
+          <option value="105" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=protocell&amp;v=350" data-chapter="a-possible-protocell">A possible protocell</option>
+          <option value="108.3" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=chromosome&amp;v=350" data-chapter="human-chromosome-21">Human chromosome 21</option>
+          <option value="110.7" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;scale=dna&amp;v=350" data-chapter="dna-inside-chromosome-21">DNA inside chromosome 21</option>
+          <option value="112.9" data-scene="../saucer-world.html?mode=body&amp;view=cell&amp;v=350" data-chapter="a-living-cell">A living cell</option>
+          <option value="116.4" data-scene="../saucer-world.html?mode=body&amp;view=origins&amp;scale=tissue&amp;v=350" data-chapter="cells-become-tissue">Cells become tissue</option>
+          <option value="119.2" data-scene="../saucer-world.html?mode=body&amp;view=atlas&amp;v=350" data-chapter="female-anatomy-atlas">Female anatomy atlas</option>
+          <option value="121.4" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;camera=follow&amp;v=350" data-chapter="fly-into-the-mouth">Fly into the mouth</option>
+          <option value="125.43" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=stomach&amp;camera=follow&amp;v=350" data-chapter="stomach">Stomach</option>
+          <option value="127.88" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=duodenum&amp;camera=follow&amp;v=350" data-chapter="small-intestine">Small intestine</option>
+          <option value="133.3" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=transverse-colon&amp;camera=follow&amp;v=350" data-chapter="colon">Colon</option>
+          <option value="136.36" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=anus&amp;camera=follow&amp;v=350" data-chapter="exit-through-the-anus">Exit through the anus</option>
+          <option value="137.59" data-scene="../saucer-world.html?mode=body&amp;view=digestive&amp;scale=look-back-at-the-anatomy-atlas&amp;camera=follow&amp;v=350" data-chapter="look-back-at-the-anatomy-atlas">Look back at the anatomy atlas</option>
+          <option value="138.9" data-scene="../saucer-world.html?site=monument&amp;camera=cockpit&amp;v=350" data-chapter="back-in-the-driveway">Back in the driveway</option>
         </select>
       </label>
-      <a id="open-scene" href="../saucer-world.html?site=monument&amp;camera=follow&amp;v=349">Fly this scene in Nautilus</a>
+      <a id="open-scene" href="../saucer-world.html?site=monument&amp;camera=follow&amp;v=350">Fly this scene in Nautilus</a>
+      <button id="copy-chapter" type="button" hidden>Copy chapter link</button>
+      <p id="share-status" role="status"></p>
     </div>
+    <input id="share-fallback" aria-label="Chapter link" readonly hidden>
   </main>
   <script type="module">
     const reel = document.querySelector('video');
     const chapter = document.querySelector('#chapter');
     const openScene = document.querySelector('#open-scene');
-    function updateLink() {
-      openScene.href = chapter.selectedOptions[0].dataset.scene;
+    const copy = document.querySelector('#copy-chapter');
+    const shareStatus = document.querySelector('#share-status');
+    const fallback = document.querySelector('#share-fallback');
+    const chapters = Array.from(chapter.options);
+    const initial = chapters.find(option => option.dataset.chapter ===
+      new URLSearchParams(location.search).get('chapter'));
+    let seekToStart = Boolean(initial);
+    let sharing = 0;
+
+    function updateLink(option) {
+      openScene.href = option.dataset.scene;
     }
+
+    function chapterUrl(option) {
+      const url = new URL('./', location.href);
+      url.searchParams.set('chapter', option.dataset.chapter);
+      return url.href;
+    }
+
+    function seek(option) {
+      reel.currentTime = Number(option.value);
+      chapter.value = option.value;
+      updateLink(option);
+    }
+
     chapter.addEventListener('change', () => {
-      reel.currentTime = Number(chapter.value);
-      updateLink();
+      seekToStart = false;
+      const option = chapter.selectedOptions[0];
+      seek(option);
+      sharing++;
+      shareStatus.textContent = '';
+      fallback.hidden = true;
+      history.replaceState(null, '', chapterUrl(option));
     });
+
     function syncChapter() {
-      for (let index = chapter.options.length - 1; index >= 0; index--) {
-        if (reel.currentTime + .015 < Number(chapter.options[index].value)) continue;
-        chapter.selectedIndex = index;
-        updateLink();
-        break;
-      }
+      if (seekToStart || reel.seeking) return;
+      const option = chapters.findLast(item => reel.currentTime + .015 >= Number(item.value));
+      if (!option || chapter.value === option.value) return;
+      chapter.value = option.value;
+      updateLink(option);
+      sharing++;
+      shareStatus.textContent = '';
+      fallback.hidden = true;
     }
-    reel.addEventListener('loadedmetadata', syncChapter);
+
+    if (initial) chapter.value = initial.value;
+    updateLink(chapter.selectedOptions[0]);
+    function loadChapter() {
+      if (seekToStart) {
+        seekToStart = false;
+        seek(initial);
+      } else syncChapter();
+    }
+    if (reel.readyState >= HTMLMediaElement.HAVE_METADATA) loadChapter();
+    else reel.addEventListener('loadedmetadata', loadChapter, { once: true });
     reel.addEventListener('timeupdate', syncChapter);
+    reel.addEventListener('seeked', syncChapter);
+
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      const request = ++sharing;
+      const option = chapter.selectedOptions[0];
+      const url = chapterUrl(option);
+      try {
+        await navigator.clipboard.writeText(url);
+        if (request === sharing) shareStatus.textContent = 'Chapter link copied.';
+      } catch {
+        if (request !== sharing) return;
+        fallback.hidden = false;
+        fallback.value = url;
+        fallback.select();
+      }
+    });
   </script>
 </body>
 </html>
