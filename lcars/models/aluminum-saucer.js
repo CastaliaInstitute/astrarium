@@ -451,6 +451,7 @@ export function createAluminumSaucer() {
     setUnderway(underway) {
       turbine.emissiveIntensity = underway ? 1.7 : .2;
       boarding.visible = !underway;
+      hatch.visible = !underway;
       doorway.visible = !underway;
     }
   };
