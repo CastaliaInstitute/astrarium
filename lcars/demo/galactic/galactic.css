@@ -39,6 +39,7 @@ button[aria-pressed=true] { color: #15121a; background: var(--accent); border-co
 #play { background: var(--accent); color: #191624; border-color: var(--accent); font-weight: 650; }
 .observatory { border: 1px solid var(--border); border-radius: 14px; background: #0d1220; overflow: hidden; }
 .targets { display: flex; flex-wrap: wrap; gap: 7px; padding: 11px 13px; border-bottom: 1px solid var(--border); }
+.targets[hidden] { display: none; }
 .targets button { background: transparent; border-color: transparent; color: #c4cee3; }
 .targets button[aria-pressed=true] { background: #242d44; border-color: #485573; color: #fff; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 295px); }

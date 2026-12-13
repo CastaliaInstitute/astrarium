@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a0d17">
   <meta name="description" content="Compare real Hubble and Webb telescope filters across the Pillars of Creation, Whirlpool Galaxy, and Ultra Deep Field.">
   <link rel="canonical" href="https://astrarium.castalia.institute/lcars/demo/galactic/">
-  <link rel="stylesheet" href="./galactic.css?v=1">
+  <link rel="stylesheet" href="./galactic.css?v=2">
   <title>Galactic demo · Astrarium</title>
 </head>
 <body>
@@ -24,24 +24,24 @@
       <div class="workspace">
         <figure>
           <div class="stage" id="stage">
-            <img id="primary" src="../../observations/m16-jwst/m16-nircam-mast-composite.png" alt="Pillars of Creation in Webb’s near-infrared filters">
+            <img id="primary" alt="" hidden>
             <img id="secondary" alt="" hidden>
             <span class="wipe-line" id="wipeLine" hidden></span>
           </div>
           <figcaption id="credit">
-            <a id="primaryCredit" href="https://science.nasa.gov/asset/webb/pillars-of-creation-hubble-and-webb-images-side-by-side/">NASA, ESA, CSA, STScI · Astrarium processing of MAST data</a>
+            <a id="primaryCredit"></a>
             <a id="secondaryCredit" href="https://archive.stsci.edu/" hidden></a>
           </figcaption>
         </figure>
         <section class="controls" aria-label="Observation controls">
-          <h2 id="targetName">Pillars of Creation</h2>
-          <p class="location" id="location">Eagle Nebula · Milky Way</p>
+          <h2 id="targetName"></h2>
+          <p class="location" id="location"></p>
           <label class="filter-label" for="filter">Telescope filter</label>
           <select id="filter" disabled>
-            <option>Webb NIRCam composite</option>
+            <option>Loading…</option>
           </select>
-          <p class="band" id="band">0.90–4.70 μm · 6 filters</p>
-          <p class="detail" id="detail">Near-infrared light reveals stars embedded in the dust.</p>
+          <p class="band" id="band"></p>
+          <p class="detail" id="detail"></p>
           <button id="compare" type="button" aria-pressed="false" disabled>Compare views</button>
           <div class="comparison" id="comparison" hidden>
             <div class="pair-labels"><span id="leftLabel"></span><span id="rightLabel"></span></div>
@@ -57,6 +57,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./galactic.js?v=2"></script>
+  <script type="module" src="./galactic.js?v=3"></script>
 </body>
 </html>
