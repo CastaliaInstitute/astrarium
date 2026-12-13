@@ -6,7 +6,7 @@ import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresP
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=268';
 import { createDaylight } from './saucer-daylight.js?v=268';
-import { createHelm } from './saucer-helm.js?v=268';
+import { createHelm } from './saucer-helm.js?v=309';
 import { createCoursePicker, courseParams } from './saucer-destinations.js?v=283';
 
 const get = id => document.getElementById(id);
@@ -283,7 +283,7 @@ function startSimulator() {
   const helmButton = get('helmToggle');
   const helmPanel = get('helmPanel');
   const helm = createHelm({
-    renderer, scene, ship, cabin, position, velocity, heading, groundHeight, canvas, panel: helmPanel,
+    renderer, scene, vehicle, ship, cabin, position, velocity, heading, groundHeight, canvas, panel: helmPanel,
     getTime: daylight.instant,
     flightScreen: get('helmFlightScreen'), navScreen: get('helmNavScreen'),
     zoom: get('helmZoom'), scaleLabel: get('navScale'),
