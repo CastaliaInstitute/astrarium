@@ -103,7 +103,7 @@
       <span>3D scenery</span><span id="googleSources"></span>
     </div>
     <figcaption id="phase" role="status">Preparing simulator…</figcaption>
-    <div class="weather" aria-label="Landing site weather">
+    <div class="weather" id="landingWeather" aria-label="Landing site weather" hidden>
       <div id="weatherStatus" role="status">Weather pending</div>
       <a id="weatherSource" target="_blank" rel="noopener" hidden></a>
     </div>
@@ -217,6 +217,10 @@
         <p id="googleTerrainStatus" role="status">USGS aerial scenery active.</p>
         <a href="https://console.cloud.google.com/apis/library/tile.googleapis.com" target="_blank" rel="noopener">Set up Google Maps Tiles in Google Cloud</a>
       </details>
+      <details>
+        <summary>Live weather</summary>
+        <label><input id="localWeatherEnabled" type="checkbox" autocomplete="off"> Enable live weather</label>
+      </details>
       <details id="worldDaylight">
         <summary>Daylight</summary>
         <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
@@ -231,6 +235,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="./saucer-flight.js?v=314"></script>
+<script type="module" src="./saucer-flight.js?v=315"></script>
 </body>
 </html>
