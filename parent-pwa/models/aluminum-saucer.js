@@ -143,7 +143,7 @@ function buildCanopy(panelMaterial, windowMaterial, trimMaterial = panelMaterial
   return canopy;
 }
 
-function buildCockpitFurniture() {
+function buildCockpitFurniture(includeScience) {
   const furniture = new THREE.Group();
   furniture.name = 'Four-seat cockpit furniture';
   const base = new THREE.MeshStandardMaterial({ color: 0x29313a, roughness: .64 });
@@ -178,7 +178,8 @@ function buildCockpitFurniture() {
   dashboard.name = 'Flight dashboard';
   furniture.add(dashboard);
   const halfSpan = .89;
-  const consoleFront = z => 1.015 - .55 * z * z;
+  const scienceSweep = z => includeScience ? THREE.MathUtils.smoothstep(z, .456, .88) : 0;
+  const consoleFront = z => 1.015 - .55 * z * z - scienceSweep(z) * .069;
   const consoleAngle = z => Math.atan(-1.10 * z);
   const shellEdge = (y, z) => canopyCenter[0] + canopyRadii[0] * Math.sqrt(Math.max(0,
     1 - ((y - canopyCenter[1]) / canopyRadii[1]) ** 2 - (z / canopyRadii[2]) ** 2)) - .045;
@@ -208,7 +209,11 @@ function buildCockpitFurniture() {
     dashboard.add(surface);
     return surface;
   }
-  const panelTop = z => .642 + .185 * (1 - THREE.MathUtils.smoothstep(Math.abs(z), .44, .85));
+  const panelTop = z => {
+    const height = .642 + .185 * (1 - THREE.MathUtils.smoothstep(Math.abs(z), .44, .85));
+    const shoulder = includeScience ? THREE.MathUtils.smoothstep(z, .435, .57) : 0;
+    return THREE.MathUtils.lerp(height, .815, shoulder);
+  };
   const lowerLip = z => [consoleFront(z) + .035, .37, z];
   const upperLip = z => [consoleFront(z), panelTop(z), z];
   const instrumentEdge = (y, offset) => z => {
@@ -247,6 +252,31 @@ function buildCockpitFurniture() {
       instrumentEdge(.642, .009), instrumentEdge(.801, .009), z);
     monitor.userData.dashboardAction = 'openHelm';
     helmDisplays[name] = monitor;
+  }
+
+  let scienceStation;
+  if (includeScience) {
+    const z = .682, span = .162;
+    const lower = .615, upper = .782;
+    const middle = (lower + upper) / 2;
+    consoleSurface('Starboard science console surround', base, .188,
+      instrumentEdge(.583, .004), instrumentEdge(.805, .004), z);
+    consoleSurface('Starboard science display bezel', screen, .174,
+      instrumentEdge(.601, .010), instrumentEdge(.793, .010), z);
+    const panel = consoleSurface('Starboard science display', screen.clone(), span,
+      instrumentEdge(lower, .015), instrumentEdge(upper, .015), z);
+
+    const center = new THREE.Vector3(...instrumentEdge(middle, .015)(z));
+    panel.geometry.translate(-center.x, -center.y, -center.z);
+    panel.position.copy(center);
+    // Frame the starboard display from its seating side using the console's local tangent.
+    const left = instrumentEdge(middle, .015)(z - .01);
+    const right = instrumentEdge(middle, .015)(z + .01);
+    const facing = new THREE.Vector3(-1, .20, (right[0] - left[0]) / .02).normalize();
+    const eye = center.clone().addScaledVector(facing, .68).add(new THREE.Vector3(0, .10, 0));
+    const corners = [-span, span].flatMap(offset => [lower, upper].map(y =>
+      new THREE.Vector3(...instrumentEdge(y, .015)(z + offset))));
+    scienceStation = { panel, eye, corners };
   }
 
   const needles = {};
@@ -305,7 +335,7 @@ function buildCockpitFurniture() {
     dashboard.add(yoke);
     return yoke;
   });
-  return { furniture, display, controls, needles, helmDisplays, yokes };
+  return { furniture, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
 function buildCockpitCeilingLights() {
@@ -357,7 +387,7 @@ function buildCockpitCeilingLights() {
   return lights;
 }
 
-export function createSaucerCockpit() {
+export function createSaucerCockpit({ science = false } = {}) {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
   const panels = new THREE.MeshStandardMaterial({ name: 'White cabin wall panels', color: 0xf1f4f4, roughness: .66, side: THREE.BackSide });
@@ -378,12 +408,12 @@ export function createSaucerCockpit() {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
   cockpit.add(floor);
-  const { furniture, display, controls, needles, helmDisplays, yokes } = buildCockpitFurniture();
+  const { furniture, display, controls, needles, helmDisplays, yokes, scienceStation } = buildCockpitFurniture(science);
   cockpit.add(furniture);
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
   fill.position.set(-.54, 1.24, .50);
   cockpit.add(fill);
-  return { cockpit, display, controls, needles, helmDisplays, yokes };
+  return { cockpit, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
 export function createAluminumSaucer() {
