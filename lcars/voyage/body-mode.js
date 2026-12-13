@@ -3,7 +3,7 @@ import { humanDNA } from './human-reference-dna.js';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js?v=339';
-import { createAortaFlight } from './aorta-flight.js?v=2';
+import { createAortaFlight } from './aorta-flight.js?v=3';
 import { createMicroscope } from './microscope.js?v=7';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';

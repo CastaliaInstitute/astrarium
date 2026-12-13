@@ -246,9 +246,9 @@ export function createAortaFlight(stations, ship, cabin, reference) {
     scene.add(atlas);
   }
 
-  scene.add(new THREE.HemisphereLight(0xfbd5c1, 0xbe6b76, digestive ? 1.15 : 1.25));
-  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .00056 : .00041, .096, 2);
-  const fill = new THREE.PointLight(0xc3c7ff, .000014, .042, 2);
+  scene.add(new THREE.HemisphereLight(0xfbd5c1, 0xbe6b76, digestive ? 1.43 : 1.25));
+  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .00072 : .00041, .096, 2);
+  const fill = new THREE.PointLight(0xc3daff, digestive ? .000075 : .000014, .042, 2);
   const bounce = new THREE.PointLight(0xffa691, digestive ? .00022 : .00015, .11, 2);
   scene.add(lamp, fill, bounce);
 
@@ -356,6 +356,9 @@ export function createAortaFlight(stations, ship, cabin, reference) {
     lamp.position.copy(path.getPointAt(Math.min(.999, (meters + .025) / length)));
     bounce.position.copy(path.getPointAt(Math.min(.999, (meters + .060) / length)));
     fill.position.copy(eye).addScaledVector(side, -.0015);
+    if (digestive && ship.visible) {
+      fill.position.copy(ship.position).addScaledVector(up, .004).addScaledVector(forward, -.004);
+    }
 
     features?.draw(at);
     return atProgress(fraction);
