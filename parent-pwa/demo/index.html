@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090f1b">
+  <meta name="description" content="Watch the red Nautilus fly over Earth, dive Hanauma Bay, and pass through the Saturn system in Astrarium.">
+  <link rel="canonical" href="https://astrarium.castalia.institute/lcars/demo/">
+  <title>Nautilus · Earth, Sea and Space</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #090f1b;
+      color: #f1f6fc;
+    }
+    body { margin: 0; }
+    main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding-block: clamp(1.5rem, 5vw, 4rem); }
+    h1 { font-size: clamp(1.6rem, 5vw, 2.75rem); line-height: 1.1; margin: .75rem 0 1.5rem; }
+    a { color: #b9d9ee; text-underline-offset: .18em; }
+    a:focus-visible, video:focus-visible { outline: 2px solid #ffd59b; outline-offset: 4px; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .65rem; background: #000; }
+    nav { display: flex; gap: .5rem 1.25rem; flex-wrap: wrap; margin-top: .75rem; }
+    nav a { display: inline-flex; min-height: 44px; align-items: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../">Astrarium</a>
+    <h1>Nautilus · Earth, Sea and Space</h1>
+    <video controls playsinline preload="metadata" poster="./saturn-preview.webp" aria-label="Nautilus Earth, Sea and Space demo">
+      <source src="./nautilus-earth-sea-space.mp4" type="video/mp4">
+      <a href="./nautilus-earth-sea-space.mp4">Open the MP4</a>
+    </video>
+    <nav aria-label="Explore in the simulator">
+      <a href="../saucer-world.html?tour=chamonix&amp;v=317">Fly over Earth</a>
+      <a href="../saucer-world.html?dive=hanauma-bay&amp;v=317">Dive Hanauma Bay</a>
+      <a href="../saucer-world.html?planet=saturn&amp;v=317">Fly to Saturn</a>
+    </nav>
+  </main>
+</body>
+</html>
