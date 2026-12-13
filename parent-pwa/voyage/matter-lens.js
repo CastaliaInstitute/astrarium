@@ -1,3 +1,6 @@
+import { chromosomeSample, referenceLink } from './chromosome-reference.js';
+import { humanDNA } from './human-reference-dna.js';
+import { frameScaleFlight } from './scale-flight.js';
 import * as THREE from '../vendor/three.module.js';
 import { dnaAtoms, dnaBonds } from './dna-1bna.js';
 
@@ -105,27 +108,33 @@ function tube(group, points, radius, color, info) {
 function chromosome() {
   const group = new THREE.Group(), targets = [];
   const chromatid = detail('Sister chromatid', 'Genetics', [
+    ['Reference', 'Human chromosome 21 · 45,090,682 base pairs · T2T-CHM13 v2.0'],
     ['Role', 'One of two copies in this replicated chromosome'],
     ['Zoom', 'See DNA wound around nucleosomes']
-  ], chromosomeSource, chromatin);
+  ], referenceLink, chromatin);
   const end = detail('Telomere', 'Genetics', [['Role', 'Caps an end of a chromosome']], chromosomeSource);
   const pinch = detail('Centromere', 'Genetics', [['Role', 'Region that holds sister chromatids together']], chromosomeSource);
+  const coils = [];
   for (const side of [-1, 1]) {
     const centerline = [
-      V(side * 1.1, 1.8, -.14), V(side * .77, 1.33, .07),
-      V(side * .24, .40, .09), V(side * .22, .17, -.06),
-      V(side * .61, -.67, .07), V(side * 1.04, -1.64, .12), V(side * 1.17, -2.0, -.10)
+      V(side * .69, 1.55, -.21), V(side * .51, 1.24, .10),
+      V(side * .25, .72, .09), V(side * .22, .48, -.06),
+      V(side * .64, -.34, .14), V(side * 1.04, -1.33, .28), V(side * 1.27, -2.23, -.26)
     ];
     targets.push(tube(group, centerline, .264, side < 0 ? 0x9d67d0 : 0xb188e1, chromatid));
     const axis = new THREE.CatmullRomCurve3(centerline);
-    for (let j = 0; j < 4; j++) {
-      const fiber = Array.from({ length: 101 }, (_, i) => {
-        const t = i / 100, point = axis.getPointAt(t);
-        const phase = t * 58 + j * Math.PI / 2;
-        return point.add(V(.257 * Math.cos(phase), .033 * Math.sin(phase), .25 * Math.sin(phase)));
+    const fiberGroup = new THREE.Group();
+    group.add(fiberGroup);
+    for (let j = 0; j < 5; j++) {
+      const fiber = Array.from({ length: 160 }, (_, i) => {
+        const t = i / 159, point = axis.getPointAt(t);
+        const phase = t * 94 + j * Math.PI * 2 / 5;
+        const fold = .292 + .064 * Math.sin(t * 136 + j);
+        return point.add(V(fold * Math.cos(phase), .061 * Math.sin(t * 137 + j), fold * Math.sin(phase)));
       });
-      tube(group, fiber, .019, side < 0 ? 0xd5a1f3 : 0xe0b8fb, chromatid);
+      tube(fiberGroup, fiber, .024, [0xa774d5, 0xd59cea, 0x9fb6f2, 0xe8b0db, 0xd7bbfb][j], chromatid);
     }
+    coils.push(fiberGroup);
     for (const i of [0, centerline.length - 1]) {
       const tip = mark(ball(0x80e2dc, .264), end);
       tip.position.copy(centerline[i]);
@@ -134,20 +143,20 @@ function chromosome() {
     }
   }
   const centromere = mark(ball(0xddadf5, .32), pinch);
-  centromere.position.y = .26;
+  centromere.position.y = .53;
   centromere.scale.set(.38, .23, .25);
   targets.push(centromere);
   group.add(centromere);
-  return { group, targets, title: 'Whole chromosome', scale: 'Replicated chromosome · illustrative packing',
-    radius: 2.45, rotate: true };
+  return { group, targets, title: 'Whole chromosome 21', scale: '45,090,682 base pairs · T2T-CHM13 v2.0',
+    radius: 2.35, rotate: true, coils };
 }
 
 function chromatin() {
   const group = new THREE.Group(), targets = [];
   const info = detail('DNA double helix', 'Genetics', [
     ['Structure', 'Two strands wind around one another'],
-    ['Atomic close-up', '12 base pairs measured by X-ray crystallography']
-  ], helixSource, doubleHelix);
+    ['Overview', 'Explore sampled sequence at any position on human chromosome 21']
+  ], referenceLink, doubleHelix);
   const beads = detail('Nucleosome', 'Genetics', [['Structure', 'DNA wraps around histone proteins']], chromosomeSource);
   const points = [];
   for (let i = 0; i < 6; i++) {
@@ -167,7 +176,86 @@ function chromatin() {
     radius: 2.2, rotate: true };
 }
 
-function doubleHelix() {
+function doubleHelix(reference = chromosomeSample) {
+  const group = new THREE.Group(), targets = [];
+  const count = reference.sequence.length, rise = .175, twist = 2 * Math.PI / 10.5, radius = .63;
+  const strands = [[], []];
+  const pair = detail('Adenine–thymine pair', 'Genetics', [['Base pairing', 'A pairs with T']],
+    geneticSource, () => molecular(adenine));
+  const other = detail('Guanine–cytosine pair', 'Genetics', [['Base pairing', 'G pairs with C']], geneticSource);
+  const backbone = detail('Sugar–phosphate backbone', 'Genetics', [
+    ['Structure', 'Alternating deoxyribose and phosphate'],
+    ['Genomic interval', reference.chrom + ':' + reference.start + '–' + reference.end],
+    ['Geometry', 'Illustrative B-DNA built from the selected human reference bases']
+  ], helixSource);
+  const measured = detail('Measured B-DNA comparison', 'Genetics', [
+    ['Resolution', '1BNA · 1.90 Å X-ray crystal structure'], ['Length', '12 base pairs']
+  ], helixSource, measuredHelix);
+  const palette = [0xf4b86f, 0x92cee9, 0xd38ec7, 0x80e0c8];
+  const bases = new THREE.InstancedMesh(globe, ball(0xffffff, 1).material, count * 2);
+  const link = new THREE.InstancedMesh(shaft, ball(0xb4ccd9, 1).material, count * 2);
+  const sugars = new THREE.InstancedMesh(globe, ball(0xffffff, 1).material, count * 2);
+  const atoms = bases.userData.matterByInstance = [];
+  const pose = new THREE.Object3D(), axis = V();
+  for (let i = 0; i < count; i++) {
+    const angle = i * twist;
+    const y = (i - (count - 1) * .5) * rise;
+    const base = reference.sequence[i];
+    const complement = { A: 'T', T: 'A', G: 'C', C: 'G' }[base];
+    const pairType = base === 'A' || base === 'T' ? pair : other;
+    const baseInfo = { ...pairType, facts: [
+      ['Reference base pair', base + '–' + complement],
+      ['Position on forward strand', reference.chrom + ':' + (reference.start + i)], ...pairType.facts
+    ] };
+    for (const side of [0, 1]) {
+      const theta = angle + side * Math.PI;
+      const bend = V(1.12 * Math.sin(y * .43) + .26 * Math.sin(y * .92), y, .72 * Math.cos(y * .51));
+      const radial = V(radius * Math.cos(theta), 0, radius * Math.sin(theta));
+      const strand = bend.clone().add(radial);
+      const tip = bend.addScaledVector(radial, .22);
+      const instance = i * 2 + side;
+      strands[side].push(strand);
+      const pigment = 'ATGC'.indexOf(side ? complement : base);
+      pose.position.copy(tip);
+      pose.quaternion.identity();
+      pose.scale.set(.074, .064, .074);
+      pose.updateMatrix();
+      bases.setMatrixAt(instance, pose.matrix);
+      bases.setColorAt(instance, new THREE.Color(palette[pigment]));
+      atoms.push(baseInfo);
+      pose.position.copy(strand);
+      pose.scale.setScalar(.078);
+      pose.updateMatrix();
+      sugars.setMatrixAt(instance, pose.matrix);
+      sugars.setColorAt(instance, new THREE.Color(side ? 0x9fcbf6 : 0xf6c68e));
+      axis.subVectors(strand, tip);
+      pose.position.lerpVectors(strand, tip, .5);
+      pose.scale.set(.022, axis.length(), .022);
+      pose.quaternion.setFromUnitVectors(yAxis, axis.normalize());
+      pose.updateMatrix();
+      link.setMatrixAt(instance, pose.matrix);
+    }
+  }
+  group.add(bases, sugars, link);
+  for (const [index, points] of strands.entries()) {
+    const spline = new THREE.CatmullRomCurve3(points);
+    const strand = mark(new THREE.Mesh(new THREE.TubeGeometry(spline, 384, .038, 6, false),
+      ball(index ? 0x699ed6 : 0xc59565, 1).material), backbone);
+    group.add(strand);
+    targets.push(strand);
+  }
+  for (const info of [measured, other, pair]) {
+    const target = mark(new THREE.Object3D(), info);
+    group.add(target);
+    targets.unshift(target);
+  }
+  group.rotation.z = -.36;
+  return { group, targets, reference, title: 'DNA double helix',
+    scale: reference.id + ' · ' + count + ' base pairs · ' + (reference.assembly || 'GRCh38'),
+    radius: count * rise * .43, rotate: true };
+}
+
+function measuredHelix() {
   const group = new THREE.Group(), targets = [];
   const palette = { C: 0x8295b6, N: 0x70abff, O: 0xff777f, P: 0xf4bc70 };
   const pair = detail('Adenine–thymine pair', 'Genetics', [
@@ -209,7 +297,7 @@ function doubleHelix() {
     connectors.setMatrixAt(i, pose.matrix);
   });
   group.add(heavyAtoms, connectors);
-  return { group, targets, title: 'DNA double helix', scale: '12 base pairs · 1BNA crystal structure', radius: 2.3, rotate: true };
+  return { group, targets, title: 'Measured DNA segment', scale: '12 base pairs · 1BNA crystal structure', radius: 2.3, rotate: true };
 }
 
 function atomic(symbol) {
@@ -361,7 +449,7 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     const metadata = specimen(hit);
     const { next, ...info } = metadata;
     if (next) info.zoom = () => begin(hit.object.userData.matter ? hit.object :
-      selected?.targets.find(target => target.userData.matter === metadata));
+      selected?.targets.find(target => target.userData.matter.title === metadata.title));
     return { detail: info, point: hit.point };
   }
   function advance(dt) {
@@ -430,11 +518,16 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
       } else camera.position.lerp(anchor, blend * .89);
       camera.up.copy(sampleUp);
       camera.lookAt(transitionFrom.copy(sampleAim).lerp(anchor, blend));
+      if (transition) frameScaleFlight(ship, scene, camera, camera.position.distanceTo(anchor), age);
       if (!transition) pilotAim = false;
       return !!transition;
     }
     lens.position.copy(origin);
     if (stage.rotate) stage.group.rotation.y = age * .42;
+    stage.coils?.forEach((coil, index) => {
+      coil.scale.x = 1 + .025 * Math.sin(age * 1.8 + index);
+      coil.rotation.z = .019 * Math.sin(age * 1.4 + index * Math.PI);
+    });
     stage.group.userData.field?.rotation.set(.09 * Math.sin(age), .08 * Math.cos(age), 0);
     center.copy(origin);
     if (transition && progress < .5 && transition.node) {
@@ -454,8 +547,25 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
       camera.up.lerp(sampleUp, 1 - blend).normalize();
     }
     camera.lookAt(center);
+    frameScaleFlight(ship, scene, camera, camera.position.distanceTo(center), age);
     return true;
   }
+  function selectDNA(id) {
+    const reference = typeof id === 'string'
+      ? [chromosomeSample, ...humanDNA].find(item => item.id === id)
+      : id;
+    if (!reference || !current()?.reference || transition || reference === current().reference) return;
+    const previous = history.at(-1);
+    history[history.length - 1] = doubleHelix(reference);
+    applyStage(current());
+    previous.group.traverse(object => {
+      // The helix owns its instanced buffers and its generated tubes. Basic atom
+      // and bond geometries are shared with the other science stages.
+      if (object.isInstancedMesh) object.dispose();
+      else if (object.geometry?.type === 'TubeGeometry') object.geometry.dispose();
+    });
+  }
+
   function reset() {
     if (transition?.nuclearEntry && !transition.switched) restoreEnvelope();
     history.length = 0;
@@ -491,6 +601,8 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
   }
   return { advance, draw, pick, begin, back, reset, targetList, addGeneticFocus, openPath,
     turn(dt, yaw) { zoom += yaw * dt; },
+    get dnaReference() { return current()?.reference; },
+    selectDNA,
     get active() { return !!current() || !!transition; },
     get changing() { return !!transition; },
     get breadcrumbs() { return ['Cell', ...history.map(stage => stage.title)]; },

@@ -132,6 +132,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #bodyStomachView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
+#dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -201,6 +202,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
           <label>Focus <select id="matterTarget"></select></label>
           <button id="matterZoom" type="button">Zoom in</button>
           <button id="matterBack" type="button" hidden>Zoom out</button>
+        </div>
+        <div id="dnaViewer" hidden>
+          <label>Reference DNA <select id="dnaReference"></select></label>
+          <div id="dnaPosition" hidden>
+            <label>Chromosome 21 start <input id="dnaStart" type="number" min="1" step="1" value="20000001"></label>
+            <button id="dnaLoad" type="button">Read sequence</button>
+            <small id="dnaStatus" role="status"></small>
+          </div>
+          <small id="dnaInterval"></small>
+          <output id="dnaBases" aria-label="Forward DNA sequence"></output>
         </div>
       </div>
       <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
@@ -406,5 +417,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=341"></script>
+<script type="module" src="./saucer-world.js?v=343"></script>
 </body></html>

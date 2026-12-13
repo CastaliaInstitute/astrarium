@@ -1,3 +1,4 @@
+import { frameScaleFlight } from './scale-flight.js';
 import * as THREE from '../vendor/three.module.js';
 
 const stages = [
@@ -202,8 +203,8 @@ export function createOriginsFlight(ship, cabin) {
     return ball;
   });
   const carbon = mesh(sphere, 0x7c92ac, .49), oxygen = mesh(sphere, 0xff576b, .55);
-  const ligand = mesh(cylinder, 0x95b8c5);
-  const molecule = new THREE.Group().add(carbon, oxygen, ligand);
+  const bonds = Array.from({ length: 3 }, () => mesh(cylinder, 0x95b8c5));
+  const molecule = new THREE.Group().add(carbon, oxygen, ...bonds);
   const rna = rnaStructure(), vesicle = createVesicle(), tissue = createTissue();
   const coldOrbital = new THREE.Group();
   const orbitalDots = [];
@@ -270,8 +271,11 @@ export function createOriginsFlight(ship, cabin) {
     if (molecule.visible) {
       carbon.position.x = -mix(2.4, .65, smooth(elapsed, .1, .65));
       oxygen.position.x = -carbon.position.x;
-      connect(ligand, carbon.position, oxygen.position, .074);
-      ligand.visible = elapsed > .42;
+      for (const [index, bond] of bonds.entries()) {
+        const offset = V(0, (index - 1) * .117, 0);
+        connect(bond, carbon.position.clone().add(offset), oxygen.position.clone().add(offset), .033);
+        bond.visible = elapsed > .42;
+      }
       molecule.rotation.y = .22 + clock * .22;
     }
     rna.group.visible = stageIndex === 5 || stageIndex === 6;
@@ -294,6 +298,7 @@ export function createOriginsFlight(ship, cabin) {
     const aim = stageIndex === 0 ? V(-.15, -.1, -2.1 - 2.5 * elapsed) : V();
     camera.up.set(0, 1, 0);
     camera.lookAt(aim);
+    if (stageIndex > 0) frameScaleFlight(ship, scene, camera, camera.position.distanceTo(aim), clock);
   }
   return {
     scene, chapters: stages, mapPoints, advance, show,
