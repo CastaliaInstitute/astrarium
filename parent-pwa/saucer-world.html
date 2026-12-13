@@ -240,7 +240,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </details>
       <details id="worldWeather">
         <summary>Live weather</summary>
-        <p id="worldWeatherStatus" role="status">Checking local weather…</p>
+        <label><input id="worldWeatherEnabled" type="checkbox" autocomplete="off"> Enable live weather</label>
+        <p id="worldWeatherStatus" role="status">Weather off</p>
         <a id="worldWeatherSource" target="_blank" rel="noopener" hidden></a>
       </details>
       <details id="worldDaylight">
@@ -289,5 +290,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=314"></script>
+<script type="module" src="./saucer-world.js?v=315"></script>
 </body></html>

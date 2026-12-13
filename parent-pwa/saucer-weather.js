@@ -88,7 +88,7 @@ export function createSiteWeather({ scene, status, attribution, groundHeight, ch
   let offline = false;
 
   function presentation() {
-    let message = 'Weather unavailable';
+    let message = site ? 'Weather unavailable' : 'Weather off';
     const current = fresh(report);
     if (report) {
       const time = new Date(report.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

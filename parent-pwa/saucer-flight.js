@@ -6,7 +6,7 @@ import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=314';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
-import { createSiteWeather } from './saucer-weather.js?v=268';
+import { createSiteWeather } from './saucer-weather.js?v=315';
 import { createDaylight } from './saucer-daylight.js?v=268';
 import { createHelm } from './saucer-helm.js?v=309';
 import { createCoursePicker, courseParams, findNamedDestination } from './saucer-destinations.js?v=312';
@@ -106,6 +106,13 @@ function startSimulator() {
 
   let terrain;
   let activeSite;
+  const weatherEnabled = get('localWeatherEnabled');
+  weatherEnabled.checked = projectionRoute.get('weather') === 'live';
+  get('landingWeather').hidden = !weatherEnabled.checked;
+  weatherEnabled.addEventListener('change', () => {
+    get('landingWeather').hidden = !weatherEnabled.checked;
+    weather.setSite(weatherEnabled.checked ? activeSite : null);
+  });
   let siteLoad;
   let googleTerrain;
   let googleRequest = 0;
@@ -180,7 +187,7 @@ function startSimulator() {
       get('siteStatus').textContent = `Launch elevation ${next.elevation.toFixed(0)} m · USGS 3DEP` +
         (next.aerial ? ' · USGS aerial imagery' : ' · Aerial imagery unavailable') +
         (next.trees ? ' · Trees estimated from Annual NLCD forest cover' : '');
-      weather.setSite(site);
+      if (weatherEnabled.checked) weather.setSite(site);
       helm.setSite(site);
       home.y = supportHeight(0, 0);
       get('reset').disabled = false;

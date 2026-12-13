@@ -1,5 +1,5 @@
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=313';
-import { createSiteWeather } from './saucer-weather.js?v=314';
+import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
@@ -343,8 +343,19 @@ async function start() {
     changeAtmosphere(next) { atmosphere = next; daylight.refresh(); }
   });
   const liveTourWeather = route.get('weather') === 'live';
+  const weatherEnabled = $('worldWeatherEnabled');
+  weatherEnabled.checked = liveTourWeather;
+  function clearWeather() {
+    weather.setSite(null);
+    weatherSite = null;
+    nextWeatherPosition = 0;
+  }
+  weatherEnabled.addEventListener('change', () => {
+    if (weatherEnabled.checked && domain === 'earth') updateWeatherPosition(performance.now());
+    else clearWeather();
+  });
   function updateWeatherPosition(now) {
-    if (now < nextWeatherPosition) return;
+    if (!weatherEnabled.checked || now < nextWeatherPosition) return;
     nextWeatherPosition = now + 8000;
     if (!weatherSite || weatherSite.angleTo(outward) * earthRadius >= 24000) {
       weatherSite = outward.clone();
@@ -1698,7 +1709,7 @@ async function start() {
       landmarkScenery.update(now);
       updateWeatherPosition(now);
       const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
-      const nearSurface = medium !== 'water' && heightAboveTerrain < 3200;
+      const nearSurface = weatherEnabled.checked && medium !== 'water' && heightAboveTerrain < 3200;
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
         nearSurface ? atmosphere : {}, medium === 'water');
       weather.update(dt, camera.position, ship.position, nearSurface);
@@ -1706,11 +1717,7 @@ async function start() {
     } else {
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
       $('worldWeather').hidden = true;
-      if (weatherSite) {
-        weather.setSite(null);
-        weatherSite = null;
-        nextWeatherPosition = 0;
-      }
+      if (weatherSite) clearWeather();
       spaceView(dt);
     }
     if (cameraView === 'cockpit' && now >= nextFlightFeed) {
