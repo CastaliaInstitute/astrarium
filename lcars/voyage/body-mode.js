@@ -58,6 +58,11 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   };
   const matterTarget = el('matterTarget'), matterZoom = el('matterZoom'), matterBack = el('matterBack');
   const valveSelect = el('bodyValve');
+  const launchFilm = el('voyagerLaunchFilm'), launchCredit = el('voyagerLaunchCredit');
+  const missionPanel = el('voyagerMission'), missionPlay = el('voyagerPlay');
+  const missionSkip = el('voyagerSkip'), missionRate = el('voyagerRate');
+  const missionStage = el('voyagerStage'), missionClock = el('voyagerClock');
+  let missionTick = null, missionActive = false;
   const waterButton = el('bodyWater'), bacteriumSelect = el('bodySpecimen');
   const exitBacterium = el('bodyExitBacterium'), interiorOption = option('Inside a bacterium', 'bacterial');
   let lastBacteria, bacterialReturn;
@@ -80,7 +85,64 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   const lens = () => current?.lens;
   const waterAction = () => kind === 'digestive' ? current?.waterAction(progress) : null;
 
+  const onLaunch = () => kind === 'voyager' && passage()?.id === 'launch';
+
+  function updateVoyagerControls() {
+    const active = missionActive && kind === 'voyager' && current;
+    const launch = active && onLaunch();
+    missionPanel.hidden = !active;
+    el('voyagerLaunch').hidden = !launch;
+    el('world').classList.toggle('voyager-launch', launch);
+    el('world').classList.toggle('voyager-mission', Boolean(active));
+    if (!launch) launchFilm.pause();
+    if (!active) return;
+    if (launch && !launchFilm.hasAttribute('src')) {
+      launchFilm.poster = './voyage/assets/spacecraft/voyager-launch.jpg';
+      launchFilm.src = './voyage/assets/spacecraft/voyager-launch.mp4';
+    }
+    launchCredit.hidden = missionSkip.hidden = !launch;
+    el('voyagerRateLabel').hidden = launch;
+    const title = passage().title;
+    const clock = launch ? '5 Sep 1977 · Liftoff at 12:56:01 UTC' : current.missionClock(progress);
+    const action = launch ? (launchFilm.paused ? 'Watch launch' : 'Pause launch') : running ? 'Pause' :
+      progress === 1 ? 'Replay mission' : 'Follow Voyager';
+    if (missionStage.textContent !== title) missionStage.textContent = title;
+    if (missionClock.textContent !== clock) missionClock.textContent = clock;
+    if (missionPlay.textContent !== action) missionPlay.textContent = action;
+  }
+
+  function beginTrackedFlight(play) {
+    if (!onLaunch()) return;
+    progress = current.departure.progress;
+    running = play;
+    missionTick = null;
+    updateControls();
+  }
+
+  missionSkip.onclick = () => {
+    beginTrackedFlight(false);
+    missionPlay.focus();
+  };
+  missionPlay.onclick = () => toggle();
+  missionRate.onchange = () => { missionTick = null; };
+  launchFilm.addEventListener('ended', () => beginTrackedFlight(true));
+  launchFilm.addEventListener('play', updateVoyagerControls);
+  launchFilm.addEventListener('pause', updateVoyagerControls);
+  launchFilm.addEventListener('error', () => {
+    launchCredit.firstChild.textContent = 'Launch footage is unavailable. Continue with the JPL trajectory. ';
+  });
+
+  function deactivate() {
+    running = false;
+    missionActive = false;
+    missionTick = null;
+    el('voyagerLaunch').hidden = missionPanel.hidden = true;
+    el('world').classList.remove('voyager-launch', 'voyager-mission');
+    launchFilm.pause();
+  }
+
   function updateControls() {
+    updateVoyagerControls();
     const stage = passage();
     if (stage && chapters.value !== stage.title) chapters.value = stage.title;
     seek.valueAsNumber = progress;
@@ -160,7 +222,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         return model;
       });
     }
-    if (name === 'voyager') return import('./voyager-flight.js').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
+    if (name === 'voyager') return import('./voyager-flight.js?v=2').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
     if (name === 'earthTime') return import('./earth-time.js?v=4').then(({ createEarthTime }) => createEarthTime(ship, cabin));
     if (name === 'origins') return import('./origins.js?v=3').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
@@ -175,6 +237,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   async function set(name, { play = false, position = 0, keepReturn = false, profile, restore } = {}) {
+    missionActive = true;
+    missionTick = null;
     name = Object.hasOwn(aliases, name) ? aliases[name] : name;
     kind = Object.hasOwn(labels, name) || name === 'bacterial' && profile ? name : 'atlas';
     const id = ++request;
@@ -237,6 +301,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     current?.endSunApproach?.();
     running = false;
     progress = value;
+    missionTick = null;
+    if (onLaunch() && launchFilm.readyState) launchFilm.currentTime = 0;
     updateControls();
   }
   function zoomInto(node) {
@@ -334,18 +400,28 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     if (current?.inspecting) return brake();
     if (failed) return set(kind);
     if (atlas()) return set('aorta', { play: true });
+    if (kind === 'voyager' && progress === 1) jump(0);
+    if (onLaunch()) {
+      if (launchFilm.paused) launchFilm.play().catch(() => {});
+      else launchFilm.pause();
+      return;
+    }
     if (guided() && progress >= 1) progress = 0;
+    missionTick = null;
     running = !running;
     updateControls();
   }
 
   function pilot() {
     if (!current || atlas() || lens()?.active || guided() && progress >= 1 || running) return;
+    if (onLaunch()) return;
     current.cancelInspection?.();
+    missionTick = null;
     running = true;
     updateControls();
   }
   function brake() {
+    if (onLaunch()) launchFilm.pause();
     if (!running && !current?.inspecting) return;
     current?.cancelInspection?.();
     running = false;
@@ -355,7 +431,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   let visualTime = 0;
   const atlasFlights = new WeakMap();
   const mapOrigin = new THREE.Vector3();
-  function step(dt, power, turn, climb) {
+  function step(dt, power, turn, climb, now) {
     visualTime += dt;
     if (!current || atlas()) return;
     if (lens()?.active) {
@@ -371,7 +447,14 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       lateralTrim = THREE.MathUtils.damp(lateralTrim, manualTrim ? turn * .0025 : 0, 5, dt);
       verticalTrim = THREE.MathUtils.damp(verticalTrim, manualTrim && !current.medium ? climb * .002 : 0, 5, dt);
       if (!running) return;
-      progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : kind === 'earthTime' ? 16 : kind === 'voyager' ? 48 : 13));
+      if (kind === 'voyager') {
+        if (onLaunch()) return;
+        const elapsed = missionTick === null ? 0 : (now - missionTick) / 1000;
+        missionTick = now;
+        progress = current.advanceTimeline(progress, elapsed, missionRate.value);
+      } else {
+        progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : kind === 'earthTime' ? 16 : 13));
+      }
       if (progress === 1) running = false;
     } else current.advance(dt, running ? power : 0, running ? turn : 0, running ? climb : 0);
   }
@@ -462,7 +545,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     }
   }
 
-  return { set, toggle, pilot, brake, step, draw, pick, updateControls, openScale,
+  return { set, toggle, pilot, brake, step, draw, pick, updateControls, openScale, deactivate,
     beginSunApproach() {
       if (kind !== 'origins' || !current) return;
       progress = 0;
@@ -471,10 +554,12 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       updateControls();
     },
     get flying() { return running || Boolean(current?.inspecting); },
+    get launching() { return onLaunch(); },
     get spacecraft() { return kind === 'voyager'; },
     get region() { return kind === 'voyager' ? 'Spacecraft' : kind === 'origins' ? 'Origins' : kind === 'earthTime' ? 'Earth timeline' : 'Body'; },
     get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {
+      if (onLaunch()) return null;
       if (guided() && current) return current.navigation?.(progress) ?? { path: current.mapPoints, position: current.mapPosition(progress) };
       return current?.mapPosition ? { position: current.mapPosition } : null;
     },
@@ -483,13 +568,13 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     get pending() { return pending; },
     get overview() { return atlas(); },
     get guided() { return guided(); },
-    get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : current?.enteringSun ? 'Skip to core' : atlas() ? 'Fly the aorta' : current?.inspecting ? 'Stop approach' : running ? 'Pause' :
+    get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : current?.enteringSun ? 'Skip to core' : atlas() ? 'Fly the aorta' : current?.inspecting ? 'Stop approach' : onLaunch() ? launchFilm.paused ? 'Watch launch' : 'Pause launch' : running ? 'Pause' :
       kind === 'earthTime' ? progress >= 1 ? 'Restart rewind' : progress ? 'Resume rewind' : 'Rewind' :
       kind === 'voyager' ? progress >= 1 ? 'Replay mission' : 'Follow Voyager' :
       guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : current?.swimming ? 'Swim' : 'Fly'; },
     get status() { return pending ? 'Loading scene…' : failed ? 'Scene could not load' :
       (current?.enteringSun && 'Approaching the Sun') || (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
-    get instruments() { return kind === 'voyager' ? current?.telemetry() ?? '' : kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.solarTelemetry ?? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
+    get instruments() { return kind === 'voyager' ? onLaunch() ? '5 Sep 1977 · Cape Canaveral' : current?.telemetry() ?? '' : kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.solarTelemetry ?? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
       (lens()?.active ? lens().readout : current?.readout) ?? ''; }
   };
 }

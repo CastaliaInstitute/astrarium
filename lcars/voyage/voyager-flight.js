@@ -17,6 +17,8 @@ const auKm = 149597870.7;
 const dayMs = 86400000;
 const julianUnix = 2440587.5;
 const julian = date => Date.parse(date + 'T00:00:00Z') / dayMs + julianUnix;
+const liftoffUtc = Date.parse('1977-09-05T12:56:01Z');
+const liftoffTdb = (liftoffUtc + 48184) / dayMs + julianUnix; // TT − UTC at launch, TDB correction is omitted (milliseconds).
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const distanceLabel = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const up = V(0, 1, 0);
@@ -72,7 +74,7 @@ async function probeModel() {
 export async function createVoyagerFlight(ship, cabin) {
   const textures = new THREE.TextureLoader();
   const [data, model, catalog, earthTexture, jupiterTexture, saturnTexture] = await Promise.all([
-    fetch(asset('voyager1.json')).then(response => {
+    fetch(asset('voyager1.json?v=2')).then(response => {
       if (!response.ok) throw new Error('The Voyager ephemeris could not be loaded.');
       return response.json();
     }),
@@ -82,26 +84,40 @@ export async function createVoyagerFlight(ship, cabin) {
   const { probe, earth, jupiter, saturn } = data.tracks;
   if (![probe, earth, jupiter, saturn].every(rows => rows?.length >= 2)) throw new Error('Incomplete Voyager trajectories.');
 
-  const chapters = [
-    { id: 'departure', title: 'Voyager 1 · Early cruise', progress: 0, epoch: probe[0][0] },
+  const departure = { id: 'departure', title: 'Voyager 1 · Earth departure', progress: .02, epoch: probe[0][0] };
+  const flightChapters = [
+    departure,
     { id: 'jupiter', title: 'Voyager 1 · Jupiter flyby', progress: .14, epoch: julian('1979-03-05') + .30 },
     { id: 'saturn', title: 'Voyager 1 · Saturn flyby', progress: .45, epoch: julian('1980-11-12') + .80 },
     { id: 'interstellar', title: 'Voyager 1 · Interstellar crossing', progress: .74, epoch: julian('2012-08-25') },
     { id: 'latest', title: 'Voyager 1 · Interstellar escort', progress: .89, epoch: julian(data.snapshot) }
   ];
+  const chapters = [{ id: 'launch', title: 'Voyager 1 · Launch', progress: 0 }, ...flightChapters];
   const knots = [
-    ...chapters.slice(0, 2),
+    departure,
+    { progress: .08, epoch: departure.epoch + .14 },
+    flightChapters[1],
     { progress: .33, epoch: julian('1979-03-09') },
-    chapters[2],
+    flightChapters[2],
     { progress: .64, epoch: julian('1980-11-16') },
-    ...chapters.slice(3), { progress: 1, epoch: probe.at(-1)[0] }
+    ...flightChapters.slice(3), { progress: 1, epoch: probe.at(-1)[0] }
   ];
   function missionEpoch(progress) {
+    if (progress <= departure.progress) return departure.epoch;
     const upper = knots.findIndex(knot => knot.progress > progress);
     if (upper < 0) return knots.at(-1).epoch;
     const first = knots[upper-1], next = knots[upper];
     return lerp(first.epoch, next.epoch, (progress - first.progress)/(next.progress - first.progress));
   }
+  function advanceTimeline(progress, elapsed, rate) {
+    if (rate === 'highlights') return clamp(progress + elapsed / 65, departure.progress, 1);
+    const date = missionEpoch(progress) + elapsed * Number(rate) / 86400;
+    const upper = knots.findIndex(knot => knot.epoch > date);
+    if (upper < 0) return 1;
+    const first = knots[upper-1], next = knots[upper];
+    return lerp(first.progress, next.progress, (date - first.epoch)/(next.epoch - first.epoch));
+  }
+
   const stage = progress => chapters.findLast(chapter => progress >= chapter.progress) ?? chapters[0];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x01040b);
@@ -181,6 +197,10 @@ export async function createVoyagerFlight(ship, cabin) {
       const towardPlanet = 1 - smoothstep(whicheverEncounter.distance, 4e6, 11e6);
       trackDirection.lerp(whicheverEncounter.direction, towardPlanet*.94).normalize();
     }
+    if (planets[0].body.visible) {
+      const earthFraming = (1 - smoothstep(distanceFromEarth, 10000, 45000)) * .85;
+      trackDirection.lerp(planets[0].direction, earthFraming).normalize();
+    }
     lateral.crossVectors(trackDirection, up).normalize();
     ship.position.copy(trackDirection).multiplyScalar(2).addScaledVector(lateral, -12).addScaledVector(up, -9);
     lookShip(aim.copy(ship.position).negate());
@@ -220,7 +240,20 @@ export async function createVoyagerFlight(ship, cabin) {
     } };
   }
 
-  const telemetry = () => `${dateLabel.format((epoch - julianUnix)*dayMs)} · ${distanceLabel.format(distanceFromEarth/auKm)} AU from Earth`;
+  function missionClock(progress) {
+    const date = missionEpoch(progress);
+    const stamp = new Date(Math.round((date - julianUnix) * dayMs / 1000) * 1000);
+    const elapsed = Math.round((date - liftoffTdb) * 86400);
+    const days = Math.floor(elapsed / 86400);
+    const hours = Math.floor(elapsed % 86400 / 3600);
+    const minutes = Math.floor(elapsed % 3600 / 60);
+    const seconds = elapsed % 60;
+    const time = [hours, minutes, seconds].map(field => String(field).padStart(2, '0')).join(':');
+    return `${dateLabel.format(stamp)} · ${stamp.toISOString().slice(11, 19)} TDB · T+${days ? days + 'd ' : ''}${time}`;
+  }
+
+  const telemetry = () => `${dateLabel.format((epoch - julianUnix)*dayMs)} · ${distanceFromEarth < auKm / 100 ?
+    Math.round(distanceFromEarth).toLocaleString('en-US') + ' km' : distanceLabel.format(distanceFromEarth/auKm) + ' AU'} from Earth`;
   function navigation(progress) {
     const rows = progress <= .65 ? inner : path;
     const index = rows.findLastIndex(row => row.epoch <= epoch);
@@ -230,5 +263,5 @@ export async function createVoyagerFlight(ship, cabin) {
       position: [probePosition.x/auKm, -probePosition.z/auKm] };
   }
 
-  return { scene, chapters, atProgress: stage, show, pick, navigation, telemetry };
+  return { scene, chapters, atProgress: stage, show, pick, navigation, telemetry, missionClock, advanceTimeline, departure };
 }

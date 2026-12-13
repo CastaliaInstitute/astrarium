@@ -132,6 +132,17 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #bodyStomachView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
+#voyagerLaunch{position:absolute;inset:0;background:#050a12}
+#voyagerLaunch video{display:block;width:100%;height:100%;object-fit:contain}
+#voyagerMission:not([hidden]){position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:grid;gap:4px;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:8px 10px;
+  background:#081421ed;border:1px solid #41516c;border-radius:8px}
+#voyagerMission output{font-variant-numeric:tabular-nums;font-size:.87rem}
+#voyagerMission small{max-width:32ch;color:#c3d7e6}
+#voyagerMission .row{margin:3px 0 0}
+#voyagerMission select{background:#172a3d;color:inherit;border:1px solid #64879e;border-radius:5px;min-height:40px;padding:4px}
+.voyager-mission :is(#touchThrottlePad,#touchAction,.pilot-throttle){display:none}
+.voyager-launch :is(.touch-flight,.pilot-throttle,.pilot-pad,#cockpitToggle,#scienceView){display:none}
 #orbitHelmView{width:min(42rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;color:#e8f6ff;background:#0b1928;border:1px solid #466077;border-radius:14px}
 #orbitHelmView::backdrop{background:#020810c9}
 #orbitHelmView header{display:flex;justify-content:space-between;gap:.8rem;align-items:center;margin-bottom:.75rem}
@@ -142,6 +153,30 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 </style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
+  <div id="voyagerLaunch" hidden>
+    <video id="voyagerLaunchFilm" aria-label="NASA archival footage of the Voyager 1 launch" playsinline muted preload="none"></video>
+  </div>
+  <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
+    <strong id="voyagerStage"></strong>
+    <output id="voyagerClock" aria-live="off"></output>
+    <small id="voyagerLaunchCredit">
+      The JPL trajectory picks up about 63 minutes after liftoff.
+      <a href="https://commons.wikimedia.org/wiki/File:Voyager_1_Launches.webm" target="_blank" rel="noopener">NASA/JPL launch footage</a>
+    </small>
+    <div class="row">
+      <button id="voyagerPlay" type="button">Watch launch</button>
+      <button id="voyagerSkip" type="button">Skip to trajectory</button>
+      <label id="voyagerRateLabel" hidden>Speed
+        <select id="voyagerRate">
+          <option value="highlights">Highlights</option>
+          <option value="1">Real time (1×)</option>
+          <option value="3600">1 hour / second</option>
+          <option value="86400">1 day / second</option>
+          <option value="2592000">30 days / second</option>
+        </select>
+      </label>
+    </div>
+  </section>
   <details id="flightDrawer" class="flight-drawer">
     <summary>Flight controls</summary>
   <section class="console" aria-label="Nautilus controls">
@@ -438,5 +473,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=357"></script>
+<script type="module" src="./saucer-world.js?v=358"></script>
 </body></html>
