@@ -11,7 +11,7 @@ import {
 } from './saucer-flight-scale.js?v=283';
 import { bindThumbstick } from './saucer-thumbsticks.js?v=301';
 import { findParking } from './saucer-parking.js?v=300';
-import { createMiniMap } from './saucer-minimap.js?v=298';
+import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
 import { createDaylight } from './saucer-daylight.js?v=292';
 
 const $ = id => document.getElementById(id);
@@ -83,7 +83,21 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin } = createSaucerCockpit();
+  const { cockpit: cabin, helmDisplays } = createSaucerCockpit();
+  function fitScreen(mesh) {
+    const screen = document.createElement('canvas');
+    screen.width = 512;
+    screen.height = 248;
+    const texture = new THREE.CanvasTexture(screen);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    mesh.material.map = texture;
+    mesh.material.color.set(0xffffff);
+    return { screen, texture };
+  }
+  const flightDisplay = fitScreen(helmDisplays.flight);
+  const navigationDisplay = fitScreen(helmDisplays.navigation);
+  const drawNavigation = createMapPainter(navigationDisplay.screen);
+  const ink = flightDisplay.screen.getContext('2d');
   const cameraAim = V();
   const orbit = new THREE.Spherical();
   const cameraOffset = V();
@@ -128,7 +142,7 @@ async function start() {
       const previous = pointers.get(event.pointerId);
       if (!previous) {
         if (!pointers.size && event.pointerType === 'mouse') {
-          canvas.style.cursor = hitBoardingStairs(event) ? 'pointer' : 'grab';
+          canvas.style.cursor = (hitBoardingStairs(event) || hitHelmMonitor(event)) ? 'pointer' : 'grab';
         }
         return;
       }
@@ -149,9 +163,19 @@ async function start() {
     });
     canvas.addEventListener('pointerup', event => {
       if (tap?.id === event.pointerId &&
-          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6 && hitBoardingStairs(event)) {
-        chooseCamera('cockpit');
-        canvas.style.cursor = 'grab';
+          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6) {
+        if (hitBoardingStairs(event)) {
+          chooseCamera('cockpit');
+          endPointer(event);
+          return;
+        }
+        const monitor = hitHelmMonitor(event);
+        if (monitor) {
+          $('flightDrawer').open = true;
+          const navigation = monitor === helmDisplays.navigation;
+          if (navigation) $('courseControls').open = true;
+          requestAnimationFrame(() => $(navigation ? 'travelType' : 'power').focus());
+        }
       }
       endPointer(event);
     });
@@ -180,11 +204,22 @@ async function start() {
 
   function hitBoardingStairs(event) {
     if (domain !== 'earth' || isFlying || driving || cameraView !== 'follow' || !stairs?.visible) return false;
+    aimAtPointer(event);
+    return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
+  }
+
+  function aimAtPointer(event) {
     const rect = canvas.getBoundingClientRect();
     rayPoint.set((event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2);
     boardingRay.setFromCamera(rayPoint, camera);
-    return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
+  }
+
+  function hitHelmMonitor(event) {
+    if (cameraView === 'follow') return null;
+    aimAtPointer(event);
+    const hit = boardingRay.intersectObject(cabin, true).find(({ object }) => object.material?.visible)?.object;
+    return hit === helmDisplays.flight || hit === helmDisplays.navigation ? hit : null;
   }
 
   const theme = $('rocketTheme');
@@ -1010,7 +1045,11 @@ async function start() {
       cabin.position.copy(ship.position);
       cabin.quaternion.copy(ship.quaternion);
       cabin.scale.copy(ship.scale);
-      setWindowCamera(camera, cabin, cameraView, cameraAim);
+      if (cameraView === 'cockpit' && camera.aspect < .85) {
+        cabin.localToWorld(camera.position.set(.13, .91, 0));
+        cabin.localToWorld(cameraAim.set(.97, .71, 0));
+        camera.up.set(0, 1, 0).applyQuaternion(cabin.quaternion);
+      } else setWindowCamera(camera, cabin, cameraView, cameraAim);
     } else {
       cameraAim.copy(ship.position);
       if (cameraYaw || cameraPitch || cameraZoom !== 1) {
@@ -1136,6 +1175,9 @@ async function start() {
   const publishFlight = syncProjection('world', projectionMode ? snapshot => {
     ({ domain, isFlying, latitude, longitude, altitude, pitch, bank, vertical, medium, galacticYaw, galacticPitch } = snapshot);
     driving = snapshot.driving === true;
+    if (Number.isFinite(snapshot.speed)) speed = snapshot.speed;
+    if (Number.isFinite(snapshot.spaceSpeed)) spaceSpeed = snapshot.spaceSpeed;
+    if (Number.isFinite(snapshot.throttle)) $('power').valueAsNumber = snapshot.throttle;
     outward.copy(globePoint(latitude, longitude));
     forward.fromArray(snapshot.forward);
     galactic.fromArray(snapshot.galactic);
@@ -1157,6 +1199,46 @@ async function start() {
     camera.updateProjectionMatrix();
   }).observe(canvas);
   if (!projectionMode) $('touchFlight').hidden = false;
+  function drawFlightMonitor(heading) {
+    const onEarth = domain === 'earth';
+    const bearing = Math.round(wrap(heading / radians, 360)) % 360;
+    ink.fillStyle = '#081725';
+    ink.fillRect(0, 0, 512, 248);
+    ink.font = 'bold 22px monospace';
+    ink.fillStyle = '#beefff';
+    ink.fillText('FLIGHT', 22, 34);
+    ink.fillText(`${String(bearing).padStart(3, '0')}°`, 428, 34);
+    ink.save();
+    ink.beginPath();
+    ink.rect(22, 51, 468, 139);
+    ink.clip();
+    ink.translate(256, 121);
+    ink.rotate(onEarth ? -bank : 0);
+    const horizon = clamp((onEarth ? pitch : galacticPitch) * 115, -120, 120);
+    ink.fillStyle = onEarth ? '#29577e' : '#162b45';
+    ink.fillRect(-520, -520, 1040, 520 + horizon);
+    ink.fillStyle = onEarth && medium !== 'water' ? '#66513b' : '#19445a';
+    ink.fillRect(-520, horizon, 1040, 520);
+    ink.fillStyle = '#c9dfe9';
+    ink.fillRect(-520, horizon, 1040, 2);
+    ink.restore();
+    ink.strokeStyle = '#ffdc87';
+    ink.lineWidth = 3;
+    ink.beginPath();
+    ink.moveTo(210, 121);
+    ink.lineTo(236, 121);
+    ink.lineTo(256, 134);
+    ink.lineTo(276, 121);
+    ink.lineTo(302, 121);
+    ink.stroke();
+    const velocity = onEarth ? `${Math.round(speed * 3.6)} KM/H` :
+      layer === 'solar' ? `${(spaceSpeed / auLightYears).toFixed(2)} AU/S` : `${spaceSpeed.toFixed(2)} LY/S`;
+    ink.fillText(velocity, 22, 225, 160);
+    ink.fillText(`THR ${Math.round($('power').valueAsNumber)}%`, 192, 225);
+    if (onEarth) ink.fillText(`${Math.round(Math.abs(altitude))} M ${altitude < 0 ? 'DEP' : 'MSL'}`, 350, 225, 140);
+    flightDisplay.texture.needsUpdate = true;
+  }
+
   let last = performance.now(), nextDisplay = 0;
   renderer.setAnimationLoop(now => {
     if (projectionMode && now - last < 31) return;
@@ -1177,6 +1259,7 @@ async function start() {
       }
       publishFlight(now, () => ({
         domain, isFlying, driving, latitude, longitude, altitude, pitch, bank, vertical, medium,
+        speed, spaceSpeed, throttle: $('power').valueAsNumber,
         forward: forward.toArray(), galactic: galactic.toArray(), galacticYaw, galacticPitch
       }));
     }
@@ -1189,15 +1272,17 @@ async function start() {
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
-    if (miniMap?.visible) {
-      if (layer === 'earth') {
-        miniMap.draw({
-          layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
-          heading: Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)),
-          earthTarget: course?.type === 'earth' ? course : null, aerialMap: detail?.map
-        });
-      } else {
-        miniMap.draw({ layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null });
+    if (miniMap?.visible || cabin.visible) {
+      const mapState = layer === 'earth' ? {
+        layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
+        heading: Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)),
+        earthTarget: course?.type === 'earth' ? course : null, aerialMap: detail?.map
+      } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
+      if (miniMap?.visible) miniMap.draw(mapState);
+      if (cabin.visible) {
+        drawNavigation(mapState);
+        navigationDisplay.texture.needsUpdate = true;
+        drawFlightMonitor(mapState.heading ?? galacticYaw);
       }
     }
     updateCourseDisplay();
