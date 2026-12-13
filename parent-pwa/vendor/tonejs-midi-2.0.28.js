@@ -1,7 +1,9 @@
 /* @tonejs/midi 2.0.28
 [The MIT License](http://opensource.org/licenses/MIT)
 
-Copyright © 2016 Yotam Mann
+Copyright © 2016 Yotam Mann (@tonejs/midi)
+Copyright © 2016 Carter Thaxton (midi-file)
+Copyright (c) 2014 Blake Embrey (array-flatten)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
