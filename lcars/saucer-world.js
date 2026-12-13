@@ -180,7 +180,43 @@ async function start() {
     return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
   }
 
-  bindSaucerPaint($('saucerPaint'), setPaint);
+  const theme = $('rocketTheme');
+  const themePlayer = $('rocketThemePlayer');
+  const themeToggle = $('rocketThemeToggle');
+
+  function stopTheme() {
+    themePlayer.querySelector('iframe')?.remove();
+    themePlayer.hidden = true;
+    themeToggle.setAttribute('aria-expanded', 'false');
+    themeToggle.textContent = 'Play Little Einsteins theme';
+  }
+
+  if (!projectionMode) {
+    themeToggle.onclick = () => {
+      if (!themePlayer.hidden) {
+        stopTheme();
+        return;
+      }
+      const video = document.createElement('iframe');
+      video.title = 'Little Einsteins theme by Geek Music';
+      video.allow = 'autoplay; encrypted-media; fullscreen';
+      video.referrerPolicy = 'strict-origin-when-cross-origin';
+      video.src = 'https://www.youtube-nocookie.com/embed/KeEx2rYhQfI?autoplay=1&playsinline=1';
+      themePlayer.prepend(video);
+      themePlayer.hidden = false;
+      themeToggle.setAttribute('aria-expanded', 'true');
+      themeToggle.textContent = 'Stop theme';
+    };
+    $('flightDrawer').addEventListener('toggle', event => {
+      if (!event.currentTarget.open) stopTheme();
+    });
+  }
+
+  bindSaucerPaint($('saucerPaint'), preset => {
+    setPaint(preset);
+    theme.hidden = projectionMode || preset !== 'red';
+    if (theme.hidden) stopTheme();
+  });
   ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
   const landingClearance = wheelClearance * hullMetresPerUnit;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
