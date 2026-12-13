@@ -9,7 +9,7 @@ import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
-import { createDaylight } from './saucer-daylight.js?v=268';
+import { createDaylight } from './saucer-daylight.js?v=292';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -90,15 +90,13 @@ async function start() {
       cameraZoom = 1;
     }
     cameraView = view;
-    $('touchCamera').textContent = view === 'follow' ? 'Cockpit' : 'Exterior';
+    $('cockpitToggle').textContent = view === 'follow' ? 'Cockpit' : 'Exterior';
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
   });
   if (!projectionMode) {
-    $('touchCamera').disabled = false;
-    $('touchCamera').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
-    $('touchStart').disabled = false;
-    $('touchStart').onclick = () => $('start').click();
+    $('cockpitToggle').disabled = false;
+    $('cockpitToggle').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
     const pointers = new Map();
     const separation = () => {
       if (pointers.size !== 2) return 0;
@@ -512,7 +510,6 @@ async function start() {
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
     $('currentLocation').disabled = !onEarth || isFlying || driving;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
-    $('touchStart').textContent = $('start').textContent;
     updateThrottleReadout();
     $('status').textContent = onEarth
       ? (driving ? 'Driving' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates')
