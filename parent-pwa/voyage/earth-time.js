@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
+import { canyonWater } from './canyon-water.js';
 import { createJurassicLandscape, floodplainBounds, floodplainHeight, floodplainPalette } from './jurassic-landscape.js';
 import { beltStudy, chicxulubStudy, createChicxulub } from './chicxulub.js?v=2';
 
@@ -31,14 +32,19 @@ function canyonMaterial(erosion, alluvial, aerial) {
   rock.onBeforeCompile = shader => {
     shader.uniforms.rewind = erosion;
     shader.uniforms.alluvial = alluvial;
-    shader.vertexShader = 'attribute float ancient; uniform float rewind; varying vec3 rockPoint; varying float restoredHeight;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = `attribute float ancient; attribute vec2 riseSlope;
+      uniform float rewind; varying vec3 rockPoint; varying float restoredHeight, slopeUp;\n` +
+      shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        vec2 slope = normal.xz / max(normal.y,.001) - riseSlope * rewind;
+        objectNormal = normalize(vec3(slope.x,1.,slope.y));
+        slopeUp = objectNormal.y;
+      `).replace('#include <begin_vertex>', `#include <begin_vertex>
         restoredHeight = ancient * rewind;
         transformed.y += restoredHeight;
         rockPoint = transformed.xyz;
       `);
     shader.fragmentShader = `varying vec3 rockPoint;
-      varying float restoredHeight;
+      varying float restoredHeight, slopeUp;
       uniform float rewind, alluvial;
       ${floodplainPalette}
 
@@ -80,8 +86,7 @@ function canyonMaterial(erosion, alluvial, aerial) {
       if (alluvial > .5 && abs(rockPoint.x) < ${floodplainBounds.x.toFixed(1)} && abs(rockPoint.z) < ${floodplainBounds.z.toFixed(1)}) discard;
       if (rewind > 0.) {
         vec2 p = rockPoint.xz;
-        vec3 faceNormal = normalize(cross(dFdx(rockPoint), dFdy(rockPoint)));
-        float rockiness = 1. - smoothstep(.49,.91,faceNormal.y);
+        float rockiness = 1. - smoothstep(.49,.91,slopeUp);
         float remade = smoothstep(18.,320.,abs(restoredHeight));
         float exposure = smoothstep(.015,.31,rewind) * (.16 + .84*remade);
         vec3 strata = exposedRock(rockPoint.y,p);
@@ -98,43 +103,14 @@ function canyonMaterial(erosion, alluvial, aerial) {
         reconstructed = mix(reconstructed, preCanyonSurface(p,rockiness), terrace);
         diffuseColor.rgb = mix(reconstructed, alluvium(p), smoothstep(.84,1.,rewind));
       }
-    `).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      vec3 rockNormal = normalize(cross(dFdx(rockPoint), dFdy(rockPoint)));
-      normal = normalize(mat3(viewMatrix) * rockNormal);
     `);
   };
   return rock;
 }
 
-function riverMaterial(erosion, clock) {
-  const water = material(0xffffff, { roughness: .38, side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  water.onBeforeCompile = shader => {
-    shader.uniforms.rewind = erosion;
-    shader.uniforms.riverClock = clock;
-    shader.vertexShader = 'varying vec2 channelUv;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nchannelUv = uv;');
-    shader.fragmentShader = `varying vec2 channelUv;
-      uniform float rewind, riverClock;
-      ${floodplainPalette}
-    ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 flow = vec2(channelUv.x * 170. + riverClock*.31, channelUv.y * 7.);
-      float sediment = field(flow) * .52 + field(flow * vec2(.28,1.9)) * .48;
-      float bank = abs(channelUv.y * 2. - 1.);
-      float shallows = smoothstep(.54,.94,bank + (sediment-.5)*.39);
-      float riffles = smoothstep(.61,.82,field(flow * vec2(3.1,.36)));
-      vec3 current = mix(vec3(.074,.121,.117),vec3(.151,.189,.161),sediment);
-      vec3 margin = mix(vec3(.175,.137,.093),vec3(.286,.231,.154),sediment);
-      diffuseColor.rgb = mix(current,margin,shallows) + riffles*.046;
-      diffuseColor.a *= smoothstep(.095,.215,rewind) * (1.-smoothstep(.79,.94,rewind));
-      diffuseColor.a *= 1.-smoothstep(.86,1.,bank);
-    `);
-  };
-  return water;
-}
-
 function makeCanyon(heights, aerial) {
   const group = new THREE.Group();
-  const elevation = { value: 0 }, alluvial = { value: 0 }, riverClock = { value: 0 };
+  const elevation = { value: 0 }, alluvial = { value: 0 };
   const geography = new THREE.PlaneGeometry(width, width, points - 1, points - 1).rotateX(-Math.PI / 2);
   const position = geography.attributes.position;
   const rise = new Float32Array(position.count);
@@ -143,58 +119,28 @@ function makeCanyon(heights, aerial) {
     position.setY(i, heights[i]);
     rise[i] = fieldSite.y + floodplainHeight(position.getX(i), position.getZ(i)) - heights[i];
   }
+  const slopes = new Float32Array(position.count * 2);
+  const step = width / (points - 1);
+  for (let row = 0; row < points; row++) for (let col = 0; col < points; col++) {
+    const left = Math.max(0, col - 1), right = Math.min(points - 1, col + 1);
+    const north = Math.max(0, row - 1), south = Math.min(points - 1, row + 1);
+    const i = (row * points + col) * 2;
+    slopes[i] = (rise[row * points + right] - rise[row * points + left]) / ((right - left) * step);
+    slopes[i + 1] = (rise[south * points + col] - rise[north * points + col]) / ((south - north) * step);
+  }
   geography.setAttribute('ancient', new THREE.BufferAttribute(rise, 1));
+  geography.setAttribute('riseSlope', new THREE.BufferAttribute(slopes, 2));
   geography.computeVertexNormals();
   const terrain = new THREE.Mesh(geography, canyonMaterial(elevation, alluvial, aerial));
   terrain.frustumCulled = false;
   group.add(terrain);
-  const length = 124, river = new THREE.BufferGeometry();
-  const positions = new Float32Array(length * 2 * 3);
-  const riverUv = new Float32Array(length * 2 * 2);
-  for (let i = 0; i < length; i++) riverUv.set([i / (length - 1), 0, i / (length - 1), 1], i * 4);
-  river.setAttribute('uv', new THREE.BufferAttribute(riverUv, 2));
-  const faces = [];
-  for (let i = 0; i < length - 1; i++) faces.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
-  river.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  river.setIndex(faces);
-  const channel = new THREE.Mesh(river, riverMaterial(elevation, riverClock));
-  channel.frustumCulled = false;
-  group.add(channel);
-  let centre = (points - 1) / 2;
-  const thalweg = Array.from({ length }, (_, i) => {
-    const col = Math.round(mix(4, points - 5, i / (length - 1)));
-    let best = centre, score = Infinity;
-    for (let row = Math.max(2, centre - 17); row < Math.min(points - 2, centre + 18); row++) {
-      const value = heights[row * points + col] + Math.abs(row - centre) * 1.7;
-      if (value < score) { score = value; best = row; }
-    }
-    centre = best;
-    return { col, row: best };
-  });
-  const riverPoint = (col, row) => ({
-    x: (col / (points - 1) - .5) * width,
-    z: (row / (points - 1) - .5) * width
-  });
-  function rewind(value, showFloodplain = false, clock = 0) {
-    riverClock.value = clock;
-    alluvial.value = showFloodplain ? 1 : 0;
-    if (elevation.value === value && channel.userData.ready) return;
+  const water = canyonWater(heights, rise, points, width);
+  group.add(water.group);
+  return { group, river: water.river, riverPoint: water.atFraction, heightAt: water.heightAt, rewind(value, showFloodplain, clock) {
     elevation.value = value;
-    channel.visible = value > .095 && value < .94;
-    for (let i = 0; i < length; i++) {
-      const { col, row } = thalweg[i], index = row * points + col;
-      const point = riverPoint(col, row);
-      const y = heights[index] + rise[index] * value + mix(12, 25, value);
-      const halfWidth = mix(55, 97, value);
-      for (const side of [-1, 1]) river.attributes.position.setXYZ(i * 2 + (side + 1) / 2,
-        point.x, y, point.z + side * halfWidth);
-    }
-    river.attributes.position.needsUpdate = true;
-    if (channel.visible) river.computeVertexNormals();
-    channel.userData.ready = true;
-  }
-  rewind(0);
-  return { group, rewind, river: thalweg.map(({ col, row }) => riverPoint(col, row)) };
+    alluvial.value = showFloodplain ? 1 : 0;
+    water.update(value, clock);
+  } };
 }
 
 async function loadCreature(id) {
@@ -276,6 +222,21 @@ export async function createEarthTime(ship, cabin) {
   }
   const raycaster = new THREE.Raycaster();
   const atProgress = p => chapterList.findLast(chapter => p >= chapter.progress) ?? chapterList[0];
+  function canyonCamera(progress, rewind) {
+    const sweep = smooth(progress, 0, .48);
+    const riverView = smooth(progress, .021, .14) * (1 - smooth(progress, .34, .51));
+    const along = mix(.54, .73, smooth(progress, .076, .45));
+    const riverEye = terrain.riverPoint(along, rewind).add(V(0, 565, 105));
+    const riverAim = terrain.riverPoint(along + .09, rewind).add(V(0, 107, 0));
+    const eye = V(mix(-5930, -3400, sweep), mix(2980, 2800, sweep), mix(2810, 2240, sweep))
+      .lerp(riverEye, riverView);
+    eye.y = Math.max(eye.y, terrain.heightAt(eye.x, eye.z, rewind) + 240);
+    return {
+      eye,
+      aim: V(mix(-1300, 320, sweep), mix(1530, 2065, rewind), mix(-560, -140, sweep)).lerp(riverAim, riverView)
+    };
+  }
+
   function show(camera, progress, view, look) {
     time = progress;
     const impactAge = progress >= .85;
@@ -326,8 +287,7 @@ export async function createEarthTime(ship, cabin) {
       .add(floodplain.group.position);
     const fieldAim = V(mix(-3.2, -.7, close), 5.3, -3.0).add(floodplain.group.position);
     const sweep = smooth(progress, 0, .48);
-    const wideEye = V(mix(-5930, -3400, sweep), mix(2980, 2800, sweep), mix(2810, 2240, sweep));
-    const wideAim = V(mix(-1300, 320, sweep), mix(1530, 2065, rewind), mix(-560, -140, sweep));
+    const { eye: wideEye, aim: wideAim } = canyonCamera(progress, rewind);
     const eye = wideEye.lerp(fieldEye, descent);
     const aim = wideAim.lerp(fieldAim, descent);
     camera.position.copy(eye).add(V(look.x * mix(1300, 9, descent), look.y * mix(700, 5, descent), 0));
@@ -386,9 +346,9 @@ export async function createEarthTime(ship, cabin) {
     },
     mapPoints: terrain.river.map(({ x, z }) => [x, z]),
     mapPosition(progress) {
-      const sweep = smooth(progress, 0, .48), descent = smooth(progress, .51, fieldApproach);
-      return [mix(mix(-5930, -3400, sweep), fieldSite.x, descent),
-        mix(mix(2810, 2240, sweep), fieldSite.z, descent)];
+      const descent = smooth(progress, .51, fieldApproach);
+      const { eye } = canyonCamera(progress, smooth(progress, .205, .53));
+      return [mix(eye.x, fieldSite.x, descent), mix(eye.z, fieldSite.z, descent)];
     },
     age(progress) { return progress >= .935
       ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · ${impact.rewindDays((progress - .935) / .065).toFixed(1)} days back` : progress >= .85
