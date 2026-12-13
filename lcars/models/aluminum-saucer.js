@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { saucerPaintPresets } from '../saucer-paint.js?v=274';
+import { defaultSaucerPaint, saucerPaintPresets } from '../saucer-paint.js?v=294';
 
 // Local axes: +X is forward, +Y is up.
 const canopyCenter = [-.04, .22, 0];
@@ -285,7 +285,7 @@ export function createSaucerCockpit() {
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
   ship.name = 'Nautilus saucer';
-  const defaultPaint = saucerPaintPresets.nautilus;
+  const defaultPaint = saucerPaintPresets[defaultSaucerPaint];
 
   const aluminum = new THREE.MeshStandardMaterial({ color: 0xced5dc, metalness: .83, roughness: .31 });
   const yellowBrass = new THREE.MeshPhysicalMaterial({
