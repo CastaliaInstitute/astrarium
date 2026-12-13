@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
-import { bacterium, createBacterialInterior } from './bacteria.js?v=2';
-import { createMatterLens } from './matter-lens.js';
+import { bacterium, createBacterialInterior } from './bacteria.js?v=3';
+import { createMatterLens } from './matter-lens.js?v=2';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -186,6 +186,7 @@ export function createMicroscope(type, ship, cabin, profile) {
   const swimming = type === 'cell' || inBacterium;
   const fieldView=type==='cell'?chamber(environment):inBacterium?createBacterialInterior(environment, profile):field(environment,type,config);
   const lens = type === 'cell' || inBacterium ? createMatterLens(scene, environment, ship, cabin, inBacterium ? .047 : 1) : null;
+  if (lens) lens.addGeneticFocus(inBacterium ? fieldView.dna : fieldView.nucleus, inBacterium ? 'Nucleoid DNA' : 'Nuclear DNA');
   const key=new THREE.DirectionalLight(0xffddd1,2.55);
   key.position.set(-1,2,3);
   const rim=new THREE.DirectionalLight(0x89d9fa,1.65);

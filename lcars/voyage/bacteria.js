@@ -141,5 +141,5 @@ export function createBacterialInterior(environment, profile) {
       item.position.set(radius * Math.cos(angle), radius * Math.sin(angle), range * Math.cos(i * 1.35 + time * .22));
     }
   };
-  return { objects, animate, title: examples[profile]?.[0] ?? 'a bacterium', spherical };
+  return { objects, animate, dna, title: examples[profile]?.[0] ?? 'a bacterium', spherical };
 }
