@@ -1045,7 +1045,7 @@ async function start() {
     $('earthControls').hidden = $('hold').hidden = $('worldDaylight').hidden = !onEarth;
     $('spaceControls').hidden = onEarth;
     $('drive').hidden = !onEarth || isFlying || medium === 'water';
-    $('drive').disabled = elevation(latitude, longitude) < 0 && !detail;
+    $('drive').disabled = !onEarth || surfaceElevation(latitude, longitude) < 0;
     $('drive').textContent = driving ? 'Park' : 'Drive';
     $('roadBrake').hidden = !onEarth || !driving;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
@@ -1053,7 +1053,8 @@ async function start() {
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
     $('status').textContent = onEarth
-      ? (driving ? 'Driving' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') : 'Ready at selected coordinates')
+      ? (driving ? 'Driving' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
+        $('drive').disabled ? 'Ready at selected coordinates' : 'Landed · Ready to drive')
       : { solar: 'Solar system flight', galaxy: 'Galactic free flight', universe: 'Intergalactic flight' }[layer];
     updateCourseDisplay();
   }
@@ -1256,6 +1257,14 @@ async function start() {
       $('touchSteeringLabel').textContent = driving ? 'Steer' : 'Pitch / turn';
       if (!piloting) resetTouchInput?.();
       $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = $('touchTelemetry').hidden = !piloting;
+    }
+    if (!piloting) {
+      const canDrive = surfaceElevation(latitude, longitude) >= 0;
+      if ($('drive').disabled === canDrive) {
+        $('drive').disabled = !canDrive;
+        if (!inspectedLandmark)
+          $('status').textContent = canDrive ? 'Landed · Ready to drive' : 'Ready at selected coordinates';
+      }
     }
     $('touchDrive').hidden = piloting || $('drive').disabled;
     const height = $('touchHeight');
@@ -1488,7 +1497,7 @@ async function start() {
     altitude += vertical * dt;
     const floor = surfaceElevation(latitude, longitude);
     if (driving) {
-      if (floor < -3) {
+      if (floor < 0) {
         driving = false;
         isFlying = true;
         setUnderway(true);
@@ -1496,13 +1505,15 @@ async function start() {
       } else {
         altitude = floor + landingClearance;
       }
-    } else if (altitude < floor + landingClearance) {
+    } else if (altitude <= floor + landingClearance && vertical <= 0) {
       altitude = floor + landingClearance;
       vertical = 0;
       if (floor >= -3) {
-        speed = 0;
+        speed = pitch = bank = 0;
+        $('power').value = 0;
         isFlying = false;
         following = orbitAscent = false;
+        waterManeuver = null;
         setUnderway(false);
         if (!detail || detail.point.distanceTo(outward) * earthRadius > 900) loadDetail(latitude, longitude);
         sync();
@@ -1684,29 +1695,30 @@ async function start() {
     const y = altitude - (x * x + z * z) / (2 * earthRadius);
     ship.position.set(x, y, z);
     const floor = surfaceElevation(latitude, longitude);
-    const landing = floor >= -3 && medium === 'air' && vertical < -.5 &&
-      altitude - floor - landingClearance < 35;
+    const overLand = floor >= 0;
+    const heightAboveGear = altitude - floor - landingClearance;
+    const landing = overLand && medium === 'air' && vertical < -.5 &&
+      heightAboveGear < Math.max(35, -vertical * 1.1);
 
     sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
     setAttitude(sight, bank);
     const submerged = medium === 'water';
-    const onWheels = !submerged && (driving || !isFlying);
-    updateLandingGear(onWheels || landing, dt, onWheels ? worldWheelGround : undefined,
-      driving ? speed / hullMetresPerUnit : 0);
+    const parkedOnLand = overLand && !isFlying && !driving;
+    const onWheels = !submerged && (driving || parkedOnLand);
+    updateLandingGear(onWheels || landing, parkedOnLand ? Infinity : dt,
+      onWheels ? worldWheelGround : undefined, driving ? speed / hullMetresPerUnit : 0);
     updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
     const narrow = camera.aspect < .85;
     const openWater = floor < -minimumDiveDepth;
     const diveBlend = openWater ? 1 - smooth(altitude, -14, 20) : 0;
-    const chase = driving ? (narrow ? 60 : 44) : mix(56, narrow ? 68 : 40, diveBlend);
+    const groundView = overLand && !submerged ? 1 - smooth(heightAboveGear, 0, 24) : 0;
+    const chase = mix(mix(56, narrow ? 68 : 40, diveBlend), narrow ? 58 : 44, groundView);
     camera.position.copy(ship.position).addScaledVector(sight, -chase);
-    if (driving) {
-      camera.position.add(V(-sight.z * 19, 10, sight.x * 19));
-    } else {
-      const freeChase = openWater ? smooth(Math.abs(altitude), 3, 24) : 1;
-      const rise = altitude < 0 ? Math.min(5, -altitude * .5) : 20 * freeChase;
-      camera.position.y = y + rise - sight.y * chase * freeChase;
-      camera.position.z += mix(-10, -6, diveBlend);
-    }
+    const freeChase = openWater ? smooth(Math.abs(altitude), 3, 24) : 1;
+    const rise = altitude < 0 ? Math.min(5, -altitude * .5) : 20 * freeChase;
+    camera.position.y = y + mix(rise - sight.y * chase * freeChase, 11, groundView);
+    camera.position.x += sight.z * 19 * groundView;
+    camera.position.z += mix(mix(-10, -6, diveBlend), -sight.x * 19, groundView);
     sea.position.set(x, y - altitude, z);
     drawCabinCamera();
   }
