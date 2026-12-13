@@ -1,3 +1,4 @@
+import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=320';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
@@ -14,7 +15,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=318';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=321';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
@@ -264,7 +265,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, updatePropellers, setPaint } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint } = createAluminumSaucer();
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   helmDisplays.flight.material.map = fpv.target.texture;
   helmDisplays.flight.material.color.set(0xffffff);
@@ -506,9 +507,8 @@ async function start() {
   reefSurface.visible = false;
   earth.add(sea, reefSurface);
   const diveFill = new THREE.HemisphereLight(0x8cddd8, 0x244851, 0);
-  const diveLamp = new THREE.SpotLight(0xb8f5ff, 520, 110, .62, .6, 1.5);
-  diveLamp.visible = false;
-  earth.add(diveFill, diveLamp, diveLamp.target);
+  const updateDiveLights = createDiveLights(earth, headlights);
+  earth.add(diveFill);
   const landLow = new THREE.Color(0x536c3e), landHigh = new THREE.Color(0xb8b4a2);
   const seabed = new THREE.Color(0x22474a), sand = new THREE.Color(0x909079);
   const tint = new THREE.Color();
@@ -1095,7 +1095,7 @@ async function start() {
       cameraYaw = .44;
       cameraZoom = 1.12;
       if (route.get('light') !== 'live') {
-        $('daylightTime').value = '2026-09-16T20:30';
+        $('daylightTime').value = route.get('light') === 'night' ? '2026-09-16T09:30' : '2026-09-16T20:30';
         $('daylightTime').dispatchEvent(new Event('change'));
       }
       altitude = Math.max(floor + landingClearance + 1.2, -10.2);
@@ -2083,12 +2083,7 @@ async function start() {
       reefWater.value = atReef ? Math.min(1, earthSun.intensity * 1.55) : 0;
       waterClock.value = now / 1000;
       diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : 0;
-      diveLamp.visible = atReef;
-      if (atReef) {
-        diveLamp.position.copy(ship.position).addScaledVector(sight, 9);
-        diveLamp.target.position.copy(ship.position).addScaledVector(sight, 33);
-        diveLamp.target.position.y -= 8;
-      }
+      updateDiveLights(medium === 'water', ship.quaternion, dt);
       $('reefCredit').hidden = !atReef;
       $('terrainCredits').hidden = !atReef && streamed.tiles === 0;
       $('worldWeather').hidden = false;
@@ -2096,6 +2091,7 @@ async function start() {
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
       $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = true;
       if (weatherSite) clearWeather();
+      updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
     }
     if (cameraView === 'cockpit' && now >= nextFlightFeed) {

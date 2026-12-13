@@ -448,12 +448,15 @@ export function createAluminumSaucer() {
   spine.name = 'Copper canopy ridge';
   ship.add(spine);
 
+  const headlights = [];
   for (const side of [-1, 1]) {
     const z = side * .65;
     const bezel = add(sphere, belly, [1.97, .25, z], [.12, .214, .238]);
     const light = add(sphere, lamp, [2.045, .284, z + side * .028], [.085, .165, .18]);
     bezel.rotation.set(0, -side * .38, .50);
     light.rotation.copy(bezel.rotation);
+    light.name = side < 0 ? 'Port headlight' : 'Starboard headlight';
+    headlights.push(light);
   }
 
   const intakeRim = new THREE.TorusGeometry(.277, .030, 10, 40);
@@ -557,6 +560,7 @@ export function createAluminumSaucer() {
     ship,
     updateLandingGear: landingGear.update,
     updatePropellers,
+    headlights,
     setPaint(preset) {
       if (!Object.hasOwn(saucerPaintPresets, preset)) return;
       const paint = saucerPaintPresets[preset];
