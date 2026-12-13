@@ -1,3 +1,4 @@
+import { landmarks } from './saucer-landmark-catalog.js?v=311';
 import * as THREE from './vendor/three.module.js';
 import { solarPlanets } from './saucer-flight-scale.js?v=283';
 
@@ -6,7 +7,7 @@ const earth = [
   ['tokyo', 'Tokyo', 35.6762, 139.6503], ['sydney', 'Sydney', -33.8688, 151.2093],
   ['cape-town', 'Cape Town', -33.9249, 18.4241], ['denver', 'Denver', 39.7392, -104.9903],
   ['pacific', 'Open Pacific', 0, -150], ['cape-canaveral', 'Cape Canaveral', 28.3922, -80.6077]
-].map(([id, name, latitude, longitude]) => ({ type: 'earth', id, name, latitude, longitude }));
+].map(([id, name, latitude, longitude]) => ({ type: 'earth', id, name, latitude, longitude })).concat(landmarks);
 
 // J2000 directions and rounded distances. The planet entries below use their host systems' positions.
 export const galaxies = [

@@ -40,13 +40,14 @@ function rasterUrls(site) {
   };
 }
 
-export async function loadLandingTerrain(site, signal) {
+export async function loadLandingTerrain(site, signal, localTerrain) {
   const isDefault = site.latitude === defaultSite.latitude && site.longitude === defaultSite.longitude;
-  const urls = isDefault ? { dem: './earth-landing/dem.tif', aerial: './earth-landing/aerial.jpg', cover: './earth-landing/cover.png' } : rasterUrls(site);
+  const urls = localTerrain ? { dem: localTerrain.dem } : isDefault ?
+    { dem: './earth-landing/dem.tif', aerial: './earth-landing/aerial.jpg', cover: './earth-landing/cover.png' } : rasterUrls(site);
   const [demBlob, aerial, cover] = await Promise.all([
     fetchRaster(urls.dem, signal),
-    fetchRaster(urls.aerial, signal).then(blob => createImageBitmap(blob)).catch(() => null),
-    fetchRaster(urls.cover, signal).then(blob => createImageBitmap(blob)).catch(() => null)
+    urls.aerial ? fetchRaster(urls.aerial, signal).then(blob => createImageBitmap(blob)).catch(() => null) : null,
+    urls.cover ? fetchRaster(urls.cover, signal).then(blob => createImageBitmap(blob)).catch(() => null) : null
   ]);
   const image = await (await globalThis.GeoTIFF.fromArrayBuffer(await demBlob.arrayBuffer())).getImage();
   const [west, south, east, north] = image.getBoundingBox();
@@ -74,7 +75,7 @@ export async function loadLandingTerrain(site, signal) {
     return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u-column), THREE.MathUtils.lerp(c,d,u-column), v-row);
   }
   const elevation = sample(0, 0);
-  if (!Number.isFinite(elevation)) throw new Error('3DEP has no elevation at this location.');
+  if (!Number.isFinite(elevation)) throw new Error('The terrain grid has no elevation at this location.');
   function ground(x, z) {
     const value = sample(x, z);
     return Number.isFinite(value) ? value - elevation - (x * x + z * z) / (2 * planetRadius) : NaN;
@@ -104,7 +105,7 @@ export async function loadLandingTerrain(site, signal) {
   }
   const group = new THREE.Group();
   group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture,
-    color: texture ? 0xffffff : 0x777b67, roughness: 1 })));
+    color: texture ? 0xffffff : (localTerrain?.color ?? 0x777b67), roughness: 1 })));
   const trees = cover ? addForest(group, cover, meshHeight, minX, maxX, minZ, maxZ) : 0;
   cover?.close();
   return {
