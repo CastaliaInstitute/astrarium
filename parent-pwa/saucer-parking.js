@@ -1,3 +1,4 @@
+import { Pbf, VectorTile } from './vendor/parking-vector-tile.js';
 import { earthRadius } from './saucer-flight-scale.js?v=283';
 
 const searchRadius = 250;
@@ -84,17 +85,64 @@ export function chooseParking(elements, latitude, longitude, isLand) {
   return best;
 }
 
+const zoom = 15;
+const tileCount = 2 ** zoom;
+
+function tilesNear(latitude, longitude) {
+  const deltaLat = searchRadius / metresPerDegree;
+  const deltaLon = deltaLat / Math.cos(latitude * Math.PI / 180);
+  const tileX = lon => Math.floor((lon + 180) / 360 * tileCount);
+  const tileY = lat => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * tileCount / 2);
+  const tiles = [];
+  for (let y = tileY(latitude + deltaLat); y <= tileY(latitude - deltaLat); y++) {
+    for (let x = tileX(longitude - deltaLon); x <= tileX(longitude + deltaLon); x++) {
+      tiles.push([(x + tileCount) % tileCount, y]);
+    }
+  }
+  return tiles;
+}
+
+export function parkingTileElements(bytes, x, y) {
+  const tile = new VectorTile(new Pbf(bytes));
+  const elements = [];
+  function add(ring, tags) {
+    elements.push({ tags, geometry: ring.map(([lon, lat]) => ({ lon, lat })) });
+  }
+
+  for (const key of ['amenities', 'highways', 'buildings']) {
+    const layer = tile.layers[key];
+    for (let index = 0; index < (layer?.length ?? 0); index++) {
+      const feature = layer.feature(index);
+      if (feature.type !== 3) continue;
+      let tags = feature.properties;
+      if (key === 'buildings') tags = { ...tags, building: 'yes' };
+      else if (key === 'highways' && tags.service === 'driveway' && tags.tunnel !== 'yes' && tags.covered !== 'yes') {
+        tags = { ...tags, area: 'yes' };
+      } else if (key === 'amenities' && ['parking', 'parking_space'].includes(tags.amenity) &&
+                 tags.indoor !== 'yes' && tags.covered !== 'yes' && !(Number(tags.level) < 0)) {
+        tags = { ...tags, amenity: 'parking' };
+      } else continue;
+      const geometry = feature.toGeoJSON(x, y, zoom).geometry;
+      const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+      for (const [outer, ...holes] of polygons) {
+        add(outer, tags);
+        for (const hole of holes) add(hole, { building: 'yes' });
+      }
+    }
+  }
+  return elements;
+}
+
 export async function findParking(latitude, longitude, isLand, signal) {
   if (Math.abs(latitude) > 85) return null;
-  const area = `(around:350,${latitude.toFixed(3)},${longitude.toFixed(3)})`;
-  const query = `[out:json][timeout:5];(way["amenity"="parking"]${area};` +
-    `way["service"="driveway"]["area"="yes"]${area};way["service"="driveway"]["area:highway"="service"]${area};` +
-    `way["building"]${area};);out geom;`;
-  const url = new URL('https://overpass-api.de/api/interpreter');
-  url.searchParams.set('data', query);
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error('Parking map is unavailable');
-  const data = await response.json();
-  if (data.remark || !Array.isArray(data.elements)) throw new Error('Parking map is unavailable');
-  return chooseParking(data.elements, latitude, longitude, isLand);
+  const neighbors = tilesNear(latitude, longitude);
+  if (neighbors.length > 9) return null;
+  const tiles = await Promise.all(neighbors.map(async ([x, y]) => {
+    const url = `https://tiles.openstreetmap.us/vector/sourdough/${zoom}/${x}/${y}.mvt`;
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error('Parking map is unavailable');
+    if (response.status === 204) return [];
+    return parkingTileElements(new Uint8Array(await response.arrayBuffer()), x, y);
+  }));
+  return chooseParking(tiles.flat(), latitude, longitude, isLand);
 }

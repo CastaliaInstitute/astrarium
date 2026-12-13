@@ -9,7 +9,7 @@ import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
-import { findParking } from './saucer-parking.js?v=299';
+import { findParking } from './saucer-parking.js?v=300';
 import { createMiniMap } from './saucer-minimap.js?v=298';
 import { createDaylight } from './saucer-daylight.js?v=292';
 
