@@ -1,3 +1,5 @@
+import { createEarthFormation, diskSource, youngEarthSource } from './earth-formation.js';
+import { createPrimordialPool, poolSource } from './primordial-pool.js';
 import { createStellarApproach, solarApproachSeconds, solarImageSource } from './stellar-approach.js';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
@@ -8,9 +10,13 @@ const stages = [
   { id: 'carbon', title: 'Helium fusion', detail: 'Triple-alpha process · Three helium nuclei yield carbon-12', progress: .26 },
   { id: 'atom', title: 'Carbon atoms', detail: 'Electrons bind to nuclei as the ejected gas cools', progress: .39 },
   { id: 'molecule', title: 'Molecular clouds', detail: 'In cooler gas, carbon and oxygen can bond as carbon monoxide', progress: .52 },
-  { id: 'rna', title: 'RNA world', detail: 'Hypothesis · Folded RNA can carry information and catalyze reactions', progress: .65 },
-  { id: 'protocell', title: 'A possible protocell', detail: 'Hypothesis · A lipid membrane encloses RNA', progress: .78 },
-  { id: 'tissue', title: 'Cells become tissue', detail: 'Modern cells adhere and specialize in multicellular organisms', progress: .91 }
+  { id: 'disk', title: 'The young solar disk', detail: 'About 4.6 billion years ago · Gas and dust orbit the young Sun', progress: .624, source: diskSource },
+  { id: 'accretion', title: 'Earth takes shape', detail: 'About 4.5 billion years ago · Collisions and accretion build a rocky planet', progress: .664, source: youngEarthSource },
+  { id: 'cooling', title: 'Earth cools', detail: 'A crust forms and liquid water can persist at the surface', progress: .699, source: youngEarthSource },
+  { id: 'pool', title: 'Primordial Earth', detail: 'A volcanic tide pool · One hypothesis for the origin of life', progress: .744 },
+  { id: 'rna', title: 'RNA world', detail: 'Hypothesis · Folded RNA can carry information and catalyze reactions', progress: .803 },
+  { id: 'protocell', title: 'A possible protocell', detail: 'Hypothesis · A lipid membrane encloses RNA', progress: .855 },
+  { id: 'tissue', title: 'Cells become tissue', detail: 'Modern cells adhere and specialize in multicellular organisms', progress: .926 }
 ];
 const nasa = 'https://science.nasa.gov/astrobiology/learning-resources/alp/where-lifes-building-blocks-come-from/';
 const rnaSource = 'https://science.nasa.gov/astrobiology/learning-resources/alp/life-competes-and-evolves/';
@@ -223,6 +229,8 @@ export async function createOriginsFlight(ship, cabin) {
 
   let clock = 0, stageIndex = 0, elapsed = 0, arrival = 0;
   const flight = createInvestigationFlight(ship, scene);
+  const pool = createPrimordialPool(scene, ship);
+  const formation = await createEarthFormation(scene, ship);
   const solar = await createStellarApproach(scene, ship).catch(() => null);
   let sunArrival = null;
   const secondsFromEntry = () => sunArrival === null ? Infinity : clock - sunArrival;
@@ -259,6 +267,8 @@ export async function createOriginsFlight(ship, cabin) {
     stageIndex = next;
     const stage = stages[stageIndex];
     const solarTime = secondsFromEntry();
+    pool.hide();
+    formation.hide();
     if (solarTime < solarApproachSeconds && stageIndex === 0) {
       sky.visible = dust.visible = fusion.visible = molecule.visible = false;
       rna.group.visible = vesicle.group.visible = tissue.group.visible = coldOrbital.visible = false;
@@ -271,14 +281,24 @@ export async function createOriginsFlight(ship, cabin) {
     sky.visible = dust.visible = true;
     const stop = stages[stageIndex + 1]?.progress ?? 1;
     elapsed = THREE.MathUtils.clamp((progress - stage.progress) / (stop - stage.progress), 0, 1);
+    if (stage.id === 'pool' || stage.source) {
+      sky.visible = dust.visible = fusion.visible = molecule.visible = false;
+      rna.group.visible = vesicle.group.visible = tissue.group.visible = coldOrbital.visible = false;
+      cabin.visible = false;
+      flight.clear();
+      if (stage.source) formation.show(camera, stage.id, elapsed, clock, look);
+      else pool.show(camera, elapsed, clock, look);
+      return;
+    }
+    const phase = stageIndex <= 4 ? stageIndex : ['rna', 'protocell', 'tissue'].indexOf(stage.id) + 5;
     uniforms.clock.value = clock;
-    uniforms.hot.value = stageIndex < 3 ? 1 : .05;
-    uniforms.liquid.value = stageIndex >= 5 ? 1 : 0;
+    uniforms.hot.value = phase < 3 ? 1 : .05;
+    uniforms.liquid.value = phase >= 5 ? 1 : 0;
     dust.rotation.y = clock * .034;
-    dust.material.color.setHex(stageIndex < 3 ? 0xffb76d : 0x67b7d7);
-    dust.material.opacity = stageIndex < 3 ? .65 : stageIndex >= 5 ? .07 : .21;
+    dust.material.color.setHex(phase < 3 ? 0xffb76d : 0x67b7d7);
+    dust.material.opacity = phase < 3 ? .65 : phase >= 5 ? .07 : .21;
     cabin.visible = false;
-    ship.visible = stageIndex === 0;
+    ship.visible = phase === 0;
     if (ship.visible) {
       flight.clear();
       if (ship.parent !== scene) scene.add(ship);
@@ -287,14 +307,14 @@ export async function createOriginsFlight(ship, cabin) {
       ship.rotation.set(0, Math.PI * .53, -.13 * Math.sin(elapsed * Math.PI));
       ship.position.x -= Math.sin(elapsed * Math.PI) * .55;
     }
-    fusion.visible = stageIndex >= 1 && stageIndex <= 3;
+    fusion.visible = phase >= 1 && phase <= 3;
     if (fusion.visible) {
       fusion.rotation.y = clock * .24;
-      drawFusion(stageIndex, stageIndex === 3 ? 1 : smooth(elapsed, .12, .80));
+      drawFusion(phase, phase === 3 ? 1 : smooth(elapsed, .12, .80));
     }
-    coldOrbital.visible = stageIndex === 3;
+    coldOrbital.visible = phase === 3;
     coldOrbital.rotation.z = clock * .22;
-    molecule.visible = stageIndex === 4;
+    molecule.visible = phase === 4;
     if (molecule.visible) {
       carbon.position.x = -mix(2.4, .65, smooth(elapsed, .1, .65));
       oxygen.position.x = -carbon.position.x;
@@ -305,30 +325,30 @@ export async function createOriginsFlight(ship, cabin) {
       }
       molecule.rotation.y = .22 + clock * .22;
     }
-    rna.group.visible = stageIndex === 5 || stageIndex === 6;
+    rna.group.visible = phase === 5 || phase === 6;
     if (rna.group.visible) {
-      rna.fold(stageIndex === 6 ? 1 : smooth(elapsed, .12, .78));
+      rna.fold(phase === 6 ? 1 : smooth(elapsed, .12, .78));
       rna.group.rotation.y = .32 + clock * .31;
       rna.group.rotation.z = -.33;
     }
-    vesicle.group.visible = stageIndex === 6;
+    vesicle.group.visible = phase === 6;
     if (vesicle.group.visible) {
       vesicle.assemble(smooth(elapsed, 0, .82), clock);
       vesicle.group.rotation.y = .35 + clock * .20;
     }
-    tissue.group.visible = stageIndex === 7;
+    tissue.group.visible = phase === 7;
     if (tissue.group.visible) tissue.arrange(smooth(elapsed, .03, .72), clock);
-    const distance = stageIndex === 0 ? 11 - elapsed * 4 : stageIndex === 5 ? 4.9 : stageIndex === 6 ? 8.2 : stageIndex === 7 ? 9.3 : 7.6;
+    const distance = phase === 0 ? 11 - elapsed * 4 : phase === 5 ? 4.9 : phase === 6 ? 8.2 : phase === 7 ? 9.3 : 7.6;
     const orbit = .13 + look.x * .67 + .14 * Math.sin(clock * .35);
-    const height = (stageIndex === 7 ? 5.5 : 1.05) + look.y * 2.8;
+    const height = (phase === 7 ? 5.5 : 1.05) + look.y * 2.8;
     camera.position.set(Math.sin(orbit) * distance, height, Math.cos(orbit) * distance);
-    const aim = stageIndex === 0 ? V(-.15, -.1, -2.1 - 2.5 * elapsed) : V();
+    const aim = phase === 0 ? V(-.15, -.1, -2.1 - 2.5 * elapsed) : V();
     camera.up.set(0, 1, 0);
     camera.lookAt(aim);
-    if (stageIndex > 0) {
+    if (phase > 0) {
       const study = Math.max(elapsed, Math.min(1, (clock - arrival) / 4.1));
-      const radius = stageIndex === 6 ? 2.5 : stageIndex === 7 ? 2.35 :
-        stageIndex < 3 ? mix(3.15, 1.02, smooth(elapsed, .12, .80)) : stageIndex === 4 ? 1.43 : 1.25;
+      const radius = phase === 6 ? 2.5 : phase === 7 ? 2.35 :
+        phase < 3 ? mix(3.15, 1.02, smooth(elapsed, .12, .80)) : phase === 4 ? 1.43 : 1.25;
       flight.show(camera, aim, { specimen: stage.id, radius, progress: study, time: clock - arrival });
     }
   }
@@ -342,7 +362,13 @@ export async function createOriginsFlight(ship, cabin) {
         Math.round(distance * 149597870.7).toLocaleString() + ' km from the center';
     },
     atProgress(progress) { return stages[indexAt(progress)]; },
-    mapPosition(progress) { return [progress * (stages.length - 1), -.35 * Math.sin(progress * 4.27)]; },
+    mapPosition(progress) {
+      const index = indexAt(progress);
+      const next = stages[index + 1]?.progress ?? 1;
+      const y = THREE.MathUtils.lerp(mapPoints[index][1], mapPoints[index + 1]?.[1] ?? mapPoints[index][1],
+        (progress - stages[index].progress) / (next - stages[index].progress));
+      return [Math.min(stages.length - 1, index + (progress - stages[index].progress) / (next - stages[index].progress)), y];
+    },
     pick() {
       if (this.enteringSun) return { point: V(), detail: { title: 'Solar photosphere', category: 'Star',
         facts: [['Image', 'SDO/HMI continuum · 10 May 2024'], ['Camera path', 'Illustrative descent across the visible surface']],
@@ -350,7 +376,9 @@ export async function createOriginsFlight(ship, cabin) {
       const item = stages[stageIndex];
       return { point: V(), detail: { title: item.title, category: 'Origins',
         facts: [['What you are seeing', item.detail], ['Representation', 'Illustrated scale transition']],
-        links: [[stageIndex >= 5 ? 'NASA Astrobiology · RNA and early life' : 'NASA · The origin of the elements', stageIndex >= 5 ? rnaSource : nasa]] } };
+        links: item.source ? [['NASA Astrobiology', item.source]] :
+          item.id === 'pool' ? [['Damer and Deamer · Hydrothermal pools hypothesis', poolSource]] :
+          [[stageIndex >= 5 ? 'NASA Astrobiology · RNA and early life' : 'NASA · The origin of the elements', stageIndex >= 5 ? rnaSource : nasa]] } };
     },
     get progressLabel() { return stages[stageIndex].detail; }
   };

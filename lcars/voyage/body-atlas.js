@@ -183,5 +183,5 @@ export function createBodyAtlas(limbs = false) {
     camera.lookAt(target);
   }
 
-  return { scene, ready, layer, focus, view, pick };
+  return { scene, reference, ready, layer, focus, view, pick };
 }

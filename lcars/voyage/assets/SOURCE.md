@@ -53,3 +53,11 @@ Nautilus flight views and the reel's asteroid, Jupiter, and Saturn shots use 40,
 ### Solar arrival
 
 The solar approach uses the measured Gaia background and a colorized visible-surface disk from [NASA SDO/HMI on 10 May 2024 at 12:00 UTC](https://sdo.gsfc.nasa.gov/assets/img/browse/2024/05/10/20240510_120000_4096_HMIIC.jpg). The image maps the visible hemisphere. The travel timing and transition from the photosphere into the stellar interior are illustrative.
+
+## Primordial pool and digestive flight
+
+The volcanic landscape, water, and descent are an illustrative reconstruction. Damer and Deamer describe a hypothesis in which terrestrial volcanic pools support origin-of-life chemistry. The coastal setting and the transition to the RNA scene are interpretive. [The Hot Spring Hypothesis for an Origin of Life](https://pmc.ncbi.nlm.nih.gov/articles/PMC7133448/)
+
+The digestive lumen is a procedural reconstruction registered to the existing HuBMAP atlas. Tissue relief, the route between organs, and microbe sizes are illustrated for navigation. [NIDDK Digestive System](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works)
+
+The gas disk, orbital debris and molten-to-cooled planet form an illustrated deep-time sequence. Timing, impact sizes, planet coastlines and distances are compressed for flight, and the Gaia DR3 starfield is used as a visual reference. [NASA Solar System formation](https://science.nasa.gov/astrobiology/learning-resources/alp/how-did-our-solar-system-form/) · [NASA Early Earth](https://science.nasa.gov/astrobiology/learning-resources/alp/earth-right-after-it-formed/)

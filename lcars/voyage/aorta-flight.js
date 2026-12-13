@@ -1,11 +1,14 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
-import { createDigestiveFeatures } from './digestive-features.js';
+import { createDigestiveFeatures } from './digestive-features.js?v=2';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const SIDES = 48;
+const ENTRY = .108;
+const EXIT = .89;
+const EPS = .00001;
 
-function lumenGeometry(path, stations, frames, rings) {
+function lumenGeometry(path, stations, frames, rings, digestive) {
   const points = [], uv = [], faces = [];
   const point = new THREE.Vector3(), normal = new THREE.Vector3();
   const radii = stations.map((_, i) => {
@@ -23,7 +26,15 @@ function lumenGeometry(path, stations, frames, rings) {
       const angle = j / SIDES * 2 * Math.PI;
       normal.copy(frames.normals[i]).multiplyScalar(-Math.cos(angle))
         .addScaledVector(frames.binormals[i], Math.sin(angle));
-      point.copy(center).addScaledVector(normal, radius);
+      let wallRadius = radius;
+      if (digestive) {
+        const folds = station < 14 ? .016 * Math.sin(angle * 6 + progress * 25) :
+          station < 22 ? .076 * Math.sin(angle * 8 + 2.1 * Math.sin(progress * 37 + angle * 3)) :
+          station < 49 ? .048 * Math.sin(progress * 1310 + .84 * Math.sin(angle * 3 + progress * 21)) :
+          .065 * Math.sin(progress * 340 + .49 * Math.sin(angle * 3));
+        wallRadius *= 1 + folds;
+      }
+      point.copy(center).addScaledVector(normal, wallRadius);
       points.push(...point);
       uv.push(progress, j / SIDES);
       if (i && j) {
@@ -123,7 +134,8 @@ function showMouth(scene) {
   scene.add(tongue);
 }
 
-export function createAortaFlight(stations, ship, cabin, digestive = false) {
+export function createAortaFlight(stations, ship, cabin, reference) {
+  const digestive = Boolean(reference);
   const stages = [];
   if (digestive) {
     stations = [...digestiveStations];
@@ -141,59 +153,174 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
   const frames = path.computeFrenetFrames(rings, false);
   const length = path.getLength();
   const start = digestive ? .016 : .010;
-  const end = length - (digestive ? .006 : .018);
+  const end = length - (digestive ? EPS : .018);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(digestive ? 0x210e16 : 0x1b070d);
   scene.fog = new THREE.FogExp2(0x2d141d, 15);
   const wall = new THREE.MeshStandardMaterial({
     color: digestive ? 0xc08178 : 0xb7626e, emissive: 0x280b10, emissiveIntensity: digestive ? .38 : .19,
-    roughness: .47, metalness: 0, side: THREE.BackSide
+    roughness: digestive ? .40 : .47, metalness: 0, side: THREE.BackSide
   });
+  const mark = i => path.getLengths()[Math.round(i / (stations.length - 1) * path.arcLengthDivisions)] / length;
   wall.onBeforeCompile = shader => {
+    shader.uniforms.tissue = { value: digestive ? new THREE.Vector3(mark(14), mark(22), mark(49)) : new THREE.Vector3(1, 1, 1) };
     shader.vertexShader = 'varying vec2 lumenUV;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nlumenUV = uv;');
-    shader.fragmentShader = 'varying vec2 lumenUV;\n' + shader.fragmentShader.replace(
-      '#include <color_fragment>', `#include <color_fragment>
-        float angle = lumenUV.y * 6.2831853;
-        float travel = lumenUV.x *  ${digestive ? "460.0" : "110.0"};
-        float folds = sin(travel + 1.8 * sin(angle * 5. + travel * .095));
-        float grain = sin(travel * 6.7 + angle * 19.) * cos(travel * 4.2 - angle * 17.);
-        float seam = sin(angle * 11. + 2. * sin(travel * .23 + angle)) * sin(angle * 7.);
-        diffuseColor.rgb *= .73 + .19 * folds + .09 * grain + .09 * seam;
-      `);
+    if (!digestive) {
+      shader.fragmentShader = 'varying vec2 lumenUV;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>', `#include <color_fragment>
+          float angle = lumenUV.y * 6.2831853;
+          float travel = lumenUV.x * 110.;
+          float folds = sin(travel + 1.8 * sin(angle * 5. + travel * .095));
+          float grain = sin(travel * 6.7 + angle * 19.) * cos(travel * 4.2 - angle * 17.);
+          float seam = sin(angle * 11. + 2. * sin(travel * .23 + angle)) * sin(angle * 7.);
+          diffuseColor.rgb *= .73 + .19 * folds + .09 * grain + .09 * seam;
+        `);
+      return;
+    }
+    shader.fragmentShader = `
+      varying vec2 lumenUV;
+      uniform vec3 tissue;
+      float mucosaHash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float mucosaNoise(vec2 p) {
+        vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mucosaHash(i),mucosaHash(i+vec2(1,0)),f.x),
+          mix(mucosaHash(i+vec2(0,1)),mucosaHash(i+1.),f.x),f.y);
+      }
+      vec3 tissueBump(vec3 position, vec3 normal, float height) {
+        vec3 dx=dFdx(position),dy=dFdy(position);
+        vec3 r1=cross(dy,normal),r2=cross(normal,dx);
+        float det=dot(dx,r1);
+        vec3 slope=sign(det)*(dFdx(height)*r1+dFdy(height)*r2);
+        return normalize(max(abs(det),1e-9)*normal-slope);
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float angle = lumenUV.y * 6.2831853;
+      vec2 local = vec2(lumenUV.x * 370., lumenUV.y * 41.);
+      float stomach = step(tissue.x, lumenUV.x) - step(tissue.y, lumenUV.x);
+      float smallIntestine = step(tissue.y, lumenUV.x) - step(tissue.z, lumenUV.x);
+      float colon = step(tissue.z, lumenUV.x);
+      float variation = mucosaNoise(local * .38);
+      float grain = mucosaNoise(local * 7.7);
+      float pores = smoothstep(.43,.78,mucosaNoise(local*11.4 + variation));
+      float rugae = .5 + .5 * sin(angle * 8. + 2.1 * sin(lumenUV.x * 37. + angle * 3.));
+      float villi = smoothstep(.24,.73,mucosaNoise(local*4.8+variation*1.6));
+      float haustra = .5 + .5 * sin(lumenUV.x * 340. + .49 * sin(angle * 3.));
+      float capillaries = 1.-smoothstep(.021,.077,abs(mucosaNoise(local * 1.7 + variation*.3)-.50));
+      float raised = .40*stomach*rugae + .39*smallIntestine*villi + .30*colon*haustra + .20*grain;
+      vec3 tint = mix(vec3(1.02,.75,.68),vec3(1.03,.58,.54),stomach);
+      tint = mix(tint,vec3(1.07,.94,.77),smallIntestine);
+      tint = mix(tint,vec3(.97,.72,.65),colon);
+      float microRelief = .72 + .26*variation + .13*raised - .13*pores;
+      diffuseColor.rgb *= tint * microRelief;
+      diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,.64,.71),capillaries*.23);
+    `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal=tissueBump(vViewPosition,normal,raised*.00055 + pores*.000065);
+    `);
   };
-  scene.add(new THREE.Mesh(lumenGeometry(path, stations, frames, rings), wall));
-  if (digestive) showMouth(scene);
-  const features = digestive ? createDigestiveFeatures(scene, path, stations) : null;
+  const interior = new THREE.Group();
+  interior.add(new THREE.Mesh(lumenGeometry(path, stations, frames, rings, digestive), wall));
+  scene.add(interior);
+  if (digestive) showMouth(interior);
+  const features = digestive ? createDigestiveFeatures(interior, path, stations) : null;
+  const outsideFog = new THREE.Fog(0x10232e, 6, 12);
+  const insideFog = scene.fog;
+  const atlas = new THREE.Group();
+  if (digestive) {
+    const model = reference.clone(true);
+    model.traverse(node => { node.visible = true; });
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    model.position.set(-bounds.getCenter(new THREE.Vector3()).x, .105 - bounds.max.y, .070 - bounds.max.z);
+    atlas.add(model);
+    const trace = new THREE.Mesh(new THREE.TubeGeometry(path, 544, .0047, 7),
+      new THREE.MeshBasicMaterial({ color: 0xb0fff4, transparent: true, opacity: .62, depthTest: false }));
+    trace.renderOrder = 8;
+    atlas.add(trace);
+    atlas.userData.trace = trace;
+    atlas.userData.center = new THREE.Vector3(0, .105 - size.y * .5, 0);
+    atlas.visible = false;
+    const rim = new THREE.DirectionalLight(0xaad9ee, 1.25);
+    rim.position.set(.6, 1.4, -2.8);
+    atlas.add(rim);
+    scene.add(atlas);
+  }
 
   scene.add(new THREE.HemisphereLight(0xfbd5c1, 0xbe6b76, digestive ? 1.15 : 1.25));
-  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .00034 : .00041, .096, 2);
+  const lamp = new THREE.PointLight(0xffd2b7, digestive ? .00056 : .00041, .096, 2);
   const fill = new THREE.PointLight(0xc3c7ff, .000014, .042, 2);
-  const bounce = new THREE.PointLight(0xffa691, .00015, .11, 2);
+  const bounce = new THREE.PointLight(0xffa691, digestive ? .00022 : .00015, .11, 2);
   scene.add(lamp, fill, bounce);
 
   const forward = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
   const target = new THREE.Vector3(), frame = new THREE.Matrix4();
+  const entry = path.getPointAt(0), exit = path.getPointAt(1);
+  const approach = new THREE.Vector3(), turnBack = new THREE.Vector3();
+  const route = fraction => digestive ? THREE.MathUtils.clamp((fraction - ENTRY) / (EXIT - ENTRY), 0, 1) : fraction;
+  const positionFor = meters => {
+    const ratio = THREE.MathUtils.clamp((meters - start) / (end - start), 0, 1);
+    return digestive ? THREE.MathUtils.lerp(ENTRY, EXIT, ratio) : ratio;
+  };
   const chapters = stages.map(stage => {
     // Arc-length mapping keeps chapter stops and the scrubber on the same scale as the pilot.
     const samples = path.getLengths();
     const index = stage.station / (stations.length - 1) * path.arcLengthDivisions;
     const first = Math.floor(index);
     const meters = THREE.MathUtils.lerp(samples[first], samples[first + 1], index - first);
-    return { ...stage, progress: THREE.MathUtils.clamp((meters + .004 - start) / (end - start), 0, 1) };
+    return { ...stage, progress: stage.station ? positionFor(meters + .004) : 0 };
   });
-  const pathFraction = fraction => THREE.MathUtils.lerp(start, end, fraction) / length;
+  if (digestive) chapters.push({ title: 'Look back at the anatomy atlas', progress: .965 });
+  const pathFraction = fraction => THREE.MathUtils.lerp(start, end, route(fraction)) / length;
   function atProgress(fraction) {
-    const meters = THREE.MathUtils.lerp(start, end, fraction);
+    const meters = pathFraction(fraction) * length;
     const station = path.getUtoTmapping(meters / length) * (stations.length - 1);
     const stage = stages.findLast(stage => station >= stage.station) ?? stages[0];
+    if (digestive && fraction >= .965) return { title: 'Look back at the anatomy atlas', meters: end - start };
     return { ...stage, meters: meters - start };
   }
   function show(camera, fraction, view, look, lateralTrim = 0, verticalTrim = 0) {
     if (ship.parent !== scene) scene.add(ship, cabin);
-    const scale = digestive ? .00068 : .00042;
+    const scale = digestive ? .00116 : .00042;
+    if (digestive) {
+      // The transparent atlas and the lumen share the same axes and route.
+      const nearMouth = fraction < ENTRY;
+      const pastAnus = fraction > EXIT;
+      atlas.visible = nearMouth || pastAnus;
+      interior.visible = !pastAnus;
+      scene.background.setHex(atlas.visible ? 0x10232e : 0x210e16);
+      scene.fog = atlas.visible ? outsideFog : insideFog;
+      if (atlas.visible) {
+        const u = THREE.MathUtils.smoothstep(fraction, nearMouth ? 0 : EXIT, nearMouth ? ENTRY : 1);
+        const opening = nearMouth ? entry : exit;
+        atlas.userData.trace.visible = pastAnus && u > .10;
+        atlas.userData.trace.material.opacity = .62 * THREE.MathUtils.smoothstep(u, .1, .55);
+        cabin.visible = false;
+        ship.visible = true;
+        ship.scale.set(scale * hullLengthScale, scale, scale);
+        if (nearMouth) {
+          approach.set(-.24 * (1 - u), -.10 * (1 - u), .57 * (1 - u));
+          ship.position.copy(opening).add(approach);
+          ship.scale.multiplyScalar(1 + (1 - u) * 32);
+          ship.rotation.set(0, Math.PI / 2, 0);
+          camera.position.copy(ship.position).add(turnBack.set(.14 * (1 - u), .034 * (1 - u), .012 + .43 * (1 - u)));
+          target.copy(opening).lerp(atlas.userData.center, (1 - u) * .50);
+        } else {
+          const spread = THREE.MathUtils.smoothstep(u, 0, .90);
+          ship.position.copy(opening).add(approach.set(-.25 * spread, -.31 * spread, -.20 * spread));
+          ship.scale.multiplyScalar(1 + spread * 21);
+          ship.rotation.set(0, 2.1 - spread * 2.35, .14 * Math.sin(u * Math.PI));
+          camera.position.copy(opening).add(turnBack.set(.58 * spread, -.008 + .49 * spread, -.012 - Math.max(1.82, 1.13 / camera.aspect) * spread));
+          target.copy(opening).lerp(atlas.userData.center, spread);
+        }
+        target.x += look.x * .18;
+        target.y += look.y * .18;
+        camera.up.set(0, 1, 0);
+        camera.lookAt(target);
+        return atProgress(fraction);
+      }
+    }
     ship.scale.set(scale * hullLengthScale, scale, scale);
-    const meters = THREE.MathUtils.lerp(start, end, fraction);
+    const meters = pathFraction(fraction) * length;
     const at = meters / length;
     const chase = Math.max(1, .72 / camera.aspect) * (digestive ? .011 : .008);
     const cameraMeters = Math.max(0, meters - (view === 'follow' ? chase : 0));
@@ -204,6 +331,10 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
     const frameIndex = Math.round(at * rings);
     up.copy(frames.normals[frameIndex]);
     side.crossVectors(forward, up).normalize();
+    if (digestive && view === 'follow') {
+      const drift = .0009 * Math.sin(at * 173);
+      ship.position.addScaledVector(side, drift).addScaledVector(up, drift * .46);
+    }
     ship.position.addScaledVector(side, lateralTrim).addScaledVector(up, verticalTrim);
     ship.quaternion.setFromRotationMatrix(frame.makeBasis(forward, up, side));
     ship.visible = view === 'follow';
@@ -231,7 +362,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
   }
   const mapPoints = path.getSpacedPoints(digestive ? 180 : 60).map(point => [point.x, -point.y]);
   const landmarks = features?.landmarks.map(item => ({
-    ...item, progress: THREE.MathUtils.clamp((item.at * length - start - .010) / (end - start), 0, 1)
+    ...item, progress: positionFor(item.at * length - .010)
   }));
   return { scene, distance: end - start, show, chapters, atProgress, mapPoints, landmarks,
     mapPosition(fraction) { const point = path.getPointAt(pathFraction(fraction)); return [point.x, -point.y]; },
@@ -245,7 +376,7 @@ export function createAortaFlight(stations, ship, cabin, digestive = false) {
       }
       if (atProgress(fraction).title !== 'Stomach') return fraction;
       features.toggle(features.entry);
-      return (features.entry * length - start) / (end - start);
+      return positionFor(features.entry * length);
     },
     waterAction(fraction) {
       return features?.action(pathFraction(fraction)) ?? (features && atProgress(fraction).title === 'Stomach' ? 'Float' : null);
