@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js';
 import { createAortaFlight } from './aorta-flight.js';
-import { createMicroscope } from './microscope.js?v=3';
+import { createMicroscope } from './microscope.js?v=4';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
 const gutSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';

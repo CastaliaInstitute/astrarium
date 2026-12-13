@@ -2,11 +2,13 @@ import * as THREE from '../vendor/three.module.js';
 
 const atomsSource = 'https://openstax.org/books/chemistry-atoms-first-2e/pages/3-3-development-of-quantum-theory';
 const moleculeSource = 'https://openstax.org/books/chemistry-atoms-first-2e/pages/5-2-hybrid-atomic-orbitals';
+const geneticSource = 'https://www.genome.gov/genetics-glossary/Base-Pair';
 const particleSource = 'https://home.cern/science/physics/subatomic-particles/';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const elements = {
   H: { name: 'Hydrogen', mass: 1, protons: 1, color: 0xd8efff, radius: .34 },
   O: { name: 'Oxygen', mass: 16, protons: 8, color: 0xf76069, radius: .66 },
+  N: { name: 'Nitrogen', mass: 14, protons: 7, color: 0x679cfe, radius: .47 },
   C: { name: 'Carbon', mass: 12, protons: 6, color: 0x6685aa, radius: .60 }
 };
 const angle = THREE.MathUtils.degToRad(104.5 / 2);
@@ -19,6 +21,21 @@ const molecules = [
   { name: 'Dissolved carbon dioxide', formula: 'CO₂', geometry: 'Linear · 180° O–C–O',
     atoms: [['C', 0, 0, 0], ['O', -1.48, 0, 0], ['O', 1.48, 0, 0]], bonds: [[0, 1, 2], [0, 2, 2]] }
 ];
+
+const adenine = {
+  name: 'Adenine', formula: 'C₅H₅N₅', geometry: 'Planar purine ring system · isolated base',
+  atoms: [
+    ['C', -.89, .60, 0], ['N', -1.25, 0, 0], ['C', -.89, -.60, 0],
+    ['N', -.17, -.60, 0], ['C', .19, 0, 0], ['C', -.17, .60, 0],
+    ['N', .86, -.16, 0], ['C', 1.23, .42, 0], ['N', .70, .90, 0],
+    ['N', -1.24, 1.23, 0], ['H', -1.76, 1.23, 0], ['H', -.98, 1.66, 0],
+    ['H', -1.16, -1.08, 0], ['H', 1.03, -.67, 0], ['H', 1.77, .46, 0]
+  ],
+  bonds: [[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[4,6,1],[6,7,1],
+    [7,8,2],[8,5,1],[0,9,1],[9,10,1],[9,11,1],[2,12,1],[6,13,1],[7,14,1]],
+  source: 'https://pubchem.ncbi.nlm.nih.gov/compound/Adenine',
+  atomScale: .64
+};
 
 const globe = new THREE.SphereGeometry(1, 36, 24);
 const shaft = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -42,7 +59,9 @@ function stick(a, b, radius, color) {
   return mesh;
 }
 function detail(title, category, facts, source, next) {
-  return { title, category, facts, links: [[category === 'Particle physics' ? 'CERN' : 'OpenStax', source]], next };
+  const label = source === geneticSource ? 'NHGRI' : source === adenine.source ? 'PubChem' :
+    category === 'Particle physics' ? 'CERN' : 'OpenStax';
+  return { title, category, facts, links: [[label, source]], next };
 }
 function mark(mesh, info) {
   mesh.userData.matter = info;
@@ -55,7 +74,7 @@ function molecular(sample) {
     const element = elements[symbol];
     const info = detail(element.name, 'Atom in ' + sample.formula,
       [['Element', symbol], ['Atomic number', element.protons]], atomsSource, () => atomic(symbol));
-    const mesh = mark(ball(element.color, element.radius), info);
+    const mesh = mark(ball(element.color, element.radius * (sample.atomScale ?? 1)), info);
     mesh.position.set(x, y, z);
     targets.push(mesh);
     group.add(mesh);
@@ -66,10 +85,41 @@ function molecular(sample) {
       const offset = V(0, 0, (i - (order - 1) / 2) * .17);
       group.add(mark(stick(start.clone().add(offset), end.clone().add(offset), .06, 0xd4d2b8),
         detail(order === 2 ? 'Double covalent bond' : 'Single covalent bond', 'Chemistry',
-          [['Molecular geometry', sample.geometry], ['Shared electron pairs', order]], moleculeSource)));
+          [['Molecular geometry', sample.geometry], ['Shared electron pairs', order]], sample.source ?? moleculeSource)));
     }
   }
   return { group, targets, title: sample.name + ' · ' + sample.formula, scale: 'Molecular scale · ~10⁻¹⁰ m', radius: 2.2 };
+}
+
+function doubleHelix() {
+  const group = new THREE.Group(), targets = [];
+  const radius = .75;
+  const count = 23;
+  const ends = (step, strand) => {
+    const phase = step * Math.PI * 2 / 10.5 + strand * Math.PI;
+    return V(radius * Math.cos(phase), (step - (count - 1) / 2) * .19, radius * Math.sin(phase));
+  };
+  for (const [strand, color] of [0x4cc2df, 0x79efdc].entries()) {
+    const points = Array.from({ length: (count - 1) * 8 + 1 }, (_, i) => ends(i / 8, strand));
+    const rail = mark(new THREE.Mesh(new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(points), 162, .061, 10, false), ball(color, 1).material),
+      detail('Sugar–phosphate backbone', 'Genetics', [['Structure', 'Alternating deoxyribose and phosphate along each strand']], geneticSource));
+    group.add(rail);
+    targets.push(rail);
+  }
+  for (let i = 0; i < count; i++) {
+    const from = ends(i, 0), to = ends(i, 1), mid = from.clone().lerp(to, .5);
+    const adeninePair = i % 2 === 0;
+    const info = detail(adeninePair ? 'Adenine–thymine pair' : 'Guanine–cytosine pair', 'Genetics',
+      [['Base pairing', adeninePair ? 'A pairs with T' : 'G pairs with C'],
+        ['Illustration', 'Example base pairs, without a biological sequence']], geneticSource,
+      adeninePair ? () => molecular(adenine) : undefined);
+    const first = mark(stick(from, mid, .051, adeninePair ? 0xffba76 : 0x9d8ff6), info);
+    const second = mark(stick(mid, to, .051, adeninePair ? 0xff7a86 : 0x69aeff), info);
+    group.add(first, second);
+    targets.push(first, second);
+  }
+  return { group, targets, title: 'DNA double helix', scale: 'Genetic structure · schematic base pairing', radius: 2.25, rotate: true };
 }
 
 function atomic(symbol) {
@@ -172,7 +222,7 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     sites.add(mesh);
     return mesh;
   });
-  const history = [];
+  const history = [], genes = [];
   const orbit = new THREE.Spherical(), eye = V(), center = V(), anchor = V();
   const origin = V(), sampleEye = V(), sampleUp = V(), sampleAim = V(), transitionFrom = V();
   let transition = null, age = 0, pilotAim = false, zoom = 0;
@@ -186,13 +236,14 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     if (!transition && current()) transition = { elapsed: 0, direction: -1 };
   }
   function targetList() {
-    return (current()?.targets ?? anchors).filter((item, i, list) =>
+    return (current()?.targets ?? [...anchors, ...genes]).filter((item, i, list) =>
       list.findIndex(other => other.userData.matter.title === item.userData.matter.title) === i);
   }
   function pick(ray) {
     if (transition) return null;
-    const target = current()?.group ?? sites;
-    const hit = ray.intersectObject(target, true).find(entry => entry.object.userData.matter);
+    const selected = current();
+    const nodes = selected ? [selected.group] : [sites, ...genes];
+    const hit = ray.intersectObjects(nodes, true).find(entry => entry.object.userData.matter);
     if (!hit) return null;
     const { next, ...info } = hit.object.userData.matter;
     if (next) info.zoom = () => begin(hit.object);
@@ -256,6 +307,7 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
       return !!transition;
     }
     lens.position.copy(origin);
+    if (stage.rotate) stage.group.rotation.y = age * .42;
     stage.group.userData.field?.rotation.set(.09 * Math.sin(age), .08 * Math.cos(age), 0);
     center.copy(origin);
     if (transition && progress < .5 && transition.node) {
@@ -279,7 +331,11 @@ export function createMatterLens(scene, specimenRoot, ship, cabin, anchorScale =
     zoom = 0;
     applyStage(null);
   }
-  return { advance, draw, pick, begin, back, reset, targetList,
+  function addGeneticFocus(object, title) {
+    mark(object, detail(title, 'Genetics', [['Close-up', 'Explore DNA and its complementary base pairs']], geneticSource, doubleHelix));
+    genes.push(object);
+  }
+  return { advance, draw, pick, begin, back, reset, targetList, addGeneticFocus,
     turn(dt, yaw) { zoom += yaw * dt; },
     get active() { return !!current() || !!transition; },
     get changing() { return !!transition; },

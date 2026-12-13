@@ -27,3 +27,5 @@ The bacterial interiors show generic cell structures described in [OpenStax Micr
 ## Electron micrograph surface textures
 
 The rod material uses surface patches from the [NIAID Rocky Mountain Laboratories E. coli micrograph](https://commons.wikimedia.org/wiki/File:EscherichiaColi_NIAID.jpg) (NIAID, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)). The coccus material uses patches from the [CDC Public Health Image Library micrograph 10046](https://wwwn.cdc.gov/phil/Details.aspx?pid=10046) (CDC / Janice Haney Carr, U.S. public domain). Patches were converted to grayscale, flattened for lighting, tiled with blended seams, and used to derive an illustrative tangent-space normal map. The textures depict representative surface detail. The color, relief depth, and appearances across species are interpreted for the simulator.
+
+The DNA close-up illustrates complementary base pairing using the [NHGRI Base Pair glossary](https://www.genome.gov/genetics-glossary/Base-Pair). The adenine detail shows an isolated base and follows the [PubChem adenine structure](https://pubchem.ncbi.nlm.nih.gov/compound/Adenine).
