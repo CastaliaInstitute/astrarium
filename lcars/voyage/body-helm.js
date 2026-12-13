@@ -43,7 +43,7 @@ export function drawBodyMap(canvas, data, title, telemetry) {
     drawMarker(ink, anchor((data.position.x + 1) / 2, (data.position.y + 1) / 2));
   }
 }
-function drawOrbit(canvas, { path, index, rings, heading, telemetry }) {
+function drawOrbit(canvas, { path, index, rings, heading, telemetry, position }) {
   const ink = canvas.getContext('2d');
   const { width, height } = canvas;
   ink.fillStyle = '#061324';
@@ -70,10 +70,11 @@ function drawOrbit(canvas, { path, index, rings, heading, telemetry }) {
   ink.stroke();
   ink.beginPath();
   path.slice(0, index + 1).forEach((point, i) => i ? ink.lineTo(...project(point)) : ink.moveTo(...project(point)));
+  if (position) ink.lineTo(...project(position));
   ink.strokeStyle = '#ffba56';
   ink.lineWidth = 4.4;
   ink.stroke();
-  drawMarker(ink, project(path[index]));
+  drawMarker(ink, project(position ?? path[index]));
   ink.fillStyle = '#9ee7ff';
   ink.font = '700 23px system-ui';
   ink.fillText(heading, 16, 29, width * .52);

@@ -2,7 +2,7 @@ import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
-import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=2';
+import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=330';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
@@ -1220,7 +1220,7 @@ async function start() {
     const region = bodyMode?.region ?? 'Body';
     $('flightLayer').textContent = region;
     $('bodyToggle').textContent = 'Exit ' + region;
-    const status = bodyMode?.status ?? 'Loading anatomy…';
+    const status = bodyMode?.status ?? 'Loading scene…';
     if ($('status').textContent !== status) $('status').textContent = status;
     $('instruments').textContent = bodyMode?.instruments ?? '';
     $('start').textContent = bodyMode?.action ?? 'Loading…';
@@ -1253,7 +1253,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=17');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=18');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1269,7 +1269,7 @@ async function start() {
       if (entry === 'sun') bodyMode.beginSunApproach();
     } catch (error) {
       if (request !== bodyRequest) return;
-      $('status').textContent = 'Body mode could not load.';
+      $('status').textContent = 'Scene could not load.';
       console.error(error);
     }
   }
@@ -1306,6 +1306,10 @@ async function start() {
     if (show) $('flightDrawer').open = false;
   };
   $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
+  $('followVoyager').onclick = () => {
+    $('flightDrawer').open = false;
+    openBody('voyager', 'latest');
+  };
   $('timeTravel').onclick = () => openBody('earthTime');
   $('originsFlight').onclick = () => openBody('origins');
 
@@ -2656,8 +2660,10 @@ async function start() {
     }
   } : null);
 
-  const startsInBody = route.get('mode') === 'body';
-  if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
+  const startsWithVoyager = !projectionMode && route.get('mode') === 'spacecraft' && route.get('probe') === 'voyager1';
+  const startsInBody = route.get('mode') === 'body' || startsWithVoyager;
+  if (startsWithVoyager) openBody('voyager', route.get('scale') || 'latest');
+  else if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
 
   if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
@@ -2826,7 +2832,7 @@ async function start() {
         }
         camera.fov = clamp(2 * Math.atan(extent * 1.19) / radians, 58, 100);
         camera.updateProjectionMatrix();
-      } else if (dashboardVisible && cameraView === 'cockpit' && camera.aspect < .85) {
+      } else if (dashboardVisible && cameraView === 'cockpit' && camera.aspect < .85 && !bodyMode.spacecraft) {
         cabin.localToWorld(camera.position.set(.025, .91, 0));
         cabin.localToWorld(cameraAim.set(.97, .70, orbitVisible ? .10 : 0));
         if (orbitVisible) {
