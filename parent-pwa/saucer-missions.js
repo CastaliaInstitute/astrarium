@@ -9,20 +9,37 @@ const tracks = {
     name: 'Hungarian Dance No. 5', midi: true,
     url: 'https://www.alexanderpeppe.com/kuhmann/Richard%20Carlson/14-BRAHMS%20Johannes%20-%20Hungarian%20Dance%20No-05%20%28seq%20Carlson%29.mid'
   },
+  'new-world-largo': {
+    name: 'New World Symphony · Largo', url: './missions/new-world-largo.mp3',
+    source: 'https://commons.wikimedia.org/wiki/File:Antonin_Dvorak_-_symphony_no._9_in_e_minor_%27from_the_new_world%27,_op._95_-_ii._largo.ogg'
+  },
   'fur-elise': { name: 'Für Elise', url: './missions/fur-elise.mid', midi: true }
 };
 const starterMissions = [
   {
-    id: 'great-wall', name: 'Great Wall of China',
+    id: 'great-wall', name: 'Dragon Kite',
+    episode: 'https://littleeinsteins.fandom.com/wiki/Dragon_Kite',
     target: { type: 'earth', id: 'coordinates', name: 'Great Wall at Badaling', latitude: 40.35424, longitude: 116.00684 },
     track: tracks['mountain-king']
   },
   {
-    id: 'giza', name: 'The Golden Pyramid',
+    id: 'giza', name: 'The Legend of the Golden Pyramid',
+    episode: 'https://littleeinsteins.fandom.com/wiki/The_Legend_of_the_Golden_Pyramid',
     target: { type: 'earth', id: 'coordinates', name: 'Great Pyramid of Giza', latitude: 29.97918, longitude: 31.13420 },
     track: tracks['hungarian-dance']
   },
-  { id: 'saturn', name: 'Galactic Goodnight', track: tracks['fur-elise'] }
+  {
+    id: 'galactic-goodnight', name: 'A Galactic Goodnight',
+    episode: 'https://littleeinsteins.fandom.com/wiki/A_Galactic_Goodnight',
+    planet: 'mars', destination: 'Mars',
+    track: tracks['fur-elise']
+  },
+  {
+    id: 'saturn', name: 'Ring Around the Planet',
+    episode: 'https://littleeinsteins.fandom.com/wiki/Ring_Around_the_Planet',
+    planet: 'saturn', destination: 'Saturn',
+    track: tracks['new-world-largo']
+  }
 ];
 
 function openLibrary() {
@@ -54,14 +71,35 @@ export function bindMissions({ setCourse, stopTheme }) {
   const urlField = get('missionMusicUrl');
   const fileField = get('missionMusicFile');
   const player = createMissionMusic(get('missionAudio'), get('missionMusicStatus'), get('stopMissionMusic'));
+  const preview = get('missionPreview');
+  const episodeLink = get('missionEpisode');
+  const trackLink = get('missionTrackSource');
   const missions = new Map(starterMissions.map(mission => [mission.id, mission]));
   let library;
 
-  function render(selection) {
-    choice.replaceChildren();
-    for (const mission of missions.values()) choice.add(new Option(mission.name, mission.id));
-    if (missions.has(selection)) choice.value = selection;
+  function previewSelection() {
+    const mission = missions.get(choice.value);
+    preview.textContent = [mission.target?.name ?? mission.destination, mission.track?.name].filter(Boolean).join(' • ');
+    episodeLink.hidden = !mission.episode;
+    if (mission.episode) episodeLink.href = mission.episode;
+    trackLink.hidden = !mission.track?.source;
+    if (mission.track?.source) trackLink.href = mission.track.source;
   }
+
+  function render(selection) {
+    const episodes = document.createElement('optgroup');
+    const saved = document.createElement('optgroup');
+    episodes.label = 'Little Einsteins episodes';
+    saved.label = 'My missions';
+    for (const mission of missions.values()) {
+      (mission.episode ? episodes : saved).append(new Option(mission.name, mission.id));
+    }
+    choice.replaceChildren(episodes);
+    if (saved.children.length) choice.append(saved);
+    if (missions.has(selection)) choice.value = selection;
+    previewSelection();
+  }
+  choice.addEventListener('change', previewSelection);
   render();
 
   function updateMusicFields() {
@@ -141,7 +179,7 @@ export function bindMissions({ setCourse, stopTheme }) {
     try {
       // Start from the tap so mobile browsers allow soundtrack playback.
       player.play(mission.track);
-      const target = mission.target ?? await resolveCourse(new URLSearchParams({ course: 'solar', destination: 'saturn' }));
+      const target = mission.target ?? await resolveCourse(new URLSearchParams({ course: 'solar', destination: mission.planet }));
       if (!target) throw new Error('Destination unavailable');
       setCourse(target);
       status.textContent = mission.name + ' · Course set for ' + target.name;

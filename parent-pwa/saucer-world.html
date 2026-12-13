@@ -24,7 +24,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #rocketThemePlayer iframe{display:block;width:min(100%,480px);height:max(200px,min(56vw,270px));border:0;margin-bottom:5px}
 #saucerPaint, #travelType, #travelDestination, #cameraView { font: inherit; color: #f1f5ff; background: #202b43; border: 1px solid #536582;
   border-radius: 6px; padding: 5px 8px; margin-inline-start: 4px; }
-#missionForm input, #missionForm select, #missionAudio { max-width:100%; }
+#missionChoice, #missionForm input, #missionForm select, #missionAudio { max-width:100%; }
 .pilot-pad:has(#roadBrake:not([hidden])) { --pilot-directions:5; }
 #flightLayer { color:#b6ecf6; font-weight:700; }
 #travelCoordinates[hidden], #missionCoordinates[hidden], label:has(#travelQuery[hidden]), label:has(#missionQuery[hidden]) { display:none; }
@@ -107,6 +107,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <label>Mission <select id="missionChoice"></select></label>
         <button id="loadMission" type="button">Load mission</button>
       </div>
+      <div class="row">
+        <span id="missionPreview"></span>
+        <a id="missionEpisode" target="_blank" rel="noopener" hidden>Episode guide</a>
+        <a id="missionTrackSource" target="_blank" rel="noopener" hidden>Music source</a>
+      </div>
       <output id="missionStatus" role="status"></output>
       <div class="row">
         <audio id="missionAudio" controls hidden></audio>
@@ -131,6 +136,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
             <option value="none">No music</option>
             <option value="mountain-king">In the Hall of the Mountain King</option>
             <option value="hungarian-dance">Hungarian Dance No. 5 (online)</option>
+            <option value="new-world-largo">New World Symphony · Largo</option>
             <option value="fur-elise">Für Elise</option>
             <option value="file">Upload audio or MIDI</option>
             <option value="url">Audio or MIDI file link</option>
@@ -197,5 +203,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=305"></script>
+<script type="module" src="./saucer-world.js?v=306"></script>
 </body></html>
