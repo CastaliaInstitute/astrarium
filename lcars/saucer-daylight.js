@@ -31,7 +31,7 @@ function skyMaterial() {
     uniforms: {
       zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
       sunDirection: { value: new THREE.Vector3() }, glow: { value: new THREE.Color() },
-      glowStrength: { value: 0 }, sunStrength: { value: 0 }, starStrength: { value: 0 }
+      glowStrength: { value: 0 }, sunStrength: { value: 0 }
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -47,8 +47,7 @@ function skyMaterial() {
     fragmentShader: `
       varying vec3 skyVector;
       uniform vec3 zenith, horizon, sunDirection, glow;
-      uniform float glowStrength, sunStrength, starStrength;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+      uniform float glowStrength, sunStrength;
       void main() {
         vec3 ray = normalize(skyVector);
         float sky = pow(clamp(ray.y, 0.0, 1.0), 0.47);
@@ -56,10 +55,6 @@ function skyMaterial() {
         vec3 color = mix(horizon, zenith, sky);
         color += glow * (pow(towardSun, 12.0) * glowStrength);
         color += glow * (smoothstep(0.999984, 0.999992, towardSun) * sunStrength);
-        vec2 grid = vec2(atan(ray.z,ray.x), asin(ray.y)) * vec2(205.0, 225.0);
-        float star = step(0.998, hash(floor(grid))) *
-          (1.0 - smoothstep(.10,.28,length(fract(grid)-.5)));
-        color += vec3(.73,.84,1.0) * (star * starStrength * smoothstep(0.0,.18,ray.y));
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`
@@ -104,7 +99,6 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
         const sunPosition = solarPosition(instant, latitude, longitude);
         const elevation = sunPosition.elevation;
         const day = smooth(elevation, -6, 12);
-        const dark = 1 - smooth(elevation, -18, -9);
         const direct = smooth(elevation, -.833, 15);
         const warm = (1 - smooth(Math.abs(elevation), 0, 18)) * smooth(elevation, -14, -1);
         const cover = atmosphere.cover || 0;
@@ -118,14 +112,12 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
         lighting.glow.value.copy(sunriseSun).lerp(highSun, direct);
         lighting.glowStrength.value = (.46 * warm + .12 * direct) * (1 - .85 * Math.max(cover, foggy));
         lighting.sunStrength.value = (1 - submerged) * 1.7 * smooth(elevation, -.833, 1) * (1 - Math.max(cover, foggy) ** 2);
-        lighting.starStrength.value = .7 * dark * (1 - Math.max(cover, foggy));
         const waterLight = .50 + .50 * day;
         sky.visible = submerged < 1;
         if (submerged) {
           lighting.zenith.value.lerp(water, submerged);
           lighting.horizon.value.lerp(water, submerged);
           lighting.glowStrength.value *= 1 - submerged;
-          lighting.starStrength.value *= 1 - submerged;
         }
         scene.background.copy(lighting.horizon.value).multiplyScalar(mixNight(submerged, 1, waterLight));
         fog.color.copy(scene.background);

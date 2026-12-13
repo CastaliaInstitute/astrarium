@@ -1,3 +1,4 @@
+import { addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js';
 import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 
@@ -99,6 +100,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   geometry.computeVertexNormals();
 
   const meshHeight = createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ);
+  let contactHeight = meshHeight, apronDetail;
 
   const texture = aerial ? new THREE.Texture(aerial) : null;
   if (texture) {
@@ -109,12 +111,34 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
   }
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture,
-    color: texture ? 0xffffff : (localTerrain?.color ?? 0x777b67), roughness: 1 })));
-  const trees = cover ? addForest(group, cover, meshHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland) : 0;
+  const surface = new THREE.MeshStandardMaterial({ map: texture,
+    color: texture ? 0xffffff : (localTerrain?.color ?? 0x777b67), roughness: 1 });
+  group.add(new THREE.Mesh(geometry, localTerrain?.woodland ? drivewaySurface(surface) : surface));
+  if (localTerrain?.woodland) {
+    const { x, z } = drivewayDetail;
+    const apron = new THREE.PlaneGeometry(x * 2, z * 2, 120, 100).rotateX(-Math.PI / 2);
+    const points = apron.attributes.position, uv = apron.attributes.uv;
+    for (let i = 0; i < points.count; i++) {
+      const east = points.getX(i), south = points.getZ(i);
+      const edge = Math.min(x - Math.abs(east), z - Math.abs(south));
+      const blend = THREE.MathUtils.smoothstep(edge, 0, 9);
+      points.setY(i, THREE.MathUtils.lerp(meshHeight(east, south), ground(east, south), blend));
+      uv.setXY(i, (east - minX) / (maxX - minX), (south - minZ) / (maxZ - minZ));
+    }
+    apron.computeVertexNormals();
+    apron.computeBoundingBox();
+    apronDetail = new THREE.Mesh(apron, drivewaySurface(surface.clone(), true));
+    apronDetail.receiveShadow = true;
+    group.add(apronDetail);
+    const near = createTerrainHeightSampler(apron, -x, x, -z, z);
+    contactHeight = (east, south) => Math.abs(east) <= x && Math.abs(south) <= z
+      ? near(east, south) : meshHeight(east, south);
+  }
+  const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland) : 0;
+  if (localTerrain?.woodland) addDrivewayStructure(group, contactHeight);
   cover?.close();
   return {
-    group, ground: meshHeight, elevation, aerial: !!aerial, trees,
+    group, apron: apronDetail, ground: contactHeight, elevation, aerial: !!aerial, trees,
     map: aerial ? { image: aerial, west, south, east, north } : null,
     dispose() {
       group.traverse(part => {
@@ -158,12 +182,13 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
     return seed / 4294967296;
   }
   const trees = [];
-  const spacing = woodland ? 12 : 18;
+  const spacing = woodland ? 9 : 18;
   for (let row = minZ + 8; row < maxZ - 8; row += spacing) {
     for (let col = minX + 8; col < maxX - 8; col += spacing) {
       const x = col + (random() - .5) * spacing * .66, z = row + (random() - .5) * spacing * .66;
       const distance = Math.hypot(x, z);
-      if (distance < (woodland ? 13 : 22) || (distance > 360 && random() > (woodland ? .16 : .47))) continue;
+      if (woodland && x > -29 && x < -8 && z > -.8 && z < 14) continue;
+      if (distance < (woodland ? 10 : 22) || (distance > (woodland ? 160 : 360) && random() > (woodland ? .092 : .47))) continue;
       const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
         Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
       if (!forestColors.has(pixels.slice(i, i + 3).join(','))) continue;
@@ -172,6 +197,10 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
     }
   }
   if (!trees.length) return 0;
+  if (woodland) {
+    addDrivewayWoodland(group, trees);
+    return trees.length;
+  }
   const bark = new THREE.InstancedMesh(new THREE.CylinderGeometry(.15, .24, 1, 5),
     new THREE.MeshStandardMaterial({ color: 0x634b32 }), trees.length);
   const needles = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 1, 7),
