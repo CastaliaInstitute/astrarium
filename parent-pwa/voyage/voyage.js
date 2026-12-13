@@ -240,10 +240,15 @@ function focusSite(id) {
   select(label, objects, 'Focused view. Reset to show surrounding organs.');
 }
 
-function nameOf(object) {
-  let item = object;
-  while (item && !item.name) item = item.parent;
-  const text = (item?.name || 'Structure').replace(/^(VH_M_|Allen_)/, '')
+function namedStructure(object) {
+  for (let item = object; item; item = item.parent) {
+    if (/^(VH_M_|Allen_)/.test(item.name)) return item;
+  }
+  return object;
+}
+
+function nameOf(item) {
+  const text = (item.name || 'Structure').replace(/^(VH_M_|Allen_)/, '')
     .replace(/_([ab]|\d+)$/, '').replace(/_L$/, '_left').replace(/_R$/, '_right')
     .replaceAll('_', ' ').trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -257,7 +262,10 @@ function pick(event) {
   const candidates = ['vessels', 'organs', 'skeleton'].map(key => layers.get(key)?.parent)
     .filter(parent => parent?.visible);
   const hit = ray.intersectObjects(candidates, true).find(result => result.object.visible);
-  if (hit) select(nameOf(hit.object), [hit.object], 'Selected reference structure');
+  if (hit) {
+    const structure = namedStructure(hit.object);
+    select(nameOf(structure), [structure], 'Selected reference structure');
+  }
 }
 
 function rotate(dx, dy) {
