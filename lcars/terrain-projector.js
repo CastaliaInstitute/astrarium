@@ -1,4 +1,5 @@
-import * as THREE from '/vendor/three.module.js';
+import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
+import * as THREE from './vendor/three.module.js';
 
 const $ = id => document.getElementById(id);
 const world = $('view');
@@ -16,19 +17,9 @@ const sun = new THREE.DirectionalLight(0xffdfb1, 2.1);
 sun.position.set(-4, 5, 7);
 scene.add(sun);
 
-const stars = new THREE.BufferGeometry();
-const starPoints = new Float32Array(2100 * 3);
-for (let i = 0; i < starPoints.length; i += 3) {
-  const radius = 2400 + Math.random() * 5000;
-  const a = Math.random() * Math.PI * 2;
-  const z = Math.random() * 2 - 1;
-  const r = Math.sqrt(1 - z * z);
-  starPoints[i] = Math.cos(a) * r * radius;
-  starPoints[i + 1] = z * radius;
-  starPoints[i + 2] = Math.sin(a) * r * radius;
-}
-stars.setAttribute('position', new THREE.BufferAttribute(starPoints, 3));
-scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xc8d7ff, size: 1.5, sizeAttenuation: false })));
+gaiaCatalog().then(catalog => {
+  scene.add(gaiaPoints(catalog, { radius: 7000, size: 1.2 }));
+}).catch(() => {});
 
 const bodies = {
   Mercury: { radiusKm: 2439.7, texture: 'mercury.jpg', color: 0x9a8a78 },
@@ -36,7 +27,7 @@ const bodies = {
   Earth: { radiusKm: 6371.0, texture: 'earth.jpg', color: 0x3b77b8 },
   Moon: { radiusKm: 1737.4, texture: 'moon.png', color: 0xaaa9a1 },
   Mars: { radiusKm: 3389.5, texture: 'mars.jpg', color: 0xc45d37 },
-  Jupiter: { radiusKm: 69911, texture: 'jupiter.jpg', color: 0xc69a69 },
+  Jupiter: { radiusKm: 69911, texture: 'jupiter-cassini.webp', color: 0xc69a69 },
   Io: { radiusKm: 1821.6, texture: null, color: 0xb88856 },
   Saturn: { radiusKm: 58232, texture: 'saturn.jpg', color: 0xd2b985 },
   Titan: { radiusKm: 2575.0, texture: null, color: 0xc88b53 },
@@ -51,7 +42,7 @@ const TERRAIN_FLYOVER_ALTITUDE_KM = 350;
 const textureLoader = new THREE.TextureLoader();
 function solarBodyMaterial(name, fallbackColor, emissive = false) {
   if (name === 'Sun') return new THREE.MeshStandardMaterial({ color: fallbackColor, emissive: fallbackColor, emissiveIntensity: 0.8 });
-  const map = textureLoader.load(new URL(`sky/planets/${name.toLowerCase()}.jpg`, document.baseURI).href);
+  const map = textureLoader.load(new URL(`sky/planets/${bodies[name]?.texture ?? name.toLowerCase() + '.jpg'}`, document.baseURI).href);
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 1, metalness: 0, emissive: emissive ? fallbackColor : 0, emissiveIntensity: emissive ? 0.8 : 0 });
 }

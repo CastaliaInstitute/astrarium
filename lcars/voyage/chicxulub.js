@@ -1,3 +1,4 @@
+import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 import * as THREE from '../vendor/three.module.js';
 
 export const chicxulubStudy = 'https://doi.org/10.1038/s41467-020-15269-x';
@@ -131,7 +132,7 @@ function glowTexture() {
   return texture;
 }
 
-export function createChicxulub() {
+export async function createChicxulub() {
   const group = new THREE.Group();
   const atlas = new THREE.TextureLoader().load(new URL('../observations/earth-blue-marble.webp', import.meta.url).href);
   atlas.colorSpace = THREE.SRGBColorSpace;
@@ -169,14 +170,9 @@ export function createChicxulub() {
   });
   const limit = 850;
   const samples = chicxulubTrajectory(limit);
-  const stars = new Float32Array(1800 * 3);
-  for (let i = 0; i < 1800; i++) {
-    const y = 1 - 2 * (i + .5) / 1800, angle = i * 2.39996323, xz = Math.sqrt(1 - y * y);
-    stars.set([xz * Math.cos(angle) * 65000, y * 65000, xz * Math.sin(angle) * 65000], i * 3);
-  }
-  const field = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(stars, 3));
-  group.add(earth, atmosphere, asteroid, flare, ...wake, new THREE.Points(field,
-    new THREE.PointsMaterial({ size: 1.25, sizeAttenuation: false, color: 0xc5dbea })));
+  group.add(earth, atmosphere, asteroid, flare, ...wake);
+  const catalog = await gaiaCatalog().catch(() => []);
+  const starField = gaiaPoints(catalog, { radius: 34000, size: 1.2, brightness: .93 });
   const outbound = vector(), tracking = vector(), eye = vector(), aim = vector(), peak = vector(), nose = vector();
   const basis = new THREE.Matrix4();
 
@@ -223,42 +219,13 @@ export function createChicxulub() {
     ship.scale.set(1.66 * cameraRange, 1.28 * cameraRange, 1.28 * cameraRange);
     camera.updateMatrixWorld();
   }
-  const solar = new THREE.Group(), rocks = new THREE.Group();
+  const rocks = new THREE.Group();
   const { track, axis } = outerBeltTrajectory(samples.at(-1));
-  const scale = 120;
-  const route = track.map(item => item.position.clone().multiplyScalar(scale));
-  const orbitPlane = vector().crossVectors(axis, vector(1, 0, 0));
-  for (const radial of [1, 1.524, beltEdge, 3.24]) {
-    const points = Array.from({ length: 241 }, (_, i) => {
-      const theta = i / 240 * Math.PI * 2;
-      return vector(Math.cos(theta), 0, 0).addScaledVector(orbitPlane, Math.sin(theta)).multiplyScalar(radial * scale);
-    });
-    solar.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
-      new THREE.LineBasicMaterial({ color: radial >= beltEdge ? 0x685343 : 0x344f6b })));
-  }
-  const path = new THREE.BufferGeometry().setFromPoints(route);
-  solar.add(new THREE.Line(path, new THREE.LineBasicMaterial({ color: 0x479abb })));
-  const trace = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(route), route.length - 1, 1.35, 6, false);
-  solar.add(new THREE.Mesh(trace, new THREE.MeshBasicMaterial({ color: 0xffbb56 })));
-  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, depthWrite: false, color: 0xffe2a9,
-    blending: THREE.AdditiveBlending }));
-  sun.scale.setScalar(46);
-  solar.add(sun);
-  const earthMarker = new THREE.Mesh(new THREE.SphereGeometry(3.4, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0x4bace2 }));
-  earthMarker.position.copy(route[0]);
-  solar.add(earthMarker);
-  const beltDust = new Float32Array(2700 * 3);
-  for (let i = 0; i < 2700; i++) {
-    const theta = i * 2.39996323, radial = (2.83 + .41 * (.5 + .5 * Math.sin(i * 166.71))) * scale;
-    vector(Math.cos(theta), 0, 0).addScaledVector(orbitPlane, Math.sin(theta)).multiplyScalar(radial)
-      .addScaledVector(axis, Math.sin(i * 11.7) * 14).toArray(beltDust, i * 3);
-  }
-  solar.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(beltDust, 3)),
-    new THREE.PointsMaterial({ color: 0x907865, size: 1.2, sizeAttenuation: false })));
-  const solarMarker = irregularRock();
-  solarMarker.material.emissiveIntensity = .12;
-  solar.add(solarMarker);
+  const tangent = vector().crossVectors(axis, vector(1, 0, 0));
+  const route = track.map(({ position }) => [position.x, position.dot(tangent)]);
+  const encounterRoute = samples.filter((_, i) => i % 10 === 0).map(({ position }) => [
+    position.dot(northeast) / radius, position.dot(up) / radius
+  ]);
   const closeRock = irregularRock();
   closeRock.material.emissiveIntensity = .035;
   rocks.add(closeRock);
@@ -273,42 +240,38 @@ export function createChicxulub() {
     nearby.setMatrixAt(i, model.matrix);
   }
   rocks.add(nearby);
-  // Share the distant star field across all views.
-  const starField = group.children.at(-1);
-  group.remove(starField);
   function beltSample(progress) {
-    return Math.min(track.length - 1, Math.floor(progress / .69 * (track.length - 1)));
+    return Math.min(track.length - 1, Math.floor(progress / .78 * (track.length - 1)));
   }
   function showBelt(camera, ship, progress, look) {
-    solar.visible = progress < .69;
-    rocks.visible = !solar.visible;
-    const index = beltSample(progress);
-    trace.setDrawRange(0, Math.max(1, index) * 36);
-    if (solar.visible) {
-      solarMarker.position.copy(route[index]);
-      solarMarker.rotation.y = progress * 3;
-      const target = vector().copy(route[index]).multiplyScalar(.29);
-      camera.up.copy(orbitPlane);
-      camera.position.copy(target).addScaledVector(axis, 775 - progress * 110)
-        .addScaledVector(orbitPlane, 265 + look.y * 260).addScaledVector(vector(1), look.x * 260);
-      camera.lookAt(target);
-      ship.position.copy(solarMarker.position).addScaledVector(axis, 32).addScaledVector(orbitPlane, -26);
-      ship.quaternion.copy(camera.quaternion);
-      ship.rotateY(.6);
-      ship.scale.setScalar(4);
-    } else {
-      const pass = (progress - .69) / .31;
-      camera.up.set(0, 1, 0);
-      camera.position.set(21 + look.x * 15, 7 + look.y * 9, 39 - pass * 8);
-      camera.lookAt(vector(1, -.2, 0));
-      closeRock.rotation.set(.22 + pass * .16, .7 + pass * 1.4, -.22);
-      ship.position.set(-9 + pass * 18, -1.9 + pass * 1.6, 6 - pass * 18);
-      ship.rotation.set(0, 1.04 + .61 * pass, .06);
-      ship.scale.set(2.4, 1.85, 1.85);
-    }
+    const pass = smoothstep(progress, .12, 1);
+    nearby.visible = progress > .56;
+    camera.up.set(0, 1, 0);
+    camera.position.set(21 + look.x * 15, 7 + look.y * 9, 39 - pass * 8);
+    camera.lookAt(vector(1, -.2, 0));
+    closeRock.rotation.set(.22 + pass * .16, .7 + pass * 1.4, -.22);
+    ship.position.set(-9 + pass * 18, -1.9 + pass * 1.6, 6 - pass * 18);
+    ship.rotation.set(0, 1.04 + .61 * pass, .06);
+    ship.scale.set(2.4, 1.85, 1.85);
     camera.updateMatrixWorld();
   }
-  return { group, solar, rocks, starField, show, showBelt, seconds, asteroid,
+  function navigation(progress, heliocentric) {
+    if (heliocentric) {
+      const index = beltSample(progress), item = track[index];
+      return {
+        orbit: true, path: route, index, rings: [1, 1.524, 2.82, 3.24],
+        heading: 'HELIOCENTRIC REWIND',
+        telemetry: item.position.length().toFixed(2) + ' AU · ' + (item.rewindSeconds / 86400).toFixed(1) + ' days back'
+      };
+    }
+    const second = seconds(progress), index = Math.floor(second / 10);
+    return {
+      orbit: true, path: encounterRoute, index, rings: [1],
+      heading: 'EARTH ENCOUNTER REWIND',
+      telemetry: second.toFixed(0) + ' seconds before impact'
+    };
+  }
+  return { group, rocks, starField, show, showBelt, navigation, seconds, asteroid,
     distance(progress) { return track[beltSample(progress)].position.length(); },
     rewindDays(progress) { return track[beltSample(progress)].rewindSeconds / 86400; }
   };

@@ -1,3 +1,4 @@
+import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 import * as THREE from '../vendor/three.module.js';
 import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from '../models/aluminum-saucer.js?v=321';
 import { burnSeconds, createInsertion, earthRadiusKm } from './orbital-trajectory.js';
@@ -22,26 +23,7 @@ const bounce = new THREE.DirectionalLight(0x90c9ff, 1.04);
 bounce.position.set(-.52, .26, .80);
 scene.add(sun, bounce, new THREE.HemisphereLight(0xc5e0ff, 0x496a8e, 1.1));
 
-let seed = 42;
-function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 2 ** 32;
-}
-const stars = new THREE.BufferGeometry();
-const starPositions = [], starColors = [];
-for (let i = 0; i < 7200; i++) {
-  const y = 2 * random() - 1, phase = 2 * Math.PI * random();
-  const r = Math.sqrt(1 - y * y);
-  starPositions.push(70000 * r * Math.cos(phase), 70000 * y, 70000 * r * Math.sin(phase));
-  const light = .10 + .49 * random() ** 4;
-  starColors.push(light * .87, light * .94, light);
-}
-stars.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
-stars.setAttribute('color', new THREE.Float32BufferAttribute(starColors, 3));
-const starField = new THREE.Points(stars, new THREE.PointsMaterial({
-  size: 1.05, sizeAttenuation: false, depthWrite: false, vertexColors: true, toneMapped: false,
-  transparent: true
-}));
+const starField = gaiaPoints(await gaiaCatalog().catch(() => []), { radius: 70000, size: 1.05 });
 scene.add(starField);
 
 const planet = new THREE.Group();

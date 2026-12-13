@@ -1,4 +1,5 @@
-import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js';
+import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
+import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=2';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=330';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
@@ -487,7 +488,8 @@ async function start() {
   const planetOffset = V(0, 0, 0);
   for (const planet of solarPlanets) {
     const material = new THREE.MeshStandardMaterial({ color: planet.color, roughness: 1 });
-    planetMaps.load(`./sky/planets/${planet.id}.jpg`, texture => {
+    const mapPath = planet.id === 'jupiter' ? 'jupiter-cassini.webp' : planet.id + '.jpg';
+    planetMaps.load('./sky/planets/' + mapPath, texture => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       material.color.setHex(0xffffff);
@@ -672,17 +674,6 @@ async function start() {
   const keys = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' };
 
   function buildGalaxy() {
-    const points = [];
-    let seed = 1842;
-    const random = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < 18000; i++) {
-      const r = 50000 * random() ** 1.65;
-      const a = (i % 4) * Math.PI / 2 + Math.log((3200 + r) / 29200) * 1.95 + (random() - .5) * .78;
-      points.push(r * Math.cos(a), (random() - .5) * (r < 7000 ? 3800 : 1150), r * Math.sin(a));
-    }
-    const stars = new THREE.BufferGeometry();
-    stars.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-    space.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xb4c9ff, size: 1.7, sizeAttenuation: false })));
     const sunMarker = new THREE.Points(new THREE.BufferGeometry().setFromPoints([sunPosition]),
       new THREE.PointsMaterial({ color: 0xffd074, size: 5, sizeAttenuation: false }));
     space.add(sunMarker);
@@ -696,39 +687,35 @@ async function start() {
         facts: [['Distance from the Sun', galaxy.distance.toLocaleString() + ' ly']],
         target: galaxy };
     } });
-    const solarStars = [];
-    for (let i = 0; i < 900; i++) {
-      const y = random() * 2 - 1, angle = random() * 2 * Math.PI;
-      const radial = Math.sqrt(1 - y * y);
-      solarStars.push(V(radial * Math.cos(angle), y, radial * Math.sin(angle)).multiplyScalar(500 * solarRenderUnits));
-    }
-    const sky = new THREE.Points(new THREE.BufferGeometry().setFromPoints(solarStars),
-      new THREE.PointsMaterial({ color: 0xaeb8d4, size: 1, sizeAttenuation: false }));
-    solarSystem.add(sky);
-    loadCatalogSky(sky).catch(() => {});
+    loadGaiaSky().catch(() => {});
     loadNamedStars().catch(() => {});
   }
 
-  async function loadCatalogSky(sky) {
-    const response = await fetch('/api/v1/solar-sky', { signal: AbortSignal.timeout(5000) });
-    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/octet-stream')) return;
-    const bytes = await response.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength % 8 || bytes.byteLength > 240000) return;
-    const coordinates = new DataView(bytes);
-    const positions = new Float32Array(bytes.byteLength / 8 * 3);
-    const target = { distance: 1 };
-    for (let i = 0; i < positions.length / 3; i++) {
-      target.ra = coordinates.getFloat32(i * 8, true) / radians;
-      target.dec = coordinates.getFloat32(i * 8 + 4, true) / radians;
-      galacticPosition(target).sub(sunPosition).multiplyScalar(500 * solarRenderUnits).toArray(positions, i * 3);
-    }
-    sky.geometry.dispose();
-    sky.geometry = new THREE.BufferGeometry();
-    sky.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    solarSkyTargets.push({ points: sky, radius: 7, getDetails(index) {
-      return starDetails({ ra: coordinates.getFloat32(index * 8, true) / radians,
-        dec: coordinates.getFloat32(index * 8 + 4, true) / radians });
-    } });
+  async function loadGaiaSky() {
+    const data = await gaiaCatalog();
+    const position = ({ ra, dec }, distance) => galacticPosition({
+      ra: ra / radians, dec: dec / radians, distance
+    });
+    const describe = star => starDetails({ ra: star.ra / radians, dec: star.dec / radians,
+      distanceLy: star.parallax > 0 ? 3261.5638 / star.parallax : undefined });
+    const solar = gaiaPoints(data, {
+      position(star, vector) { vector.copy(position(star, 1)).sub(sunPosition).multiplyScalar(500 * solarRenderUnits); }
+    });
+    solarSystem.add(solar);
+    solarSkyTargets.push({ points: solar, radius: 6, getDetails: index => describe(data[index]) });
+
+    const measured = data.filter(star => star.parallax > 0);
+    const galacticStars = gaiaPoints(measured, {
+      position(star, vector) { vector.copy(position(star, 3261.5638 / star.parallax)); }
+    });
+    space.add(galacticStars);
+    galacticSkyTargets.push({ points: galacticStars, radius: 6, getDetails: index => describe(measured[index]) });
+
+    earthStarCatalog = data.slice(0, 8000);
+    earthStars = gaiaPoints(earthStarCatalog, { radius: 245000, size: 1.45 });
+    earthStars.visible = false;
+    earth.add(earthStars);
+    earthSkyTargets.push({ points: earthStars, radius: 7, getDetails: index => describe(earthStarCatalog[index]) });
   }
 
   async function loadNamedStars() {
@@ -737,15 +724,6 @@ async function start() {
     const { stars } = await response.json();
     const entries = stars.filter(star => typeof star.name === 'string' &&
       Number.isFinite(star.ra) && Number.isFinite(star.dec) && Number.isFinite(star.distanceLy));
-    earthStarCatalog = entries;
-    const earthStarGeometry = new THREE.BufferGeometry();
-    earthStarGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(entries.length * 3), 3));
-    earthStars = new THREE.Points(earthStarGeometry,
-      new THREE.PointsMaterial({ color: 0xdbefff, transparent: true, size: 2.6, sizeAttenuation: false, fog: false }));
-    earthStars.frustumCulled = false;
-    earthStars.visible = false;
-    earth.add(earthStars);
-    earthSkyTargets.push({ points: earthStars, radius: 13, getDetails: index => starDetails(entries[index]) });
     const points = entries.map(star => galacticPosition({
       ra: star.ra / 15, dec: star.dec, distance: star.distanceLy
     }));
@@ -754,7 +732,7 @@ async function start() {
       [space, points, galacticSkyTargets], [solarSystem, directions, solarSkyTargets]
     ]) {
       const markers = new THREE.Points(new THREE.BufferGeometry().setFromPoints(positions),
-        new THREE.PointsMaterial({ color: 0xdbefff, size: 3, sizeAttenuation: false }));
+        new THREE.PointsMaterial({ color: 0xdbefff, transparent: true, opacity: 0, depthWrite: false, size: 3, sizeAttenuation: false }));
       markers.name = 'Named stars';
       scene.add(markers);
       targets.unshift({ points: markers, radius: 14, getDetails: index => starDetails(entries[index]) });
@@ -781,7 +759,7 @@ async function start() {
     const positions = earthStars.geometry.attributes.position;
     for (let i = 0; i < earthStarCatalog.length; i++) {
       const star = earthStarCatalog[i];
-      const normal = globePoint(star.dec * radians, (star.ra - sidereal) * radians);
+      const normal = globePoint(star.dec, star.ra - sidereal * radians);
       positions.setXYZ(i, normal.dot(east) * 245000, normal.dot(anchor) * 245000, normal.dot(south) * 245000);
     }
     positions.needsUpdate = true;
@@ -1202,7 +1180,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=10');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=11');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },

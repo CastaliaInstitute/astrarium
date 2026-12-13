@@ -422,7 +422,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     get region() { return kind === 'origins' ? 'Origins' : kind === 'earthTime' ? 'Earth timeline' : 'Body'; },
     get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {
-      if (guided() && current) return { path: current.mapPoints, position: current.mapPosition(progress) };
+      if (guided() && current) return current.navigation?.(progress) ?? { path: current.mapPoints, position: current.mapPosition(progress) };
       return current?.mapPosition ? { position: current.mapPosition } : null;
     },
     get waterAction() { return waterAction(); },
