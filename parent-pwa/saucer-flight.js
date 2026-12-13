@@ -243,7 +243,7 @@ function startSimulator() {
     const landing = state === 'return' ? approach :
       velocity.y < -.5 && position.y - supportHeight(position.x, position.z) < 22;
     const onWheels = grounded() || driving();
-    updateLandingGear(onWheels || landing, dt, onWheels ? wheelGround : undefined,
+    updateLandingGear(onWheels || landing, grounded() ? Infinity : dt, onWheels ? wheelGround : undefined,
       driving() ? velocity.length() / craftScale : 0);
     if (!grounded()) return;
     vehicle.localToWorld(stairToe.set(-1.1, 0, -2.29));
