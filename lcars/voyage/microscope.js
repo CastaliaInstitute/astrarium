@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
-import { bacterium, createBacterialInterior } from './bacteria.js';
+import { bacterium, createBacterialInterior } from './bacteria.js?v=2';
 import { createMatterLens } from './matter-lens.js';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
