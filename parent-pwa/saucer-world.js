@@ -10,7 +10,7 @@ import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
-import { bindThumbstick } from './saucer-thumbsticks.js?v=301';
+import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
 import { createDaylight } from './saucer-daylight.js?v=292';
@@ -792,26 +792,59 @@ async function start() {
     longitude: $('travelLongitude'), status: $('travelStatus'), onCourse: configureCourse
   });
   function updateThrottleReadout() {
-    $('throttleValue').value = Math.round($('power').valueAsNumber) + '%';
+    const value = Math.round($('power').valueAsNumber) + '%';
+    $('throttleValue').value = value;
+    $('touchThrottleLabel').textContent = value + ' thrust';
   }
 
   let touchThrottle = 0, touchYaw = 0, touchPitch = 0;
+  let touchActionTarget = 'start';
+  let resetTouchInput;
+  function updateTouchPilot() {
+    const piloting = isFlying || driving || domain === 'space';
+    const mode = piloting ? (driving ? 'road' : domain === 'space' ? 'space' : medium) : 'parked';
+    const braking = driving && speed >= .3;
+    touchActionTarget = driving ? (braking ? 'roadBrake' : 'drive') : 'start';
+    const action = $('touchAction');
+    const label = braking ? 'Brake' : $(touchActionTarget).textContent;
+    if (action.textContent !== label) action.textContent = label;
+    if ($('touchPilot').dataset.mode !== mode) {
+      $('touchPilot').dataset.mode = mode;
+      $('touchSteeringLabel').textContent = driving ? 'Steer' : 'Pitch / turn';
+      if (!piloting) resetTouchInput?.();
+      $('touchThrottlePad').hidden = $('touchSteeringPad').hidden = $('touchTelemetry').hidden = !piloting;
+    }
+    $('touchDrive').hidden = piloting || $('drive').disabled;
+    const height = $('touchHeight');
+    height.hidden = domain !== 'earth' || driving;
+    if (!height.hidden && piloting) {
+      const metres = altitude < 0 ? -altitude : Math.max(0, altitude - Math.max(0, surfaceElevation(latitude, longitude)));
+      height.value = Math.round(metres) + (altitude < 0 ? ' m depth' : ' m AGL');
+    }
+    if (piloting) {
+      $('touchSpeed').value = domain === 'earth' ? Math.round(speed * 3.6) + ' km/h' :
+        layer === 'solar' ? (spaceSpeed / auLightYears).toFixed(3) + ' AU/s' : spaceSpeed.toFixed(2) + ' ly/s';
+    }
+  }
+
   if (!projectionMode) {
+    $('touchDrive').onclick = () => $('drive').click();
+    $('touchAction').onclick = () => $(touchActionTarget).click();
     const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
       onMove: (_, y) => { touchThrottle = y; }
     });
     const resetSteering = bindThumbstick($('steeringStick'), {
       onMove: (x, y) => {
         touchYaw = x;
-        touchPitch = y;
-        if ((x || y) && following) clearCourseHold();
+        touchPitch = driving ? 0 : y;
+        if ((touchYaw || touchPitch) && (following || orbitAscent)) clearCourseHold();
       }
     });
-    const resetThumbsticks = () => { resetThrottle(); resetSteering(); };
+    resetTouchInput = () => { resetThrottle(); resetSteering(); };
     const drawer = $('flightDrawer');
-    drawer.addEventListener('toggle', () => { if (drawer.open) resetThumbsticks(); });
-    window.addEventListener('blur', resetThumbsticks);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) resetThumbsticks(); });
+    drawer.addEventListener('toggle', () => { if (drawer.open) resetTouchInput(); });
+    window.addEventListener('blur', resetTouchInput);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouchInput(); });
   }
 
   $('power').addEventListener('input', updateThrottleReadout);
@@ -827,8 +860,9 @@ async function start() {
       driving = false;
       isFlying = true;
       speed = 48;
-      vertical = 5;
-      altitude += 1;
+      vertical = 8;
+      const ground = Math.max(0, surfaceElevation(latitude, longitude));
+      altitude = Math.max(altitude, ground + landingClearance + 8);
       if (+$('power').value < 32) $('power').value = 55;
       setUnderway(true);
     }
@@ -1281,6 +1315,7 @@ async function start() {
     camera.updateProjectionMatrix();
   }).observe(canvas);
   if (!projectionMode) {
+    updateTouchPilot();
     $('touchFlight').hidden = false;
     const stopMissionMusic = bindMissions({ setCourse: configureCourse, stopTheme });
     themeToggle.addEventListener('click', stopMissionMusic);
@@ -1381,6 +1416,7 @@ async function start() {
     renderer.render(viewScene, camera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
+    if (!projectionMode) updateTouchPilot();
     if (miniMap?.visible || cabin.visible) {
       const mapState = layer === 'earth' ? {
         layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
