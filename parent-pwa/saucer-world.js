@@ -1,4 +1,4 @@
-import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=317';
+import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=317';
 import { createSiteWeather } from './saucer-weather.js?v=315';
@@ -14,7 +14,7 @@ import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-proje
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=318';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=317';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -460,11 +460,14 @@ async function start() {
     shader.fragmentShader = 'uniform float reefWater, waterClock;\nvarying vec2 seaXZ;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (reefWater > .0) {
-          vec2 p = seaXZ * .38;
-          float a = sin(p.x + 1.65 * sin(p.y * .52 + waterClock) + waterClock * .88);
-          float b = sin(p.y * 1.43 + 1.4 * sin(p.x * .73 - waterClock) - waterClock);
-          float ripples = .18 + .40 * pow(1. - abs(a * b), 7.);
-          totalEmissiveRadiance += ripples * vec3(.07, .68, .74) * reefWater;
+          vec2 q = seaXZ;
+          vec2 p = q * .51 + vec2(sin(q.y*.27+q.x*.21+waterClock*.61),
+            cos(q.x*.22-q.y*.17-waterClock*.49)) * 2.4;
+          float a = sin(p.x + 2.1*sin(p.y*.7 + waterClock*.8) + waterClock*.83);
+          float b = sin(p.y*1.27 + 1.3*sin(p.x*.67-waterClock*.38)-waterClock*.72);
+          float tint = .12 + .1*sin(q.x*.35+q.y*.14+waterClock) * cos(q.y*.29-q.x*.18-waterClock*.4);
+          float ripples = tint + .17*pow(1.-abs(a*b), 8.);
+          totalEmissiveRadiance += ripples * vec3(.16,.46,.49) * reefWater;
         }
       `);
   };
