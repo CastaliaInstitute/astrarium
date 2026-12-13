@@ -103,9 +103,9 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
     active?.zoom?.();
     dismiss();
   });
-  function open(info, point, layer) {
+  function open(info, point, layer, preview = false) {
     lookup?.abort();
-    active = { ...info, point, layer };
+    active = { ...info, point, layer, preview };
     title.textContent = info.title;
     type.textContent = info.category;
     facts.replaceChildren();
@@ -126,7 +126,7 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
     nearby.hidden = true;
     nearbyList.replaceChildren();
     panel.hidden = false;
-    if (!info.nearby) return;
+    if (preview || !info.nearby) return;
     const controller = new AbortController();
     lookup = controller;
     const timeout = setTimeout(() => controller.abort(), 7000);
@@ -156,5 +156,19 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
       marker.style.top = (1 - screen.y) * 50 + '%';
     }
   }
-  return { open, dismiss, update };
+  function preview(info, point, layer) {
+    if (active && !active.preview) return false;
+    if (active?.title === info.title && active.layer === layer) active.point = point;
+    else open(info, point, layer, true);
+    return true;
+  }
+  function dismissPreview() {
+    if (active?.preview) dismiss();
+  }
+  function pinPreview() {
+    if (!active?.preview) return false;
+    active.preview = false;
+    return true;
+  }
+  return { open, dismiss, update, preview, dismissPreview, pinPreview };
 }

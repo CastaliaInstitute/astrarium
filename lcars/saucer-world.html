@@ -30,14 +30,20 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #travelCoordinates[hidden], #missionCoordinates[hidden], label:has(#travelQuery[hidden]), label:has(#missionQuery[hidden]) { display:none; }
 #view{touch-action:none}
 .object-info{
-  position:absolute;z-index:2;top:calc(max(8px,env(safe-area-inset-top)) + 43px);
-  right:max(8px,env(safe-area-inset-right));width:min(320px,calc(100% - 16px));
-  max-height:58dvh;overflow:auto;box-sizing:border-box;padding:12px;
-  background:#081421f5;border:1px solid #516c80;border-radius:9px
+  position:absolute;z-index:2;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px);
+  right:max(8px,env(safe-area-inset-right));width:min(350px,calc(100% - 16px));
+  max-height:50dvh;overflow:auto;box-sizing:border-box;padding:13px;
+  background:#0a1a2bf7;border:1px solid #507681;border-radius:8px;color:#f1ffff;
+  transform:translateX(0);opacity:1;transition:transform .2s ease,opacity .18s ease,display .2s allow-discrete
 }
+.object-info[hidden]{display:none;transform:translateX(22px);opacity:0;pointer-events:none}
+@starting-style{.object-info:not([hidden]){transform:translateX(22px);opacity:0}}
+@media (any-pointer:coarse){.object-info{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 155px);max-height:48dvh}}
+@media (prefers-reduced-motion:reduce){.object-info{transition:none}}
 .object-info header{display:flex;align-items:start;justify-content:space-between;gap:8px}
 .object-info h2{font-size:1.06rem;margin:.14rem 0 0}
-.object-info header p,.object-info dt{color:#b2cbda;font-size:.78rem;margin:0}
+.object-info header p,.object-info dt{color:#a7cdd3;font-size:.78rem;margin:0}
+.object-info .science-display-heading{color:#8ce8d3;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .object-info header button{padding:0 8px;min-width:42px}
 .object-info dl{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:6px 8px;margin:.7rem 0}
 .object-info dd{margin:0;font-size:.82rem;overflow-wrap:anywhere}
@@ -384,7 +390,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
   <aside id="objectInfo" class="object-info" aria-labelledby="objectName" hidden>
     <header>
-      <div><p id="objectType"></p><h2 id="objectName" aria-live="polite"></h2></div>
+      <div><p class="science-display-heading">Science</p><h2 id="objectName" aria-live="polite"></h2><p id="objectType"></p></div>
       <button id="objectClose" type="button" aria-label="Close object information">×</button>
     </header>
     <dl id="objectFacts"></dl>
@@ -398,5 +404,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=329"></script>
+<script type="module" src="./saucer-world.js?v=330"></script>
 </body></html>

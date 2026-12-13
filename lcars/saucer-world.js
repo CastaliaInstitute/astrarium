@@ -1,6 +1,6 @@
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
-import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=328';
+import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=330';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=320';
@@ -192,7 +192,7 @@ async function start() {
     $('cockpitToggle').disabled = false;
     $('cockpitToggle').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
     const pointers = new Map();
-    let tap;
+    let tap, hover, hoveredPoint;
     const separation = () => {
       if (pointers.size !== 2) return 0;
       const [a, b] = pointers.values();
@@ -206,8 +206,9 @@ async function start() {
       }
     };
     canvas.addEventListener('pointerdown', event => {
+      clearTimeout(hover);
       if (event.button !== 0 || yokeDrag || pointers.size >= 2) return;
-      if (!bodyActive && !pointers.size && yokes.includes(hitDashboard(event))) {
+      if (!pointers.size && yokes.includes(hitDashboard(event))) {
         yokeDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
         canvas.setPointerCapture(event.pointerId);
         return;
@@ -221,13 +222,36 @@ async function start() {
         const deflection = offset => Math.sign(offset) * clamp((Math.abs(offset) - 5) / 45, 0, 1);
         yokeYaw = deflection(event.clientX - yokeDrag.x);
         yokePitch = deflection(yokeDrag.y - event.clientY);
-        if ((yokeYaw || yokePitch) && (following || orbitAscent)) clearCourseHold();
+        if (yokeYaw || yokePitch) {
+          if (bodyActive) bodyMode?.pilot();
+          else if (following || orbitAscent) clearCourseHold();
+        }
         return;
       }
       const previous = pointers.get(event.pointerId);
       if (!previous) {
         if (!pointers.size && event.pointerType === 'mouse') {
-          canvas.style.cursor = (!bodyActive && (hitBoardingStairs(event) || hitDashboard(event))) ? 'pointer' : 'grab';
+          canvas.style.cursor = ((!bodyActive && hitBoardingStairs(event)) || hitDashboard(event)) ? 'pointer' : 'grab';
+          clearTimeout(hover);
+          if (bodyActive && bodyMode) {
+            const { clientX, clientY } = event;
+            hover = setTimeout(() => {
+              if (!bodyActive || $('flightDrawer').open) return;
+              const hit = hitDashboard({ clientX, clientY });
+              aimAtPointer({ clientX, clientY });
+              const specimen = !hit && bodyMode.pick(boardingRay);
+              if (specimen) {
+                if (inspector.preview(specimen.detail, specimen.point, 'body')) {
+                  scienceRecord = specimen.detail;
+                  hoveredPoint = { x: clientX, y: clientY };
+                }
+                canvas.style.cursor = 'pointer';
+              } else {
+                hoveredPoint = null;
+                inspector.dismissPreview();
+              }
+            }, 125);
+          }
         }
         return;
       }
@@ -246,11 +270,35 @@ async function start() {
           cameraView === 'follow' ? -1.25 : -.85, cameraView === 'follow' ? 1.25 : .85);
       }
     });
+    canvas.addEventListener('pointerleave', event => {
+      clearTimeout(hover);
+      hoveredPoint = null;
+      if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest('#objectInfo')))
+        inspector.dismissPreview();
+    });
+    $('objectInfo').addEventListener('pointerleave', event => {
+      if (event.relatedTarget !== canvas) inspector.dismissPreview();
+    });
     canvas.addEventListener('pointerup', event => {
       if (tap?.id === event.pointerId &&
           Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6) {
         if (bodyActive) {
-          inspectAt(event);
+          if (hoveredPoint && Math.hypot(event.clientX - hoveredPoint.x, event.clientY - hoveredPoint.y) < 12 &&
+              inspector.pinPreview()) {
+            endPointer(event);
+            return;
+          }
+          const hit = hitDashboard(event);
+          const control = hit?.userData.dashboardAction;
+          if (control === 'blastoff') $('start').click();
+          else if (control === 'raiseThrust' || control === 'lowerThrust') {
+            const power = $('power');
+            power.valueAsNumber = clamp(power.valueAsNumber + (control === 'raiseThrust' ? 10 : -10), 0, 100);
+            if (control === 'raiseThrust') bodyMode?.pilot();
+            updateThrottleReadout();
+          } else if (control === 'brake') bodyMode?.brake();
+          else if (control === 'return' || control === 'openHelm') $('flightDrawer').open = true;
+          else inspectAt(event);
           endPointer(event);
           return;
         }
@@ -332,12 +380,13 @@ async function start() {
   }
 
   function hitDashboard(event) {
-    if (cameraView === 'follow') return null;
+    if (cameraView === 'follow' || bodyActive && (!cabin.visible || bodyMode?.overview)) return null;
     aimAtPointer(event);
     const hit = boardingRay.intersectObject(cabin, true).find(({ object }) => object.material?.visible)?.object;
     const control = hit?.userData.dashboardAction ? hit : hit?.parent;
     if (yokes.includes(hit)) return hit;
     if (control === helmDisplays.flight || control === helmDisplays.navigation) return control;
+    if (bodyActive && dashboardButtons.includes(control)) return control;
     return dashboardActions[control?.userData.dashboardAction]?.enabled() ? control : null;
   }
 
@@ -1136,7 +1185,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=4');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=5');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1419,7 +1468,7 @@ async function start() {
       $('touchWaterTransition').hidden = !bodyMode?.waterAction;
       if (bodyMode?.waterAction) $('touchWaterTransition').textContent = bodyMode.waterAction;
       $('touchTelemetry').hidden = $('touchHeight').hidden = false;
-      $('touchSteeringLabel').textContent = bodyMode?.guided ? 'Look' : 'Pitch / turn';
+      $('touchSteeringLabel').textContent = bodyMode?.submarine ? 'Turn / dive' : bodyMode?.guided ? 'Steer / look' : 'Pitch / turn';
       $('touchSpeed').value = bodyMode?.status ?? '';
       $('touchHeight').value = bodyMode?.instruments ?? '';
       return;
@@ -1467,13 +1516,19 @@ async function start() {
     $('touchWaterBrake').onclick = () => $('roadBrake').click();
     $('touchWaterTransition').onclick = () => $(bodyActive ? 'bodyWater' : 'waterTransition').click();
     const resetThrottle = bindThumbstick($('throttleStick'), { vertical: true,
-      onMove: (_, y) => { touchThrottle = y; }
+      onMove: (_, y) => {
+        touchThrottle = y;
+        if (bodyActive && y > .1) bodyMode?.pilot();
+      }
     });
     const resetSteering = bindThumbstick($('steeringStick'), {
       onMove: (x, y) => {
         touchYaw = x;
         touchPitch = !bodyActive && driving ? 0 : y;
-        if (!bodyActive && (touchYaw || touchPitch) && (following || orbitAscent)) clearCourseHold();
+        if (touchYaw || touchPitch) {
+          if (bodyActive && !bodyMode?.guided) bodyMode?.pilot();
+          else if (!bodyActive && (following || orbitAscent)) clearCourseHold();
+        }
       }
     });
     resetTouchInput = () => { resetThrottle(); resetSteering(); };
@@ -1542,6 +1597,7 @@ async function start() {
   function setAction(action, held) {
     if (held) {
       actions.add(action);
+      if (bodyActive && !bodyMode?.guided) bodyMode?.pilot();
       if (!bodyActive && following) {
         following = orbitAscent = false;
         sync();
@@ -1557,8 +1613,14 @@ async function start() {
     button.onlostpointercapture = () => setAction(button.dataset.flight, false);
   }
   window.addEventListener('keydown', event => {
+    if (event.target.matches('input, select, textarea, [contenteditable]')) return;
+    if (bodyActive && event.code === 'Space' && !event.repeat && !event.target.closest('button, a, summary')) {
+      event.preventDefault();
+      bodyMode?.toggle();
+      return;
+    }
     const action = keys[event.code];
-    if (!action || event.target.matches('input, select')) return;
+    if (!action) return;
     event.preventDefault();
     setAction(action, true);
   });
@@ -2365,6 +2427,7 @@ async function start() {
       }
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
+      updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       scienceStation.visible = cabin.visible && scene === cabin.parent;
       if (scienceStation.visible && scienceView) {
         cabin.localToWorld(camera.position.set(.20, .945, -.39));
