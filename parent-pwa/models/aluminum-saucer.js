@@ -135,13 +135,13 @@ function buildCockpitFurniture() {
 
   // Sweep each console surface from port to starboard. The rear edge follows
   // the canopy section at its own height, leaving a gap below the glazing.
-  function consoleSurface(name, material, span, firstEdge, secondEdge) {
+  function consoleSurface(name, material, span, firstEdge, secondEdge, center = 0) {
     const geometry = new THREE.BufferGeometry();
     const positions = [], uv = [], indices = [];
     const segments = 36;
     for (let i = 0; i <= segments; i++) {
       const u = i / segments;
-      const z = (2 * u - 1) * span;
+      const z = center + (2 * u - 1) * span;
       positions.push(...firstEdge(z), ...secondEdge(z));
       uv.push(u, 0, u, 1);
       if (i < segments) {
@@ -158,8 +158,14 @@ function buildCockpitFurniture() {
     dashboard.add(surface);
     return surface;
   }
+  const panelTop = z => .642 + .185 * (1 - THREE.MathUtils.smoothstep(Math.abs(z), .44, .85));
   const lowerLip = z => [consoleFront(z) + .035, .37, z];
-  const upperLip = z => [consoleFront(z), .642, z];
+  const upperLip = z => [consoleFront(z), panelTop(z), z];
+  const instrumentEdge = (y, offset) => z => {
+    const top = panelTop(z);
+    const x = consoleFront(z) + .035 * (top - y) / (top - .37);
+    return [x - offset, y, z];
+  };
   const sill = canopyCenter[1] + canopyRadii[1] * Math.cos(windows[1].bottom) - .02;
   const shellTop = z => [shellEdge(sill, z), sill, z];
   const shellBottom = z => [shellEdge(.37, z), .37, z];
@@ -177,27 +183,19 @@ function buildCockpitFurniture() {
     dashboard.add(new THREE.Mesh(cap, base));
   }
 
-  const readoutBottom = z => [consoleFront(z) - .013, .524, z];
-  const readoutTop = z => [consoleFront(z) - .013, .619, z];
   consoleSurface('Curved instrument bezel', base, .322,
-    z => [consoleFront(z) - .008, .516, z], z => [consoleFront(z) - .008, .627, z]);
-  const display = consoleSurface('Flight readout', screen.clone(), .302, readoutBottom, readoutTop);
+    instrumentEdge(.519, .005), instrumentEdge(.617, .005));
+  const display = consoleSurface('Flight readout', screen.clone(), .302,
+    instrumentEdge(.529, .009), instrumentEdge(.607, .009));
 
   const helmDisplays = {};
-  for (const [name, z] of [['flight', -.226], ['navigation', .226]]) {
-    const mount = new THREE.Group();
-    mount.name = `${name} monitor mount`;
-    mount.position.set(consoleFront(z) + .045, .742, z);
-    mount.rotation.y = consoleAngle(z);
-    dashboard.add(mount);
-    box(mount, `${name} monitor housing`, base, [.058, .202, .42], [0, 0, 0]);
-    const monitor = new THREE.Mesh(new THREE.PlaneGeometry(.391, .174),
-      new THREE.MeshBasicMaterial({ color: 0x12283b, toneMapped: false }));
-    monitor.name = `${name} monitor`;
-    monitor.position.x = -.031;
-    monitor.rotation.y = -Math.PI / 2;
+  for (const [name, z] of [['flight', -.225], ['navigation', .225]]) {
+    consoleSurface(`${name} monitor bezel`, base, .207,
+      instrumentEdge(.63, .005), instrumentEdge(.813, .005), z);
+    const monitor = consoleSurface(`${name} monitor`,
+      new THREE.MeshBasicMaterial({ color: 0x12283b, toneMapped: false }), .194,
+      instrumentEdge(.642, .009), instrumentEdge(.801, .009), z);
     monitor.userData.dashboardAction = 'openHelm';
-    mount.add(monitor);
     helmDisplays[name] = monitor;
   }
 
