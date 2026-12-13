@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=318';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=321';
 
 export function mountSaucerPreview(canvas, paintSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
