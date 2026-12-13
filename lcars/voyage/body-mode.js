@@ -210,7 +210,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         return model;
       });
     }
-    if (name === 'voyager') return import('./voyager-flight.js?v=3').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
+    if (name === 'voyager') return import('./voyager-flight.js?v=4').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
     if (name === 'earthTime') return import('./earth-time.js?v=4').then(({ createEarthTime }) => createEarthTime(ship, cabin));
     if (name === 'origins') return import('./origins.js?v=3').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {

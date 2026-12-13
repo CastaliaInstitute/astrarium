@@ -75,6 +75,105 @@ function box(parent, surface, width, height, depth, x, y, z) {
   return mesh(parent, new THREE.BoxGeometry(width, height, depth), surface, x, y, z);
 }
 
+// TC-6 surface finish and markings are based on the NASA/KSC liftoff photos.
+// All heights are positions on the visual model. They keep the texture continuous across seams.
+function rocketSkin({ bottom, top, color, bands, rings, panels, lettering, metalness, roughness }) {
+  const width = 512, height = 1024;
+  function makeCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  const albedo = makeCanvas(), relief = makeCanvas();
+  const paint = albedo.getContext('2d'), bump = relief.getContext('2d');
+  const yAt = y => (top - y) / (top - bottom) * height;
+  paint.fillStyle = color;
+  paint.fillRect(0, 0, width, height);
+  bump.fillStyle = '#808080';
+  bump.fillRect(0, 0, width, height);
+
+  for (const [low, high, fill] of bands) {
+    paint.fillStyle = fill;
+    paint.fillRect(0, yAt(high), width, yAt(low) - yAt(high));
+  }
+  for (let x = 0; x < width; x += width / panels) {
+    const panelWidth = width / panels;
+    // Alternating metal sheets, with a fine highlight and recess at each longitudinal joint.
+    paint.fillStyle = (x / panelWidth) % 2 ? '#25272b12' : '#fffaf314';
+    paint.fillRect(x, 0, panelWidth, height);
+    paint.fillStyle = '#353b411d';
+    paint.fillRect(x, 0, 2, height);
+    paint.fillStyle = '#ffffff46';
+    paint.fillRect(x + 2, 0, 1, height);
+    bump.fillStyle = '#656565';
+    bump.fillRect(x, 0, 2, height);
+    bump.fillStyle = '#ababab';
+    bump.fillRect(x + 2, 0, 1, height);
+  }
+  for (const position of rings) {
+    const y = yAt(position);
+    paint.fillStyle = '#30373d68';
+    paint.fillRect(0, y, width, 2);
+    paint.fillStyle = '#fffaf18a';
+    paint.fillRect(0, y + 2, width, 2);
+    bump.fillStyle = '#494949';
+    bump.fillRect(0, y, width, 2);
+    bump.fillStyle = '#c4c4c4';
+    bump.fillRect(0, y + 2, width, 2);
+    for (let x = 5; x < width; x += 13) {
+      paint.fillStyle = '#37393d72';
+      paint.fillRect(x, y + 6, 2, 2);
+      bump.fillStyle = '#aeaeae';
+      bump.fillRect(x, y + 6, 2, 2);
+    }
+  }
+
+  let seed = 73;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 3200; i++) {
+    const x = random() * width, y = random() * height;
+    paint.fillStyle = i % 2 ? '#22232612' : '#fffdf31e';
+    paint.fillRect(x, y, .65 + random() * 1.15, 1 + random() * 6);
+  }
+  for (const [u, low, high, text] of lettering ?? []) {
+    const rows = [...text], spacing = (yAt(low) - yAt(high)) / rows.length;
+    paint.textAlign = 'center';
+    paint.textBaseline = 'middle';
+    paint.font = 'bold 23px Arial, sans-serif';
+    paint.fillStyle = '#1f252a';
+    rows.forEach((letter, index) => paint.fillText(letter, u * width, yAt(high) + (index + .5) * spacing));
+  }
+
+  const map = new THREE.CanvasTexture(albedo);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return {
+    surface: new THREE.MeshStandardMaterial({
+      map, bumpMap: new THREE.CanvasTexture(relief), bumpScale: .017, roughness, metalness
+    }),
+    bottom, top
+  };
+}
+
+function skinnedSection(parent, skin, bottom, top, lowerRadius, upperRadius = lowerRadius, half) {
+  const split = half !== undefined;
+  const segments = 48;
+  const geometry = new THREE.CylinderGeometry(upperRadius, lowerRadius, top - bottom, segments, 1,
+    split, split ? (half + .5) * Math.PI : 0, split ? Math.PI : Math.PI * 2);
+  // Remap only the shell wall. Cylinder end caps use radial UVs.
+  const uvs = geometry.getAttribute('uv');
+  for (let i = 0; i < 2 * (segments + 1); i++) {
+    const x = split ? (uvs.getX(i) + half) / 2 : uvs.getX(i);
+    const y = lerp(bottom, top, uvs.getY(i));
+    uvs.setXY(i, x, (y - skin.bottom) / (skin.top - skin.bottom));
+  }
+  return mesh(parent, geometry, skin.surface, 0, (bottom + top) / 2, 0);
+}
+
 function smokeTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -163,29 +262,47 @@ export function createVoyagerLaunch(earthMap, probeModel, stars) {
   globe.rotateY(1.1);
   const rocket = new THREE.Group();
   scene.add(rocket);
-  const white = material(0xebe9dd), pale = material(0xd5c7ac), dark = material(0x262b2e, .38);
-  const silver = material(0x87939b, .55, .33);
+  const dark = material(0x262b2e, .38);
+  const coreSkin = rocketSkin({
+    bottom: 0, top: 34, color: '#9c9e9b', metalness: .28, roughness: .52, panels: 8,
+    bands: [[.2, 3.15, '#dedad0'], [4, 11.7, '#c4c6bf'], [11.7, 19.4, '#dddbcf'],
+      [19.4, 22.5, '#a0a296'], [22.6, 24.1, '#c2c4bd'], [24.1, 29.7, '#b4a48b'],
+      [29.7, 33, '#ced0c7'], [33, 34, '#a08d6d']],
+    rings: [1, 4, 8.2, 11.7, 15, 19.4, 22.5, 24.1, 29.7, 31.7, 33],
+    lettering: [[.89, 8.5, 18.8, 'UNITED STATES'], [.39, 8.5, 18.8, 'UNITED STATES']]
+  });
+  const centaurSkin = rocketSkin({
+    bottom: 34, top: 41, color: '#d3d0ba', metalness: .34, roughness: .56, panels: 10,
+    bands: [[34, 35.4, '#a6a597'], [39.7, 40.8, '#dcd9c4']], rings: [34.7, 35.4, 38, 40.6]
+  });
+  const shroudSkin = rocketSkin({
+    bottom: 33, top: 48.4, color: '#e1e2de', metalness: .27, roughness: .46, panels: 10,
+    bands: [[33, 34.0, '#ad9068'], [34.0, 35.2, '#a7afae'], [43.1, 48.4, '#efeee6']],
+    rings: [34.7, 35.2, 36.5, 38.4, 40.5, 42.9, 47.8]
+  });
+  const boosterSkin = rocketSkin({
+    bottom: .6, top: 32.8, color: '#e4e0d3', metalness: .07, roughness: .72, panels: 8,
+    bands: [[.6, 2.5, '#686a64'], [3, 4.6, '#30353a'], [24.5, 26.7, '#2b3033'],
+      [26.7, 27.8, '#cac7b6'], [27.8, 32.8, '#e8e7dc']],
+    rings: [2.5, 4.6, 9.1, 13.8, 18.2, 22.5, 24.5, 26.7, 27.8, 31.7]
+  });
+
   const firstStage = new THREE.Group(), secondStage = new THREE.Group(), centaur = new THREE.Group();
   rocket.add(firstStage, secondStage, centaur);
-  section(firstStage, silver, 0, 22.5, 1.51);
-  section(firstStage, white, .65, 3.4, 1.54);
+  skinnedSection(firstStage, coreSkin, 0, 22.5, 1.51);
   for (const x of [-.65, .65]) mesh(firstStage, new THREE.CylinderGeometry(.54, .77, 1.6, 24), dark, x, .04, 0);
-  section(secondStage, silver, 22.5, 31.7, 1.51);
-  section(secondStage, dark, 23, 24.1, 1.54);
-  section(centaur, silver, 31.7, 34, 1.51, 1.78);
-  section(centaur, pale, 34, 41, 1.55);
+  skinnedSection(secondStage, coreSkin, 22.5, 31.7, 1.51);
+  skinnedSection(centaur, coreSkin, 31.7, 34, 1.51, 1.78);
+  skinnedSection(centaur, centaurSkin, 34, 41, 1.55);
   section(centaur, dark, 31, 32.9, .75, .48);
 
   const shroud = new THREE.Group();
-  for (const side of [-1, 1]) {
+  for (const index of [0, 1]) {
     const half = new THREE.Group();
-    for (const [bottom, top, low, high, surface] of [
-      [33, 35.2, 1.57, 2.13, white], [35.2, 43, 2.13, 2.13, white],
-      [43, 46.4, 2.13, 1.19, white], [46.4, 48.4, 1.19, .02, white]
-    ]) {
-      mesh(half, new THREE.CylinderGeometry(high, low, top - bottom, 28, 1, true, side * Math.PI, Math.PI),
-        surface, 0, (bottom + top) / 2, 0);
-    }
+    for (const [bottom, top, low, high] of [
+      [33, 35.2, 1.57, 2.13], [35.2, 43, 2.13, 2.13],
+      [43, 46.4, 2.13, 1.19], [46.4, 48.4, 1.19, .02]
+    ]) skinnedSection(half, shroudSkin, bottom, top, low, high, index);
     shroud.add(half);
   }
   rocket.add(shroud);
@@ -204,10 +321,8 @@ export function createVoyagerLaunch(earthMap, probeModel, stars) {
   const boosters = [-1, 1].map(side => {
     const booster = new THREE.Group();
     rocket.add(booster);
-    section(booster, white, .6, 27.8, 1.52);
-    section(booster, white, 27.8, 32.8, 1.52, .3);
-    section(booster, dark, 3, 4.6, 1.54);
-    section(booster, dark, 24.5, 25.8, 1.54);
+    skinnedSection(booster, boosterSkin, .6, 27.8, 1.52);
+    skinnedSection(booster, boosterSkin, 27.8, 32.8, 1.52, .3);
     section(booster, dark, -.25, 1.05, 1.21, .91);
     return { side, booster, flame: plume(booster, 0, -.3, 29, 1.6) };
   });
