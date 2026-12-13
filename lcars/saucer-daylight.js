@@ -79,6 +79,8 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
   const sunriseSun = new THREE.Color(0xff9d5a), highSun = new THREE.Color(0xfff1d9);
   const water = new THREE.Color(0x0b4059), coolAmbient = new THREE.Color(0x6599de);
   const daylightAmbient = new THREE.Color(0xe8f3ff);
+  const nightGround = new THREE.Color(0x91a3ba);
+  const dayGround = ambient.groundColor.clone();
   const lighting = material.uniforms;
   const direction = new THREE.Vector3(0, 1, 0);
   const fog = scene.fog;
@@ -126,8 +128,9 @@ export function createDaylight({ scene, sun, ambient, status, time, live, fogBas
         }
         const visibility = atmosphere.visibility ?? (atmosphere.fog ? 420 : Infinity);
         fog.density = submerged ? .012 : Math.max(fogBaseDensity, 1 / Math.max(40, visibility * .60));
-        ambient.color.copy(coolAmbient).lerp(daylightAmbient, day);
-        ambient.intensity = submerged ? mixNight(day, .15, .78) : mixNight(day, .12, 1.65);
+        ambient.color.copy(coolAmbient).lerp(daylightAmbient, submerged ? day : .35 + .65 * day);
+        ambient.groundColor.copy(nightGround).lerp(dayGround, submerged ? 1 : day);
+        ambient.intensity = submerged ? mixNight(day, .15, .78) : mixNight(day, 1.05, 1.65);
         sun.color.copy(sunriseSun).lerp(highSun, direct);
         sun.intensity = 2.6 * direct * (1 - .9 * Math.max(cover, foggy)) * (submerged ? .25 : 1);
         sun.castShadow = !submerged && sun.intensity > .05;
