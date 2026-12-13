@@ -247,7 +247,7 @@ async function start() {
               if (specimen) {
                 if (inspector.preview(specimen.detail, specimen.point, 'body')) {
                   scienceRecord = specimen.detail;
-                  hoveredPoint = { x: clientX, y: clientY };
+                  hoveredPoint = { x: clientX, y: clientY, approach: specimen.approach };
                 }
                 canvas.style.cursor = 'pointer';
               } else {
@@ -289,6 +289,7 @@ async function start() {
         if (bodyActive) {
           if (hoveredPoint && Math.hypot(event.clientX - hoveredPoint.x, event.clientY - hoveredPoint.y) < 12 &&
               inspector.pinPreview()) {
+            hoveredPoint.approach?.();
             endPointer(event);
             return;
           }
@@ -494,7 +495,7 @@ async function start() {
   $('daylightTime').addEventListener('change', () => { nextEarthSkyUpdate = 0; });
   $('daylightLive').addEventListener('click', () => { nextEarthSkyUpdate = 0; });
   const sunDetails = () => ({
-    title: 'Sun', category: 'Star', facts: [['Mean radius', '695,700 km'], ['Spectral type', 'G2 V']],
+    title: 'Sun', category: 'Star', zoomLabel: 'Fly into the Sun', zoom: () => openBody('origins', 'core', 'sun'), facts: [['Mean radius', '695,700 km'], ['Spectral type', 'G2 V']],
     links: [['NASA Sun facts', 'https://science.nasa.gov/sun/facts/']]
   });
   sun.userData.inspection = sunDetails;
@@ -1170,7 +1171,7 @@ async function start() {
     if (!projectionMode) updateTouchPilot();
   }
 
-  async function openBody(view = 'atlas', scale) {
+  async function openBody(view = 'atlas', scale, entry) {
     const request = ++bodyRequest;
     if (!bodyActive) {
       previousBodyPower = $('power').value;
@@ -1194,7 +1195,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=11');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=12');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -1205,7 +1206,9 @@ async function start() {
       }
       $('bodyControls').hidden = false;
       await bodyMode.set(view);
-      if (request === bodyRequest && scale) bodyMode.openScale(scale);
+      if (request !== bodyRequest) return;
+      if (scale) bodyMode.openScale(scale);
+      if (entry === 'sun') bodyMode.beginSunApproach();
     } catch (error) {
       if (request !== bodyRequest) return;
       $('status').textContent = 'Body mode could not load.';
@@ -1953,6 +1956,7 @@ async function start() {
       }
       const hit = bodyMode?.pick(ray);
       if (!hit) return inspector.dismiss();
+      hit.approach?.();
       scienceRecord = hit.detail;
       inspector.open(hit.detail, hit.point, 'body');
       return;
@@ -2309,7 +2313,7 @@ async function start() {
   } : null);
 
   const startsInBody = route.get('mode') === 'body';
-  if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'));
+  if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
 
   if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();

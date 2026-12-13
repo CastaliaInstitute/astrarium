@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
 import { bacterium, createBacterialInterior } from './bacteria.js?v=3';
 import { cellSurface } from './cell-surface.js';
-import { createMatterLens } from './matter-lens.js?v=4';
+import { createMatterLens } from './matter-lens.js?v=5';
 import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -220,18 +220,57 @@ export function createMicroscope(type, ship, cabin, profile) {
   const direction=V(0,0,-1), up=V(), side=V(), aim=V(), candidate=V();
   const attitude=new THREE.Matrix4();
   const velocity=V(), desiredVelocity=V();
+  const specimenPoint = V(), standOff = V();
   let yaw=0,pitch=0,speed=0,clock=0;
+  let inspection;
+
+  function cancelInspection() { inspection = undefined; }
+  function approachSpecimen(object, hit) {
+    const surface = object.worldToLocal(hit.clone());
+    inspection = { object, surface, dwell: 0, title: object.userData.specimen.title,
+      distance: Math.max(config.scale * 4.5, config.distance * .39), lastPoint: hit.clone() };
+  }
+
+  function inspectionVelocity(dt) {
+    if (!inspection) return false;
+    const { object, surface, distance, lastPoint } = inspection;
+    object.localToWorld(specimenPoint.copy(surface));
+    if (lastPoint.distanceTo(specimenPoint) > config.size * .5) {
+      cancelInspection();
+      return false;
+    }
+    lastPoint.copy(specimenPoint);
+    aim.subVectors(specimenPoint, position);
+    const separation = aim.length();
+    const requestedYaw = Math.atan2(aim.x, -aim.z);
+    const yawError = THREE.MathUtils.euclideanModulo(requestedYaw - yaw + Math.PI, Math.PI * 2) - Math.PI;
+    yaw = THREE.MathUtils.damp(yaw, yaw + yawError, 4.5, dt);
+    pitch = THREE.MathUtils.damp(pitch, THREE.MathUtils.clamp(
+      Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), -1.22, 1.22), 4.5, dt);
+    standOff.copy(specimenPoint).addScaledVector(aim.normalize(), -distance);
+    desiredVelocity.subVectors(standOff, position).multiplyScalar(1.9).clampLength(0, config.size * .23);
+    if (Math.abs(separation - distance) < config.scale * .72) inspection.dwell += dt;
+    else inspection.dwell = 0;
+    if (inspection.dwell >= 2.6) cancelInspection();
+    return true;
+  }
 
   function advance(dt, power, turn, climb) {
     clock+=dt;
-    yaw+=turn*dt*1.25;
-    pitch=swimming ? THREE.MathUtils.damp(pitch, 0, 6, dt) :
-      THREE.MathUtils.clamp(pitch+climb*dt*.95,-1.36,1.36);
+    if (power || turn || climb) cancelInspection();
+    const approaching = inspectionVelocity(dt);
+    if (!approaching) {
+      yaw+=turn*dt*1.25;
+      pitch=swimming ? THREE.MathUtils.damp(pitch, 0, 6, dt) :
+        THREE.MathUtils.clamp(pitch+climb*dt*.95,-1.36,1.36);
+    }
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
-    const thrust = power * config.size * (swimming ? .15 : .23);
-    desiredVelocity.copy(direction).multiplyScalar(thrust);
-    if (swimming) desiredVelocity.y = climb * config.size * .11;
-    velocity.lerp(desiredVelocity, swimming ? 1 - Math.exp(-5 * dt) : 1);
+    if (!approaching) {
+      const thrust = power * config.size * (swimming ? .15 : .23);
+      desiredVelocity.copy(direction).multiplyScalar(thrust);
+      if (swimming) desiredVelocity.y = climb * config.size * .11;
+    }
+    velocity.lerp(desiredVelocity, swimming || approaching ? 1 - Math.exp(-5 * dt) : 1);
     candidate.copy(position).addScaledVector(velocity, dt);
     if (type==='cell') {
       if (candidate.length()>config.limit) candidate.setLength(config.limit);
@@ -268,12 +307,18 @@ export function createMicroscope(type, ship, cabin, profile) {
     cabin.position.copy(position);
     cabin.quaternion.copy(ship.quaternion);
     cabin.scale.copy(ship.scale);
-    beam.position.copy(position).addScaledVector(direction,config.distance*.6).addScaledVector(up,config.distance*.3);
+    beam.position.copy(position).addScaledVector(direction, config.distance * (inspection ? .42 : .6))
+      .addScaledVector(up, config.distance * (inspection ? .06 : .3));
+    beam.intensity = config.size ** 2 * (inspection ? .72 : .48);
     if (ship.visible) {
       const chase=type==='cell'?2.1:config.distance*.65;
       camera.position.copy(position).addScaledVector(direction,-chase).addScaledVector(up,chase*.37);
       if (type==='cell' && camera.position.length()>11.55) camera.position.setLength(11.55);
       aim.copy(position).addScaledVector(direction,chase*.6);
+      if (inspection) {
+        camera.position.addScaledVector(side, -chase * .46);
+        aim.lerp(specimenPoint, .53);
+      }
       camera.up.copy(up);
     } else {
       setWindowCamera(camera,cabin,view,aim);
@@ -285,7 +330,10 @@ export function createMicroscope(type, ship, cabin, profile) {
   function pick(ray) {
     const hit=ray.intersectObject(fieldView.objects,true)[0];
     for (let item=hit?.object;item;item=item.parent)
-      if (item.userData.specimen) return { detail:item.userData.specimen, point:hit.point };
+      if (item.userData.specimen) return {
+        detail: item.userData.specimen, point: hit.point,
+        approach: () => approachSpecimen(item, hit.point)
+      };
     return null;
   }
 
@@ -294,6 +342,7 @@ export function createMicroscope(type, ship, cabin, profile) {
   }
 
   function restore(state) {
+    cancelInspection();
     clock=state.clock;
     yaw=state.yaw;
     pitch=state.pitch;
@@ -308,10 +357,12 @@ export function createMicroscope(type, ship, cabin, profile) {
     const profile = object.userData.specimen?.bacterium;
     if (profile && !bacteria.has(profile)) bacteria.set(profile, object);
   }
-  return {scene,advance,show,pick,snapshot,restore,lens,bacteria,swimming,
+  return {scene,advance,show,pick,snapshot,restore,lens,bacteria,swimming,cancelInspection,
+    get inspecting() { return Boolean(inspection); },
     get mapPosition() { return { x: position.x / config.limit, y: -position.z / (config.span ? config.span * .34 : config.limit) }; },
     get title(){return inBacterium ? 'Inside ' + fieldView.title : config.title;},
     get readout(){
+      if (inspection) return (inspection.dwell ? 'Inspecting ' : 'Approaching ') + inspection.title;
       if (swimming) {
         const depth = (inBacterium ? .45 : 12) - position.y;
         return speed.toFixed(2) + ' µm/s · depth ' + depth.toFixed(inBacterium ? 2 : 1) + ' µm';

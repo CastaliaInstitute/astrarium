@@ -1,10 +1,10 @@
 import { chromosomeLength, chromosomeSample, readChromosome } from './chromosome-reference.js';
 import { humanDNA } from './human-reference-dna.js';
-import { frameScaleFlight } from './scale-flight.js';
+import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
 import { bodySites, createBodyAtlas } from './body-atlas.js?v=338';
 import { createAortaFlight } from './aorta-flight.js';
-import { createMicroscope } from './microscope.js?v=6';
+import { createMicroscope } from './microscope.js?v=7';
 
 const digestSource = 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works';
 const gutSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6313343/';
@@ -160,7 +160,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       });
     }
     if (name === 'earthTime') return import('./earth-time.js').then(({ createEarthTime }) => createEarthTime(ship, cabin));
-    if (name === 'origins') return import('./origins.js').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
+    if (name === 'origins') return import('./origins.js?v=2').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
       if (!response.ok) throw new Error('Aortic passage unavailable.');
       return response.json();
@@ -177,6 +177,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     if (kind !== 'bacterial') bacterialReturn = null;
     measure(null);
     current?.lens?.reset();
+    current?.cancelInspection?.();
+    current?.endSunApproach?.();
     current = null;
     progress = position;
     turnLook = climbLook = lateralTrim = verticalTrim = 0;
@@ -227,6 +229,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
 
   let usedHraSkeleton = false;
   function jump(value) {
+    current?.endSunApproach?.();
     running = false;
     progress = value;
     updateControls();
@@ -278,6 +281,11 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   environment.onchange = () => set(environment.value);
   focus.onchange = () => {
     if (!current?.focus(focus.value)) return;
+    const survey = atlasFlights.get(current);
+    if (survey) {
+      survey.arrived = visualTime;
+      survey.flight.reset();
+    }
     resetCamera();
     dismiss();
   };
@@ -311,11 +319,13 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
 
   function toggle() {
     if (pending) return;
+    if (current?.enteringSun) return current.endSunApproach();
     if (lens()?.active) {
       if (matterZoom.disabled) matterBack.click();
       else matterZoom.click();
       return;
     }
+    if (current?.inspecting) return brake();
     if (failed) return set(kind);
     if (atlas()) return set('aorta', { play: true });
     if (guided() && progress >= 1) progress = 0;
@@ -325,16 +335,20 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
 
   function pilot() {
     if (!current || atlas() || lens()?.active || guided() && progress >= 1 || running) return;
+    current.cancelInspection?.();
     running = true;
     updateControls();
   }
   function brake() {
-    if (!running) return;
+    if (!running && !current?.inspecting) return;
+    current?.cancelInspection?.();
     running = false;
     updateControls();
   }
 
   let visualTime = 0;
+  const atlasFlights = new WeakMap();
+  const mapOrigin = new THREE.Vector3();
   function step(dt, power, turn, climb) {
     visualTime += dt;
     if (!current || atlas()) return;
@@ -362,7 +376,15 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       current?.view(camera, yaw, pitch, zoom);
       if (current && atlas()) {
         cabin.visible = false;
-        frameScaleFlight(ship, current.scene, camera, camera.position.length(), visualTime);
+        if (!atlasFlights.has(current)) {
+          atlasFlights.set(current, { flight: createInvestigationFlight(ship, current.scene), arrived: visualTime });
+        }
+        const { flight, arrived } = atlasFlights.get(current);
+        const study = visualTime - arrived;
+        const distance = camera.position.length();
+        camera.getWorldDirection(mapOrigin).multiplyScalar(distance).add(camera.position);
+        flight.show(camera, mapOrigin, { specimen: current, radius: distance * .23,
+          progress: Math.min(1, study / 2.7), time: study });
       }
     } else {
       camera.near = kind === 'earthTime' ? .16 : kind === 'origins' ? .02 : guided() ? .00015 : .015;
@@ -380,6 +402,16 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     return current?.scene ?? empty;
   }
 
+  function flyToPickedSpecimen(hit) {
+    if (!hit?.approach) return hit;
+    const approach = hit.approach;
+    return { ...hit, approach() {
+      running = false;
+      approach();
+      updateControls();
+    } };
+  }
+
   function pick(ray) {
     const matter = lens();
     const matterHit = matter?.pick(ray);
@@ -387,10 +419,17 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       const down = matterHit.detail.zoom;
       matterHit.detail.zoom = () => { running = false; down(); updateControls(); };
     }
-    if (matterHit || matter?.active) return matterHit;
+    if (matterHit) {
+      if (!matter.active && !matterHit.approach) {
+        const specimen = current?.pick?.(ray);
+        if (specimen?.point.distanceToSquared(matterHit.point) < 1e-8) matterHit.approach = specimen.approach;
+      }
+      return flyToPickedSpecimen(matterHit);
+    }
+    if (matter?.active) return null;
     const hit = current?.pick?.(ray);
     if (hit?.detail?.bacterium) hit.detail = withBacteriumAction(hit.detail);
-    if (!hit || !atlas()) return hit;
+    if (!hit || !atlas()) return flyToPickedSpecimen(hit);
     const [label, url] = kind === 'limbs' ? ['Z-Anatomy', limbSource] : ['Human Reference Atlas', hraSource];
     return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', facts: [], links: [[label, url]] } };
   }
@@ -418,7 +457,14 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   return { set, toggle, pilot, brake, step, draw, pick, updateControls, openScale,
-    get flying() { return running; },
+    beginSunApproach() {
+      if (kind !== 'origins' || !current) return;
+      progress = 0;
+      running = false;
+      current.beginSunApproach();
+      updateControls();
+    },
+    get flying() { return running || Boolean(current?.inspecting); },
     get region() { return kind === 'origins' ? 'Origins' : kind === 'earthTime' ? 'Earth timeline' : 'Body'; },
     get submarine() { return !!current?.swimming && !lens()?.active; },
     get navigation() {
@@ -430,12 +476,12 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     get pending() { return pending; },
     get overview() { return atlas(); },
     get guided() { return guided(); },
-    get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : atlas() ? 'Fly the aorta' : running ? 'Pause' :
+    get action() { return lens()?.active ? (matterZoom.disabled ? 'Zoom out' : 'Zoom in') : failed ? 'Retry' : current?.enteringSun ? 'Skip to core' : atlas() ? 'Fly the aorta' : current?.inspecting ? 'Stop approach' : running ? 'Pause' :
       kind === 'earthTime' ? progress >= 1 ? 'Restart rewind' : progress ? 'Resume rewind' : 'Rewind' :
       guided() ? progress >= 1 ? 'Restart journey' : progress ? 'Resume journey' : 'Start journey' : current?.swimming ? 'Swim' : 'Fly'; },
     get status() { return pending ? 'Loading scene…' : failed ? 'Scene could not load' :
-      (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
-    get instruments() { return kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
+      (current?.enteringSun && 'Approaching the Sun') || (lens()?.active && lens().breadcrumbs.at(-1)) || passage()?.title || current?.title || labels[kind] || 'Inside a bacterium'; },
+    get instruments() { return kind === 'earthTime' ? current?.age(progress) ?? '' : kind === 'origins' ? current?.solarTelemetry ?? current?.atProgress(progress).detail ?? '' : guided() ? (progress >= 1 ? 'Journey complete' : Math.round(progress * 100) + '% of route' + (current?.medium ? ' · ' + current.medium : '')) :
       (lens()?.active ? lens().readout : current?.readout) ?? ''; }
   };
 }
