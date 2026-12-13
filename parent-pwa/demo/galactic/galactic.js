@@ -1,3 +1,5 @@
+const params = new URLSearchParams(location.search);
+const focus = params.get('focus') === '1' ? params.get('target') : null;
 const archive = '../../observations/';
 const pillarsReference = 'https://science.nasa.gov/asset/webb/pillars-of-creation-hubble-and-webb-images-side-by-side/';
 const webbCredit = 'NASA, ESA, CSA, STScI · Astrarium processing of MAST data';
@@ -17,7 +19,7 @@ function pillarHubble(id, label, band, image, detail) {
 function deepWebb(id, label, band, image, detail) {
   return observation(id, label, band, archive + 'hudf12/' + image, detail, webbCredit, jemsReference);
 }
-const targets = [
+const allTargets = [
   {
     id: 'pillars', label: 'Pillars', title: 'Pillars of Creation', location: 'Eagle Nebula · Milky Way',
     ratio: 1, reference: 'visible', alternate: 'infrared',
@@ -65,16 +67,18 @@ const targets = [
   }
 ];
 
+const targets = allTargets.some(item => item.id === focus)
+  ? allTargets.filter(item => item.id === focus) : allTargets;
 const steps = [
   ['pillars', 'visible'], ['pillars', 'infrared'], ['pillars', 'f444w'],
   ['m51', 'nircam'], ['m51', 'miri'],
   ['deep-field', 'hubble'], ['deep-field', 'webb'], ['deep-field', 'f480m']
-];
+].filter(([id]) => targets.some(item => item.id === id));
 const $ = id => document.getElementById(id);
 const nav = $('targets'), filter = $('filter'), stage = $('stage');
 const primary = $('primary'), secondary = $('secondary'), compare = $('compare');
 const play = $('play'), fullscreen = $('fullscreen'), observatory = $('observatory');
-const params = new URLSearchParams(location.search);
+nav.hidden = targets.length === 1;
 const pictures = new Map();
 let target, frame, selected, comparison = false, playing = false, timer, revision = 0, wipeRevision = 0;
 
@@ -138,6 +142,7 @@ async function show(targetId, filterId, share = true) {
     frame = view;
     primary.src = view.image;
     primary.alt = `${target.title} through ${view.label}`;
+    primary.hidden = false;
     stage.style.setProperty('--aspect', target.ratio);
     $('targetName').textContent = target.title;
     $('location').textContent = target.location;
