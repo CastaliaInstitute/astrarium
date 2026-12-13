@@ -1141,7 +1141,8 @@ async function start() {
       const lat = hanaumaBay.latitude, lon = hanaumaBay.longitude;
       const floor = dive.elevation(lat * radians, lon * radians);
       domain = 'earth';
-      activateEarth(lat, lon, 24);
+      // Point toward the bay mouth so the initial course stays over deep water.
+      activateEarth(lat, lon, 125);
       chooseCamera('follow');
       cameraYaw = .44;
       cameraZoom = 1.12;
