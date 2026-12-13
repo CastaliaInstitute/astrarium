@@ -30,8 +30,13 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
       model.position.addScaledVector(centre.setY(bounds.min.y), -1);
       group.scale.setScalar(scale);
       group.add(model);
+      const refine = landmark.id === 'taj-mahal'
+        ? (await import('./models/landmarks/taj-marble.js')).refineTajMarble
+        : undefined;
       model.traverse(part => {
-        if (part.isMesh) part.castShadow = part.receiveShadow = true;
+        if (!part.isMesh) return;
+        part.castShadow = part.receiveShadow = true;
+        if (refine) refine(part.material);
       });
       group.visible = false;
       scene.add(group);
