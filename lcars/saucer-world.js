@@ -9,6 +9,7 @@ import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
+import { findParking } from './saucer-parking.js?v=299';
 import { createMiniMap } from './saucer-minimap.js?v=298';
 import { createDaylight } from './saucer-daylight.js?v=292';
 
@@ -303,6 +304,7 @@ async function start() {
   const sight = V();
   let latitude, longitude, altitude, courseDistance = 0;
   let launchSiteRevision = 0;
+  let parkingRequest;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
   let orbitAscent = false;
@@ -436,6 +438,7 @@ async function start() {
   }
 
   function cancelLocationRequest() {
+    parkingRequest?.abort();
     launchSiteRevision++;
     $('locationStatus').textContent = '';
   }
@@ -584,7 +587,7 @@ async function start() {
     $('drive').textContent = driving ? 'Park' : 'Drive';
     $('roadBrake').hidden = !onEarth || !driving;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
-    $('currentLocation').disabled = !onEarth || isFlying || driving;
+    $('currentLocation').disabled = $('parkNearby').disabled = !onEarth || isFlying || driving;
     $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
     $('status').textContent = onEarth
@@ -631,6 +634,35 @@ async function start() {
   };
   $('ocean').onclick = () => activateEarth(0, -150);
   $('currentLocation').onclick = useCurrentLocation;
+  $('parkNearby').onclick = () => parkNear(latitude / radians, longitude / radians);
+
+  async function parkNear(lat, lon) {
+    if (domain !== 'earth' || isFlying || driving) return;
+    cancelLocationRequest();
+    const revision = launchSiteRevision;
+    const request = new AbortController();
+    parkingRequest = request;
+    const timeout = setTimeout(() => request.abort(), 8000);
+    const message = $('locationStatus');
+    const isCurrent = () => revision === launchSiteRevision && domain === 'earth' && !isFlying && !driving;
+    message.textContent = 'Checking nearby parking…';
+    try {
+      const site = await findParking(lat, lon, (latitude, longitude) =>
+        surfaceElevation(latitude * radians, longitude * radians) >= 0, request.signal);
+      if (!isCurrent()) return;
+      if (site) {
+        activateEarth(site.latitude, site.longitude);
+        message.textContent = `Parked in a mapped ${site.kind} · ${Math.round(site.distance)} m from the requested point.`;
+      } else {
+        message.textContent = 'No mapped parking area large enough nearby. The current launch site is still active.';
+      }
+    } catch {
+      if (isCurrent()) message.textContent = 'Parking data unavailable. The current launch site is still active.';
+    } finally {
+      clearTimeout(timeout);
+      if (parkingRequest === request) parkingRequest = undefined;
+    }
+  }
 
   function useCurrentLocation() {
     const message = $('locationStatus');
@@ -647,7 +679,7 @@ async function start() {
         return;
       }
       activateEarth(coords.latitude, coords.longitude);
-      message.textContent = 'Launch site set to your current location.';
+      parkNear(coords.latitude, coords.longitude);
     }, () => {
       if (revision === launchSiteRevision) {
         message.textContent = 'Location unavailable. The selected launch site is still active.';

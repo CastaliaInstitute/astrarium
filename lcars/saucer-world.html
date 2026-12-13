@@ -111,9 +111,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <form id="earthForm">
         <label>Latitude <input id="latitude" type="number" step="any" min="-90" max="90" value="40.3356" required></label>
         <label>Longitude <input id="longitude" type="number" step="any" min="-180" max="180" value="-105.585" required></label>
-        <button>Set location</button><button id="currentLocation" type="button">Use my current location</button><button id="ocean" type="button">Start at Pacific dive site</button>
+        <button>Set location</button><button id="currentLocation" type="button">Use my current location</button><button id="parkNearby" type="button">Find nearby parking</button><button id="ocean" type="button">Start at Pacific dive site</button>
       </form>
       <output id="locationStatus" role="status"></output>
+      <p>Parking lookup uses mapped areas from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
       <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
     </details>
       <details id="worldDaylight">
@@ -139,5 +140,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=298"></script>
+<script type="module" src="./saucer-world.js?v=299"></script>
 </body></html>
