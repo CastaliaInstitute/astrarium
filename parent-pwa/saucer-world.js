@@ -1,12 +1,14 @@
+import { landmarks } from './saucer-landmark-catalog.js?v=311';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=311';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
-import { bindMissions } from './saucer-missions.js?v=306';
+import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=310';
-import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=302';
+import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=311';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -129,12 +131,14 @@ async function start() {
   const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ');
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
+  let inspectedLandmark;
   let yokeDrag, yokeYaw = 0, yokePitch = 0;
   function releaseYoke() {
     yokeDrag = undefined;
     yokeYaw = yokePitch = 0;
   }
   const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
+    endLandmarkInspection();
     if (cameraView !== view) {
       releaseYoke();
       cameraYaw = cameraPitch = 0;
@@ -486,11 +490,23 @@ async function start() {
 
   async function loadDetail(lat, lon) {
     detailRequest?.abort();
-    if (Math.abs(lat / radians) > 80 || elevation(lat, lon) < 0) return;
+    const point = globePoint(lat, lon);
+    const landmark = landmarks.find(entry =>
+      point.angleTo(landmarkNormals.get(entry.id)) * earthRadius < 2300);
+    if (!landmark && (Math.abs(lat / radians) > 80 || elevation(lat, lon) < 0)) return;
+    if (landmark) {
+      lat = landmark.latitude * radians;
+      lon = landmark.longitude * radians;
+      if (detail?.lat === lat && detail?.lon === lon) return;
+    }
     const request = new AbortController();
     detailRequest = request;
     try {
-      const next = await loadLandingTerrain({ latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) }, request.signal);
+      const site = { latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) };
+      const localTerrain = landmark && {
+        dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor
+      };
+      const next = await loadLandingTerrain(site, request.signal, localTerrain);
       if (request.signal.aborted) {
         next.dispose();
         return;
@@ -509,6 +525,87 @@ async function start() {
     } catch {
       // Keep the global terrain where local USGS detail is unavailable.
     }
+  }
+
+  const landmarkLight = new THREE.HemisphereLight(0xe8f2ff, 0xc0ac92, .95);
+  landmarkLight.visible = false;
+  earth.add(landmarkLight);
+  const landmarkNormals = new Map(landmarks.map(landmark => [
+    landmark.id, globePoint(landmark.latitude * radians, landmark.longitude * radians)
+  ]));
+  const landmarkScenery = createLandmarkScenery({
+    scene: earth,
+    positionAt(landmark, point) {
+      const normal = landmarkNormals.get(landmark.id);
+      const x = normal.dot(east) * earthRadius;
+      const z = normal.dot(south) * earthRadius;
+      point.set(x, Math.max(cameraFloor(x, z), .5), z);
+    },
+    distanceTo: landmark => outward.angleTo(landmarkNormals.get(landmark.id)) * earthRadius
+  });
+
+  function endLandmarkInspection() {
+    if (!inspectedLandmark) return;
+    inspectedLandmark = undefined;
+    cameraYaw = cameraPitch = 0;
+    cameraZoom = 1;
+    $('landmarkView').hidden = true;
+    $('touchFlight').hidden = projectionMode;
+    landmarkLight.visible = false;
+  }
+
+  async function inspectLandmark(landmark) {
+    const status = $('landmarkStatus');
+    $('visitLandmark').disabled = true;
+    status.textContent = 'Loading ' + landmark.name + '…';
+    try {
+      const model = await landmarkScenery.load(landmark);
+      chooseCamera('follow');
+      domain = 'earth';
+      const approach = Math.max(250, landmark.height * 1.5) / earthRadius / radians;
+      const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
+      configureCourse(landmark);
+      model.position.copy(landmarkScenery.place(landmark));
+      model.visible = true;
+      inspectedLandmark = landmark;
+      $('landmarkViewName').textContent = landmark.name;
+      $('landmarkView').hidden = false;
+      $('touchFlight').hidden = true;
+      landmarkLight.visible = true;
+      $('flightDrawer').open = false;
+      await terrainReady;
+      if (inspectedLandmark === landmark) status.textContent = 'Drag to orbit. Pinch or scroll to zoom.';
+    } catch {
+      status.textContent = 'Could not load ' + landmark.name + '. Try again when online.';
+    } finally {
+      $('visitLandmark').disabled = false;
+    }
+  }
+
+  function bindLandmarkControls() {
+    const select = $('landmarkChoice');
+    for (const landmark of landmarks) select.add(new Option(landmark.name, landmark.id));
+    function refreshCredits() {
+      const landmark = landmarks.find(item => item.id === select.value);
+      const credits = $('landmarkCredits');
+      credits.href = landmark.source;
+      credits.textContent = 'Model by ' + landmark.credit;
+      credits.hidden = false;
+      return landmark;
+    }
+    select.onchange = () => { refreshCredits(); };
+    $('visitLandmark').disabled = $('plotLandmark').disabled = false;
+    $('visitLandmark').onclick = () => inspectLandmark(refreshCredits());
+    $('plotLandmark').onclick = () => {
+      endLandmarkInspection();
+      configureCourse(refreshCredits());
+      $('landmarkStatus').textContent = 'Course plotted.';
+    };
+    $('exitLandmark').onclick = endLandmarkInspection;
+    const initial = landmarks.find(landmark => landmark.id === route.get('landmark'));
+    if (initial) select.value = initial.id;
+    refreshCredits();
+    return initial;
   }
 
   function rebase() {
@@ -537,6 +634,7 @@ async function start() {
   }
 
   function activateEarth(lat, lon, bearing = 180) {
+    endLandmarkInspection();
     cancelLocationRequest();
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
@@ -556,8 +654,8 @@ async function start() {
     setUnderway(false);
     updateLandingGear(true);
     rebase();
-    loadDetail(latitude, longitude);
     sync();
+    return loadDetail(latitude, longitude);
   }
 
   function spaceTarget() {
@@ -603,6 +701,7 @@ async function start() {
   }
 
   function beginAscent() {
+    endLandmarkInspection();
     cancelLocationRequest();
     driving = false;
     isFlying = orbitAscent = true;
@@ -634,6 +733,7 @@ async function start() {
 
   $('followCourse').onclick = () => {
     if (!course || arrived) return;
+    endLandmarkInspection();
     following = !following;
     if (following) {
       if (domain === 'earth') {
@@ -709,6 +809,7 @@ async function start() {
 
   $('orbitLaunch').onclick = beginAscent;
   $('drive').onclick = () => {
+    endLandmarkInspection();
     cancelLocationRequest();
     driving = !driving;
     speed = vertical = pitch = bank = 0;
@@ -853,6 +954,7 @@ async function start() {
 
   $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
+    endLandmarkInspection();
     cancelLocationRequest();
     if (domain === 'space') {
       running = !running;
@@ -1169,6 +1271,13 @@ async function start() {
         cabin.localToWorld(cameraAim.set(.97, .70, 0));
         camera.up.set(0, 1, 0).applyQuaternion(cabin.quaternion);
       } else setWindowCamera(camera, cabin, cameraView, cameraAim);
+    } else if (inspectedLandmark && domain === 'earth') {
+      const landmark = inspectedLandmark;
+      const distance = Math.max(landmark.viewDistance ?? 205, landmark.height * 1.85);
+      orbit.set(distance * Math.max(1, .68 / camera.aspect) * cameraZoom,
+        clamp(1.23 + cameraPitch, .14, 1.48), .57 + cameraYaw);
+      cameraAim.copy(landmarkScenery.place(landmark)).y += landmark.height * .43;
+      camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
     } else {
       cameraAim.copy(ship.position);
       if (cameraYaw || cameraPitch || cameraZoom !== 1) {
@@ -1309,7 +1418,7 @@ async function start() {
     }
   } : null);
 
-  if (!projectionMode && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!projectionMode && !route.has('landmark') && !hasLaunchSite && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
@@ -1321,6 +1430,8 @@ async function start() {
   if (!projectionMode) {
     updateTouchPilot();
     $('touchFlight').hidden = false;
+    const landmark = bindLandmarkControls();
+    if (landmark) inspectLandmark(landmark);
     const stopMissionMusic = bindMissions({ setCourse: configureCourse, stopTheme });
     themeToggle.addEventListener('click', stopMissionMusic);
   }
@@ -1399,6 +1510,7 @@ async function start() {
     if (domain === 'earth') {
       ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
       earthView(dt);
+      landmarkScenery.update(now);
       daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
     } else spaceView(dt);
     if (cameraView === 'cockpit' && now >= nextFlightFeed) {

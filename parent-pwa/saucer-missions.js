@@ -1,4 +1,5 @@
-import { createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
+import { createCoursePicker, resolveCourse } from './saucer-destinations.js?v=311';
+import { landmarks } from './saucer-landmark-catalog.js?v=311';
 import { createMissionMusic } from './saucer-mission-music.js?v=305';
 
 // Public-domain Mutopia MIDI editions 1888 (Grieg) and 931 (Beethoven).
@@ -25,7 +26,7 @@ const starterMissions = [
   {
     id: 'giza', name: 'The Legend of the Golden Pyramid',
     episode: 'https://littleeinsteins.fandom.com/wiki/The_Legend_of_the_Golden_Pyramid',
-    target: { type: 'earth', id: 'coordinates', name: 'Great Pyramid of Giza', latitude: 29.97918, longitude: 31.13420 },
+    target: landmarks.find(landmark => landmark.id === 'great-pyramid'),
     track: tracks['hungarian-dance']
   },
   {
