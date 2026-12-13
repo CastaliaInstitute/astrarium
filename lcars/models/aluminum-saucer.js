@@ -195,13 +195,15 @@ function buildCockpitFurniture() {
       [.018, .050, .084], [.958, .479, z]);
     button.userData.dashboardAction = action;
   }
-  for (const z of [-.31, .31]) {
+  const yokes = [-.31, .31].map(z => {
     const yoke = new THREE.Mesh(new THREE.TorusGeometry(.052, .012, 8, 24), base);
+    yoke.name = 'Steering yoke';
     yoke.position.set(.88, .421, z);
     yoke.rotation.y = Math.PI / 2;
     dashboard.add(yoke);
-  }
-  return { furniture, display, controls, needles, helmDisplays };
+    return yoke;
+  });
+  return { furniture, display, controls, needles, helmDisplays, yokes };
 }
 
 function buildCockpitCeilingLights() {
@@ -274,12 +276,12 @@ export function createSaucerCockpit() {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
   cockpit.add(floor);
-  const { furniture, display, controls, needles, helmDisplays } = buildCockpitFurniture();
+  const { furniture, display, controls, needles, helmDisplays, yokes } = buildCockpitFurniture();
   cockpit.add(furniture);
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
   fill.position.set(-.54, 1.24, .50);
   cockpit.add(fill);
-  return { cockpit, display, controls, needles, helmDisplays };
+  return { cockpit, display, controls, needles, helmDisplays, yokes };
 }
 
 export function createAluminumSaucer() {

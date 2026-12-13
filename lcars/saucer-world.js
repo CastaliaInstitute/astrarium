@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=296';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=304';
 import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=283';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=302';
 import {
@@ -83,17 +83,41 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin, helmDisplays } = createSaucerCockpit();
-  function fitScreen(mesh) {
+  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes } = createSaucerCockpit();
+  const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
+  for (const button of dashboardButtons) {
+    const plate = document.createElement('canvas');
+    plate.width = 192;
+    plate.height = 96;
+    const text = plate.getContext('2d');
+    text.font = button.name.length === 1 ? 'bold 72px system-ui' : 'bold 40px system-ui';
+    text.textAlign = 'center';
+    text.textBaseline = 'middle';
+    text.fillStyle = '#101925';
+    text.fillText(button.name, 96, 48, 176);
+    const map = new THREE.CanvasTexture(plate);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(.077, .046),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+    label.rotation.y = -Math.PI / 2;
+    label.position.x = -.0095;
+    button.add(label);
+    button.userData.activeColor = button.material.color.clone();
+  }
+  function fitScreen(mesh, width = 512, height = 248) {
     const screen = document.createElement('canvas');
-    screen.width = 512;
-    screen.height = 248;
+    screen.width = width;
+    screen.height = height;
     const texture = new THREE.CanvasTexture(screen);
     texture.colorSpace = THREE.SRGBColorSpace;
+    mesh.material = mesh.material.clone();
     mesh.material.map = texture;
+    mesh.material.toneMapped = false;
     mesh.material.color.set(0xffffff);
     return { screen, texture };
   }
+  const bridgeReadout = fitScreen(display, 768, 112);
+  const bridgeInk = bridgeReadout.screen.getContext('2d');
   const flightDisplay = fitScreen(helmDisplays.flight);
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
@@ -105,8 +129,14 @@ async function start() {
   const lookAngles = new THREE.Euler(0, 0, 0, 'YXZ');
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
+  let yokeDrag, yokeYaw = 0, yokePitch = 0;
+  function releaseYoke() {
+    yokeDrag = undefined;
+    yokeYaw = yokePitch = 0;
+  }
   const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
     if (cameraView !== view) {
+      releaseYoke();
       cameraYaw = cameraPitch = 0;
       cameraZoom = 1;
     }
@@ -133,16 +163,28 @@ async function start() {
       }
     };
     canvas.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || pointers.size >= 2) return;
+      if (event.button !== 0 || yokeDrag || pointers.size >= 2) return;
+      if (!pointers.size && yokes.includes(hitDashboard(event))) {
+        yokeDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
       tap = pointers.size ? null : { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     });
     canvas.addEventListener('pointermove', event => {
+      if (yokeDrag?.id === event.pointerId) {
+        const deflection = offset => Math.sign(offset) * clamp((Math.abs(offset) - 5) / 45, 0, 1);
+        yokeYaw = deflection(event.clientX - yokeDrag.x);
+        yokePitch = deflection(yokeDrag.y - event.clientY);
+        if ((yokeYaw || yokePitch) && (following || orbitAscent)) clearCourseHold();
+        return;
+      }
       const previous = pointers.get(event.pointerId);
       if (!previous) {
         if (!pointers.size && event.pointerType === 'mouse') {
-          canvas.style.cursor = (hitBoardingStairs(event) || hitHelmMonitor(event)) ? 'pointer' : 'grab';
+          canvas.style.cursor = (hitBoardingStairs(event) || hitDashboard(event)) ? 'pointer' : 'grab';
         }
         return;
       }
@@ -169,10 +211,12 @@ async function start() {
           endPointer(event);
           return;
         }
-        const monitor = hitHelmMonitor(event);
-        if (monitor) {
+        const hit = hitDashboard(event);
+        const action = dashboardActions[hit?.userData.dashboardAction];
+        if (action?.enabled()) action.run();
+        if (hit === helmDisplays.flight || hit === helmDisplays.navigation) {
           $('flightDrawer').open = true;
-          const navigation = monitor === helmDisplays.navigation;
+          const navigation = hit === helmDisplays.navigation;
           if (navigation) $('courseControls').open = true;
           requestAnimationFrame(() => $(navigation ? 'travelType' : 'power').focus());
         }
@@ -180,11 +224,14 @@ async function start() {
       endPointer(event);
     });
     function endPointer(event) {
+      if (yokeDrag?.id === event.pointerId) releaseYoke();
       pointers.delete(event.pointerId);
       if (tap?.id === event.pointerId) tap = null;
     }
     canvas.addEventListener('pointercancel', endPointer);
     canvas.addEventListener('lostpointercapture', endPointer);
+    window.addEventListener('blur', releaseYoke);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseYoke(); });
     canvas.addEventListener('wheel', event => {
       if (event.ctrlKey) return;
       event.preventDefault();
@@ -215,11 +262,14 @@ async function start() {
     boardingRay.setFromCamera(rayPoint, camera);
   }
 
-  function hitHelmMonitor(event) {
+  function hitDashboard(event) {
     if (cameraView === 'follow') return null;
     aimAtPointer(event);
     const hit = boardingRay.intersectObject(cabin, true).find(({ object }) => object.material?.visible)?.object;
-    return hit === helmDisplays.flight || hit === helmDisplays.navigation ? hit : null;
+    const control = hit?.userData.dashboardAction ? hit : hit?.parent;
+    if (yokes.includes(hit)) return hit;
+    if (control === helmDisplays.flight || control === helmDisplays.navigation) return control;
+    return dashboardActions[control?.userData.dashboardAction]?.enabled() ? control : null;
   }
 
   const theme = $('rocketTheme');
@@ -341,6 +391,7 @@ async function start() {
   const sight = V();
   let latitude, longitude, altitude, courseDistance = 0;
   let launchSiteRevision = 0;
+  let homeSite;
   let parkingRequest;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
@@ -484,6 +535,7 @@ async function start() {
     cancelLocationRequest();
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
+    homeSite = { type: 'earth', name: 'Launch site', latitude: latitude / radians, longitude: longitude / radians };
     outward.copy(globePoint(latitude, longitude));
     forward.crossVectors(outward, eastAt(longitude)).normalize();
     forward.applyAxisAngle(outward, (bearing - 180) * radians);
@@ -782,6 +834,34 @@ async function start() {
     sync();
   };
 
+  function adjustBridgeThrottle(delta) {
+    if (following || orbitAscent) clearCourseHold();
+    const power = $('power');
+    power.valueAsNumber = clamp(power.valueAsNumber + delta, 0, 100);
+    updateThrottleReadout();
+  }
+
+  const inMotion = () => domain === 'space' ? running : isFlying || driving;
+  const dashboardActions = {
+    blastoff: {
+      enabled: () => domain === 'space' ? !running : !isFlying,
+      run: () => $('start').click()
+    },
+    lowerThrust: { enabled: () => $('power').valueAsNumber > 0, run: () => adjustBridgeThrottle(-10) },
+    raiseThrust: { enabled: () => $('power').valueAsNumber < 100, run: () => adjustBridgeThrottle(10) },
+    brake: {
+      enabled: inMotion,
+      run: () => {
+        if (driving) $('roadBrake').click();
+        else cutCrewThrust();
+      }
+    },
+    return: {
+      enabled: () => Boolean(homeSite),
+      run: () => configureCourse(homeSite)
+    }
+  };
+
   function setAction(action, held) {
     if (held) {
       actions.add(action);
@@ -825,7 +905,7 @@ async function start() {
 
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
-    const touch = plus === 'right' ? touchYaw : touchPitch;
+    const touch = plus === 'right' ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
     if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
     return plus === 'right' ? crewInputs.yaw : crewInputs.pitch;
@@ -1175,6 +1255,7 @@ async function start() {
   const publishFlight = syncProjection('world', projectionMode ? snapshot => {
     ({ domain, isFlying, latitude, longitude, altitude, pitch, bank, vertical, medium, galacticYaw, galacticPitch } = snapshot);
     driving = snapshot.driving === true;
+    running = snapshot.running === true;
     if (Number.isFinite(snapshot.speed)) speed = snapshot.speed;
     if (Number.isFinite(snapshot.spaceSpeed)) spaceSpeed = snapshot.spaceSpeed;
     if (Number.isFinite(snapshot.throttle)) $('power').valueAsNumber = snapshot.throttle;
@@ -1199,6 +1280,29 @@ async function start() {
     camera.updateProjectionMatrix();
   }).observe(canvas);
   if (!projectionMode) $('touchFlight').hidden = false;
+  function drawBridgeReadout() {
+    const status = following ? 'COURSE HOLD' : domain === 'space' ? (running ? 'WARP' : 'COASTING') :
+      driving ? 'DRIVING' : isFlying ? (medium === 'water' ? 'SUBMERGED' : 'FLYING') : 'PARKED';
+    bridgeInk.fillStyle = '#091725';
+    bridgeInk.fillRect(0, 0, 768, 112);
+    bridgeInk.fillStyle = '#a7edff';
+    bridgeInk.font = 'bold 36px monospace';
+    bridgeInk.fillText(status, 20, 46);
+    bridgeInk.fillText(course ? 'COURSE  ' + course.name.toUpperCase() : 'COURSE  —', 20, 92, 725);
+    const fullSpeed = driving ? 16 : medium === 'water' ? 24 : 175;
+    const speedRatio = domain === 'earth' ? speed / fullSpeed : spaceSpeed / spaceCruiseSpeed(galactic);
+    needles.speed.rotation.z = Math.PI * (.75 - 1.5 * clamp(speedRatio, 0, 1));
+    needles.throttle.rotation.z = Math.PI * (.75 - 1.5 * $('power').valueAsNumber / 100);
+    for (const button of dashboardButtons) {
+      const enabled = dashboardActions[button.userData.dashboardAction].enabled();
+      button.material.color.copy(button.userData.activeColor).multiplyScalar(enabled ? 1 : .33);
+    }
+    for (const yoke of yokes) {
+      yoke.rotation.set(yokePitch * .35, Math.PI / 2 + yokeYaw * .35, 0);
+    }
+    bridgeReadout.texture.needsUpdate = true;
+  }
+
   function drawFlightMonitor(heading) {
     const onEarth = domain === 'earth';
     const bearing = Math.round(wrap(heading / radians, 360)) % 360;
@@ -1259,7 +1363,7 @@ async function start() {
       }
       publishFlight(now, () => ({
         domain, isFlying, driving, latitude, longitude, altitude, pitch, bank, vertical, medium,
-        speed, spaceSpeed, throttle: $('power').valueAsNumber,
+        running, speed, spaceSpeed, throttle: $('power').valueAsNumber,
         forward: forward.toArray(), galactic: galactic.toArray(), galacticYaw, galacticPitch
       }));
     }
@@ -1283,6 +1387,7 @@ async function start() {
         drawNavigation(mapState);
         navigationDisplay.texture.needsUpdate = true;
         drawFlightMonitor(mapState.heading ?? galacticYaw);
+        drawBridgeReadout();
       }
     }
     updateCourseDisplay();
