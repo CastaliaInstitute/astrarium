@@ -28,10 +28,11 @@
       "description": "Mariner 9 global map"
     },
     "jupiter": {
-      "file": "jupiter.jpg",
-      "source_file": "jup0vss1.jpg",
-      "source_url": "https://maps.jpl.nasa.gov/tmaps/pix/jup0vss1.jpg",
-      "description": "Representative Voyager-era atmospheric map"
+      "file": "jupiter-cassini.webp",
+      "source_file": "PIA07782.jpg",
+      "source_url": "https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/",
+      "credit": "NASA/JPL/Space Science Institute",
+      "description": "Cassini cylindrical mosaic from December 11\u201312, 2000. Representative cloud morphology."
     },
     "saturn": {
       "file": "saturn.jpg",

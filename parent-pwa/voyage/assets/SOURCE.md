@@ -45,3 +45,7 @@ The modern Grand Canyon terrain combines [USGS 3DEP elevation](https://www.usgs.
 ### Full human reference chromosome
 
 The model represents human chromosome 21 from the [T2T-CHM13 v2.0 reference assembly](https://www.ncbi.nlm.nih.gov/nuccore/NC_060945.1). The packed sequence in `chr21-chm13.bin` contains all 45,090,682 nucleotide bases and uses the UCSC encoding `T=0 C=1 A=2 G=3`, high bits first. The bytes are extracted from the chr21 record of the [UCSC hs1 twoBit archive](https://hgdownload.soe.ucsc.edu/goldenPath/hs1/bigZips/hs1.2bit). The folded chromosome and bend of an inspected DNA segment are illustrative. The HBB, ACTB, and MT-CO1 alternatives in the base viewer are separate GRCh38 samples from the [UCSC sequence API](https://genome.ucsc.edu/goldenPath/help/api.html).
+
+### Planetary flight sky
+
+Nautilus flight views and the reel's asteroid, Jupiter, and Saturn shots use 40,000 bright Gaia DR3 stars. The catalog file and its archive query are in `sky/gaia-dr3-bright.f32` and `sky/gaia-dr3-bright.json`. The sky uses measured celestial directions. Where the spacecraft can fly through the catalog in three dimensions, distances use the subset with parallax signal-to-noise greater than five. The Whirlpool sequence retains the telescope's observed field. Jupiter's clouds use the [Cassini PIA07782 mosaic](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/) credited to NASA/JPL/Space Science Institute.

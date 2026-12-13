@@ -1,4 +1,5 @@
 export function drawBodyMap(canvas, data, title, telemetry) {
+  if (data?.orbit) return drawOrbit(canvas, data);
   const ink = canvas.getContext('2d');
   const { width, height } = canvas;
   ink.fillStyle = '#071a27';
@@ -42,6 +43,45 @@ export function drawBodyMap(canvas, data, title, telemetry) {
     drawMarker(ink, anchor((data.position.x + 1) / 2, (data.position.y + 1) / 2));
   }
 }
+function drawOrbit(canvas, { path, index, rings, heading, telemetry }) {
+  const ink = canvas.getContext('2d');
+  const { width, height } = canvas;
+  ink.fillStyle = '#061324';
+  ink.fillRect(0, 0, width, height);
+  const centerX = width * .65, centerY = height * .51;
+  const extent = Math.max(rings.at(-1), Math.hypot(...path.at(-1)));
+  const scale = Math.min(width * .29, height * .47) / extent;
+  const project = ([x, y]) => [centerX + x * scale, centerY - y * scale];
+  for (const radius of rings) {
+    ink.beginPath();
+    ink.arc(centerX, centerY, radius * scale, 0, Math.PI * 2);
+    ink.strokeStyle = radius >= 2.82 ? '#ad825b' : '#36566e';
+    ink.lineWidth = radius >= 2.82 ? 2.4 : 1.75;
+    ink.stroke();
+  }
+  ink.fillStyle = '#ffca77';
+  ink.beginPath();
+  ink.arc(centerX, centerY, 4.5, 0, Math.PI * 2);
+  ink.fill();
+  ink.beginPath();
+  path.forEach((point, i) => i ? ink.lineTo(...project(point)) : ink.moveTo(...project(point)));
+  ink.strokeStyle = '#43677e';
+  ink.lineWidth = 2.6;
+  ink.stroke();
+  ink.beginPath();
+  path.slice(0, index + 1).forEach((point, i) => i ? ink.lineTo(...project(point)) : ink.moveTo(...project(point)));
+  ink.strokeStyle = '#ffba56';
+  ink.lineWidth = 4.4;
+  ink.stroke();
+  drawMarker(ink, project(path[index]));
+  ink.fillStyle = '#9ee7ff';
+  ink.font = '700 23px system-ui';
+  ink.fillText(heading, 16, 29, width * .52);
+  ink.fillStyle = '#fff0cc';
+  ink.font = '600 27px system-ui';
+  ink.fillText(telemetry, 16, height - 20, width - 32);
+}
+
 function drawMarker(ink, [x, y]) {
   ink.save();
   ink.shadowColor = '#ffd17e';

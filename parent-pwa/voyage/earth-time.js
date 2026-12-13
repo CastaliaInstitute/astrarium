@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
 import { createJurassicLandscape } from './jurassic-landscape.js';
@@ -137,7 +138,7 @@ async function loadCreature(id) {
 }
 
 export async function createEarthTime(ship, cabin) {
-  const [heights, aerial, longneck, plateback] = await Promise.all([
+  const [heights, aerial, longneck, plateback, impact] = await Promise.all([
     fetch(url('grand-canyon.i16?v=2')).then(response => {
       if (!response.ok) throw new Error('Grand Canyon elevation did not load.');
       return response.arrayBuffer();
@@ -146,7 +147,7 @@ export async function createEarthTime(ship, cabin) {
       return new Int16Array(data);
     }),
     new THREE.TextureLoader().loadAsync(url('grand-canyon-aerial.webp').href),
-    loadCreature('brachiosaurus'), loadCreature('stegosaurus')
+    loadCreature('brachiosaurus'), loadCreature('stegosaurus'), createChicxulub()
   ]);
   aerial.colorSpace = THREE.SRGBColorSpace;
   aerial.anisotropy = 8;
@@ -170,8 +171,7 @@ export async function createEarthTime(ship, cabin) {
     material(0x9f805b));
   farGround.position.y = 520;
   terrain.group.add(farGround);
-  const impact = createChicxulub();
-  scene.add(impact.group, impact.solar, impact.rocks, impact.starField);
+  scene.add(impact.group, impact.rocks, impact.starField);
   const floodplain = createJurassicLandscape();
   floodplain.group.position.copy(fieldSite).y += 3;
   scene.add(floodplain.group);
@@ -188,6 +188,24 @@ export async function createEarthTime(ship, cabin) {
   const herd = walkers.map(({ actor }) => actor);
   floodplain.group.add(...herd);
   let clock = 0, time = 0;
+  const forward = V(), lateral = V(), top = V(), helmAim = V();
+  const attitude = new THREE.Matrix4();
+  function useCockpit(camera, view, belt) {
+    if (view === 'follow') return;
+    const up = camera.up;
+    camera.getWorldDirection(forward);
+    lateral.crossVectors(forward, up).normalize();
+    top.crossVectors(lateral, forward).normalize();
+    cabin.position.copy(camera.position);
+    cabin.quaternion.setFromRotationMatrix(attitude.makeBasis(forward, top, lateral));
+    cabin.scale.setScalar(belt ? 1.20 : 1.8);
+    cabin.visible = true;
+    ship.visible = false;
+    if (cabin.parent !== scene) scene.add(cabin);
+    setWindowCamera(camera, cabin, view, helmAim);
+    camera.lookAt(helmAim);
+    camera.updateMatrixWorld();
+  }
   const raycaster = new THREE.Raycaster();
   const atProgress = p => chapterList.findLast(chapter => p >= chapter.progress) ?? chapterList[0];
   function show(camera, progress, view, look) {
@@ -196,7 +214,7 @@ export async function createEarthTime(ship, cabin) {
     const belt = progress >= .935;
     impact.group.visible = impactAge && !belt;
     impact.starField.visible = impactAge;
-    impact.solar.visible = impact.rocks.visible = false;
+    impact.rocks.visible = belt;
     if (impactAge) {
       terrain.group.visible = floodplain.group.visible = false;
       scene.background.setHex(0x030711);
@@ -211,6 +229,7 @@ export async function createEarthTime(ship, cabin) {
       ship.visible = true;
       if (belt) impact.showBelt(camera, ship, (progress - .935) / .065, look);
       else impact.show(camera, ship, (progress - .85) / .085, look);
+      useCockpit(camera, view, belt);
       return;
     }
     camera.up.set(0, 1, 0);
@@ -293,6 +312,10 @@ export async function createEarthTime(ship, cabin) {
       links: [[dinosaurAge ? 'National Park Service · Dinosaurs' : 'National Park Service · Grand Canyon geology', dinosaurAge ? fossils : geology]] } };
   }
   return { scene, chapters: chapterList, atProgress, show, pick, advance(dt) { clock += dt; },
+    navigation(progress) {
+      if (progress >= .935) return impact.navigation((progress - .935) / .065, true);
+      if (progress >= .85) return impact.navigation((progress - .85) / .085, false);
+    },
     mapPoints: terrain.river.map(({ x, z }) => [x, z]),
     mapPosition(progress) {
       const sweep = smooth(progress, 0, .48), descent = smooth(progress, .51, fieldApproach);
@@ -300,7 +323,7 @@ export async function createEarthTime(ship, cabin) {
         mix(mix(2810, 2240, sweep), fieldSite.z, descent)];
     },
     age(progress) { return progress >= .935
-      ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · Example heliocentric path` : progress >= .85
+      ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · ${impact.rewindDays((progress - .935) / .065).toFixed(1)} days back` : progress >= .85
       ? `66 million years ago · ${impact.seconds((progress - .85) / .085).toFixed(0)} s before impact` : progress >= fieldApproach ? 'About 150 million years ago · Regional reconstruction' :
       progress <= .205 ? 'Present day · USGS elevation and imagery' : progress >= .55 ? 'Continuing to the Late Jurassic · Regional reconstruction' :
       `About ${mix(0, 6, smooth(progress, .205, .53)).toFixed(1)} million years ago · Illustrative rewind`; }
