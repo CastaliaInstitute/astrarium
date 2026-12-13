@@ -13,6 +13,8 @@ export const saucerPaintPresets = {
   }
 };
 
+export const defaultSaucerPaint = 'red';
+
 const preference = 'astrarium-nautilus-paint';
 
 export function bindSaucerPaint(select, apply) {
@@ -20,7 +22,7 @@ export function bindSaucerPaint(select, apply) {
     select.add(new Option(label, value));
   }
   function choose(value) {
-    const preset = Object.hasOwn(saucerPaintPresets, value) ? value : 'nautilus';
+    const preset = Object.hasOwn(saucerPaintPresets, value) ? value : defaultSaucerPaint;
     select.value = preset;
     apply(preset);
   }
