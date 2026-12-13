@@ -1,4 +1,5 @@
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=313';
+import { createSiteWeather } from './saucer-weather.js?v=314';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
@@ -10,7 +11,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=310';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=314';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=312';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
@@ -335,6 +336,21 @@ async function start() {
   earth.add(skyLight, earthSun, earthSun.target);
   const daylight = createDaylight({ scene: earth, sun: earthSun, ambient: skyLight, status: $('daylightStatus'),
     time: $('daylightTime'), live: $('daylightLive'), fogBaseDensity: .000011 });
+  let atmosphere = {}, weatherSite, nextWeatherPosition = 0;
+  const weather = createSiteWeather({
+    scene: earth, status: $('worldWeatherStatus'), attribution: $('worldWeatherSource'),
+    groundHeight: cameraFloor, global: true,
+    changeAtmosphere(next) { atmosphere = next; daylight.refresh(); }
+  });
+  const liveTourWeather = route.get('weather') === 'live';
+  function updateWeatherPosition(now) {
+    if (now < nextWeatherPosition) return;
+    nextWeatherPosition = now + 8000;
+    if (!weatherSite || weatherSite.angleTo(outward) * earthRadius >= 24000) {
+      weatherSite = outward.clone();
+      weather.setSite({ latitude: latitude / radians, longitude: longitude / radians });
+    }
+  }
   space.add(new THREE.HemisphereLight(0xeaf5ff, 0x647784, 2.3));
   const spaceSun = new THREE.DirectionalLight(0xffeac4, 2.4);
   spaceSun.position.set(120, 260, 160);
@@ -665,6 +681,7 @@ async function start() {
 
   function activateEarth(lat, lon, bearing = 180) {
     endLandmarkInspection();
+    nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
     $('terrainTourTitle').hidden = true;
     cancelLocationRequest();
@@ -1423,8 +1440,11 @@ async function start() {
     cameraZoom = 1.65;
     $('saucerPaint').value = 'red';
     $('saucerPaint').dispatchEvent(new Event('change'));
-    $('daylightTime').value = stop.time;
-    $('daylightTime').dispatchEvent(new Event('change'));
+    if (liveTourWeather) $('daylightLive').click();
+    else {
+      $('daylightTime').value = stop.time;
+      $('daylightTime').dispatchEvent(new Event('change'));
+    }
     $('terrainTourTitle').textContent = stop.name;
     $('terrainTourTitle').hidden = false;
     $('terrainTourChoice').value = stop.id;
@@ -1676,9 +1696,21 @@ async function start() {
       ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
       earthView(dt);
       landmarkScenery.update(now);
-      daylight.update(now, latitude / radians, longitude / radians, ship.position, undefined, medium === 'water');
+      updateWeatherPosition(now);
+      const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
+      const nearSurface = medium !== 'water' && heightAboveTerrain < 3200;
+      daylight.update(now, latitude / radians, longitude / radians, ship.position,
+        nearSurface ? atmosphere : {}, medium === 'water');
+      weather.update(dt, camera.position, ship.position, nearSurface);
+      $('worldWeather').hidden = false;
     } else {
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
+      $('worldWeather').hidden = true;
+      if (weatherSite) {
+        weather.setSite(null);
+        weatherSite = null;
+        nextWeatherPosition = 0;
+      }
       spaceView(dt);
     }
     if (cameraView === 'cockpit' && now >= nextFlightFeed) {

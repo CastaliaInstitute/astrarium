@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
 const nws = 'https://api.weather.gov';
+const openMeteo = 'https://api.open-meteo.com/v1/forecast';
 const latestWindow = 2 * 60 * 60 * 1000;
 const refreshInterval = 5 * 60 * 1000;
 const directions = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -33,11 +34,37 @@ function parseObservation(station, properties) {
   };
 }
 
+async function lookupGlobalWeather({ latitude, longitude }, signal) {
+  const url = new URL(openMeteo);
+  url.search = new URLSearchParams({
+    latitude: latitude.toFixed(3), longitude: longitude.toFixed(3), timeformat: 'unixtime',
+    current: 'temperature_2m,wind_speed_10m,wind_direction_10m,weather_code,cloud_cover,visibility'
+  });
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('Open-Meteo weather unavailable');
+  const { current } = await response.json();
+  const code = current?.weather_code;
+  if (!Number.isFinite(current?.time) || !Number.isFinite(code)) return null;
+  const fog = code === 45 || code === 48;
+  const snow = [71, 73, 75, 77, 85, 86].includes(code);
+  const rain = !snow && code >= 51;
+  const storm = code >= 95;
+  const description = storm ? 'Thunderstorms' : snow ? 'Snow' : rain ? 'Rain' :
+    fog ? 'Fog' : ['Clear', 'Mostly clear', 'Partly cloudy', 'Overcast'][code] || 'Current conditions';
+  return {
+    timestamp: current.time * 1000, temperature: current.temperature_2m, wind: current.wind_speed_10m,
+    direction: current.wind_direction_10m, visibility: current.visibility,
+    cover: (current.cloud_cover ?? 0) / 100, fog, description,
+    precipitation: snow ? 'snow' : rain ? 'rain' : null,
+    heavy: storm || [65, 75, 82, 86].includes(code)
+  };
+}
+
 function fresh(report) {
   return !!report && Date.now() - report.timestamp <= latestWindow;
 }
 
-export function createSiteWeather({ scene, status, attribution, groundHeight, changeAtmosphere }) {
+export function createSiteWeather({ scene, status, attribution, groundHeight, changeAtmosphere, global = false }) {
   const positions = new Float32Array(420 * 3);
   const streaks = new Float32Array(positions.length * 2);
   const snowGeometry = new THREE.BufferGeometry();
@@ -72,8 +99,10 @@ export function createSiteWeather({ scene, status, attribution, groundHeight, ch
           ? directions[Math.round(wrap(report.direction, 360) / 22.5) % 16] + ' ' : '';
         message += ` · Wind ${direction}${Math.round(report.wind)} km/h`;
       }
-      attribution.textContent = `NWS ${report.station} · observed ${time}`;
-      attribution.href = nws + '/stations/' + report.station + '/observations/latest';
+      attribution.textContent = global ? `Open-Meteo · model at ${time}` :
+        `NWS ${report.station} · observed ${time}`;
+      attribution.href = global ? 'https://open-meteo.com/' :
+        nws + '/stations/' + report.station + '/observations/latest';
       attribution.hidden = false;
     } else {
       attribution.hidden = true;
@@ -141,7 +170,7 @@ export function createSiteWeather({ scene, status, attribution, groundHeight, ch
     lookup = controller;
     const timer = setTimeout(() => controller.abort(), 18000);
     try {
-      const next = await lookupWeather(site, controller.signal);
+      const next = await (global ? lookupGlobalWeather(site, controller.signal) : lookupWeather(site, controller.signal));
       if (lookup !== controller) return;
       offline = !next;
       if (next && (!report || next.timestamp >= report.timestamp || fresh(next))) {
@@ -169,6 +198,7 @@ export function createSiteWeather({ scene, status, attribution, groundHeight, ch
     offline = false;
     clearInterval(interval);
     presentation();
+    if (!site) return;
     status.textContent = 'Checking local weather…';
     refresh();
     interval = setInterval(() => { if (!document.hidden) refresh(); }, refreshInterval);
@@ -183,8 +213,11 @@ export function createSiteWeather({ scene, status, attribution, groundHeight, ch
     }
   });
 
-  function update(dt, camera, vehicle) {
-    const type = snow.visible ? 'snow' : rain.visible ? 'rain' : null;
+  function update(dt, camera, vehicle, enabled = true) {
+    const active = enabled && fresh(report) ? report : null;
+    snow.visible = active?.precipitation === 'snow';
+    rain.visible = active?.precipitation === 'rain';
+    const type = active?.precipitation;
     const reset = type !== previousType;
     previousType = type;
     if (!type) return;
