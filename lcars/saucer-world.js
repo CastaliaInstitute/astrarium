@@ -1,4 +1,4 @@
-import { bindMissions } from './saucer-missions.js?v=305';
+import { bindMissions } from './saucer-missions.js?v=306';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
