@@ -49,7 +49,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss }) {
       if (sampleButton.textContent !== label) sampleButton.textContent = label;
     }
     returnButton.hidden = returnProgress === null || !samples.has(kind);
-    stomachButton.hidden = kind !== 'stomach' && stage?.title !== 'Stomach';
+    stomachButton.hidden = kind !== 'digestive' && kind !== 'stomach';
     change();
   }
 

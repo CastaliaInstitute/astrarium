@@ -102,7 +102,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .flight-drawer[open] ~ .terrain-tour-title{display:none}
 .projected-flight .flight-drawer{display:none}
 .body-mode :is(#drive,#orbitLaunch,#waterTransition,#followCourse,#explorePlanet,#hold,#roadBrake,#miniMapToggle,#timeLabel,
-  #rocketTheme,#crewControls,#voiceControls,#terrainTourControls,#landmarkControls,#missionControls,#courseControls,#earthControls,#spaceControls,
+  #rocketTheme,#crewControls,#voiceControls,#terrainTourControls,#landmarkControls,#missionControls,#courseControls,#earthControls,#spaceControls,#worldWeather,#worldDaylight,
   #plottedCourse,#terrainCredits,#terrainTourTitle,#touchWaterTransition){display:none}
 #bodyControls{border-top:1px solid #354559;margin-top:12px;padding-top:10px}
 #bodyControls label{display:inline-flex;align-items:center;gap:6px}
@@ -176,7 +176,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <button id="bodySample" type="button" hidden></button>
       <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
       <small><a id="bodyCredit" target="_blank" rel="noopener"></a></small>
-      <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect stomach exterior</button>
+      <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect digestive tract</button>
     </section>
     <section id="rocketTheme" aria-label="Red rocket theme" hidden>
       <button id="rocketThemeToggle" type="button" aria-controls="rocketThemePlayer" aria-expanded="false">Play Little Einsteins theme</button>
@@ -325,11 +325,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </details>
   <dialog id="bodyStomachView" aria-labelledby="bodyStomachTitle">
     <header>
-      <h2 id="bodyStomachTitle">Stomach exterior</h2>
+      <h2 id="bodyStomachTitle">Digestive tract exterior</h2>
       <form method="dialog"><button>Back to journey</button></form>
     </header>
-    <p>Rotate the stomach to see where food enters from the esophagus and leaves for the small intestine.</p>
-    <iframe id="bodyStomachFrame" title="Interactive 3D model of a human stomach" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <p>Rotate the model to trace the passage from the esophagus through the stomach and intestines.</p>
+    <iframe id="bodyStomachFrame" title="Interactive 3D model of the human digestive tract" allow="autoplay; fullscreen"></iframe>
     <small>Realistic Human Stomach by neshallads · CC BY-NC · Sketchfab</small>
   </dialog>
   <div id="touchFlight" class="touch-flight" aria-label="Touch flight controls" hidden>
@@ -376,5 +376,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=326"></script>
+<script type="module" src="./saucer-world.js?v=327"></script>
 </body></html>
