@@ -587,7 +587,7 @@ async function start() {
   const marianaPoint = [challengerDeep.latitude + .0007, challengerDeep.longitude];
   const rossArrival = [rossSeaSquid.latitude + .00028, rossSeaSquid.longitude + .00070];
   const pacificCourse = buildDiveCourse('pacific', 'PACIFIC CROSSING',
-    [hawaiiPoint, [20.7, -157.5], [19.8, -159], marianaPoint],
+    [hawaiiPoint, [21.25664, -157.67821], [20.7, -157.5], [19.8, -159], marianaPoint],
     [126, 215, 2, 31], [['Hanauma Bay', hawaiiPoint, 'right', -10], ['Challenger Deep', marianaPoint, 'left', 18]]);
   const southernCourse = buildDiveCourse('southern', 'SOUTHERN OCEAN',
     [[challengerDeep.latitude - .00012, challengerDeep.longitude], ...rossSeaRoute.slice(1, -1), rossArrival],
