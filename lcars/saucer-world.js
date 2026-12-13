@@ -1253,7 +1253,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=19');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=20');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -2803,11 +2803,6 @@ async function start() {
     last = now;
     if (bodyActive) {
       if (!bodyMode || $('bodyStomachView').open) return;
-      if (bodyMode.launching) {
-        openOrbitHelm.hidden = true;
-        if (orbitHelm.open) orbitHelm.close();
-        return;
-      }
       if (touchThrottle) {
         const power = $('power');
         power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
