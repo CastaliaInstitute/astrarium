@@ -3,16 +3,11 @@ import { orbitalPosition, solarPlanets, sunPosition, auLightYears } from './sauc
 const TAU = Math.PI * 2;
 
 export function createMiniMap({ panel, canvas, toggle, close, caption }) {
-  const ctx = canvas.getContext('2d');
-  const width = canvas.width, height = canvas.height;
-  const earth = new Image();
-  const planets = solarPlanets.map(planet => ({ ...planet, position: orbitalPosition(planet) }));
-
+  const draw = createMapPainter(canvas);
   function open(show) {
     panel.hidden = !show;
     toggle.setAttribute('aria-expanded', String(show));
     toggle.textContent = show ? 'Hide mini map' : 'Show mini map';
-    if (show && !earth.src) earth.src = './sky/planets/earth.jpg';
   }
 
   toggle.onclick = () => open(panel.hidden);
@@ -21,6 +16,21 @@ export function createMiniMap({ panel, canvas, toggle, close, caption }) {
     if (!toggle.closest('details[open]')) toggle.closest('details').querySelector('summary').focus();
     else toggle.focus();
   };
+
+  return {
+    get visible() { return !panel.hidden; },
+    draw(state) {
+      const label = draw(state);
+      if (caption.textContent !== label) caption.textContent = label;
+    }
+  };
+}
+
+export function createMapPainter(canvas) {
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width, height = canvas.height;
+  const earth = new Image();
+  const planets = solarPlanets.map(planet => ({ ...planet, position: orbitalPosition(planet) }));
 
   function circle(x, y, radius, color) {
     ctx.beginPath();
@@ -127,13 +137,10 @@ export function createMiniMap({ panel, canvas, toggle, close, caption }) {
     return solar ? 'Solar system · orbital plane' : layer === 'galaxy' ? 'Milky Way · top view' : 'Deep space · top view';
   }
 
-  return {
-    get visible() { return !panel.hidden; },
-    draw(state) {
-      ctx.fillStyle = '#071522';
-      ctx.fillRect(0, 0, width, height);
-      const label = state.layer === 'earth' ? earthView(state) : spaceView(state);
-      if (caption.textContent !== label) caption.textContent = label;
-    }
+  return state => {
+    ctx.fillStyle = '#071522';
+    ctx.fillRect(0, 0, width, height);
+    if (state.layer === 'earth' && !earth.src) earth.src = './sky/planets/earth.jpg';
+    return state.layer === 'earth' ? earthView(state) : spaceView(state);
   };
 }
