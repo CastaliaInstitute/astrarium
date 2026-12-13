@@ -40,7 +40,7 @@ async function imageAt(url) {
   }
 }
 
-function makeMesh(tile, pixels, size, texture, detailBounds) {
+function makeMesh(tile, pixels, size, texture, detailBounds, reefBounds) {
   const centres = [];
   const height = new Float32Array((grid + 1) ** 2);
   const color = new THREE.Color();
@@ -111,12 +111,15 @@ function makeMesh(tile, pixels, size, texture, detailBounds) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: texture, roughness: 1 });
   material.onBeforeCompile = shader => {
     shader.uniforms.localTerrainCutout = { value: detailBounds };
+    shader.uniforms.reefCutout = { value: reefBounds };
     shader.vertexShader = 'varying vec2 worldTerrainXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nworldTerrainXZ = (modelMatrix * vec4(position, 1.)).xz;');
-    shader.fragmentShader = 'uniform vec4 localTerrainCutout;\nvarying vec2 worldTerrainXZ;\n' +
+    shader.fragmentShader = 'uniform vec4 localTerrainCutout, reefCutout;\nvarying vec2 worldTerrainXZ;\n' +
       shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (all(greaterThan(worldTerrainXZ, localTerrainCutout.xy)) &&
-            all(lessThan(worldTerrainXZ, localTerrainCutout.zw))) discard;`);
+            all(lessThan(worldTerrainXZ, localTerrainCutout.zw))) discard;
+        if (all(greaterThan(worldTerrainXZ, reefCutout.xy)) &&
+            all(lessThan(worldTerrainXZ, reefCutout.zw))) discard;`);
   };
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.copy(origin);
@@ -125,7 +128,7 @@ function makeMesh(tile, pixels, size, texture, detailBounds) {
   return { mesh, height };
 }
 
-export function createStreamTerrain(scene, detailBounds) {
+export function createStreamTerrain(scene, detailBounds, reefBounds) {
   const earth = new THREE.Group();
   earth.name = 'Streamed Earth terrain';
   earth.matrixAutoUpdate = false;
@@ -173,7 +176,7 @@ export function createStreamTerrain(scene, detailBounds) {
         texture.anisotropy = 4;
         texture.needsUpdate = true;
       }
-      Object.assign(tile, makeMesh(tile, pixels, size, texture, detailBounds), { photo });
+      Object.assign(tile, makeMesh(tile, pixels, size, texture, detailBounds, reefBounds), { photo });
       if (texture && !texture.flipY) {
         const uv = tile.mesh.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
