@@ -1,3 +1,4 @@
+import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=2';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
@@ -548,6 +549,14 @@ async function start() {
   const reefBounds = new THREE.Vector4(1, 1, -1, -1);
   const reefPoint = globePoint(hanaumaBay.latitude * radians, hanaumaBay.longitude * radians);
   let reef, reefLoading, reefRetryAt = 0;
+  let trench, trenchLoading, trenchGuide;
+  const trenchPoint = globePoint(challengerDeep.latitude * radians, challengerDeep.longitude * radians);
+  const trenchMotes = createTrenchMotes();
+  const trenchHaze = new THREE.Color(0x030914);
+  const trenchDeckLight = new THREE.PointLight(0xacf0ff, 0, 72, 2);
+  const trenchSurveyLight = new THREE.SpotLight(0xe2eee2, 0, 96, .49, .71, 1.67);
+  const trenchLampAim = V();
+  earth.add(trenchMotes, trenchDeckLight, trenchSurveyLight, trenchSurveyLight.target);
   const streamed = createStreamTerrain(earth, detailBounds, reefBounds);
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
@@ -811,6 +820,8 @@ async function start() {
   }
 
   function surfaceElevation(lat, lon) {
+    const trenchHeight = trench?.elevation(lat, lon);
+    if (Number.isFinite(trenchHeight)) return trenchHeight;
     const reefHeight = reef?.elevation(lat, lon);
     if (Number.isFinite(reefHeight)) return reefHeight;
     if (detail?.group.visible) {
@@ -987,6 +998,7 @@ async function start() {
   function cancelLocationRequest() {
     parkingRequest?.abort();
     launchSiteRevision++;
+    trenchGuide = null;
     $('locationStatus').textContent = '';
   }
 
@@ -1274,9 +1286,11 @@ async function start() {
       document.querySelector('[data-flight="' + direction + '"]').hidden = afloat;
     $('orbitLaunch').hidden = !onEarth || medium === 'water' || orbitAscent;
     $('currentLocation').disabled = $('parkNearby').disabled = !onEarth || isFlying || driving;
-    $('start').textContent = onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
+    $('start').textContent = trenchGuide ? (trenchGuide.paused ? 'Resume descent' : 'Pause descent') :
+      onEarth ? (isFlying ? 'Cut throttle' : 'Blastoff') : (running ? 'Stop warp' : 'Engage warp');
     updateThrottleReadout();
-    $('status').textContent = onEarth
+    $('status').textContent = trenchGuide ? (trenchGuide.paused ? 'Descent paused · Challenger Deep' : 'Challenger Deep · Guided descent') :
+      onEarth && medium === 'water' && Number.isFinite(trench?.elevation(latitude, longitude)) ? 'Challenger Deep · Submerged' : onEarth
       ? (driving ? 'Driving' : afloat ? 'Afloat' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
         $('drive').disabled ? 'Ready at selected coordinates' : 'Landed · Ready to drive')
       : { solar: 'Solar system flight', galaxy: 'Galactic free flight', universe: 'Intergalactic flight' }[layer];
@@ -1396,6 +1410,72 @@ async function start() {
     }
   }
   $('hanaumaDive').onclick = startReefDive;
+
+  async function startChallengerDive(atBottom = false) {
+    cancelLocationRequest();
+    const revision = launchSiteRevision;
+    $('locationStatus').textContent = 'Loading Challenger Deep multibeam survey…';
+    try {
+      if (!trench) {
+        trenchLoading ??= loadChallengerDeep().finally(() => { trenchLoading = null; });
+        const survey = await trenchLoading;
+        if (revision !== launchSiteRevision) return;
+        trench = survey;
+        trench.group.visible = false;
+        earth.add(trench.group);
+      }
+      domain = 'earth';
+      activateEarth(challengerDeep.latitude, challengerDeep.longitude, 196);
+      chooseCamera('follow');
+      cameraYaw = .39;
+      cameraZoom = .94;
+      driving = false;
+      isFlying = true;
+      levelHold = true;
+      $('hold').setAttribute('aria-pressed', 'true');
+      $('power').value = 0;
+      $('flightDrawer').open = false;
+      setUnderway(true);
+      updateLandingGear(false);
+      trenchGuide = atBottom ? null : { elapsed: 0, paused: false };
+      applyChallengerDive(atBottom ? 1 : 0);
+      updateViewScene();
+      sync();
+    } catch {
+      if (revision === launchSiteRevision) $('locationStatus').textContent = 'Challenger Deep multibeam survey unavailable.';
+    }
+  }
+
+  function applyChallengerDive(progress) {
+    const bottom = trench.elevation(challengerDeep.latitude * radians, challengerDeep.longitude * radians);
+    const pose = trenchDivePose(progress, bottom);
+    latitude = pose.latitude * radians;
+    longitude = pose.longitude * radians;
+    outward.copy(globePoint(latitude, longitude));
+    const floor = trench.elevation(latitude, longitude);
+    altitude = Math.max(pose.altitude, floor + landingClearance + .65);
+    pitch = pose.pitch;
+    vertical = 0;
+    speed = 0;
+    bank = .06 * Math.sin(progress * 2 * Math.PI);
+    isFlying = altitude < -.35;
+    medium = isFlying ? 'water' : 'surface';
+  }
+
+  function updateTrench() {
+    if (!trench) return;
+    const nearby = outward.distanceTo(trenchPoint) * earthRadius;
+    trench.group.visible = nearby < 9500 && altitude < 100;
+    if (!trench.group.visible) return;
+    if (detail) detail.group.visible = false;
+    detailBounds.set(1, 1, -1, -1);
+    const x = trenchPoint.dot(east) * earthRadius, z = trenchPoint.dot(south) * earthRadius;
+    trench.group.position.set(x, -(x * x + z * z) / (2 * earthRadius), z);
+    const half = trench.size / 2;
+    reefBounds.set(x - half, z - half, x + half, z + half);
+  }
+  $('challengerDive').onclick = () => startChallengerDive();
+
   $('currentLocation').onclick = useCurrentLocation;
   $('parkNearby').onclick = () => parkNear(latitude / radians, longitude / radians);
 
@@ -1557,6 +1637,11 @@ async function start() {
   $('power').addEventListener('input', updateThrottleReadout);
   $('start').onclick = () => {
     if (bodyActive) return bodyMode?.toggle();
+    if (trenchGuide) {
+      trenchGuide.paused = !trenchGuide.paused;
+      sync();
+      return;
+    }
     endLandmarkInspection();
     cancelLocationRequest();
     if (domain === 'space') {
@@ -1722,6 +1807,22 @@ async function start() {
   }
 
   function advanceEarth(dt) {
+    if (trenchGuide) {
+      if (demand('up', 'down') || demand('right', 'left') || $('power').valueAsNumber > 0) {
+        trenchGuide = null;
+        sync();
+      } else {
+        if (!trenchGuide.paused) {
+          trenchGuide.elapsed = Math.min(42, trenchGuide.elapsed + dt);
+          applyChallengerDive(trenchGuide.elapsed / 42);
+          if (trenchGuide.elapsed === 42) {
+            trenchGuide = null;
+            sync();
+          }
+        }
+        return;
+      }
+    }
     const floating = medium === 'surface';
     if (!isFlying && !driving && !floating) return;
     const underwater = medium === 'water';
@@ -1895,8 +1996,8 @@ async function start() {
     surveyNormal.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - eastward ** 2 - southward ** 2)))
       .addScaledVector(east, eastward).addScaledVector(south, southward);
     const [lat, lon] = coordinates(surveyNormal);
-    const reefHeight = reef?.elevation(lat, lon);
-    if (Number.isFinite(reefHeight)) return (earthRadius + reefHeight) * surveyNormal.dot(anchor) - earthRadius;
+    const surveyHeight = trench?.elevation(lat, lon) ?? reef?.elevation(lat, lon);
+    if (Number.isFinite(surveyHeight)) return (earthRadius + surveyHeight) * surveyNormal.dot(anchor) - earthRadius;
     const value = streamed.sample(lat, lon);
     return Number.isFinite(value) ? (earthRadius + value) * surveyNormal.dot(anchor) - earthRadius : worldGround(x, z);
   }
@@ -1918,6 +2019,7 @@ async function start() {
   function terrainHit(ray) {
     const local = [];
     if (reef?.group.visible) local.push(reef.group.children[0]);
+    if (trench?.group.visible) local.push(trench.mesh);
     if (detail?.group.visible) {
       if (detail.apron) local.push(detail.apron);
       local.push(detail.group.children[0]);
@@ -1987,6 +2089,11 @@ async function start() {
         return;
       }
       const floor = surfaceElevation(lat, lon);
+      if (hit.object === trench?.mesh) {
+        return inspector.open({ title: 'Challenger Deep seafloor', category: 'Mariana Trench',
+          facts: [['Survey depth', Math.round(-floor).toLocaleString() + ' m'], ['Coordinates', location]],
+          links: [['NOAA multibeam survey', trenchSurvey]] }, hit.point, layer);
+      }
       const depth = floor < 0;
       const summit = nearbySummit(latitude, longitude, floor);
       const title = summit?.title ?? (hit.water ? 'Water surface' : depth ? 'Seafloor' : 'Terrain');
@@ -2289,6 +2396,7 @@ async function start() {
     }
   }
   if (!projectionMode && route.get('dive') === hanaumaBay.id) await startReefDive();
+  if (!projectionMode && route.get('dive') === challengerDeep.id) await startChallengerDive(route.get('arrival') === 'bottom');
   const launchPlanet = solarPlanets.find(planet => planet.id === route.get('planet'));
   if (!projectionMode && launchPlanet) {
     configureCourse(launchPlanet);
@@ -2536,6 +2644,7 @@ async function start() {
       streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
       positionDetail();
       updateReef(now);
+      updateTrench();
       const floor = Math.max(0, surfaceElevation(latitude, longitude));
       if (!isFlying && !driving && medium !== 'surface') altitude = floor + landingClearance;
       if (count !== streamed.tiles || $('terrainDataCredit').hidden === Boolean(streamed.tiles) ||
@@ -2584,14 +2693,38 @@ async function start() {
       const reefSurfaceVisible = atReef || (cameraSubmerged && reef?.group.visible);
       reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;
       waterClock.value = now / 1000;
-      diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : 0;
+      const atTrench = medium === 'water' && trench?.group.visible;
+      const dark = atTrench ? smooth(waterDepth, 10, 940) : 0;
+      if (dark) {
+        earth.background.lerp(trenchHaze, dark);
+        earth.fog.color.copy(earth.background);
+        earth.fog.density = mix(.012, .020, dark);
+        skyLight.intensity = Math.min(skyLight.intensity, mix(.8, .22, dark));
+        earthSun.intensity = Math.min(earthSun.intensity, mix(.64, 0, dark));
+      }
+      diveFill.intensity = atReef ? .12 + earthSun.intensity * 1.15 : atTrench ? .20 * dark : 0;
+      trenchDeckLight.intensity = dark * 470;
+      trenchSurveyLight.intensity = dark * 2450;
+      if (dark) {
+        trenchDeckLight.position.set(-8, 9, 3).applyQuaternion(ship.quaternion).add(ship.position);
+        trenchSurveyLight.position.set(5, 2.8, 0).applyQuaternion(ship.quaternion).add(ship.position);
+        trenchLampAim.set(17, -15, -3).applyQuaternion(ship.quaternion);
+        trenchSurveyLight.target.position.copy(trenchSurveyLight.position).add(trenchLampAim);
+      }
+      trenchMotes.visible = Boolean(atTrench && dark > .1);
+      if (trenchMotes.visible) {
+        trenchMotes.position.copy(ship.position);
+        trenchMotes.position.y += Math.sin(now * .00055) * 1.5;
+        trenchMotes.rotation.y = now * .000016;
+      }
+      $('trenchCredit').hidden = !atTrench;
       updateDiveLights(medium === 'water', ship.quaternion, dt);
       $('reefCredit').hidden = !atReef;
-      $('terrainCredits').hidden = !atReef && streamed.tiles === 0;
+      $('terrainCredits').hidden = !atReef && !atTrench && streamed.tiles === 0;
       $('worldWeather').hidden = false;
     } else {
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
-      $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = true;
+      $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = $('trenchCredit').hidden = true;
       if (weatherSite) clearWeather();
       updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
