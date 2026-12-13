@@ -124,6 +124,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </nav>
       <p id="crewStatus" role="status">Crew controls off.</p>
     </details>
+    <details id="voiceControls">
+      <summary>Voice &amp; sound</summary>
+      <div class="row">
+        <button type="button" id="pilotListen" aria-pressed="false" disabled>Listen</button>
+        <label><input type="checkbox" id="marimbaCues" checked> Marimba cues</label>
+      </div>
+      <output id="pilotVoiceStatus" role="status">Tap Listen and say one command.</output>
+      <p>Try “Blastoff,” “Turn left,” “Throttle fifty percent,” or “Plot course for Eiffel Tower.”</p>
+    </details>
     <details id="landmarkControls">
       <summary>Landmarks</summary>
       <div class="row">
@@ -253,5 +262,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=311"></script>
+<script type="module" src="./saucer-world.js?v=312"></script>
 </body></html>

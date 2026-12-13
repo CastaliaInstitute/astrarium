@@ -1,3 +1,5 @@
+import { createVehicleCues } from './saucer-cues.js?v=312';
+import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
@@ -7,7 +9,7 @@ import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.
 import { createSiteWeather } from './saucer-weather.js?v=268';
 import { createDaylight } from './saucer-daylight.js?v=268';
 import { createHelm } from './saucer-helm.js?v=309';
-import { createCoursePicker, courseParams } from './saucer-destinations.js?v=283';
+import { createCoursePicker, courseParams, findNamedDestination } from './saucer-destinations.js?v=312';
 
 const get = id => document.getElementById(id);
 const canvas = get('flight');
@@ -75,6 +77,9 @@ function startSimulator() {
   const camera = new THREE.PerspectiveCamera(56, 1, .15, 5000);
   const projectionRoute = new URLSearchParams(location.search);
   const projectionMode = projectionRoute.has('projection');
+  const cues = !projectionMode && createVehicleCues(get('marimbaCues'));
+  let cueMode;
+  let spokenManeuver, voiceExpires = 0;
   document.documentElement.classList.toggle('projected-flight', projectionMode);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode ? 1 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -298,23 +303,25 @@ function startSimulator() {
   get('navZoomOut').onclick = () => helm.step(1);
   get('navLocal').onclick = () => helm.setZoom(0);
 
+  function plotLocalCourse(target) {
+    helm.setCourse(target);
+    const params = courseParams(target);
+    params.set('v', '312');
+    if (activeSite) {
+      params.set('fromLat', activeSite.latitude);
+      params.set('fromLon', activeSite.longitude);
+    }
+    const link = get('courseEngage');
+    link.href = './saucer-world.html?' + params;
+    link.hidden = false;
+    get('courseStatus').textContent = 'Course plotted · ' + target.name;
+    cues?.play('course');
+  }
+
   createCoursePicker({
     form: get('navCourse'), type: get('courseType'), destination: get('courseDestination'),
     query: get('courseQuery'), coordinateBox: get('courseCoordinates'), latitude: get('courseLatitude'),
-    longitude: get('courseLongitude'), status: get('courseStatus'),
-    onCourse(target) {
-      helm.setCourse(target);
-      const params = courseParams(target);
-      params.set('v', '268');
-      if (activeSite) {
-        params.set('fromLat', activeSite.latitude);
-        params.set('fromLon', activeSite.longitude);
-      }
-      const link = get('courseEngage');
-      link.href = './saucer-world.html?' + params;
-      link.hidden = false;
-      get('courseStatus').textContent = 'Course plotted · ' + target.name;
-    }
+    longitude: get('courseLongitude'), status: get('courseStatus'), onCourse: plotLocalCourse
   });
 
   const flightActions = {
@@ -400,6 +407,12 @@ function startSimulator() {
 
   function flightState(next) {
     state = next;
+    const mode = grounded() ? 'parked' : driving() ? 'drive' : state === 'return' ? 'course' : 'air';
+    if (mode !== cueMode) {
+      voiceExpires = 0;
+      if (cueMode) cues?.play(mode);
+      cueMode = mode;
+    }
     if (grounded()) flightOrbit = false;
     syncOrbitControl();
     setUnderway(!grounded());
@@ -629,10 +642,12 @@ function startSimulator() {
   function brake() {
     if (driving()) setThrottle(0);
     velocity.multiplyScalar(.72);
+    cues?.play('brake');
   }
 
   function held(action) {
-    return keys.has(action) || [...touch.values()].includes(action);
+    return keys.has(action) || [...touch.values()].includes(action) ||
+      (spokenManeuver === action && performance.now() < voiceExpires);
   }
 
   window.addEventListener('keydown', event => {
@@ -856,6 +871,69 @@ function startSimulator() {
     camera.aspect = width / height;
     if (cockpit) camera.fov = cockpitFieldOfView();
     camera.updateProjectionMatrix();
+  }
+
+  function runLocalVoiceCommand(command) {
+    if (!command) {
+      cues.play('reject');
+      return 'Command not recognized.';
+    }
+    const { action, value, destination } = command;
+    const controls = {
+      launch: ['takeoff', true, 'Blastoff.'],
+      drive: ['drive', !driving(), 'Drive mode.'],
+      park: ['drive', driving(), 'Parked.']
+    };
+    let reply;
+    if (controls[action]) {
+      const [id, allowed, message] = controls[action];
+      if (allowed && !get(id).disabled) {
+        get(id).click();
+        reply = message;
+      }
+    } else if (['left', 'right', 'up', 'down'].includes(action) && manualControl() &&
+        (!driving() || action === 'left' || action === 'right')) {
+      spokenManeuver = action;
+      voiceExpires = performance.now() + 650;
+      reply = { left: 'Turning left.', right: 'Turning right.', up: 'Climbing.', down: 'Descending.' }[action];
+    } else if ((action === 'brake' || action === 'cut') && manualControl()) {
+      setThrottle(0);
+      brake();
+      voiceExpires = 0;
+      reply = driving() ? 'Brake applied.' : 'Thrust cut.';
+    } else if (['power', 'more', 'less'].includes(action) && manualControl()) {
+      setThrottle(action === 'power' ? value : thrust + (action === 'more' ? 10 : -10));
+      reply = 'Throttle ' + get('power').value + '.';
+    } else if ((action === 'cockpit' || action === 'follow') && !get('cockpit').disabled) {
+      chooseCamera(action);
+      reply = action === 'cockpit' ? 'Cockpit view.' : 'Exterior view.';
+    } else if (action === 'map' || action === 'hideMap') {
+      helm.open(action === 'map');
+      reply = action === 'map' ? 'Helm map opened.' : 'Helm map closed.';
+    } else if (action === 'plotCourse') {
+      const target = findNamedDestination(destination, normalizeSpeech);
+      if (target) {
+        plotLocalCourse(target);
+        helm.open(true);
+        reply = 'Course plotted for ' + target.name + '.';
+      } else reply = 'Destination not found.';
+    } else if (action === 'cancelCourse') {
+      helm.setCourse(null);
+      get('courseEngage').hidden = true;
+      get('courseStatus').textContent = 'Course cleared.';
+      reply = 'Course cleared.';
+    }
+    cues.play(!reply || reply === 'Destination not found.' ? 'reject' : 'accept');
+    return reply ?? 'Command unavailable in Local Flight & Roads.';
+  }
+
+  if (!projectionMode) {
+    const cancelVoice = bindPilotVoice({
+      button: get('pilotListen'), status: get('pilotVoiceStatus'), onActivity: cues.setListening, onCommand: runLocalVoiceCommand
+    });
+    const voiceControls = get('voiceControls');
+    voiceControls.addEventListener('toggle', () => { if (!voiceControls.open) cancelVoice?.(); });
+    window.addEventListener('blur', () => { voiceExpires = 0; });
   }
 
   new ResizeObserver(resize).observe(canvas);

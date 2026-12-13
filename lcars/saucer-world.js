@@ -1,3 +1,5 @@
+import { createVehicleCues } from './saucer-cues.js?v=312';
+import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import { landmarks } from './saucer-landmark-catalog.js?v=311';
 import { createLandmarkScenery } from './saucer-landmarks.js?v=311';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
@@ -7,7 +9,7 @@ import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-proje
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=310';
-import { galaxies, galacticPosition, createCoursePicker, resolveCourse } from './saucer-destinations.js?v=311';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=312';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -57,6 +59,7 @@ function makeRelief(buffer) {
 async function start() {
   const route = new URLSearchParams(location.search);
   const projectionMode = route.has('projection');
+  const cues = !projectionMode && createVehicleCues($('marimbaCues'));
   const miniMap = !projectionMode && createMiniMap({
     panel: $('miniMap'), canvas: $('miniMapCanvas'), toggle: $('miniMapToggle'),
     close: $('miniMapClose'), caption: $('miniMapCaption')
@@ -405,6 +408,8 @@ async function start() {
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
   let orbitAscent = false;
+  let cueMode;
+  let voiceInput = { yaw: 0, pitch: 0, expires: 0 };
   let layer = 'earth';
   let viewScene = earth;
   const localSolar = V(), entryNormal = V(), moveDirection = V();
@@ -698,6 +703,7 @@ async function start() {
     coursePoint.visible = target.type !== 'earth' && target.type !== 'solar';
     if (coursePoint.visible) coursePoint.position.copy(courseTarget);
     sync();
+    cues?.play('course');
   }
 
   function beginAscent() {
@@ -763,6 +769,7 @@ async function start() {
     arrived = true;
     if (domain === 'space') running = false;
     sync();
+    cues?.play('arrival');
   }
 
   function earthLayer() {
@@ -774,6 +781,12 @@ async function start() {
 
   function sync() {
     const onEarth = domain === 'earth';
+    const mode = onEarth ? (driving ? 'drive' : isFlying ? medium : 'parked') : running ? 'warp' : 'coast';
+    if (mode !== cueMode) {
+      voiceInput.expires = 0;
+      if (cueMode) cues?.play(mode);
+      cueMode = mode;
+    }
     $('earthControls').hidden = $('hold').hidden = $('worldDaylight').hidden = !onEarth;
     $('spaceControls').hidden = onEarth;
     $('drive').hidden = !onEarth || isFlying || medium === 'water';
@@ -822,6 +835,7 @@ async function start() {
     speed = 0;
     $('power').value = 0;
     updateThrottleReadout();
+    cues?.play('brake');
   };
   $('earthForm').onsubmit = event => {
     event.preventDefault();
@@ -962,6 +976,7 @@ async function start() {
     } else if (isFlying) {
       following = orbitAscent = false;
       $('power').value = 0;
+      cues?.play('brake');
     } else {
       driving = false;
       isFlying = true;
@@ -1042,12 +1057,15 @@ async function start() {
     running = false;
     if (driving) speed = 0;
     clearCourseHold();
+    cues?.play('brake');
   }
 
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
     const touch = plus === 'right' ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
+    const voice = plus === 'right' ? voiceInput.yaw : voiceInput.pitch;
+    if (voice && performance.now() < voiceInput.expires) return voice;
     if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
     return plus === 'right' ? crewInputs.yaw : crewInputs.pitch;
   }
@@ -1430,11 +1448,77 @@ async function start() {
   if (!projectionMode) {
     updateTouchPilot();
     $('touchFlight').hidden = false;
+    const cancelVoice = bindPilotVoice({
+      button: $('pilotListen'), status: $('pilotVoiceStatus'), onActivity: cues.setListening, onCommand: runVoiceCommand
+    });
+    for (const panel of [$('flightDrawer'), $('voiceControls')]) {
+      panel.addEventListener('toggle', () => { if (!panel.open) cancelVoice?.(); });
+    }
+    window.addEventListener('blur', () => { voiceInput.expires = 0; });
     const landmark = bindLandmarkControls();
     if (landmark) inspectLandmark(landmark);
     const stopMissionMusic = bindMissions({ setCourse: configureCourse, stopTheme });
     themeToggle.addEventListener('click', stopMissionMusic);
   }
+  function runVoiceCommand(command) {
+    if (!command) {
+      cues.play('reject');
+      return 'Command not recognized.';
+    }
+    const { action, value, destination } = command;
+    const canSteer = domain === 'space' || driving || isFlying;
+    const maneuver = {
+      left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1]
+    }[action];
+    const controls = {
+      launch: ['start', domain === 'earth' && !isFlying, 'Blastoff.'],
+      drive: ['drive', !driving, 'Drive mode.'],
+      park: ['drive', driving, 'Parked.'],
+      warp: ['start', domain === 'space' && !running, 'Warp engaged.'],
+      stopWarp: ['start', domain === 'space' && running, 'Warp stopped.'],
+      engageCourse: ['followCourse', !following, 'Following the course.'],
+      cancelCourse: ['followCourse', following, 'Course hold cancelled.'],
+      map: ['miniMapToggle', !miniMap.visible, 'Map opened.'],
+      hideMap: ['miniMapToggle', miniMap.visible, 'Map closed.']
+    };
+    const control = controls[action];
+    let reply;
+    if (control) {
+      const [id, allowed, message] = control;
+      const button = $(id);
+      if (allowed && !button.hidden && !button.disabled) {
+        button.click();
+        reply = message;
+      }
+    } else if (maneuver && canSteer && (!driving || !maneuver[1])) {
+      const [yaw, pitch] = maneuver;
+      if (following || orbitAscent) clearCourseHold();
+      voiceInput = { yaw, pitch, expires: performance.now() + 850 };
+      reply = { left: 'Turning left.', right: 'Turning right.', up: 'Climbing.', down: 'Descending.' }[action];
+    } else if ((action === 'brake' || action === 'cut') && canSteer) {
+      if (driving) $('roadBrake').click();
+      else cutCrewThrust();
+      voiceInput.expires = 0;
+      reply = driving ? 'Brake applied.' : 'Thrust cut.';
+    } else if (action === 'power' || action === 'more' || action === 'less') {
+      const delta = action === 'power' ? value - $('power').valueAsNumber : action === 'more' ? 10 : -10;
+      adjustBridgeThrottle(delta);
+      reply = 'Throttle ' + $('throttleValue').value + '.';
+    } else if (action === 'cockpit' || action === 'follow') {
+      chooseCamera(action);
+      reply = action === 'cockpit' ? 'Cockpit view.' : 'Exterior view.';
+    } else if (action === 'plotCourse') {
+      const target = findNamedDestination(destination, normalizeSpeech);
+      if (target) {
+        configureCourse(target);
+        reply = 'Course plotted for ' + target.name + '.';
+      } else reply = 'Destination not found.';
+    }
+    const failed = !reply || reply === 'Destination not found.';
+    cues.play(failed ? 'reject' : 'accept');
+    return reply ?? 'Command unavailable in this flight mode.';
+  }
+
   function drawBridgeReadout() {
     const status = following ? 'COURSE HOLD' : domain === 'space' ? (running ? 'WARP' : 'COASTING') :
       driving ? 'DRIVING' : isFlying ? (medium === 'water' ? 'SUBMERGED' : 'FLYING') : 'PARKED';
