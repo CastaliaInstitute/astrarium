@@ -13,7 +13,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=314';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=318';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=317';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain } from './saucer-terrain.js?v=311';
 import {
@@ -256,7 +256,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, updatePropellers, setPaint } = createAluminumSaucer();
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   helmDisplays.flight.material.map = fpv.target.texture;
   helmDisplays.flight.material.color.set(0xffffff);
@@ -1429,6 +1429,13 @@ async function start() {
     if (cabin.visible) cameraAim.y += eye.y - previousY;
   }
 
+  const wheelContact = V();
+  function worldWheelGround(x, z) {
+    ship.localToWorld(wheelContact.set(x, -wheelClearance, z));
+    const gap = cameraFloor(wheelContact.x, wheelContact.z) - wheelContact.y;
+    return -wheelClearance + clamp(gap / hullMetresPerUnit, -.19, .15);
+  }
+
   function earthView(dt) {
     const x = outward.dot(east) * earthRadius, z = outward.dot(south) * earthRadius;
     const y = altitude - (x * x + z * z) / (2 * earthRadius);
@@ -1436,13 +1443,19 @@ async function start() {
     const floor = surfaceElevation(latitude, longitude);
     const landing = floor >= -3 && medium === 'air' && vertical < -.5 &&
       altitude - floor - landingClearance < 35;
-    updateLandingGear(!isFlying || landing, dt, undefined, driving ? speed / hullMetresPerUnit : 0);
+
     sight.set(forward.dot(east), Math.sin(pitch), forward.dot(south)).normalize();
     setAttitude(sight, bank);
     const submerged = medium === 'water';
-    const chase = submerged ? (camera.aspect < .85 ? 68 : 40) : 56;
-    camera.position.copy(ship.position).addScaledVector(sight, -chase)
-      .add(V(0, submerged ? 5 : 20, submerged ? -6 : -10));
+    const onWheels = !submerged && (driving || !isFlying);
+    updateLandingGear(onWheels || landing, dt, onWheels ? worldWheelGround : undefined,
+      driving ? speed / hullMetresPerUnit : 0);
+    updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
+    const narrow = camera.aspect < .85;
+    const chase = submerged ? (narrow ? 68 : 40) : driving ? (narrow ? 60 : 44) : 56;
+    camera.position.copy(ship.position).addScaledVector(sight, -chase);
+    if (driving) camera.position.add(V(-sight.z * 19, 10, sight.x * 19));
+    else camera.position.add(V(0, submerged ? 5 : 20, submerged ? -6 : -10));
     sea.position.y = y - altitude;
     drawCabinCamera();
   }
@@ -1581,6 +1594,7 @@ async function start() {
     } else ship.position.copy(galactic);
     ship.scale.set(scale * hullLengthScale, scale, scale);
     updateLandingGear(false, dt);
+    updatePropellers(false, dt);
     setAttitude(sight, demand('right','left') * .22);
     camera.position.copy(ship.position).addScaledVector(sight, -12.7 * scale);
     camera.position.y += 4.4 * scale;

@@ -25,8 +25,11 @@ function buildLandingGear(brass, aluminum, tireMaterial) {
     gear.add(pivot);
 
     const piston = new THREE.Mesh(strut, aluminum);
+    const wheelCarrier = new THREE.Group();
+    wheelCarrier.scale.x = 1 / hullLengthScale;
     const wheels = new THREE.Group();
-    pivot.add(piston, wheels);
+    wheelCarrier.add(wheels);
+    pivot.add(piston, wheelCarrier);
     const spindle = new THREE.Mesh(axle, brass);
     spindle.rotation.x = Math.PI / 2;
     wheels.add(spindle);
@@ -37,7 +40,7 @@ function buildLandingGear(brass, aluminum, tireMaterial) {
       tyre.position.z = wheelHub.position.z = side * .075;
       wheels.add(tyre, wheelHub);
     }
-    return { x, y, z, piston, wheels };
+    return { x, y, z, piston, wheelCarrier, wheels };
   });
 
   let extension = 1;
@@ -46,18 +49,63 @@ function buildLandingGear(brass, aluminum, tireMaterial) {
     gear.visible = extension > 0;
     if (!gear.visible) return;
     const travel = THREE.MathUtils.smoothstep(extension, 0, 1);
-    for (const { x, y, z, piston, wheels } of bays) {
+    for (const { x, y, z, piston, wheelCarrier, wheels } of bays) {
       const extended = Math.min(-.10, contact(x, z) + wheelRadius - y);
-      wheels.position.y = THREE.MathUtils.lerp(0, extended, travel);
+      wheelCarrier.position.y = THREE.MathUtils.lerp(0, extended, travel);
       if (rollingSpeed) wheels.rotation.z = (wheels.rotation.z - rollingSpeed * dt / wheelRadius) % (2 * Math.PI);
-      piston.scale.y = Math.max(.001, -wheels.position.y);
-      piston.position.y = wheels.position.y / 2;
+      piston.scale.y = Math.max(.001, -wheelCarrier.position.y);
+      piston.position.y = wheelCarrier.position.y / 2;
     }
   }
 
   update(true);
   return { gear, update };
 }
+function buildPropeller(pod, side, housing, metal, bladeMaterial) {
+  const assembly = new THREE.Group();
+  assembly.name = side < 0 ? 'Port propeller assembly' : 'Starboard propeller assembly';
+  assembly.position.x = -.58;
+  assembly.visible = false;
+  pod.add(assembly);
+
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.088, .109, .74, 18), housing);
+  sleeve.rotation.z = Math.PI / 2;
+  sleeve.position.x = .36;
+  assembly.add(sleeve);
+
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(.277, .026, 9, 44), metal);
+  guard.rotation.y = Math.PI / 2;
+  assembly.add(guard);
+  const spokeGeometry = new THREE.BoxGeometry(.033, .213, .026);
+  for (let i = 0; i < 3; i++) {
+    const spoke = new THREE.Group();
+    spoke.rotation.x = Math.PI / 3 + i * Math.PI * 2 / 3;
+    const support = new THREE.Mesh(spokeGeometry, housing);
+    support.position.set(.043, .150, 0);
+    spoke.add(support);
+    assembly.add(spoke);
+  }
+
+  const rotor = new THREE.Group();
+  rotor.name = 'Propeller rotor';
+  assembly.add(rotor);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(.084, 16, 12), housing);
+  hub.scale.x = 1.37;
+  rotor.add(hub);
+  const blades = new THREE.SphereGeometry(1, 14, 10);
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.rotation.x = (i / 3) * Math.PI * 2;
+    const blade = new THREE.Mesh(blades, bladeMaterial);
+    blade.position.y = .146;
+    blade.scale.set(.023, .118, .058);
+    blade.rotation.set(.27 * side, -.43 * side, .17 * side);
+    pivot.add(blade);
+    rotor.add(pivot);
+  }
+  return { assembly, rotor, side };
+}
+
 const cockpitLengthFeet = 35;
 const cockpitWidthFeet = 20;
 const deckLength = cockpitLengthFeet / (feetPerUnit * hullLengthScale);
@@ -410,12 +458,26 @@ export function createAluminumSaucer() {
 
   const intakeRim = new THREE.TorusGeometry(.277, .030, 10, 40);
   const blade = new THREE.BoxGeometry(.024, .102, .025);
+  const propellers = [];
+  let propellerExtension = 0;
+  let propellerSpeed = 0;
+  function updatePropellers(deployed, dt, thrust = 0) {
+    propellerExtension = THREE.MathUtils.clamp(propellerExtension + (deployed ? dt : -dt) / .68, 0, 1);
+    const travel = THREE.MathUtils.smoothstep(propellerExtension, 0, 1);
+    propellerSpeed = THREE.MathUtils.damp(propellerSpeed, deployed ? 29 * THREE.MathUtils.clamp(thrust, 0, 1) : 0, 5.5, dt);
+    for (const { assembly, rotor, side } of propellers) {
+      assembly.visible = travel > 0;
+      assembly.position.x = -.25 - .83 * travel;
+      rotor.rotation.x = (rotor.rotation.x + side * propellerSpeed * travel * dt) % (Math.PI * 2);
+    }
+  }
   for (const side of [-1, 1]) {
     const z = side * 1.26;
     const pod = new THREE.Group();
     pod.name = side === -1 ? 'Port engine' : 'Starboard engine';
     pod.position.set(-2.30, .19, z);
     ship.add(pod);
+    propellers.push(buildPropeller(pod, side, belly, aluminum, brass));
 
     function podPart(geometry, material, position, scale) {
       const mesh = new THREE.Mesh(geometry, material);
@@ -494,6 +556,7 @@ export function createAluminumSaucer() {
   return {
     ship,
     updateLandingGear: landingGear.update,
+    updatePropellers,
     setPaint(preset) {
       if (!Object.hasOwn(saucerPaintPresets, preset)) return;
       const paint = saucerPaintPresets[preset];
