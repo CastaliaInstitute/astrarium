@@ -77,9 +77,9 @@ function dispose(root) {
   }
 }
 
-function altamiraChamber() {
-  const geometry = new THREE.CylinderGeometry(3.2, 3.5, 1.45, 64, 18, false);
-  geometry.translate(0, -.08, 0);
+function altamiraChamber(min, max) {
+  const geometry = new THREE.CylinderGeometry(3.2, 3.5, 1.8, 64, 18, false);
+  geometry.translate(0, -.15, 0);
   const points = geometry.attributes.position;
   const colors = [];
   const rock = new THREE.Color();
@@ -93,9 +93,30 @@ function altamiraChamber() {
   }
   geometry.computeVertexNormals();
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+  const room = new THREE.Group();
+  room.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.BackSide, roughness: 1,
-  }));
+  })));
+  const rim = new THREE.BufferGeometry();
+  const vertices = [], indices = [];
+  const segments = 96;
+  for (let i = 0; i <= segments; i++) {
+    const angle = 2 * Math.PI * i / segments;
+    const x = Math.cos(angle), z = Math.sin(angle);
+    const width = .86 * Math.min(Math.abs(min.x), max.x);
+    const length = .90 * Math.min(Math.abs(min.z), max.z);
+    const edge = Math.min(width / Math.abs(x), length / Math.abs(z));
+    vertices.push(x * edge, max.y + .014 * Math.sin(i * .67), z * edge,
+      x * 3.28, .63 + .04 * Math.sin(i * .43), z * 3.28);
+    if (i < segments) indices.push(2*i, 2*i+1, 2*i+2, 2*i+1, 2*i+3, 2*i+2);
+  }
+  rim.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  rim.setIndex(indices);
+  rim.computeVertexNormals();
+  room.add(new THREE.Mesh(rim, new THREE.MeshStandardMaterial({
+    color: 0x51402d, roughness: 1, side: THREE.DoubleSide,
+  })));
+  return room;
 }
 
 function availableModels(id) {
@@ -217,7 +238,7 @@ async function selectStop(id, filename, fly = true) {
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     const floor = min.y - .025;
     if (caveCeiling) {
-      const room = altamiraChamber();
+      const room = altamiraChamber(min, max);
       room.scale.setScalar(sphere.radius);
       room.position.copy(sphere.center);
       normalized.add(room);
@@ -228,7 +249,7 @@ async function selectStop(id, filename, fly = true) {
     viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
-    Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.24, distance: 2.25 } :
+    Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.54, distance: 1.45 } :
       { azimuth: .7, elevation: .42, distance: 3.2 });
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
@@ -342,9 +363,9 @@ function render(now) {
     target.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
     if (asset?.userData.caveCeiling) {
       motion.azimuth = -.65 + 1.35 * pass;
-      motion.elevation = -.21 - .15 * inspect;
-      motion.distance = 2.55 - 1.05 * approach;
-      target.set(.18 * pass, .04, .13 - .31 * pass);
+      motion.elevation = -.50 - .19 * inspect;
+      motion.distance = 1.78 - .54 * approach;
+      target.set(.18 * pass, .095, .13 - .31 * pass);
     }
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 11 ? 'Moving in to inspect details' : 'Leaving the site');
@@ -390,7 +411,7 @@ function orbit(dx, dy) {
   stopMotion();
   motion.azimuth -= dx * .009;
   motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009,
-    asset?.userData.caveCeiling ? -.55 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
+    asset?.userData.caveCeiling ? -.75 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
   needsRender = true;
 }
 
