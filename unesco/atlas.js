@@ -10,6 +10,11 @@ let catalog;
 let matching;
 let active;
 let page = 0;
+let inspectionModels = new Set();
+
+function canInspect(site) {
+  return site.models.some(model => inspectionModels.has(model.filename));
+}
 
 function element(tag, label) {
   const node = document.createElement(tag);
@@ -37,6 +42,11 @@ function showProperty(site) {
   const metadata = [site.countries.join(', '), site.category, site.year,
     site.criteria, site.inDanger ? 'In Danger' : null].filter(Boolean);
   detail.append(element('h3', site.name), element('p', metadata.join(' · ')));
+  if (canInspect(site)) {
+    const actions = element('p', '');
+    actions.append(link('Fly by and inspect in 3D', './nautilus/inspect/?site=' + encodeURIComponent(site.id)));
+    detail.append(actions);
+  }
   if (location) detail.append(element('p', 'UNESCO reference coordinates ' + location));
   if (site.componentCount > 1) {
     detail.append(element('p', format.format(site.componentCount) + ' inscribed components'));
@@ -55,7 +65,7 @@ function showProperty(site) {
     detail.append(element('h4', 'Atlas display mesh'), element('p', landmark.name + ' · ' + landmark.credit));
     const actions = element('p', '');
     actions.append(
-      link('View in the simulator', '../lcars/saucer-world.html?landmark=' + landmark.id),
+      link('View in the simulator', '../saucer-world.html?landmark=' + landmark.id),
       ' · ', link('Open GLB', '../models/landmarks/' + landmark.model),
       ' · ', link('Model source', landmark.source)
     );
@@ -79,6 +89,7 @@ function showProperty(site) {
       detail.append(element('p', 'Texture images · ' + textures.join(', ')));
     }
     if (model.notes) detail.append(element('p', model.notes));
+    if (model.attributionNotice) detail.append(element('p', model.attributionNotice));
     if (model.relatedModel) {
       const related = element('p', '');
       related.append(link(model.relatedModel.name, model.relatedModel.url));
@@ -95,6 +106,7 @@ function showProperty(site) {
         rasterTiles ? 'First source elevation tile' :
         model.terrain.mgdsAsciiGrid ? 'Source bathymetry files' :
         model.terrain.rasterArchiveMember ? 'Source raster archive' :
+        /\.bag(?:[?#]|$)/i.test(model.terrain.raster) ? 'Source BAG' :
         model.terrain.multipart ? 'Source coverage' : 'Source GeoTIFF';
       actions.append(file, ' · ' + size + ' MiB · ', link(rasterLabel, model.terrain.raster),
         ' · ', link('Data collection', model.source));
@@ -254,6 +266,7 @@ function applyFilters() {
     if (category.value && site.category !== category.value) return false;
     if (coverage.value === 'model' && !site.landmark) return false;
     if (coverage.value === 'download' && !site.models.some(model => model.download)) return false;
+    if (coverage.value === 'inspect' && !canInspect(site)) return false;
     if (coverage.value === 'terrain' && !site.models.some(model => model.terrain || model.surface)) return false;
     if (coverage.value === 'building' &&
         !site.models.some(model => model.plateau || (model.geometry && model.triangles && !model.surface))) return false;
@@ -295,6 +308,14 @@ try {
     render();
   });
   render();
+  fetch('./nautilus/inspect/models.json').then(async response => {
+    if (!response.ok) return;
+    inspectionModels = new Set(Object.keys(await response.json()));
+    if (inspectionModels.size) {
+      coverage.add(new Option('Interactive flyby and inspection', 'inspect'));
+      showProperty(active);
+    }
+  }).catch(error => console.warn('Could not load available inspection models', error));
 } catch (error) {
   get('status').textContent = 'The World Heritage catalog could not be loaded. Reload the page to try again.';
   console.error(error);
