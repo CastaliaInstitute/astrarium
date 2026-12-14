@@ -1,6 +1,7 @@
 import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 import * as THREE from '../vendor/three.module.js';
 
+export const impactSiteReference = 'https://impact.uwo.ca/impact-craters/map/?crater_id=26';
 export const chicxulubStudy = 'https://doi.org/10.1038/s41467-020-15269-x';
 const radius = 6371;
 const gravity = 398600.4418;
@@ -17,7 +18,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 const up = vector(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), -Math.cos(latitude) * Math.sin(longitude));
 const east = vector(-Math.sin(longitude), 0, -Math.cos(longitude));
 const north = vector(-Math.sin(latitude) * Math.cos(longitude), Math.cos(latitude), Math.sin(latitude) * Math.sin(longitude));
-const northeast = north.add(east).normalize();
+const northeast = north.clone().add(east).normalize();
 const inclination = 60 * radians;
 const site = up.clone().multiplyScalar(radius);
 const crossTrack = vector().crossVectors(up, northeast).normalize();
@@ -139,6 +140,19 @@ export async function createChicxulub() {
   atlas.anisotropy = 8;
   const earth = new THREE.Mesh(new THREE.SphereGeometry(radius, 160, 96),
     new THREE.MeshStandardMaterial({ map: atlas, roughness: .93, emissiveMap: atlas, emissive: 0x6e7e95, emissiveIntensity: .38 }));
+  const regionalImagery = await new THREE.TextureLoader().loadAsync(
+    new URL('./assets/earth-time/yucatan-aerial.webp', import.meta.url).href).catch(() => null);
+  if (regionalImagery) {
+    regionalImagery.colorSpace = THREE.SRGBColorSpace;
+    regionalImagery.anisotropy = 8;
+  }
+  // EPSG:4326 bounds of the exported World Imagery tile, west/south/east/north.
+  const regionalEarth = new THREE.Mesh(
+    new THREE.SphereGeometry(radius + .03, 96, 80, 84 * radians, 12 * radians, 64 * radians, 10 * radians),
+    new THREE.MeshStandardMaterial({ map: regionalImagery, emissiveMap: regionalImagery, emissive: 0x7e98a8,
+      emissiveIntensity: .78, roughness: 1, transparent: true, depthWrite: false }));
+  regionalEarth.visible = false;
+  earth.add(regionalEarth);
   const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(radius + 97, 112, 64), new THREE.ShaderMaterial({
     side: THREE.FrontSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `
@@ -181,8 +195,7 @@ export async function createChicxulub() {
     return .4 + (limit - 1.4) * progress ** 3.9;
   }
 
-  function show(camera, ship, progress, look) {
-    const second = seconds(progress);
+  function placeAsteroid(second, progress) {
     const index = Math.floor(second), fraction = second - index;
     const a = samples[index], b = samples[index + 1];
     asteroid.position.copy(a.position).lerp(b.position, fraction);
@@ -201,6 +214,72 @@ export async function createChicxulub() {
         .addScaledVector(crossTrack, Math.sin(i * 1.85 + second * .22) * i * .22);
       sprite.material.opacity = heat * .62 * (1 - i / wake.length) ** 2;
     }
+  }
+
+  const approachChart = [[-440, -170], [-240, -96], [-111, -39], [-46, -11], [0, 0]];
+  const approachPath = new THREE.CatmullRomCurve3([
+    vector(-440, 185, -170), vector(-240, 104, -96),
+    vector(-111, 54, -39), vector(-46, 22, -11), vector(-21, 11, -4)
+  ]);
+  const local = vector(), along = vector(), toward = vector(), groundZero = vector();
+  const spinAxis = vector(0, 1, 0);
+  const siteRing = new THREE.Mesh(new THREE.RingGeometry(5.4, 5.85, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffd69b, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
+  siteRing.renderOrder = 1;
+  group.add(siteRing);
+
+  function approachSeconds(progress) {
+    return .4 + 31.6 * (1 - progress) ** 1.9;
+  }
+
+  function showApproach(camera, ship, progress, look) {
+    const second = approachSeconds(progress);
+    placeAsteroid(second, 0);
+    atmosphere.visible = false;
+    regionalEarth.visible = Boolean(regionalImagery);
+    regionalEarth.material.opacity = 1;
+    flare.material.depthTest = false;
+    for (const sprite of wake) sprite.material.depthTest = false;
+    const spinAngle = -spin * second;
+    groundZero.copy(site).applyAxisAngle(spinAxis, spinAngle);
+    local.copy(approachPath.getPointAt(progress));
+    along.copy(approachPath.getTangentAt(progress));
+    ship.position.copy(site).addScaledVector(east, local.x).addScaledVector(up, local.y)
+      .addScaledVector(north, local.z).applyAxisAngle(spinAxis, spinAngle);
+    nose.copy(east).multiplyScalar(along.x).addScaledVector(up, along.y)
+      .addScaledVector(north, along.z).applyAxisAngle(spinAxis, spinAngle).normalize();
+    tracking.crossVectors(nose, up).normalize();
+    peak.crossVectors(tracking, nose).normalize();
+    ship.quaternion.setFromRotationMatrix(basis.makeBasis(nose, peak, tracking));
+    const scale = lerp(2.1, .66, progress);
+    ship.scale.set(1.3 * scale, scale, scale);
+
+    camera.up.copy(up);
+    camera.position.copy(ship.position).addScaledVector(nose, -17 * scale)
+      .addScaledVector(peak, scale * (15 + 8 * look.y))
+      .addScaledVector(tracking, scale * (-14 + 12 * look.x));
+    toward.copy(groundZero).lerp(asteroid.position, .25);
+    toward.sub(ship.position).normalize();
+    aim.copy(ship.position).addScaledVector(toward, 15 * scale)
+      .addScaledVector(up, scale * lerp(.5, 4.5, progress));
+    camera.lookAt(aim);
+    camera.updateMatrixWorld();
+
+    siteRing.visible = true;
+    siteRing.position.copy(groundZero).multiplyScalar((radius + .65) / radius);
+    siteRing.quaternion.setFromUnitVectors(vector(0, 0, 1), groundZero.clone().normalize());
+  }
+
+  function show(camera, ship, progress, look) {
+    const second = seconds(progress);
+    placeAsteroid(second, progress);
+    atmosphere.visible = true;
+    const regional = 1 - smoothstep(progress, .02, .35);
+    regionalEarth.visible = Boolean(regionalImagery) && regional > 0;
+    regionalEarth.material.opacity = regional;
+    flare.material.depthTest = progress > .35;
+    for (const sprite of wake) sprite.material.depthTest = progress > .35;
+    siteRing.visible = false;
     const far = smoothstep(progress, .61, 1);
     const cameraRange = lerp(1, 5.0, far);
     eye.copy(asteroid.position).addScaledVector(outbound, cameraRange * lerp(12, 42, far))
@@ -274,7 +353,12 @@ export async function createChicxulub() {
       telemetry: second.toFixed(0) + ' seconds before impact'
     };
   }
-  return { group, rocks, starField, show, showBelt, navigation, seconds, asteroid,
+  return { group, rocks, starField, show, showApproach, showBelt, navigation, seconds, approachSeconds, asteroid, groundZero,
+    approachNavigation(progress) {
+      const { x, z } = approachPath.getPointAt(progress);
+      return { path: approachChart, position: [x, z], heading: 'APPROACH TO CHICXULUB',
+        telemetry: approachSeconds(progress).toFixed(1) + ' seconds before impact' };
+    },
     distance(progress) { return track[beltSample(progress)].position.length(); },
     rewindDays(progress) { return track[beltSample(progress)].rewindSeconds / 86400; }
   };
