@@ -94,6 +94,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://service.pdok.nl/rws/actueel-hoogtebestand-nederland/atom/dsm_05m.xml
 - Terms: CC0 1.0 
 
+## Via Appia · Amphitheatre of ancient Capua
+- File: `ancient-capua-amphitheatre-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:2a5efec9-3014-4f11-865d-db93d48c5065
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles campania_140_D41081424_0101_DSMFirst.tiff, campania_140_D41081425_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Troy · Archaeological ruins
 - File: `ancient-city-of-troy-funes-photogrammetry.glb`
 - Credit: Fengze Cao, Keda Wang · FUNES.WORLD
@@ -293,6 +300,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: ©swisstopo
 - Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
 - Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
+## Via Appia · Arch of Trajan, Benevento
+- File: `benevento-arch-of-trajan-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:2a5efec9-3014-4f11-865d-db93d48c5065
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles campania_140_D41131478_0101_DSMFirst.tiff, campania_140_D41131477_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Bent Pyramid temple remains at Dahshur textured mesh
 - File: `bent-pyramid-temple-photogrammetry.glb`
@@ -728,6 +742,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Geobasis NRW, DOM1
 - Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
 - Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
+## Crespi d’Adda · Workers’ village and mill
+- File: `crespi-d-adda-industrial-village-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:84a24090-2239-4e54-8764-8fa0a2e239a5
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lombardia_140_D45590953_0101_DSMFirst.tiff, lombardia_140_D45590954_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Cuenca historic center and its gorges
 - File: `cuenca-historic-town-pnoa-surface.glb`
@@ -1420,6 +1441,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
 - This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
+## Ivrea · Olivetti industrial district
+- File: `ivrea-olivetti-industrial-complex-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:26f1c7e3-4380-49de-873c-9e43d30804e4
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles piemonte_140_D45450786_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Jægersborg Dyrehave around the Hermitage · airborne lidar
 - File: `jaegersborg-dyrehave-hermitage-dhm-lidar.glb`
 - Credit: Klimadatastyrelsen · Danmarks Højdemodel (DHM/Punktsky), 2018–2022 · COPC distribution by Flai
@@ -1975,6 +2003,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.sciencebase.gov/catalog/item/66fcb1c8d34edc655a855405
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
 
+## Mantua · Palazzo Ducale and historic centre
+- File: `mantua-palazzo-ducale-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:84a24090-2239-4e54-8764-8fa0a2e239a5
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lombardia_140_D45161079_0101_DSMFirst.tiff, lombardia_140_D45151079_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Maritime Greenwich from the Old Royal Naval College to the Royal Observatory
 - File: `maritime-greenwich-surface-1m.glb`
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
@@ -2088,6 +2123,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5281/zenodo.24009736
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 - Attribution: Mario Panza, Marina Muto, Mauro Rossi, Massimiliano Alvioli, Giulio Iovine and Ivan Marchesini, 5m Resolution Digital Terrain Model for Italy, v1.3. Cropped and converted to 3D by Castalia Institute.
+
+## Via Appia · Minturnae and the Garigliano crossing
+- File: `minturnae-theatre-and-garigliano-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:d53d84c9-75c5-44fb-9d7e-88f4b22db95f
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lazio_140_D41231376_0101_DSMFirst.tiff, lazio_140_D41231377_0101_DSMFirst.tiff, lazio_140_D41241376_0101_DSMFirst.tiff, lazio_140_D41241377_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Mission San José terrain
 - File: `mission-san-jose-usgs-terrain-1m.glb`
@@ -2419,6 +2461,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14B12D1. Edición 2025. Recorte y conversión 3D por Castalia Institute.
 
+## Padua · Botanical Garden
+- File: `padua-botanical-garden-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:f451a878-27b3-43be-bc19-6eeb1362392a
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles veneto_140_D45401187_0101_DSMFirst.tiff, veneto_140_D45401188_0101_DSMFirst.tiff, veneto_140_D45391187_0101_DSMFirst.tiff, veneto_140_D45391188_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
+## Padua · Scrovegni Chapel and Eremitani exteriors
+- File: `padua-scrovegni-eremitani-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:f451a878-27b3-43be-bc19-6eeb1362392a
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles veneto_140_D45411187_0101_DSMFirst.tiff, veneto_140_D45411188_0101_DSMFirst.tiff, veneto_140_D45401188_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Temples of Hera I and II at Paestum
 - File: `paestum-temples-of-hera-aerial.glb`
 - Credit: Willibaldgamer
@@ -2652,6 +2708,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/zoomorph-altar-p-f1dd58c573134ba584bcd7937990c689
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Royal House of Savoy · Racconigi Castle
+- File: `racconigi-royal-castle-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:26f1c7e3-4380-49de-873c-9e43d30804e4
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles piemonte_140_D44770767_0101_DSMFirst.tiff, piemonte_140_D44760767_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Ragusa · 5 m terrain
 - File: `ragusa-1024-007-italy-lidar-terrain-5m.glb`
 - Credit: Mario Panza, Marina Muto, Mauro Rossi, Massimiliano Alvioli, Giulio Iovine and Ivan Marchesini · CNR HR-DTM-5m v1.3
@@ -2744,6 +2807,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Bundesamt für Eich- und Vermessungswesen (BEV) and Austria’s state geodata providers
 - Source: https://doi.org/10.48677/8bb30c4e-db48-42eb-9b87-a3cc6b7f371e
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Sabbioneta · Walled town
+- File: `sabbioneta-walled-town-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:84a24090-2239-4e54-8764-8fa0a2e239a5
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lombardia_204_D45001048_0101_DSMFirst.tiff, lombardia_204_D45001049_0101_DSMFirst.tiff, lombardia_204_D44991048_0101_DSMFirst.tiff, lombardia_204_D44991049_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Sacri Monti · Orta San Giulio landscape
 - File: `sacro-monte-orta-piemonte-lidar-5m.glb`
@@ -2851,6 +2921,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Giravolt
 - Source: https://sketchfab.com/3d-models/santa-maria-de-taull-vall-de-boi-77ef482ece5e4a6f8f8513dfcc846341
 - Terms: CC BY 4.0 
+
+## Santa Maria delle Grazie · Church and convent exterior
+- File: `santa-maria-delle-grazie-milan-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:84a24090-2239-4e54-8764-8fa0a2e239a5
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lombardia_145_D45460916_0101_DSMFirst.tiff, lombardia_145_D45460917_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Santiago de Jalpan · 5 m elevation surface
 - File: `santiago-de-jalpan-mission-precinct-inegi-surface-5m.glb`
@@ -3420,11 +3497,39 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Vicenza · Basilica Palladiana and historic centre
+- File: `vicenza-basilica-palladiana-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:f451a878-27b3-43be-bc19-6eeb1362392a
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles veneto_204_D45541154_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
+## Vicenza · Villa Almerico Capra (La Rotonda)
+- File: `vicenza-villa-almerico-capra-la-rotonda-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:f451a878-27b3-43be-bc19-6eeb1362392a
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles veneto_204_D45531155_0101_DSMFirst.tiff, veneto_204_D45531156_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
 ## Vienna Hofburg and MuseumsQuartier precinct
 - File: `vienna-hofburg-bev-surface-1m.glb`
 - Credit: Bundesamt für Eich- und Vermessungswesen (BEV) and Austria’s state geodata providers
 - Source: https://doi.org/10.48677/8a18093f-07a2-408c-8f59-aa1cc1e87935
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Villa Adriana · Hadrian’s Villa
+- File: `villa-adriana-hadrian-s-villa-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:d53d84c9-75c5-44fb-9d7e-88f4b22db95f
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lazio_140_D41931277_0101_DSMFirst.tiff, lazio_140_D41941277_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
+
+## Villa d’Este · Palace and gardens
+- File: `villa-d-este-tivoli-gardens-pst-lidar.glb`
+- Credit: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:d53d84c9-75c5-44fb-9d7e-88f4b22db95f
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Ministero dell’Ambiente e della Sicurezza Energetica · Piano Straordinario di Telerilevamento Ambientale. DSM FIRST LiDAR, nominal 1 m. Source tiles lazio_140_D41961279_0101_DSMFirst.tiff. Cropped, reprojected and converted to GLB by Castalia Institute.
 
 ## Villa La Magia, 1 m surface
 - File: `villa-la-magia-toscana-dsm-1m.glb`
