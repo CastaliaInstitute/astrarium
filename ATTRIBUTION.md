@@ -44,6 +44,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/tomb-of-ines-de-castro-alcobaca-monastery-pl-0aed9537bc154d469dad44c8ad25f04c
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Aleppo · Umayyad Mosque minaret before destruction
+- File: `aleppo-umayyad-mosque-minaret-spherical-photogrammetry.glb`
+- Credit: Università Politecnica delle Marche (UNIVPM) · XRculture
+- Source: https://doi.org/10.5281/zenodo.18444464
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Selected Alhambra buildings and surrounding ground
 - File: `alhambra-architectural-ensemble-photogrammetry.glb`
 - Credit: pablosanco
@@ -67,7 +74,7 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Claus Henkensiefken, Deutsches Museum
 - Source: https://doi.org/10.22000/729
 - Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
-- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+- This adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Altenmünster of Lorsch, 1 m surface
 - File: `altenmunster-of-lorsch-hlbg-1m.glb`
@@ -86,6 +93,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Rijkswaterstaat / Actueel Hoogtebestand Nederland
 - Source: https://service.pdok.nl/rws/actueel-hoogtebestand-nederland/atom/dsm_05m.xml
 - Terms: CC0 1.0 
+
+## Troy · Archaeological ruins
+- File: `ancient-city-of-troy-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Keda Wang · FUNES.WORLD
+- Source: https://funes.world/entities/ancient-city-of-troy/models/fpqc9twcp8aa1gm3p4zovxna
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Anticosti fossil shoreline near the mouth of the Chicotte River
 - File: `anticosti-chicotte-river-hrdem-terrain-1m.glb`
@@ -172,6 +186,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://open.scayle.es/es/dataset/lidar-pnoa
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Wat Phra Si Sanphet at Ayutthaya
+- File: `ayutthaya-wat-phra-si-sanphet-scan.glb`
+- Credit: Agisoft · Survey capture by CyArk
+- Source: https://zenodo.org/records/10386692
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Aztec Ruins National Monument terrain
 - File: `aztec-ruins-usgs-terrain-1m.glb`
 - Credit: U.S. Geological Survey 3D Elevation Program
@@ -189,6 +210,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Derived from PNOA 2025 Ortoimágenes Verdaderas, Instituto Geográfico Nacional de España
 - Source: https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Khayiminga temple interior at Bagan
+- File: `bagan-khayiminga-interior.glb`
+- Credit: Miguel Bandera · Survey capture by CyArk
+- Source: https://zenodo.org/records/10236353
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Balandra Zone of Ecological Conservation and Community Interest · 5 m elevation surface
 - File: `balandra-reference-area-inegi-surface-5m.glb`
@@ -359,6 +387,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
 - Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
 
+## Bulguksa · Yeonhwa and Chilbo Bridges
+- File: `bulguk-monastery-yeonhwa-and-chilbo-bridges-funes-photogrammetry.glb`
+- Credit: Keda Wang · FUNES.WORLD
+- Source: https://funes.world/entities/bulguk-monastery-yeonhwa-and-chilbo-bridges/models/s4poblnuhq3dklien814p4yb
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Burgos Cathedral and surrounding streets
 - File: `burgos-cathedral-scayle-color-lidar.glb`
 - Credit: PNOA LiDAR · CNIG, Junta de Castilla y León and ITACyL · distributed by SCAYLE
@@ -434,6 +469,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
+## Cappadocia · St. Theodore Church, eastern exedra
+- File: `cappadocia-st-theodore-eastern-exedra.glb`
+- Credit: Tacettin Yücel İpek, Bahadır Kulavuz, Tolga Bakırman, and Bülent Bayram
+- Source: https://zenodo.org/records/17099510
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Carcassonne medieval citadel
 - File: `carcassonne-fortified-city-lidar-05m.glb`
 - Credit: IGN LiDAR HD
@@ -446,11 +488,32 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.usgs.gov/3d-elevation-program/about-3dep-products-services
 - Terms: Public domain 
 
+## Royal Palace of Caserta · Maria Carolina’s boudoir and bath
+- File: `caserta-maria-carolina-boudoir-and-bath.glb`
+- Credit: Gianluca Genovese, Daniele Caccavale and Vito Leonardo Chiechi · CHANGES Spoke 4
+- Source: https://doi.org/10.5281/zenodo.18956664
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Castel del Monte · exterior
+- File: `castel-del-monte-exterior-photogrammetry.glb`
+- Credit: Archéomatique
+- Source: https://sketchfab.com/3d-models/castel-del-monte-italie-b91b4c67ae3d44ad9b1b4f7489a3f2e4
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Causses and Cévennes landscape at the UNESCO reference point, 50 cm surface
 - File: `causses-and-cevennes-landscape-at-the-unesco-reference-point-ign-hd-0p5m.glb`
 - Credit: IGN LiDAR HD, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Tomb of the Reliefs, textured burial chamber
+- File: `cerveteri-tomb-of-the-reliefs-textured.glb`
+- Credit: Enzo d’Annibale, Emanuel Demetrescu and Daniele Ferdani, CNR
+- Source: https://doi.org/10.5281/zenodo.5639496
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Český Krumlov town centre and castle
 - File: `cesky-krumlov-surface-05m.glb`
@@ -463,6 +526,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## Palacio Tschudi at Chan Chan
+- File: `chan-chan-palacio-tschudi-scan.glb`
+- Credit: PolarNick239 · Survey capture by CyArk
+- Source: https://zenodo.org/records/10290503
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Changdeokgung Palace entrance steps
 - File: `changdeokgung-entrance-stairs-mesh.glb`
@@ -481,6 +551,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Gyeongju · Cheomseongdae Observatory
+- File: `cheomseongdae-observatory-funes-photogrammetry.glb`
+- Credit: Keda Wang, Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/cheomseongdae-observatory/models/sf84irvn2v4jfzhkcobm2o06
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Temple and grounds at Chichen Itza
 - File: `chichen-itza-temple-aerial.glb`
@@ -505,6 +582,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: © GeoBasis-DE / LVermGeo ST, dl-de/by-2-0 (data modified)
 - Source: https://geodatenportal.sachsen-anhalt.de/gfds/de/gdp-dom-bdom-lsa.html
 - Terms: Data Licence Germany – Attribution 2.0 https://www.govdata.de/dl-de/by-2-0
+
+## Stari Ras · Church of St Peter and St Paul
+- File: `church-of-the-holy-apostles-peter-and-paul-in-novi-pazar-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/church-of-the-holy-apostles-peter-and-paul-in-novi-pazar/models/sczv1splp8418uoni412di1o
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Cirque de Gavarnie upper valley and waterfall setting, 50 cm surface
 - File: `cirque-de-gavarnie-headwall-and-approach-ign-hd-0p5m.glb`
@@ -542,6 +626,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Geobasis NRW, DOM1
 - Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
 - Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
+## Qufu · Temple of Confucius
+- File: `confucius-temple-of-qufu-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Yixuan Xie · FUNES.WORLD
+- Source: https://funes.world/entities/confucius-temple-of-qufu/models/fk8jwcv8f35707yf8f5pg745
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Stela N at Copan
+- File: `copan-stela-n-scan.glb`
+- Credit: AtsushiNoguchi
+- Source: https://zenodo.org/records/10353926
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Cordouan Lighthouse, 50 cm surface
 - File: `cordouan-lighthouse-ign-hd-0p5m.glb`
@@ -585,6 +683,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.48677/9343a5d1-3de1-49b5-aff2-e55b2979fdf8
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Mount Taishan · Dai Temple
+- File: `dai-temple-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Yixuan Xie · FUNES.WORLD
+- Source: https://funes.world/entities/dai-temple/models/blr2kw9jipas5xbyqp2k0odp
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## House of Saint Ananias exterior in Damascus
+- File: `damascus-ananias-chapel-exterior.glb`
+- Credit: Fovea · Survey capture by Directorate General of Antiquities and Museums and CyArk
+- Source: https://zenodo.org/records/10347753
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Danevirke Kovirke Area 7 · 1 m terrain
 - File: `danevirke-kovirke-area-7-lvermgeo-dgm1.glb`
 - Credit: GeoBasis-DE / LVermGeo SH · DGM1 · 2024
@@ -604,11 +716,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
 - Attribution: Contains information licensed under the Open Government Licence – Canada.
 
+## Mount Wutai · Foguang Monastery East Hall
+- File: `daxiongbao-hall-of-foguang-monastery-wutai-funes-photogrammetry.glb`
+- Credit: Huan Xu, Yixuan Xie · FUNES.WORLD
+- Source: https://funes.world/entities/foguang-monastery-on-mount-wutai/models/s5v3475fbaihflzq1g0e1aet
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Delloye pit and mining history centre, 50 cm surface
 - File: `delloye-pit-and-mining-history-centre-ign-hd-0p5m.glb`
 - Credit: IGN LiDAR HD, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Delos · Sanctuary of Apollo and Sacred Lake Quarter
+- File: `delos-apollo-sanctuary-and-sacred-lake.glb`
+- Credit: Ephorate of Antiquities of Cyclades, Greek Ministry of Culture · ARCHAEORAMA · survey by Astrolabe Engineering
+- Source: https://www.europeana.eu/en/item/1525/21_15123_d00lUhrFZ
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Cromford Mill and the Derwent Valley
 - File: `derwent-valley-cromford-mill-surface-1m.glb`
@@ -640,6 +766,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Eastern Qing Tombs · Yuling Small Stele Pavilion
+- File: `eastern-qing-tombs-yuling-mausoleum-small-stele-pavilion-funes-photogrammetry.glb`
+- Credit: Bo Hu · FUNES.WORLD
+- Source: https://funes.world/entities/eastern-qing-tombs-yuling-mausoleum-small-stele-pavilion/models/rvnct086eoujhwxgv3ksv1ep
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Ani · Ebul Manucher Mosque
+- File: `ebul-manucher-mosque-funes-photogrammetry.glb`
+- Credit: FUNES.WORLD
+- Source: https://funes.world/entities/ebul-manucher-mosque
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Edinburgh Castle precinct, 0.5 m surface
 - File: `edinburgh-castle-precinct-scottish-lidar.glb`
@@ -685,6 +825,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/elephanta-caves-mumbai-india-b3152003546c44e49b7e0d5bcedd6193
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Ellora Caves · small dvarapala guardian
+- File: `ellora-c2016-floor2-little-dwarapala-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Winged Nike relief at Ephesus
 - File: `ephesus-nike-relief-photogrammetry.glb`
 - Credit: Moshe Caine
@@ -714,6 +861,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: USGS 3D Elevation Program
 - Source: https://data.usgs.gov/datacatalog/data/USGS:77ae0551-c61e-4979-aedd-d797abdcde0e
 - Terms: Public domain 
+
+## Historic Centre of Évora · Roman Temple
+- File: `evora-roman-temple-scan.glb`
+- Credit: Global Digital Heritage and GDH-Afrika
+- Source: https://sketchfab.com/3d-models/roman-temple-of-evora-935f17a3824d49f7b2505a0686450d51
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Fagus Factory in Alfeld · 20 cm surface
 - File: `fagus-factory-lgln-bdom20.glb`
@@ -823,6 +977,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Genoa · Strade Nuove and Palazzi dei Rolli · 0.5 m LiDAR surface
+- File: `genoa-palazzi-dei-rolli-aerial-lidar-surface-0p5m.glb`
+- Credit: Comune di Genova · DSM 50 cm (area urbanizzata)
+- Source: https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=c_d969%3Ac39859c3-3aad-45b5-a474-0bfaa854bddf
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Comune di Genova · DSM 50 cm (area urbanizzata), October 2018 aerial LiDAR. Cropped and converted to a 3D mesh by Castalia Institute.
+
+## Xi’an · Great Wild Goose Pagoda
+- File: `giant-wild-goose-pagoda-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Yixuan Xie · FUNES.WORLD
+- Source: https://funes.world/entities/giant-wild-goose-pagoda/models/abya6svig3kzhozcwzxz6q28
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Giant’s Causeway basalt formation, textured mesh
 - File: `giants-causeway-megalitharchive-textured.glb`
 - Credit: megalitharchive, via Artheon Museum
@@ -884,6 +1052,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/DEM_TimeSeries_AllUsers/ImageServer
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Divriği · Great Mosque and Hospital
+- File: `great-mosque-and-hospital-of-divrigi-1-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Yixuan Xie, Hanyang Wang · FUNES.WORLD
+- Source: https://funes.world/entities/great-mosque-and-hospital-of-divrigi-1/models/ht7censakbyaslirp8iuw8jd
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Kuwohi summit and eastern slopes
 - File: `great-smoky-mountains-kuwohi-1m.glb`
 - Credit: USGS 3D Elevation Program
@@ -895,6 +1070,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Daniel Löwenborg and Ezekia Mtetwa, Uppsala University
 - Source: https://doi.org/10.5281/zenodo.22830280
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Bursa · Green Mosque and Green Tomb
+- File: `green-mosque-and-green-tomb-1-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/green-mosque-and-green-tomb-1/models/nm1eyvo3zz2oghcbufuyqe6f
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Grundwiesen archaeological landscape · 25 cm terrain
 - File: `grundwiesen-lgl-bw-dgm025.glb`
@@ -933,6 +1115,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
+## Haeinsa · Monastery exterior
+- File: `haein-monastery-funes-photogrammetry.glb`
+- Credit: Keda Wang, Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/haein-monastery/models/tne772y9r5s94fbajeqmb49v
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Rural setting of Bortom Åa at Fågelsjö in Hälsingland
 - File: `halsingland-bortom-aa-arcticdem-surface-2m.glb`
 - Credit: Polar Geospatial Center, University of Minnesota · ArcticDEM v4.1
@@ -951,6 +1140,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Head-Smashed-In Buffalo Jump · eastern survey strip
+- File: `head-smashed-in-eastern-survey-strip-color-lidar.glb`
+- Credit: Southern Alberta Institute of Technology · University of Calgary Digital Heritage Laboratory
+- Source: https://doi.org/10.5683/SP2/WM7A8X
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Herbert and Katherine Jacobs House terrain
 - File: `herbert-jacobs-house-usgs-terrain-1m.glb`
 - Credit: U.S. Geological Survey 3D Elevation Program
@@ -962,7 +1158,7 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: fredpalmer101
 - Source: https://zenodo.org/records/10305565
 - Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
-- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+- This adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Hierapolis theatre textured mesh
 - File: `hierapolis-theatre-photogrammetry.glb`
@@ -1055,6 +1251,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://geodatenportal.sachsen-anhalt.de/gfds/de/gdp-dom-bdom-lsa.html
 - Terms: Data Licence Germany – Attribution 2.0 https://www.govdata.de/dl-de/by-2-0
 
+## Tomb of Tu Duc at Hué
+- File: `hue-tomb-of-tu-duc-scan.glb`
+- Credit: Miguel Bandera · Survey capture by CyArk
+- Source: https://zenodo.org/records/10363230
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Hyde Park Barracks and nearby city terrain
 - File: `hyde-park-barracks-setting-terrain-5m.glb`
 - Credit: Commonwealth of Australia · Geoscience Australia
@@ -1097,6 +1300,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463682929
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F13C68a2. Edición 2018. Recorte y conversión 3D por Castalia Institute.
+
+## Bukhara · Ismail Samani Mausoleum
+- File: `ismail-samani-mausoleum-funes-photogrammetry.glb`
+- Credit: Bo Hu · FUNES.WORLD
+- Source: https://funes.world/entities/ismail-samani-mausoleum/models/upowpizwklvmvn7c9ahnaz82
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Jægersborg Dyrehave around the Hermitage · airborne lidar
 - File: `jaegersborg-dyrehave-hermitage-dhm-lidar.glb`
@@ -1320,7 +1530,7 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Hillforts.eu, adapted from Lithuania Geoportal airborne lidar
 - Source: https://opendata.hillforts.eu/3D_models_of_hillforts/Lithuania/Aukstaitija/Lizdeikos_kalnas/ThreeJs/
 - Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
-- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+- This adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Kew Gardens around the Palm House
 - File: `kew-palm-house-surface-1m.glb`
@@ -1509,6 +1719,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.sciencebase.gov/catalog/item/6aac9d8b1ba49b6a17badefa
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
 
+## Lijiang · Suocui Bridge
+- File: `lijiang-suocui-bridge-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/lijiang-suocui-bridge/models/a8a0cd9cpi96m1zf1feo8vca
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Litomyšl Castle and grounds
 - File: `litomysl-castle-surface-05m.glb`
 - Credit: ČÚZK / Land Survey Office, ZABAGED® DMP OK
@@ -1576,6 +1793,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Artur Coelho
 - Source: https://sketchfab.com/3d-models/basilica-mafra-fcb506b29f8e4e99961738ff480ff82e
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Mahabalipuram · carved temple wall
+- File: `mahabalipuram-temple-boundary-wall-photogrammetry.glb`
+- Credit: Harex-Studio
+- Source: https://sketchfab.com/3d-models/photogrammetry-of-mahabalipuram-temple-wall-801e36b73d6b49078d8914cb3cb0b73d
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Malbork Castle around the High Castle
 - File: `malbork-gugik-textured.glb`
@@ -1649,6 +1873,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://pnoa.ign.es/pnoa-lidar/productos-a-descarga
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Višegrad · Mehmed Paša Sokolović Bridge
+- File: `mehmed-pasa-sokolovic-bridge-1-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/mehmed-pasa-sokolovic-bridge-1/models/x5la2h1kq90y1rk6noh0uar8
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Royal Exhibition Building exterior and immediate setting
 - File: `melbourne-exhibition-building-exterior-photomesh.glb`
 - Credit: City of Melbourne · 3D Textured Mesh (Photomesh) 2020
@@ -1685,6 +1916,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/meteora-greece-816105d6666843369c1af8e5427e56cf
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Historic centre of Mexico City · 1.5 m elevation surface
+- File: `mexico-city-historic-centre-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843191
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A39b4. Edición 2020. Recorte y conversión 3D por Castalia Institute.
+
 ## Miguasha fossil cliffs and shore
 - File: `miguasha-fossil-cliffs-hrdem-terrain-1m.glb`
 - Credit: Natural Resources Canada, CanElevation HRDEM
@@ -1705,12 +1943,26 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
 - Attribution: Contains information licensed under the Open Government Licence – Canada.
 
+## Modena Cathedral · Porta della Pescheria telamon
+- File: `modena-cathedral-porta-della-pescheria-telamone-photogrammetry.glb`
+- Credit: HEDU4.0
+- Source: https://sketchfab.com/3d-models/telamone-porta-della-pescheria-duomo-di-modena-343a8ed58ce1423c8a5565a08d31ee11
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Monarch Butterfly Biosphere Reserve reference landscape · 5 m elevation surface
 - File: `monarch-butterfly-reserve-reference-landscape-inegi-surface-5m.glb`
 - Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
 - Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463540441
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E14A26B3. Edición 2017. Recorte y conversión 3D por Castalia Institute.
+
+## Monreale Cathedral · carved cloister capitals
+- File: `monreale-cathedral-cloister-capital-scan.glb`
+- Credit: MatteoDellepiane
+- Source: https://sketchfab.com/3d-models/monreale-capital-abd3c86d83874e378bec06ebc3a4bde6
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Møns Klint at Dronningestolen · airborne lidar
 - File: `mons-klint-dronningestolen-dhm-lidar.glb`
@@ -1723,6 +1975,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## Monte Albán archaeological core · 1.5 m elevation surface
+- File: `monte-alban-archaeological-core-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843740
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14D47f3. Edición 2020. Recorte y conversión 3D por Castalia Institute.
 
 ## Monte San Giorgio summit
 - File: `monte-san-giorgio-summit-lidar-05m.glb`
@@ -1754,6 +2013,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Palaseanu-Lovejoy, Bisson, Spinetti, Buongiorno, Alexandrov and Cecere, USGS
 - Source: https://doi.org/10.5066/P9IGLDYE
 - Terms: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+## Shenyang · Mukden Palace
+- File: `mukden-palace-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/mukden-palace/models/yxv1axwpv0o6s1s06no9ymq0
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Museum Island, Berlin, 1 m surface
 - File: `museum-island-berlin-lgb-1m.glb`
@@ -1790,6 +2056,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## San Gennaro Catacombs · painted burial chamber
+- File: `naples-san-gennaro-fresco-8-photogrammetry.glb`
+- Credit: Global Digital Heritage
+- Source: https://sketchfab.com/3d-models/san-gennaro-catacomb-fresco-napoli-8-ccf2a68d17c147ea96aa4f246044c767
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Above-ground setting of Victoria Fossil Cave at Naracoorte
 - File: `naracoorte-victoria-fossil-cave-terrain-5m.glb`
@@ -1857,11 +2130,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.052026.25833.1
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Church of St. Sophia interior in Ohrid
+- File: `ohrid-saint-sophia-interior.glb`
+- Credit: Miguel Bandera · Survey capture by CyArk
+- Source: https://zenodo.org/records/10282916
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Okefenokee interior wetlands
 - File: `okefenokee-interior-usgs-1m.glb`
 - Credit: U.S. Geological Survey 3D Elevation Program
 - Source: https://www.usgs.gov/3d-elevation-program/about-3dep-products-services
 - Terms: Public domain 
+
+## Mostar · Old Bridge
+- File: `old-bridge-mostar-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/old-bridge-mostar/models/fttdqxgvd482v0ah3xnarxfn
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Old City of Zamość, 0.5 m surface
 - File: `old-city-of-zamosc-gugik-0p5m.glb`
@@ -1968,6 +2255,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/palmanova-fortified-town-lidar-aa64f6217dbe4dff8b3253be33fc8026
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Palmyra · Monumental Arch before destruction
+- File: `palmyra-monumental-arch-spherical-photogrammetry.glb`
+- Credit: Università Politecnica delle Marche (UNIVPM) · XRculture
+- Source: https://doi.org/10.5281/zenodo.18444464
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Hilltop geoglyphs south of Palpa
 - File: `palpa-hilltop-geoglyphs-aerial.glb`
 - Credit: PeterRP
@@ -1998,6 +2292,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## Pergamon · Acropolis
+- File: `pergamon-acropolis-funes-photogrammetry.glb`
+- Credit: Hanyang Wang, Keda Wang · FUNES.WORLD
+- Source: https://funes.world/entities/pergamon-acropolis/models/rey1iy2rngb7zdbfw23t38d5
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Petäjävesi Old Church and lakeshore terrain
 - File: `petajavesi-church-landscape-nls-terrain-2m.glb`
@@ -2275,6 +2576,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E14B75D4. Edición 2014. Recorte y conversión 3D por Castalia Institute.
 
+## San Luca portico interior, CINECA reconstruction
+- File: `san-luca-portico-interior-cineca.glb`
+- Credit: CINECA (2012), for the Museo della Storia di Bologna, Genus Bononiae
+- Source: https://opendata.comune.bologna.it/explore/dataset/bologna-3d-open-repository/
+- Terms: CC BY-NC-SA 3.0 Unported https://creativecommons.org/licenses/by-nc-sa/3.0/
+- This adapted GLB is distributed under CC BY-NC-SA 3.0 Unported. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Historic centre of San Miguel de Allende · 5 m elevation surface
 - File: `san-miguel-protective-town-inegi-surface-5m.glb`
 - Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
@@ -2355,11 +2663,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://open.scayle.es/es/dataset/lidar-pnoa
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Selimiye Mosque and Arasta Bazaar
+- File: `selimiye-mosque-and-selimiye-arasta-bazaar-funes-photogrammetry.glb`
+- Credit: Junpeng Jiang and Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/selimiye-mosque-and-selimiye-arasta-bazaar
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Semmering Railway around the Kalte Rinne Viaduct
 - File: `semmering-kalte-rinne-bev-surface-1m.glb`
 - Credit: Bundesamt für Eich- und Vermessungswesen (BEV) and Austria’s state geodata providers
 - Source: https://doi.org/10.48677/a541d69a-2320-451e-99d7-a09a4ea9003c
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Shaoshi Que Gates
+- File: `shaoshi-que-gates-funes-photogrammetry.glb`
+- Credit: Hanyang Wang, Keda Wang, Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/shaoshi-que-gates
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Shark Bay · Hamelin Pool bathymetry
 - File: `shark-bay-hamelin-pool-bathymetry-10m.glb`
@@ -2485,11 +2807,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Studenica Monastery
+- File: `studenica-monastery-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/studenica-monastery/models/zcoit0kr68ee1drjuwzrj6wb
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Studley Royal and Fountains Abbey ruins
 - File: `studley-royal-fountains-abbey-surface-1m.glb`
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Singapore Botanic Gardens · Sundial
+- File: `sundial-in-singapore-botanic-gardens-funes-photogrammetry.glb`
+- Credit: Hanyang Wang · FUNES.WORLD
+- Source: https://funes.world/entities/sundial-in-singapore-botanic-gardens
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Suomenlinna fortress buildings on Susisaari
 - File: `suomenlinna-susisaari-hel-photogrammetry.glb`
@@ -2533,6 +2869,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/modeles-numeriques-de-terrain-mnt-des-iles-de-la-polynesie-francaise
 - Terms: Creative Commons Attribution https://opendefinition.org/licenses/cc-by/
 
+## Roman Circus of Tarraco — cavea access from Trinquet Vell
+- File: `tarraco-circus-cavea.glb`
+- Credit: Josep Maria Macias Solé, Josep Maria Puche Fontanilles, and Iván Fernández Pino
+- Source: https://doi.org/10.34810/DATA620
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Tatei Nihuetucame · 1.5 m elevation surface
 - File: `tatei-nihuetucame-inegi-surface-1p5m.glb`
 - Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
@@ -2551,6 +2894,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: ČÚZK / Land Survey Office, ZABAGED® DMP OK
 - Source: https://geoportal.gov.cz/php/micka/record/basic/CZ-CUZK-DMPOK?dlang=cze
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Teotihuacan archaeological core · 1.5 m elevation surface
+- File: `teotihuacan-archaeological-core-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551134504
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14B21B1. Edición 2025. Recorte y conversión 3D por Castalia Institute.
 
 ## Agave Landscape of Tequila reference area · 5 m elevation surface
 - File: `tequila-agave-reference-landscape-inegi-surface-5m.glb`
@@ -2571,6 +2921,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/la-e-hoang-thanh-thang-long-0ea555240bb14186a5b8f50d9b91aa01
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Temple of Heaven · Hall of Prayer for Good Harvests
+- File: `the-hall-of-prayer-for-good-harvests-funes-photogrammetry.glb`
+- Credit: mashiwei · FUNES.WORLD
+- Source: https://funes.world/entities/the-hall-of-prayer-for-good-harvests/models/zyyzub5aw52h63a4ctvwglwn
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Hattusha · King’s Gate
+- File: `the-king-s-gate-in-hattusa-funes-photogrammetry.glb`
+- Credit: Yixuan Xie, Kaiwei Liang · FUNES.WORLD
+- Source: https://funes.world/entities/the-king-s-gate-in-hattusa/models/i3d8fsi0204tloieykn82aos
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Þingvellir at the UNESCO reference location
 - File: `thingvellir-rift-landscape-arcticdem-surface-2m.glb`
 - Credit: Polar Geospatial Center, University of Minnesota · ArcticDEM v4.1
@@ -2582,6 +2946,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: aeroide
 - Source: https://sketchfab.com/3d-models/estatua-tierradentro-31ca10d5d0bb4f4aa3b45493d7dd3d37
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Tikal archaeological site lidar sample
+- File: `tikal-uniform-lidar-sample.glb`
+- Credit: Fovea · Survey capture by CyArk, University of California, Berkeley and xRez Studio
+- Source: https://zenodo.org/records/10288924
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Tlacotalpan historic zone and riverfront · 5 m elevation surface
 - File: `tlacotalpan-historic-zone-inegi-surface-5m.glb`
@@ -2601,6 +2972,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Toitū Te Whenua Land Information New Zealand (national composite) · Waikato Regional Council
 - Source: https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Tongdosa · Diamond Altar of Precepts
+- File: `tongdo-monastery-diamond-altar-of-precepts-1-funes-photogrammetry.glb`
+- Credit: Fengze Cao · FUNES.WORLD
+- Source: https://funes.world/entities/tongdo-monastery-diamond-altar-of-precepts-1/models/tvjk5yk219hich7jr0gp24ds
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Toruń Old Town around the market square
 - File: `torun-gugik-textured.glb`
@@ -2820,6 +3198,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://dataforsyningen.dk/asset/PDF/produkt_dokumentation/dhm-prodspec-v1.0.0.pdf
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Xixia Imperial Tombs · Archaeological remains
+- File: `western-xia-imperial-tombs-funes-photogrammetry.glb`
+- Credit: Fengze Cao, Yixuan Xie · FUNES.WORLD
+- Source: https://funes.world/entities/western-xia-imperial-tombs/models/v1hf59r5l0la49bc79812xyr
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- This adapted GLB is distributed under CC BY-NC 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Westminster Abbey exterior
 - File: `westminster-abbey.glb`
 - Credit: 333DDD
@@ -2899,6 +3284,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551168042
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A59D3. Edición 2026. Recorte y conversión 3D por Castalia Institute.
+
+## Xochimilco Federal District reference area · 1.5 m elevation surface
+- File: `xochimilco-federal-district-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463850038
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A49c1. Edición 2021. Recorte y conversión 3D por Castalia Institute.
+
+## Xochimilco 2 reference area · 1.5 m elevation surface
+- File: `xochimilco-second-reference-area-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843306
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A39f3. Edición 2020. Recorte y conversión 3D por Castalia Institute.
 
 ## Yagul and Mitla reference area · 5 m elevation surface
 - File: `yagul-and-mitla-reference-area-inegi-surface-5m.glb`
