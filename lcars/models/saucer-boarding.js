@@ -1,128 +1,195 @@
 import * as THREE from '../vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
-const up = new THREE.Vector3(0,1,0);
+const opening = { left: -1.04, right: -.43, bottom: .318, top: 1.15 };
+const cut = [
+  p => p.x - opening.left, p => opening.right - p.x,
+  p => p.y - opening.bottom, p => opening.top - p.y, p => -.24 - p.z
+];
 
-export function buildSaucerBoarding(hullMaterial, aluminum, trim, gasket, wheelClearance, animate) {
-  const underside = new THREE.Group();
+function appendTriangles(polygon, positions, normals) {
+  for (let i = 1; i + 1 < polygon.length; i++) {
+    for (const vertex of [polygon[0], polygon[i], polygon[i + 1]]) {
+      positions.push(vertex.point.x, vertex.point.y, vertex.point.z);
+      normals.push(vertex.normal.x, vertex.normal.y, vertex.normal.z);
+    }
+  }
+}
+
+function geometryFrom(positions, normals) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  return geometry;
+}
+
+// Cut the opening from the actual shell triangles. Retain the clipped surface as the door skin.
+export function cutBoardingOpening(mesh) {
+  mesh.updateMatrix();
+  const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrix);
+  const { position, normal } = mesh.geometry.attributes;
+  const index = mesh.geometry.index;
+  const frame = { points: [], normals: [] }, door = { points: [], normals: [] };
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    let inside = [0, 1, 2].map(offset => {
+      const vertex = index ? index.getX(i + offset) : i + offset;
+      return {
+        point: new THREE.Vector3().fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrix),
+        normal: new THREE.Vector3().fromBufferAttribute(normal, vertex).applyNormalMatrix(normalMatrix)
+      };
+    });
+    for (const distance of cut) {
+      if (!inside.length) break;
+      const keep = [], reject = [];
+      let a = inside.at(-1), da = distance(a.point);
+      for (const b of inside) {
+        const db = distance(b.point);
+        if ((da >= 0) !== (db >= 0)) {
+          const fraction = da / (da - db);
+          const edge = { point: a.point.clone().lerp(b.point, fraction), normal: a.normal.clone().lerp(b.normal, fraction).normalize() };
+          keep.push(edge);
+          reject.push(edge);
+        }
+        (db >= 0 ? keep : reject).push(b);
+        a = b;
+        da = db;
+      }
+      appendTriangles(reject, frame.points, frame.normals);
+      inside = keep;
+    }
+    appendTriangles(inside, door.points, door.normals);
+  }
+  if (!door.points.length) return null;
+  mesh.geometry = geometryFrom(frame.points, frame.normals);
+  mesh.position.set(0, 0, 0);
+  mesh.rotation.set(0, 0, 0);
+  mesh.scale.set(1, 1, 1);
+  mesh.updateMatrix();
+  return geometryFrom(door.points, door.normals);
+}
+
+export function buildSaucerBoarding(paint, aluminum, trim, gasket, clearance, animate) {
+  const assembly = new THREE.Group();
+  const hinge = new THREE.Group();
+  hinge.name = 'Port cockpit airstair hinge';
+  const sill = new THREE.Vector3((opening.right + opening.left) / 2, opening.bottom, -1.052);
+  hinge.position.copy(sill);
+  assembly.add(hinge);
+
   const stairs = new THREE.Group();
   stairs.name = 'Rear-left boarding stairs';
-  const sill = new THREE.Vector3(-.53,-.64,-.51);
-  const toe = new THREE.Vector3(sill.x,-wheelClearance,-1.62);
+  hinge.add(stairs);
+  const fold = new THREE.Group();
+  stairs.add(fold);
+  const toe = new THREE.Vector3(sill.x, -clearance, -2.34);
+  const panel = new THREE.Vector3(0, .83, .37);
+  const panelLength = panel.length();
+  const panelAngle = Math.atan2(panel.z, panel.y);
+  const extensionLength = 1.04;
+  const stairWidth = .56;
+  const skins = [];
+  const deckMaterial = new THREE.MeshStandardMaterial({ color: 0x879aa7, metalness: .28, roughness: .55,
+    emissive: 0x43596a, emissiveIntensity: .30 });
+  const lightMaterial = new THREE.MeshBasicMaterial({ color: 0xffd4a1 });
 
-  // A patch of the curved belly is the hatch. The same vertices seal the opening when stowed.
-  const columns = 96, rows = 72;
-  const skin = new THREE.SphereGeometry(1,columns,rows).scale(2.03,.56,1.20).translate(.16,-.17,0);
-  const frame = [], panel = [];
-  const source = skin.index.array;
-  const vertices = skin.attributes.position;
-  for (let i=0; i<source.length; i+=3) {
-    const a=source[i], b=source[i+1], c=source[i+2];
-    // The cabin floor covers this upper cap. Keep the belly out of the cockpit aisle.
-    if (Math.max(vertices.getY(a),vertices.getY(b),vertices.getY(c)) > .29) continue;
-    const row = Math.floor(Math.min(a,b,c)/(columns+1));
-    const column = Math.min(a%(columns+1),b%(columns+1),c%(columns+1));
-    const destination = row >= 57 && row < 64 && column >= 80 && column < 87 ? panel : frame;
-    destination.push(a,b,c);
-  }
-  const doorPivot = new THREE.Group();
-  doorPivot.position.set(-.48,-.65,-.185);
-  const movingSkin = skin.clone().setIndex(panel).translate(-doorPivot.position.x,-doorPivot.position.y,-doorPivot.position.z);
-  skin.setIndex(frame);
-  const fixedHull = new THREE.Mesh(skin,hullMaterial);
-  fixedHull.name = 'Lower hull with port access opening';
-  const hatch = new THREE.Mesh(movingSkin,hullMaterial);
-  hatch.name = 'Curved underside boarding hatch';
-  doorPivot.add(hatch);
-  underside.add(fixedHull,doorPivot,stairs);
-
-  const stepMaterial = new THREE.MeshStandardMaterial({
-    color:0xb2b9be, roughness:.61, metalness:.36, emissive:0x425566, emissiveIntensity:.21
-  });
-  const lampMaterial = new THREE.MeshBasicMaterial({ color:0xffd298 });
-  const barGeometry = new THREE.CylinderGeometry(1,1,1,10);
-  const start = new THREE.Vector3(), end = new THREE.Vector3(), axis = new THREE.Vector3();
-
-  function part(parent, geometry, material) {
-    const mesh = new THREE.Mesh(geometry,material);
+  function box(parent, material, size, position) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.position.set(...position);
     parent.add(mesh);
     return mesh;
   }
 
-  function box(parent,material,x,y,z) {
-    return part(parent,new THREE.BoxGeometry(x,y,z),material);
+  // This inner deck is bolted to the painted outer skin and rotates with it.
+  box(hinge, deckMaterial, [stairWidth,.045,panelLength], [0,panel.y/2,panel.z/2+.078])
+    .rotation.x = panelAngle - Math.PI / 2;
+  fold.position.copy(panel);
+  const extensionEnd = panel.clone().normalize().multiplyScalar(extensionLength);
+  box(fold, paint, [stairWidth,.077,extensionLength], [0,extensionEnd.y/2,extensionEnd.z/2+.040])
+    .rotation.x = panelAngle - Math.PI / 2;
+
+  function steps(parent, length, count) {
+    const direction = panel.clone().normalize();
+    return Array.from({ length: count }, (_, i) => {
+      const fraction = (i + .56) / count;
+      const y = direction.y * fraction * length, z = direction.z * fraction * length;
+      const tread = new THREE.Group();
+      tread.position.set(0,y,z+.055);
+      parent.add(tread);
+      box(tread,aluminum,[stairWidth-.032,.052,.19],[0,0,0]);
+      box(tread,gasket,[stairWidth-.075,.008,.075],[0,.03,0]);
+      for (const side of [-1,1]) box(tread,lightMaterial,[.018,.016,.075],[side*(stairWidth/2-.034),.028,0]);
+      return tread;
+    });
   }
 
-  function barBetween(mesh,x,y,z,xx,yy,zz,radius) {
-    start.set(x,y,z);
-    end.set(xx,yy,zz);
-    axis.subVectors(end,start);
-    mesh.position.addVectors(start,end).multiplyScalar(.5);
-    mesh.scale.set(radius,Math.max(.001,axis.length()),radius);
-    mesh.quaternion.setFromUnitVectors(up,axis.normalize());
+  const upperSteps = steps(stairs,panelLength,3);
+  const lowerSteps = steps(fold,extensionLength,4);
+  const jambs = new THREE.Group();
+  jambs.name = 'Illuminated cockpit hatch';
+  assembly.add(jambs);
+  for (const x of [opening.left+.008,opening.right-.008]) {
+    const points = [[x,.33,-1.06],[x,.74,-.98],[x,1.13,-.58]];
+    for (let i=1;i<points.length;i++) {
+      const a=new THREE.Vector3(...points[i-1]), b=new THREE.Vector3(...points[i]);
+      const light = new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,a.distanceTo(b),10),lightMaterial);
+      light.position.addVectors(a,b).multiplyScalar(.5);
+      light.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());
+      jambs.add(light);
+    }
   }
+  box(jambs,trim,[.58,.058,.25],[sill.x,sill.y-.018,sill.z+.114]);
+  const doorwayLight = new THREE.PointLight(0xffddac,17,13,2);
+  doorwayLight.position.set(sill.x,.81,-1.14);
+  jambs.add(doorwayLight);
 
-  const recess = new THREE.Group();
-  recess.name = 'Recessed boarding well';
-  const ceiling = box(recess,gasket,.58,.04,.55);
-  ceiling.position.set(sill.x,-.54,-.39);
-  for (const edge of [-1,1]) {
-    const light = box(recess,lampMaterial,.035,.028,.37);
-    light.position.set(sill.x+edge*.145,-.567,-.40);
-  }
-  underside.add(recess);
-
-  const treads = Array.from({length:6}, () => {
-    const tread = box(stairs,stepMaterial,.47,.048,.19);
-    const grip = box(stairs,gasket,.42,.009,.074);
-    return {tread,grip};
-  });
-  const rails = [-1,1].map(side => ({
-    x:sill.x+side*.223,
-    stringer:part(stairs,barGeometry,trim),
-    post:part(stairs,barGeometry,aluminum),
-    footPost:part(stairs,barGeometry,aluminum),
-    handrail:part(stairs,barGeometry,aluminum)
-  }));
-  const landing = box(stairs,stepMaterial,.46,.053,.24);
-  landing.position.set(sill.x,sill.y-.015,sill.z+.028);
-
-  let extension = animate ? 0 : 1;
+  let amount = animate ? 0 : 1;
   let requested = true;
-  function update(dt, ground = () => -wheelClearance) {
-    extension = clamp(extension + (requested ? dt : -dt) / 1.15,0,1);
-    const opening = smoothstep(extension,0,.43);
-    const travel = smoothstep(extension,.26,1);
-    const reachedGround = clamp(ground(toe.x,toe.z)+.048,-1.42,sill.y-.085);
-    toe.y = lerp(sill.y-.085,reachedGround,travel);
+  function update(dt, ground = () => -clearance) {
+    amount = clamp(amount + (requested ? dt : -dt) / 1.30,0,1);
+    const release = smoothstep(amount,0,.77);
+    const extend = smoothstep(amount,.34,1);
+    const fullLength = panelLength + extensionLength;
+    const y = clamp(ground(toe.x,toe.z) + .05, sill.y-fullLength+.08,sill.y-.15);
+    const rise = y-sill.y;
+    const run = -Math.sqrt(fullLength ** 2 - rise ** 2);
+    const dropAngle = Math.atan2(run,rise) - panelAngle;
+    hinge.rotation.x = release*dropAngle;
+    fold.rotation.x = lerp(Math.PI,0,extend);
+    toe.set(sill.x,y,sill.z+run);
+    stairs.visible = amount > .17;
+    fold.visible = amount > .31;
+    jambs.visible = amount > .06;
+    for (const skin of skins) skin.morphTargetInfluences[0] = smoothstep(amount,.09,.69);
+    for (const step of upperSteps) step.rotation.x = -hinge.rotation.x;
+    for (const step of lowerSteps) step.rotation.x = -hinge.rotation.x-fold.rotation.x;
+  }
 
-    doorPivot.rotation.x = -1.47*opening;
-    recess.visible = opening>.08;
-    stairs.visible = travel>.007;
-    if (!stairs.visible) return;
-    const footZ = lerp(sill.z-.13,toe.z,travel);
-    for (const [index,{tread,grip}] of treads.entries()) {
-      const fraction = (index+1)/treads.length;
-      tread.position.set(sill.x,lerp(sill.y,toe.y,fraction),lerp(sill.z,footZ,fraction));
-      grip.position.copy(tread.position);
-      grip.position.y += .027;
+  function fitDoor(mesh) {
+    const skin = cutBoardingOpening(mesh);
+    if (!skin) return;
+    skin.translate(-sill.x,-sill.y,-sill.z);
+    // Flush skin sections flatten against the stair deck as the linkage opens.
+    const deployed = skin.attributes.position.clone();
+    for (let i = 0; i < deployed.count; i++) {
+      deployed.setZ(i, deployed.getY(i) * (panel.z / panel.y) - .040);
     }
-
-    const railHeight = .28*smoothstep(travel,.27,.93);
-    const topY=sill.y+.027, topZ=sill.z-.12;
-    const footY=toe.y+.024, postZ=footZ+.065;
-    for (const {x,stringer,post,footPost,handrail} of rails) {
-      barBetween(stringer,x,topY-.06,topZ,x,footY-.043,postZ,.032);
-      barBetween(post,x,topY,topZ,x,topY+railHeight,topZ,.018);
-      barBetween(footPost,x,footY,postZ,x,footY+railHeight,postZ,.018);
-      barBetween(handrail,x,topY+railHeight,topZ,x,footY+railHeight,postZ,.025);
-    }
+    skin.morphAttributes.position = [deployed];
+    const shell = new THREE.Mesh(skin,paint);
+    shell.name = 'Curved underside boarding hatch';
+    skins.push(shell);
+    hinge.add(shell);
   }
 
   function setDeployed(open) {
     requested = open;
     if (!animate) update(Infinity);
   }
+
+  function contains(object) {
+    for (let part = object; part; part = part.parent) if (part === hinge) return true;
+    return false;
+  }
+
   update(0);
-  return { underside, stairs, sill, toe, update, setDeployed };
+  return { assembly, stairs, sill, toe, update, setDeployed, fitDoor, contains };
 }

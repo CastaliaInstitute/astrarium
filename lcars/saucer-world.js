@@ -22,7 +22,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=334';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=335';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
@@ -105,7 +105,7 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true });
+  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true, boardingAccess: true });
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
   for (const button of dashboardButtons) {
     const plate = document.createElement('canvas');
@@ -384,7 +384,7 @@ async function start() {
   function hitBoardingStairs(event) {
     if (domain !== 'earth' || isFlying || driving || cameraView !== 'follow' || !stairs?.visible) return false;
     aimAtPointer(event);
-    return boardingRay.intersectObject(ship, true).find(renderedHit)?.object.parent === stairs;
+    return boarding.contains(boardingRay.intersectObject(ship, true).find(renderedHit)?.object);
   }
 
   function aimAtPointer(event, view = camera) {
@@ -2409,6 +2409,7 @@ async function start() {
     updateLandingGear(onWheels || landing, parkedOnLand ? Infinity : dt,
       onWheels ? worldWheelGround : undefined, driving ? speed / hullMetresPerUnit : 0);
     boarding.update(dt, parkedOnLand ? worldWheelGround : undefined);
+    cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
     const narrow = camera.aspect < .85;
     const openWater = floor < -minimumDiveDepth;
@@ -2848,6 +2849,7 @@ async function start() {
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now);
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       boarding.update(dt);
+      cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
       const fittedHull = bodyMode.digestive && dashboardVisible && ship.parent === scene;
@@ -3038,6 +3040,7 @@ async function start() {
       updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
       boarding.update(dt);
+      cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     }
     if (!activeTrenchCamera && cameraView === 'cockpit' && now >= nextFlightFeed) {
       nextFlightFeed = now + 72;
@@ -3046,7 +3049,18 @@ async function start() {
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);
+    const cabinThroughHatch = domain === 'earth' && !cabin.visible && stairs.visible && ship.visible;
+    if (cabinThroughHatch) {
+      cabin.position.copy(ship.position);
+      cabin.quaternion.copy(ship.quaternion);
+      cabin.scale.copy(ship.scale).multiplyScalar(.993);
+      cabin.visible = true;
+    }
     renderer.render(viewScene, displayCamera);
+    if (cabinThroughHatch) {
+      cabin.scale.copy(ship.scale);
+      cabin.visible = false;
+    }
     if (activeTrenchCamera) {
       $('objectMarker').hidden = true;
       trenchMagnifier.render(renderer, viewScene, activeTrenchCamera, now);
