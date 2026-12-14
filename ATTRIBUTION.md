@@ -2130,6 +2130,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.052026.25833.1
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Historic centre of Oaxaca · 1.5 m elevation surface
+- File: `oaxaca-historic-centre-mosaic-inegi-surface-1p5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843757
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, modelos digitales de elevación de superficie E14D47F1 (2020), E14D47F2 (2020), E14D47F3 (2020), E14D47F4 (2020). Mosaico, recorte y conversión 3D por Castalia Institute.
+
 ## Church of St. Sophia interior in Ohrid
 - File: `ohrid-saint-sophia-interior.glb`
 - Credit: Miguel Bandera · Survey capture by CyArk
