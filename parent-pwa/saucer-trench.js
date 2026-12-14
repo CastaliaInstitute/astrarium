@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { createTrenchWildlife } from './saucer-trench-wildlife.js';
 import { earthRadius } from './saucer-flight-scale.js?v=283';
 
 export const challengerDeep = Object.freeze({
@@ -57,10 +58,11 @@ export async function loadChallengerDeep() {
       vec2 p=sedimentPoint.xz;
       float broad=bedNoise(p*.035);
       float grains=bedNoise(p*6.3);
+      float silt=bedNoise(p*175.)+.35*bedNoise(p*420.);
       float contour=.5+.5*sin(p.x*.64+p.y*.27+bedNoise(p*.21)*5.4);
       float clasts=smoothstep(.71,.91,bedNoise(p*1.73));
-      diffuseColor.rgb*=.65+.28*broad+.13*grains+.13*contour+.11*clasts;
-      float relief=.038*contour+.045*clasts+.009*grains;
+      diffuseColor.rgb*=.65+.28*broad+.13*grains+.13*contour+.11*clasts+.24*(silt-.675);
+      float relief=.038*contour+.045*clasts+.009*grains+.00018*silt;
     `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
       vec3 rx=cross(py,normal),ry=cross(normal,px);
@@ -85,8 +87,11 @@ export async function loadChallengerDeep() {
     rock.setMatrixAt(i, pebble.matrix);
   }
   group.add(rock);
+  const wildlife = createTrenchWildlife((x, z) => sample(x, z) - (x * x + z * z) / (2 * earthRadius));
+  wildlife.group.visible = false;
+  group.add(wildlife.group);
   return {
-    group, mesh, size,
+    group, mesh, size, wildlife,
     elevation(lat, lon) { return sample((lon - originLon) * longitudeScale, (originLat - lat) * earthRadius); }
   };
 }

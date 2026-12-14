@@ -96,6 +96,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .landmark-view span{background:#091827e6;border-radius:6px;padding:6px 10px;text-align:center}
 .landmark-view button{pointer-events:auto;min-height:44px}
 .flight-drawer[open] ~ .landmark-view{display:none}
+#trenchWildlifeControls:not([hidden]){
+  top:calc(max(8px,env(safe-area-inset-top)) + 34px);right:max(8px,env(safe-area-inset-right));
+  bottom:auto;left:auto;transform:none;justify-items:end
+}
 .terrain-credit{
   position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
   padding:3px 6px;border-radius:4px;background:#081421aa;font-size:.69rem
@@ -443,6 +447,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <span id="landmarkViewName"></span>
     <button id="exitLandmark" type="button">Back to ship</button>
   </div>
+  <div class="landmark-view" id="trenchWildlifeControls" hidden>
+    <span id="trenchSpeciesName" hidden></span>
+    <div>
+      <button id="trenchSurveyToggle" type="button">Seafloor wildlife</button>
+      <button id="trenchSurveyNext" type="button" hidden>Next animal</button>
+    </div>
+  </div>
   <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
   <div class="terrain-credit" id="terrainCredits" hidden>
     <div id="trenchCredit" hidden><a href="https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html" target="_blank" rel="noopener">NOAA NCEI · 75 m multibeam bathymetry</a></div>
@@ -469,5 +480,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=376"></script>
+<script type="module" src="./saucer-world.js?v=377"></script>
 </body></html>
