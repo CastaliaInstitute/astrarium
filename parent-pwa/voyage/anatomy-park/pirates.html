@@ -15,6 +15,10 @@ canvas { width: min(100%, 120dvh); height: auto; margin-inline: auto; aspect-rat
 button { font: inherit; color: inherit; background: #422739; border: 1px solid #a77463; padding: .55rem .9rem; border-radius: .4rem; min-height: 44px }
 button:focus-visible,canvas:focus-visible { outline: 2px solid #ffcf83; outline-offset: 3px }
 output { font-variant-numeric: tabular-nums }
+#queue-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
+#queue-directions { display: flex; flex-wrap: wrap; gap: .32rem; }
+#queue-directions button { min-width: 44px; padding-inline: .67rem; }
+#follow-queue { background: #664224; border-color: #c39057; }
 #dock { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: .55rem; background: #130d16b3; }
 #dock > article { max-height: 100%; overflow: auto; box-sizing: border-box; width: min(100%, 36rem); padding: clamp(.55rem, 2vw, 1.1rem); border-radius: .5rem; border: 1px solid #a77463; background: #291b2b; display: grid; gap: .35rem; }
 #dock h2 { margin: 0; font: 700 clamp(1rem,3vw,1.5rem) Georgia,serif; color: #ffcf83; }
@@ -30,9 +34,10 @@ output { font-variant-numeric: tabular-nums }
 [hidden] { display: none !important }
 </style>
 <main>
-  <header><h1>Pirates of the Pancreas</h1><output id="cargo">Cargo 0 / 6</output></header>
+  <header><h1>Pirates of the Pancreas</h1><output id="cargo" hidden>Cargo 0 / 6</output></header>
   <div class="course">
-    <canvas width="960" height="540" tabindex="0" aria-label="Pirate ship course. Use left and right arrows to steer, or drag across the course."></canvas>
+    <canvas id="queue-view" width="960" height="540" tabindex="0" aria-label="Boardwalk queue. Use the arrow keys to walk to the boarding dock." hidden></canvas>
+    <canvas id="ride-view" width="960" height="540" tabindex="0" aria-label="Pirate ship course. Use left and right arrows to steer, or drag across the course."></canvas>
     <section id="dock" role="dialog" aria-modal="true" aria-labelledby="dock-title" hidden>
       <article>
         <h2 id="dock-title"></h2>
@@ -47,15 +52,24 @@ output { font-variant-numeric: tabular-nums }
       </article>
     </section>
   </div>
-  <p id="objective">Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.</p>
+  <p id="objective">Follow the switchback boardwalk to the cavern entrance.</p>
+  <div id="queue-actions" hidden>
+    <div id="queue-directions" role="group" aria-label="Walk through the queue">
+      <button type="button" data-direction="ArrowLeft" aria-label="Walk left">←</button>
+      <button type="button" data-direction="ArrowUp" aria-label="Walk up">↑</button>
+      <button type="button" data-direction="ArrowDown" aria-label="Walk down">↓</button>
+      <button type="button" data-direction="ArrowRight" aria-label="Walk right">→</button>
+    </div>
+    <button type="button" id="follow-queue">Walk to boarding</button>
+  </div>
   <div class="controls">
-    <output id="status" role="status">Ready at the entrance</output>
+    <output id="status" role="status">At the queue entrance</output>
     <div>
-      <button id="left" aria-label="Steer left">←</button>
-      <button id="right" aria-label="Steer right">→</button>
-      <button id="launch" disabled>Board the ship</button>
+      <button id="left" aria-label="Steer left" hidden>←</button>
+      <button id="right" aria-label="Steer right" hidden>→</button>
+      <button id="launch" disabled hidden>Board the ship</button>
     </div>
   </div>
 </main>
-<script type="module" src="./pirates.js?v=3"></script>
+<script type="module" src="./pirates.js?v=4"></script>
 </html>
