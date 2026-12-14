@@ -10,24 +10,52 @@ main { width: min(100%, 70rem); margin: auto; display: grid; gap: .65rem; box-si
 header,.controls { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .55rem 1rem }
 h1,p { margin: 0 }
 h1 { font-size: clamp(1.25rem,4vw,2.5rem); font-family: Georgia,serif; color: #ffcf83 }
+.course { position: relative; display: grid; }
 canvas { width: min(100%, 120dvh); height: auto; margin-inline: auto; aspect-ratio: 16/9; background: #1c121f; border-radius: .6rem; touch-action: none }
 button { font: inherit; color: inherit; background: #422739; border: 1px solid #a77463; padding: .55rem .9rem; border-radius: .4rem; min-height: 44px }
 button:focus-visible,canvas:focus-visible { outline: 2px solid #ffcf83; outline-offset: 3px }
 output { font-variant-numeric: tabular-nums }
-[hidden] { display: none }
+#dock { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: .55rem; background: #130d16b3; }
+#dock > article { max-height: 100%; overflow: auto; box-sizing: border-box; width: min(100%, 36rem); padding: clamp(.55rem, 2vw, 1.1rem); border-radius: .5rem; border: 1px solid #a77463; background: #291b2b; display: grid; gap: .35rem; }
+#dock h2 { margin: 0; font: 700 clamp(1rem,3vw,1.5rem) Georgia,serif; color: #ffcf83; }
+#dock-options { display: flex; gap: .35rem; flex-wrap: wrap; }
+#dock-feedback { color: #ffe3a9; }
+#dock-display { color: #fff1d9; background: #1b1321; border-radius: .3rem; padding: .3rem .6rem; display: grid; gap: .25rem; }
+#dock-display p { font-size: .9rem; }
+#dock-meter { height: .55rem; overflow: hidden; border-radius: .5rem; background: #483248; }
+#dock-meter span { display: block; height: 100%; width: var(--amount, 0%); background: #ec996e; transition: width .5s, background .5s; }
+#dock-display[data-solved] span { background: #7cccbc; }
+#dock footer { display: flex; gap: .4rem; flex-wrap: wrap; }
+#dock button { padding: .32rem .65rem; }
+[hidden] { display: none !important }
 </style>
 <main>
   <header><h1>Pirates of the Pancreas</h1><output id="cargo">Cargo 0 / 6</output></header>
-  <canvas width="960" height="540" tabindex="0" aria-label="Skiff course. Use left and right arrows to steer, or drag across the course."></canvas>
-  <p id="objective">Collect six enzyme crates and deliver them to the duodenum. Avoid the rocks.</p>
+  <div class="course">
+    <canvas width="960" height="540" tabindex="0" aria-label="Pirate ship course. Use left and right arrows to steer, or drag across the course."></canvas>
+    <section id="dock" role="dialog" aria-modal="true" aria-labelledby="dock-title" hidden>
+      <article>
+        <h2 id="dock-title"></h2>
+        <p id="dock-prompt"></p>
+        <div id="dock-display" hidden>
+          <p id="dock-indicator"></p>
+          <div id="dock-meter" aria-hidden="true"><span></span></div>
+        </div>
+        <div id="dock-options"></div>
+        <p id="dock-feedback" role="status"></p>
+        <footer><button id="dock-next" type="button" hidden>Continue</button><button id="dock-skip" type="button">Return to ship</button></footer>
+      </article>
+    </section>
+  </div>
+  <p id="objective">Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.</p>
   <div class="controls">
     <output id="status" role="status">Ready to board</output>
     <div>
       <button id="left" aria-label="Steer left">←</button>
       <button id="right" aria-label="Steer right">→</button>
-      <button id="launch">Launch skiff</button>
+      <button id="launch" disabled>Launch skiff</button>
     </div>
   </div>
 </main>
-<script type="module" src="./pirates.js"></script>
+<script type="module" src="./pirates.js?v=2"></script>
 </html>

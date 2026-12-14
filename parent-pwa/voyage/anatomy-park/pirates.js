@@ -1,9 +1,22 @@
+import { drawPirateShip } from './pirate-ship.js';
+import { docks } from './pancreas-activities.js';
+
 const canvas = document.querySelector('canvas');
 const ink = canvas.getContext('2d');
 const cargo = document.querySelector('#cargo');
 const status = document.querySelector('#status');
 const launch = document.querySelector('#launch');
+const dockPanel = document.querySelector('#dock');
+const dockTitle = document.querySelector('#dock-title');
+const dockPrompt = document.querySelector('#dock-prompt');
+const dockOptions = document.querySelector('#dock-options');
+const dockFeedback = document.querySelector('#dock-feedback');
+const dockDisplay = document.querySelector('#dock-display');
+const dockIndicator = document.querySelector('#dock-indicator');
+const dockNext = document.querySelector('#dock-next');
+const dockSkip = document.querySelector('#dock-skip');
 const demo = new URLSearchParams(location.search).has('demo');
+const isletDock = docks.find(({ kind }) => kind === 'islets');
 const finish = 320;
 const target = 6;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -15,12 +28,98 @@ const course = cargoLanes.flatMap((lane, index) => [
 let distance = 0, lane = 0, score = 0, previous, running = false, flash = 0;
 const keys = new Set();
 let drag = null, pointerLane = null;
+let nextDock = 0, activity = null, round = 0;
+
+function returnToShip() {
+  dockPanel.hidden = true;
+  activity = null;
+  running = true;
+  status.value = 'Underway';
+  canvas.focus();
+}
+
+function showActivityEffect(question, solved) {
+  dockDisplay.hidden = false;
+  dockDisplay.toggleAttribute('data-solved', solved);
+  let amount;
+  if (activity.kind === 'enzymes') {
+    dockIndicator.textContent = `${question.subject} · ${solved ? 'Broken into smaller pieces' : 'Large molecules'}`;
+    amount = solved ? 32 : 86;
+  } else if (activity.kind === 'buffer') {
+    dockIndicator.textContent = solved ? 'Stomach acid · Buffered' : 'Stomach acid · High acidity';
+    amount = solved ? 35 : 90;
+  } else {
+    const afterMeal = round === 0;
+    dockIndicator.textContent = solved ? 'Blood glucose · Moving toward balance' :
+      `Blood glucose · ${afterMeal ? 'High after a meal' : 'Falling between meals'}`;
+    amount = solved ? 52 : afterMeal ? 87 : 20;
+  }
+  dockDisplay.style.setProperty('--amount',`${amount}%`);
+}
+
+function presentRound() {
+  const question = activity.rounds[round];
+  dockPrompt.textContent = question.prompt;
+  dockFeedback.textContent = '';
+  showActivityEffect(question, false);
+  dockNext.hidden = true;
+  dockOptions.replaceChildren();
+  question.choices.forEach((choice, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = choice;
+    button.onclick = () => {
+      if (index !== question.correct) {
+        dockFeedback.textContent = 'Try another answer.';
+        return;
+      }
+      dockFeedback.textContent = question.result;
+      showActivityEffect(question, true);
+      for (const option of dockOptions.children) option.disabled = true;
+      dockNext.hidden = false;
+      dockNext.textContent = round + 1 < activity.rounds.length ? 'Next' : 'Continue sailing';
+      dockNext.focus();
+    };
+    dockOptions.append(button);
+  });
+  dockOptions.firstElementChild.focus();
+}
+
+function visitDock(dock) {
+  activity = dock;
+  round = 0;
+  running = false;
+  keys.clear();
+  drag = pointerLane = null;
+  status.value = dock.name;
+  dockTitle.textContent = dock.name;
+  dockPanel.hidden = false;
+  presentRound();
+}
+
+dockNext.onclick = () => {
+  round++;
+  if (round === activity.rounds.length) returnToShip();
+  else presentRound();
+};
+dockSkip.onclick = returnToShip;
+dockPanel.addEventListener('keydown', event => {
+  if (event.key === 'Escape') returnToShip();
+  if (event.key !== 'Tab') return;
+  const choices = Array.from(dockPanel.querySelectorAll('button:not([hidden]):not(:disabled)'));
+  const edge = event.shiftKey ? choices[0] : choices.at(-1);
+  if (document.activeElement !== edge) return;
+  event.preventDefault();
+  (event.shiftKey ? choices.at(-1) : choices[0]).focus();
+});
 
 function start() {
-  distance = lane = score = flash = 0;
+  distance = lane = score = flash = nextDock = 0;
+  activity = null;
+  dockPanel.hidden = true;
   previous = undefined;
   for (const item of course) item.passed = false;
-  document.querySelector('#objective').textContent = 'Collect six enzyme crates and deliver them to the duodenum. Avoid the rocks.';
+  document.querySelector('#objective').textContent = 'Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.';
   status.value = demo ? 'Demo pilot at the helm' : 'Underway';
   cargo.value = 'Cargo 0 / 6';
   launch.hidden = true;
@@ -49,6 +148,10 @@ function advance(dt) {
       status.value = 'Rock strike. One crate lost.';
     }
   }
+  if (!demo && docks[nextDock]?.distance <= distance) {
+    visitDock(docks[nextDock++]);
+    return;
+  }
   if (distance < finish) return;
   running = false;
   const success = score >= target && Math.abs(lane) < .48;
@@ -76,6 +179,51 @@ function quad(a, b, c, d, color) {
   for (const point of [b, c, d]) ink.lineTo(...point.slice(0, 2));
   ink.closePath();
   ink.fill();
+}
+
+function drawIsletBank(time) {
+  for (const [index, distanceAlong] of [-13, 5, 19].entries()) {
+    const ahead = isletDock.distance + distanceAlong - distance;
+    if (ahead < -8 || ahead > 94) continue;
+    const [x,y,scale] = coursePoint(ahead, isletDock.shore * (2.7 + index*.41));
+    ink.save();
+    ink.translate(x,y - 22*scale);
+    ink.scale(scale,scale);
+    ink.strokeStyle = '#572342';
+    ink.lineWidth = 13;
+    ink.beginPath();
+    ink.moveTo(-52,38);
+    ink.bezierCurveTo(18,22,-14,-31,63,-31);
+    ink.stroke();
+    ink.strokeStyle = '#eb697b';
+    ink.lineWidth = 5;
+    ink.stroke();
+    for (let pulse = 0; pulse < 4; pulse++) {
+      const position = (time*.59 + pulse*.25) % 1;
+      ink.fillStyle = '#ffd0bb';
+      ink.beginPath();
+      ink.arc(-43+99*position,34-64*position,2.8,0,Math.PI*2);
+      ink.fill();
+    }
+    ink.fillStyle = '#3c2446';
+    ink.beginPath();
+    ink.ellipse(-8,-12,45,37,-.2,0,Math.PI*2);
+    ink.fill();
+    for (let i=0;i<23;i++) {
+      const angle=i*2.39996323;
+      const radius=5.9*Math.sqrt(i);
+      const alpha=i%6===0;
+      ink.fillStyle = alpha ? '#ee9e80' : '#aa91d0';
+      ink.beginPath();
+      ink.arc(-12+Math.cos(angle)*radius,-13+Math.sin(angle)*radius*.84,5.3+i%3,0,Math.PI*2);
+      ink.fill();
+      ink.fillStyle = alpha ? '#ad506f' : '#654b99';
+      ink.beginPath();
+      ink.arc(-11+Math.cos(angle)*radius,-14+Math.sin(angle)*radius*.84,2.6,0,Math.PI*2);
+      ink.fill();
+    }
+    ink.restore();
+  }
 }
 
 function draw(time) {
@@ -115,6 +263,21 @@ function draw(time) {
       quad([x-25*s,y],[x-9*s,y-42*s],[x+14*s,y-30*s],[x+29*s,y], '#512d42');
     }
   }
+  drawIsletBank(time);
+  for (const station of docks) {
+    const ahead = station.distance - distance;
+    if (ahead < -4 || ahead > 88) continue;
+    const [x,y,scale] = coursePoint(ahead, station.shore * 1.9);
+    ink.fillStyle = '#442639';
+    ink.fillRect(x-11*scale,y-58*scale,5*scale,59*scale);
+    ink.fillRect(x+5*scale,y-58*scale,5*scale,59*scale);
+    ink.fillStyle = '#f3bc72';
+    ink.fillRect(x-68*scale,y-70*scale,136*scale,24*scale);
+    ink.fillStyle = '#301d2c';
+    ink.textAlign = 'center';
+    ink.font = `bold ${Math.max(6,14*scale)}px system-ui`;
+    ink.fillText(station.name,x,y-53*scale,125*scale);
+  }
   const dock = finish - distance;
   if (dock < 110) {
     const [x,y,s] = coursePoint(dock);
@@ -128,19 +291,7 @@ function draw(time) {
     ink.fillText('DUODENUM DOCK',x,y-68*s);
   }
   const [x,y] = coursePoint(0,lane);
-  ink.save();
-  ink.translate(x,y+17);
-  ink.rotate(Math.sin(time * 4) * .028);
-  quad([-39,10],[-28,-19],[28,-19],[39,10], flash ? '#fa8263' : '#683d3e');
-  quad([-31,3],[0,-36],[31,3],[0,18], '#ce8958');
-  ink.strokeStyle = '#442b3a';
-  ink.lineWidth = 5;
-  ink.beginPath();
-  ink.moveTo(0,4);
-  ink.lineTo(0,-84);
-  ink.stroke();
-  quad([-4,-81],[32,-64],[29,-35],[-4,-39],'#fff0c7');
-  ink.restore();
+  drawPirateShip(ink,x,y,time,flash,running);
   ink.fillStyle = '#f1ba79';
   ink.fillRect(0,535,960 * distance / finish,5);
 }
@@ -149,10 +300,12 @@ function frame(now) {
   if (running && previous !== undefined) advance(Math.min((now - previous) / 1000, .08));
   previous = now;
   draw(now / 1000);
+  if (demo) canvas.dataset.distance = String(distance);
   requestAnimationFrame(frame);
 }
 
 launch.addEventListener('click', start);
+launch.disabled = false;
 for (const key of ['ArrowLeft', 'ArrowRight']) {
   const button = document.querySelector(key === 'ArrowLeft' ? '#left' : '#right');
   if (demo) button.hidden = true;
