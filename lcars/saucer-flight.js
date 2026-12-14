@@ -3,7 +3,7 @@ import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=321';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=334';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=315';
@@ -223,14 +223,13 @@ function startSimulator() {
   const vehicle = new THREE.Group();
   vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
   scene.add(vehicle);
-  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, setPaint, boarding: boardingGear } =
+    createAluminumSaucer({ animateBoarding: true });
   bindSaucerPaint(get('saucerPaint'), setPaint);
   vehicle.add(ship);
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
 
   const wheelContact = new THREE.Vector3();
-  const stairToe = new THREE.Vector3();
-  let stairBottom = -.99;
 
   function wheelGround(x, z) {
     vehicle.localToWorld(wheelContact.set(x, -wheelClearance, z));
@@ -245,14 +244,9 @@ function startSimulator() {
     const onWheels = grounded() || driving();
     updateLandingGear(onWheels || landing, grounded() ? Infinity : dt, onWheels ? wheelGround : undefined,
       driving() ? velocity.length() / craftScale : 0);
-    if (!grounded()) return;
-    vehicle.localToWorld(stairToe.set(-1.1, 0, -2.29));
-    stairToe.y = groundHeight(stairToe.x, stairToe.z) + .18;
-    stairBottom = vehicle.worldToLocal(stairToe).y;
-    stairs.scale.y = (.13 - stairBottom) / .9875;
-    stairs.position.y = .13 * (1 - stairs.scale.y);
+    boardingGear.update(dt, grounded() ? wheelGround : undefined);
   }
-  const stairs = ship.getObjectByName('Rear-left boarding stairs');
+  const stairs = boardingGear.stairs;
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const pilotEye = V(.34, .90, -.31);
@@ -286,7 +280,12 @@ function startSimulator() {
 
   function hitStairs(event) {
     aimAtPointer(event);
-    return ray.intersectObject(ship, true)[0]?.object.parent === stairs;
+    if (!stairs.visible) return false;
+    const hit = ray.intersectObject(ship, true).find(({object}) => {
+      for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return false;
+      return true;
+    });
+    return hit?.object.parent === stairs;
   }
 
   const { cockpit: cabin, display, controls, needles, helmDisplays } = createSaucerCockpit();
@@ -535,14 +534,15 @@ function startSimulator() {
       return;
     }
     const start = vehicle.worldToLocal(camera.position.clone());
+    const { sill, toe } = boardingGear;
     boarding = {
       elapsed: 0,
       path: new THREE.CatmullRomCurve3([
-        start, V(-1.10, stairBottom + .55, -2.62), V(-1.10, .66, -1.36),
-        V(-1.10, .68, -.72), V(-.72, .76, -.30), pilotEye.clone()
+        start, V(toe.x,toe.y+.42,toe.z-.34), V(sill.x,sill.y+.25,sill.z-.27),
+        V(sill.x,sill.y+.32,sill.z), V(-.36,.77,-.38), pilotEye.clone()
       ]),
       targets: new THREE.CatmullRomCurve3([
-        orbitTarget.clone(), V(-1.10, .13, -1.4), V(-1.10, .61, -.30),
+        orbitTarget.clone(), V(sill.x,sill.y+.10,sill.z), V(sill.x,.30,sill.z+.10),
         V(.1, .75, 0), V(.65, .80, -.31), pilotEye.clone().add(V(1, pilotPitch, pilotYaw))
       ])
     };
@@ -820,7 +820,7 @@ function startSimulator() {
       camera.updateProjectionMatrix();
       boarding.path.getPoint(progress, camera.position);
       boarding.targets.getPoint(progress, look);
-      ship.visible = progress < .50;
+      ship.visible = progress < .60;
       cabin.visible = !ship.visible;
       vehicle.localToWorld(camera.position);
       vehicle.localToWorld(look);

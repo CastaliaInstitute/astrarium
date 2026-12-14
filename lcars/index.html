@@ -3729,7 +3729,7 @@ async function openSaucerPreview() {
   if (saucerPreview || loadingSaucerPreview) return;
   loadingSaucerPreview = true;
   try {
-    const { mountSaucerPreview } = await import('./saucer-preview.js?v=321');
+    const { mountSaucerPreview } = await import('./saucer-preview.js?v=322');
     saucerPreview = mountSaucerPreview($('saucerPreview'), $('saucerPaint'));
     $('saucerInteriorBtn').disabled = false;
     $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';
