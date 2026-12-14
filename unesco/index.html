@@ -118,6 +118,29 @@
     </div>
   </div>
 </main>
+<script>
+  const monitors = [...document.querySelectorAll('.monitor-drawers > details')];
+  const compactMonitors = matchMedia('(max-width: 720px), (max-height: 530px)');
+  let lastOpened;
+  for (const monitor of monitors) {
+    monitor.querySelector('summary').addEventListener('click', () => {
+      if (!monitor.open) lastOpened = monitor;
+    });
+  }
+  function arrangeMonitors() {
+    if (!compactMonitors.matches) {
+      for (const monitor of monitors) monitor.removeAttribute('name');
+      return;
+    }
+    const keep = lastOpened?.open ? lastOpened : monitors.find(monitor => monitor.open);
+    for (const monitor of monitors) {
+      if (monitor !== keep) monitor.open = false;
+      monitor.setAttribute('name', 'nautilus-monitor');
+    }
+  }
+  compactMonitors.addEventListener('change', arrangeMonitors);
+  arrangeMonitors();
+</script>
 <script src="../route-data.js"></script>
 <script type="module" src="inspect.js"></script>
 </body>
