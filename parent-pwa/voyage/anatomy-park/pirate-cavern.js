@@ -1,9 +1,9 @@
 import * as THREE from '../../vendor/three.module.js';
 import { barrel, beam, bone, box, brass, darkTimber, hemp, iron, lantern, marquee, orb, part, plaque, rock, rockShape, skull, timber } from './pirate-props.js';
 import { createPirateVessel } from './pirate-vessel.js';
+import { createIsletShow } from './pirate-islets.js';
 import { pancreaticChannel as channel } from '../pancreas-route.js';
 
-const laneWidth=2.83;
 const bank = d => 10.8 + 2.1*Math.sin(d*.029+.23) + 1.15*Math.cos(d*.082);
 const hash = n => (Math.sin(n*219.37+4.91)*45318.35%1+1)%1;
 const timberGrain = timber.clone();
@@ -230,30 +230,7 @@ function entryPortal(scene) {
   skeleton(starboard,.1,.09,1.28,-.21);
 }
 
-function isletModel(dock, shore) {
-  const cells=new THREE.Group();
-  dock.add(cells);
-  cells.position.set(-shore*2.42,.61,1.54);
-  cells.rotation.y=shore*.36;
-  const alpha=new THREE.MeshStandardMaterial({color:0x9e456a,emissive:0x6d2337,emissiveIntensity:.55,roughness:.64});
-  const beta=new THREE.MeshStandardMaterial({color:0x935cb6,emissive:0x50257d,emissiveIntensity:.54,roughness:.63});
-  const vessel=new THREE.MeshStandardMaterial({color:0x873448,roughness:.6,emissive:0x672133,emissiveIntensity:.55});
-  const flow=new THREE.CatmullRomCurve3([[-2.25,.45,1.2],[-1.48,.26,.54],[-.25,.54,.12],[.76,.86,-.61],[2.18,1.17,-1.25]].map(p=>new THREE.Vector3(...p)));
-  part(cells,new THREE.TubeGeometry(flow,28,.19,9),vessel);
-  for(let i=0;i<33;i++){
-    const a=i*2.39996,r=.27*Math.sqrt(i);
-    part(cells,orb,i%5===0?alpha:beta,Math.cos(a)*r,.48+.29*hash(i*.67),.14+Math.sin(a)*r,.20,.22,.20);
-  }
-  const hormone=new THREE.MeshBasicMaterial({color:0xffb2c8});
-  const pulses=Array.from({length:5},()=>part(cells,orb,hormone,0,0,0,.105,.105,.105));
-  return time=>pulses.forEach((dot,i)=>{
-    const u=(time*.27+i/pulses.length)%1;
-    flow.getPoint(u,dot.position);
-    dot.position.y+=.135;
-  });
-}
-
-export function createPirateCavern(canvas, course, docks, finish, capture = false) {
+export function createPirateCavern(canvas, stops, finish, capture = false) {
   const scene=new THREE.Scene();
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:capture});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.15));
@@ -294,60 +271,35 @@ export function createPirateCavern(canvas, course, docks, finish, capture = fals
     lightMarks.push({x:x-side*1.8,y:2.73,z:-d+1.22,d});
   }
 
-  let pulse=()=>{};
-  const stations=[...docks,{name:'Duodenum dock',distance:finish,shore:1}];
+  const shows=[];
+  const stations=[...stops,{name:'Duodenum dock',distance:finish,shore:1}];
   for(const stop of stations){
     const side=stop.shore, d=stop.distance, x=channel(d)+side*8.85;
     const dock=platform(scene,x,.61,-d,6.2,10.0);
+    const signY = stop.hormone ? 5.05 : 3.43;
+    const signZ = stop.hormone ? -1.7 : 3.41;
     for(const end of [-1,1]){
       const signX=end*2.26;
-      part(dock,box,darkTimber,signX,1.71,2.98,.27,3.23,.31);
-      lantern(dock,signX,2.33,3.12,.95);
+      part(dock,box,darkTimber,signX,signY/2,signZ-.43,.27,signY,.31);
+      lantern(dock,signX,2.33,stop.hormone ? 1.8 : 3.12,.95);
     }
-    const sign=plaque(dock,[stop.name.toUpperCase()],-side*.93,2.75,3.41,4.5,.93);
+    const sign=plaque(dock,stop.hormone ? [stop.name.toUpperCase(),stop.hormone.toUpperCase()] : [stop.name.toUpperCase()],-side*.70,signY,signZ,4.8,1.52);
     sign.rotation.y=-side*.17;
     part(dock,box,timberGrain,-side*3.05,.01,0,2.37,.16,3.62);
     for(const end of [-1,1]) barrel(dock,side*2.15,.1,4.0*end,1.13);
     lightMarks.push({x:x-side*2.7,y:2.39,z:-d+3.12,d});
-    if(stop.kind==='islets') pulse=isletModel(dock,side);
+    if(stop.hormone) shows.push(createIsletShow(dock,stop));
   }
-
-  const crateProps=course.map(item=>{
-    const x=channel(item.distance)+item.lane*laneWidth,z=-item.distance;
-    if(!item.crate) {
-      return part(scene,rockShape,rock,x,-.17,z,.82,1.12,.82);
-    }
-    const crate=new THREE.Group();
-    scene.add(crate);
-    crate.position.set(x,.30,z);
-    part(crate,box,timberGrain,0,0,0,.90,.69,.86);
-    for(const end of [-1,1]){
-      part(crate,box,brass,end*.32,.03,0,.082,.73,.899);
-      part(crate,box,darkTimber,0,end*.248,.451,.92,.095,.059);
-    }
-    const seal=part(crate,box,brass,0,.018,.451,.24,.22,.063);
-    seal.rotation.z=.17;
-    return crate;
-  });
 
   const {ship,billow}=createPirateVessel();
   scene.add(ship);
-  function draw(distance,lane,time,moving,flash,docked) {
-    const x=channel(distance)+lane*laneWidth;
+  function draw(distance,time,moving) {
+    const x=channel(distance);
     ship.position.set(x,.065+.074*Math.sin(time*2.8),-distance);
     ship.rotation.set(Math.sin(time*1.82)*.043,-Math.atan2(channel(distance+.7)-channel(distance-.7),1.4),
-      Math.sin(time*2.8)*.039+lane*-.051+(flash?Math.sin(time*26)*.048:0));
+      Math.sin(time*2.8)*.039);
     billow(time);
-    pulse(time);
-    for(const [i,item] of course.entries()){
-      const prop=crateProps[i];
-      prop.visible=!item.passed && Math.abs(item.distance-distance)<112;
-      if(item.crate&&prop.visible){
-        prop.rotation.y=.19+Math.sin(time+i*.4)*.12;
-        prop.rotation.z=Math.sin(time*1.8+i)*.106;
-        prop.position.y=.27+.085*Math.sin(time*2+i);
-      }
-    }
+    for (const show of shows) show(time,distance);
     water.clock.value=time;
     water.boat.value.set(x,-distance);
     water.sailing.value=moving ? THREE.MathUtils.smoothstep(distance, .1, 4) : 0;
@@ -361,17 +313,18 @@ export function createPirateCavern(canvas, course, docks, finish, capture = fals
     lamps[5].intensity=67;
     boatLamp.position.set(x,2.58,-distance+1.8);
     const boarding=1-THREE.MathUtils.smoothstep(distance,0,16);
-    camera.position.set(channel(distance-8)+lane*.78+(2.10+.55*Math.sin(time*.48))*(1-boarding),
+    camera.position.set(channel(distance-8)+(2.10+.55*Math.sin(time*.48))*(1-boarding),
       5.65+boarding*2.05,-distance+12.9+boarding*6.5);
-    aim.set(channel(distance+18)+lane*.40,1.40+boarding*2.65,-distance-16.8);
-    const stop = stations.find(station => distance > station.distance-18 && distance < station.distance+6);
+    aim.set(channel(distance+18),1.40+boarding*2.65,-distance-16.8);
+    const stop = stations.find(station => distance > station.distance-18 && distance < station.distance+8);
     if (stop) {
       const strength = THREE.MathUtils.smoothstep(distance,stop.distance-18,stop.distance-5) *
-        (1-THREE.MathUtils.smoothstep(distance,stop.distance+1,stop.distance+6));
-      const featured = docked || capture ? .60 : .24;
+        (1-THREE.MathUtils.smoothstep(distance,stop.distance+2,stop.distance+8));
+      const featured = stop.hormone ? .82 : .35;
       aim.x = THREE.MathUtils.lerp(aim.x,channel(stop.distance)+stop.shore*6.2,strength*featured);
-      aim.y += strength*.6;
-      aim.z = THREE.MathUtils.lerp(aim.z,-stop.distance-1.7,strength*featured*.57);
+      aim.y += strength*(stop.hormone ? 1.05 : .6);
+      camera.position.x -= stop.shore*strength*2.2;
+      aim.z = THREE.MathUtils.lerp(aim.z,-stop.distance-1.7,strength*featured*(stop.hormone ? 1 : .57));
     }
     camera.lookAt(aim);
     renderer.render(scene,camera);
