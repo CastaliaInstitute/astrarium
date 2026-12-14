@@ -40,6 +40,7 @@ let playlist = null;
 let paused = null;
 let transit = null;
 let holdUntil = 0;
+let launch = null;
 let pointer = null;
 let needsRender = true;
 let viewingEarth = false;
@@ -86,9 +87,10 @@ function flightControls() {
 
 function stopMotion() {
   if (playlist?.control === 'simulator') {
-    paused = { ...playlist, transit, holdUntil, animation, loadId, time: performance.now() };
+    paused = { ...playlist, transit, holdUntil, animation, launch, loadId, time: performance.now() };
   }
   transit = null;
+  launch = null;
   holdUntil = 0;
   animation = null;
   playlist = null;
@@ -242,6 +244,21 @@ function advanceRoute() {
 }
 
 function render(now) {
+  if (launch) {
+    const elapsed = (now - launch.started) / 1000;
+    launch.scene.draw(renderer, camera.aspect, Math.min(elapsed, launch.scene.duration));
+    if (elapsed >= launch.scene.duration) {
+      const { from } = launch.scene;
+      launch.scene.dispose();
+      launch = null;
+      playStop(from);
+    }
+    return;
+  }
+  if (paused?.launch && paused.loadId === loadId) {
+    paused.launch.scene.draw(renderer, camera.aspect, (paused.time - paused.launch.started) / 1000);
+    return;
+  }
   if (transit) {
     const progress = (now - transit.started) / transit.duration;
     earth.drawTransit(renderer, camera.aspect, transit.from, transit.to,
@@ -268,7 +285,7 @@ function render(now) {
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
     animation.previous = now;
     const elapsed = animation.elapsed;
-    const earthDuration = anchor ? 2.8 : 0;
+    const earthDuration = anchor && !simulator ? 2.8 : 0;
     if (elapsed < earthDuration) {
       status(simulator ? 'Descending toward the site' : 'Approaching the site from Earth orbit');
       earth.draw(renderer, camera.aspect, elapsed / earthDuration, simulator || animation.arrival ? .003 : 2.15);
@@ -294,7 +311,7 @@ function render(now) {
     }
   }
   if (viewingEarth && anchor) {
-    earth.draw(renderer, camera.aspect, holdUntil ? .55 + .28 * (1 - (holdUntil - now) / 2400) : 0, simulator ? .003 : 2.15);
+    earth.draw(renderer, camera.aspect, holdUntil ? .55 + .28 * (1 - (holdUntil - now) / 2400) : 0, simulator ? .00045 : 2.15);
     needsRender = false;
     return;
   }
@@ -398,14 +415,16 @@ $('resume').addEventListener('click', () => {
   paused = null;
   playlist = { control: saved.control, items: saved.items, index: saved.index };
   flightControls();
-  if (saved.loadId === loadId && saved.transit) {
+  if (saved.loadId === loadId && saved.launch) {
+    launch = { ...saved.launch, started: saved.launch.started + performance.now() - saved.time };
+  } else if (saved.loadId === loadId && saved.transit) {
     transit = { ...saved.transit, started: saved.transit.started + performance.now() - saved.time };
   } else if (saved.loadId === loadId && saved.holdUntil) {
     holdUntil = saved.holdUntil + performance.now() - saved.time;
   } else if (saved.loadId === loadId && saved.animation && asset) {
     const elapsed = saved.animation.elapsed;
     animation = { ...saved.animation, previous: performance.now(),
-      elapsed: elapsed < 2.8 ? elapsed : Math.max(2.8, elapsed - 1) };
+      elapsed: Math.max(0, elapsed - 1) };
     viewingEarth = false;
   } else {
     playStop(saved.transit?.from || anchor);
@@ -462,6 +481,23 @@ async function start() {
   if (simulator) {
     const items = stops.map(stop => [String(stop.id)]);
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
+    if (!found) {
+      const route = playlist;
+      try {
+        const { createDrivewayLaunch } = await import('./driveway-launch.js');
+        const scene = await createDrivewayLaunch();
+        if (playlist !== route) {
+          scene.dispose();
+          return;
+        }
+        launch = { scene, started: performance.now() };
+        status('Departing from the driveway');
+        flightControls();
+        return;
+      } catch (error) {
+        console.warn('Driveway scenery could not load.', error);
+      }
+    }
     flightControls();
     await playStop();
     return;

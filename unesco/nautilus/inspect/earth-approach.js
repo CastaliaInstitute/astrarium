@@ -16,7 +16,7 @@ function frame({ lat, lon }) {
 
 export function createEarthApproach(onTextureReady, onLocalImagery) {
   const space = new THREE.Scene();
-  space.background = new THREE.Color(0x07111b);
+  space.background = new THREE.Color(document.body.classList.contains('simulator') ? 0x91bbd6 : 0x07111b);
   const distantCamera = new THREE.PerspectiveCamera(38, 1, 0.00001, 12);
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48),
     new THREE.MeshBasicMaterial({ color: 0x365c75 }));
@@ -218,14 +218,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     arc.normalize();
     const progress = smoothstep(phase, 0, 1);
     const position = start.clone().applyAxisAngle(arc, angle * progress);
-    const height = .003 + Math.sin(Math.PI * progress) * Math.min(.003, .001 + distance * .003);
+    const ahead = new THREE.Vector3().crossVectors(arc, position).normalize();
+    const height = .00032 + Math.sin(Math.PI * progress) * Math.min(.0004, distance * .0005);
     distantCamera.aspect = aspect;
     distantCamera.position.copy(position).multiplyScalar(1 + height);
-    distantCamera.up.copy(new THREE.Vector3().crossVectors(arc, position));
-    distantCamera.lookAt(position.clone().multiplyScalar(.98));
+    distantCamera.up.copy(position);
+    distantCamera.lookAt(position.clone().addScaledVector(ahead, .002));
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
-    renderSpace(renderer, position);
+    renderSpace(renderer, distantCamera.position.clone().addScaledVector(ahead, .01));
     pin.visible = ring.visible = true;
   }
 
