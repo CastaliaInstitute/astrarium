@@ -1,12 +1,14 @@
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt-decoder-1.3.0.js';
+import { createPancreasTrace } from './pancreas-route.js';
 export const bodySites = {
   heart: ['Heart', 'organs', 'VH_F_heart'],
   aorta: ['Aortic arch', 'vessels', 'VH_F_aortic_arch'],
   brain: ['Brain', 'organs', 'Allen_brain'],
   lungs: ['Lungs', 'organs', 'VH_F_lungs'],
   liver: ['Liver', 'organs', 'VH_F_liver'],
+  pancreas: ['Pancreas', 'organs', 'VH_F_pancreas', 'VH_F_duodenum'],
   kidneys: ['Kidneys', 'organs', 'VH_F_upper_urinary_tract'],
   intestines: ['Intestines', 'organs', 'VH_F_small_intestine', 'VH_F_colon'],
   pelvis: ['Uterus and ovaries', 'organs', 'VH_F_uterus', 'VH_F_ovary', 'VH_F_fallopian_tube']
@@ -87,7 +89,7 @@ export function createBodyAtlas(limbs = false) {
   const offset = new THREE.Vector3();
   const orbit = new THREE.Spherical();
   const bounds = new THREE.Box3();
-  let extent = null;
+  let extent = null, pancreasTrace, pancreasFocused = false;
 
   function layer(name, visible) {
     let item = layers.get(name);
@@ -109,6 +111,7 @@ export function createBodyAtlas(limbs = false) {
       layers.set(name, item);
     }
     item.group.visible = visible;
+    if (name === 'organs' && pancreasTrace) pancreasTrace.visible = visible && pancreasFocused;
     return item.load;
   }
 
@@ -137,16 +140,25 @@ export function createBodyAtlas(limbs = false) {
     const hit = ray.intersectObjects(groups, true).find(result => result.object.visible);
     if (!hit) return null;
     const node = source(hit.object);
+    let isPancreas = false;
+    for (let part = node; part; part = part.parent) {
+      if (part.name === 'VH_F_pancreas') {
+        isPancreas = true;
+        break;
+      }
+    }
     const name = (node.userData.name || node.name).replace(/^(VH_F_|Allen_|ZA[ _]?)/, '')
       .replace(/\.l$/i, ' (left)').replace(/\.r$/i, ' (right)').replace(/_([ab]|\d+)$/, '')
       .replace(/_L$/, '_left').replace(/_R$/, '_right').replaceAll('_', ' ').trim();
     if (!name) return null;
-    return { title: name.charAt(0).toUpperCase() + name.slice(1), point: hit.point };
+    return { title: name.charAt(0).toUpperCase() + name.slice(1), point: hit.point, isPancreas };
   }
 
   function focus(id) {
+    pancreasFocused = id === 'pancreas';
     for (const item of suppressed) item.visible = true;
     suppressed.length = 0;
+    if (pancreasTrace) pancreasTrace.visible = false;
     if (!bodySites[id]) {
       target.set(0, .015, 0);
       extent = null;
@@ -171,6 +183,13 @@ export function createBodyAtlas(limbs = false) {
     });
     bounds.getCenter(target);
     extent = bounds.getSize(new THREE.Vector3());
+    if (id === 'pancreas') {
+      if (!pancreasTrace) {
+        pancreasTrace = createPancreasTrace();
+        scene.add(pancreasTrace);
+      }
+      pancreasTrace.visible = true;
+    }
     return true;
   }
 
