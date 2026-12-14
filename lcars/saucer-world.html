@@ -449,9 +449,9 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <button id="exitLandmark" type="button">Back to ship</button>
   </div>
   <div class="landmark-view" id="trenchWildlifeControls" hidden>
-    <span id="trenchSpeciesName" hidden></span>
+    <span id="trenchSpeciesName" aria-live="polite" hidden></span>
     <div>
-      <button id="trenchSurveyToggle" type="button">Seafloor wildlife</button>
+      <button id="trenchSurveyToggle" type="button" aria-pressed="false">Deploy magnifier</button>
       <button id="trenchSurveyNext" type="button" hidden>Next animal</button>
     </div>
   </div>
@@ -490,5 +490,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=382"></script>
+<script type="module" src="./saucer-world.js?v=383"></script>
 </body></html>
