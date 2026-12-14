@@ -358,12 +358,13 @@ async function playStop(from, departure = null) {
   if (from && to && (from.lat !== to.lat || from.lon !== to.lon)) {
     const arc = flightArc(from, to);
     const distance = arc.angle / Math.PI;
-    const flight = { arc, distance, departure, elapsed: 0, previous: null, terrainWait: 0, duration: 7 + 16 * Math.sqrt(distance) };
+    const destination = stops.find(stop => String(stop.id) === id).name;
+    const flight = { arc, distance, departure, destination, elapsed: 0, previous: null, duration: 7 + 16 * Math.sqrt(distance) };
     transit = flight;
-    navigation?.depart(from, to, stops.find(stop => String(stop.id) === id).name);
+    navigation?.depart(from, to, destination);
     const load = selectStop(id, filename, false);
     flight.loadId = loadId;
-    status('In flight to ' + stops.find(stop => String(stop.id) === id).name);
+    status('In flight to ' + destination);
     await load;
     if (flight.loadId !== loadId) return;
     if (!asset && anchor) earth.placeSurface(340, 0, null, true);
@@ -406,11 +407,16 @@ function render(now) {
   }
   if (transit) {
     if (transit.previous !== null) {
-      const limit = (transit.ready ? 1 : .78) * transit.duration;
       const elapsed = Math.min(.3, (now - transit.previous) / 1000);
-      const slow = !earth.transitTerrainReady() && transit.terrainWait < 10;
-      if (slow) transit.terrainWait += elapsed;
-      transit.elapsed = Math.min(limit, transit.elapsed + elapsed * (slow ? .18 : 1));
+      const phase = transit.elapsed / transit.duration;
+      const requested = Math.min(transit.ready ? 1 : .78, phase + elapsed / transit.duration);
+      const next = earth.advanceTransit(renderer, transit, phase, requested, now);
+      const holding = next === phase && requested > phase;
+      if (holding !== transit.holding) {
+        transit.holding = holding;
+        status(holding ? 'Holding for textured terrain' : 'In flight to ' + transit.destination);
+      }
+      transit.elapsed = next * transit.duration;
     }
     transit.previous = now;
     const progress = transit.elapsed / transit.duration;

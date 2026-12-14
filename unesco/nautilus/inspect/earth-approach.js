@@ -81,7 +81,6 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let axes;
   let modelMetres = 130;
   let surfaceY = 0;
-  let transferHasTerrain = false;
   let request = 0;
 
   function locate(value) {
@@ -286,7 +285,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return { eye: transform(eye, true), aim: transform(aim, false) };
   }
 
-  function drawTransit(renderer, aspect, flight, phase) {
+  function transitPose(flight, phase) {
     const { arc, distance, departure, arrival } = flight;
     const progress = smoothstep(phase, 0, 1);
     const position = arc.start.clone().applyAxisAngle(arc.axis, arc.angle * progress);
@@ -304,12 +303,36 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       blendFlightPoint(eye, arrival.eye, land);
       blendFlightPoint(aim, arrival.aim, land);
     }
+    return { progress, position, eye, aim };
+  }
+
+  function terrainPosition(eye) {
+    const { lat, lon } = coordinates(eye.clone().normalize());
+    return [degToRad(lat), degToRad(lon), Math.max(.00002, eye.length() - 1) * radiusMetres];
+  }
+
+  function advanceTransit(renderer, flight, phase, requestedPhase, now) {
+    if (!streamedTerrain) return requestedPhase;
+    // Bound each step to about two kilometres so frame drops cannot jump across unloaded tiles.
+    const next = Math.min(requestedPhase, phase + .0003 / (1.5 * flight.arc.angle + .002));
+    const start = terrainPosition(transitPose(flight, phase).eye);
+    const ahead = terrainPosition(transitPose(flight, next).eye);
+    const viewportHeight = renderer.domElement.clientHeight;
+    streamedTerrain.update(now, ...ahead, viewportHeight, true, start);
+    let safe = phase;
+    for (let checkpoint = 0; checkpoint <= 8; checkpoint++) {
+      const candidate = lerp(phase, next, checkpoint / 8);
+      const point = terrainPosition(transitPose(flight, candidate).eye);
+      if (!streamedTerrain.readyAt(...point, viewportHeight)) break;
+      safe = candidate;
+    }
+    return safe;
+  }
+
+  function drawTransit(renderer, aspect, flight, phase) {
+    const { progress, position, eye, aim } = transitPose(flight, phase);
     if (streamedTerrain) {
-      const { lat, lon } = coordinates(eye.clone().normalize());
-      streamedTerrain.update(performance.now(), degToRad(lat), degToRad(lon),
-        Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight, true);
-      transferHasTerrain = streamedTerrain.detailReady &&
-        Number.isFinite(streamedTerrain.sample(degToRad(lat), degToRad(lon)));
+      streamedTerrain.update(performance.now(), ...terrainPosition(eye), renderer.domElement.clientHeight, true);
       streamScene.visible = true;
     }
     function groundRadius(point) {
@@ -347,6 +370,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose,
-    transitTerrainReady: () => !streamedTerrain || transferHasTerrain };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, advanceTransit };
 }

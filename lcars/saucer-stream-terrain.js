@@ -174,6 +174,10 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
       parent ? null : imageAt(terrariumOrigin + tile.key + '.png'),
       imageAt(imageryRoot + tile.z + '/' + tile.y + '/' + tile.x).catch(() => null)
     ]).then(([dem, photo]) => {
+      if (requireImagery && !photo) {
+        dem?.close?.();
+        throw new Error('Waiting for terrain imagery');
+      }
       let readHeight;
       if (parent) {
         if (!photo) throw new Error('No higher-resolution imagery for this terrain tile');
@@ -217,15 +221,23 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     earth.matrixWorldNeedsUpdate = true;
   }
 
-  function update(now, lat, lon, flyingHeight, viewportHeight, sharpen = false) {
+  function update(now, lat, lon, flyingHeight, viewportHeight, sharpen = false, lookAhead) {
     if (now < nextUpdate) return;
     nextUpdate = now + 170;
     const u = (lon / (2 * Math.PI) + .5), v = mercatorY(lat);
     const count = 2 ** rootZoom;
     const rootX = Math.floor(u * count), rootY = Math.floor(v * count);
     const roots = [address(rootZoom, rootX, rootY)];
+    if (lookAhead) {
+      const [latitude, longitude] = lookAhead;
+      const ahead = address(rootZoom,
+        Math.floor((longitude / (2 * Math.PI) + .5) * count),
+        Math.floor(mercatorY(latitude) * count));
+      if (ahead !== roots[0]) roots.push(ahead);
+    }
     for (const [x, y] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
-      roots.push(address(rootZoom, rootX+x, rootY+y));
+      const neighbor = address(rootZoom, rootX+x, rootY+y);
+      if (!roots.includes(neighbor)) roots.push(neighbor);
     }
     const next = new Map();
     const open = new Set();
@@ -270,8 +282,8 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     };
     roots.forEach((tile, i) => {
       consider(tile);
-      if (tile.mesh) coverage[i].set(tile.x / tile.count, tile.y / tile.count, (tile.x+1) / tile.count, (tile.y+1) / tile.count);
-      else coverage[i].set(1, 1, -1, -1);
+      if (tile.mesh) coverage[i]?.set(tile.x / tile.count, tile.y / tile.count, (tile.x+1) / tile.count, (tile.y+1) / tile.count);
+      else coverage[i]?.set(1, 1, -1, -1);
     });
     for (const tile of active.values()) tile.mesh.visible = false;
     for (const tile of next.values()) tile.mesh.visible = !requireImagery || Boolean(tile.photo);
@@ -291,14 +303,28 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     }
   }
 
-  function sample(latitude, longitude) {
+  function tileAt(latitude, longitude) {
     const u = wrap(longitude / (2 * Math.PI) + .5, 1), v = mercatorY(latitude);
     for (let z = imageryZoom; z >= rootZoom; z--) {
       const count = 2 ** z, x = Math.floor(u * count), y = Math.floor(v * count);
       const tile = active.get(tileKey(z, x, y));
-      if (tile) return tileElevation(tile, u * count - x, v * count - y);
+      if (tile) return { tile, u: u * count - x, v: v * count - y };
     }
-    return NaN;
+  }
+
+  function sample(latitude, longitude) {
+    const hit = tileAt(latitude, longitude);
+    return hit ? tileElevation(hit.tile, hit.u, hit.v) : NaN;
+  }
+
+  function readyAt(latitude, longitude, flyingHeight, viewportHeight) {
+    const hit = tileAt(latitude, longitude);
+    if (!hit?.tile.photo) return false;
+    const width = 2 * Math.PI * radius * Math.cos(latitude) / hit.tile.count;
+    const distance = Math.hypot(Math.max(0, Math.abs(hit.u - .5) - .46) * width,
+      Math.max(0, Math.abs(hit.v - .5) - .46) * width, Math.max(55, flyingHeight));
+    return hit.tile.z >= imageryZoom || distance >= width * 1.1 ||
+      width * Math.min(900, viewportHeight) <= distance * 240;
   }
 
   function pick(ray) {
@@ -309,6 +335,6 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
       !inside(hit.point, reefBounds) && !inside(hit.point, detailBounds));
   }
 
-  return { rebase, update, sample, pick, coverage, get detailReady() { return detailReady; },
+  return { rebase, update, sample, readyAt, pick, coverage, get detailReady() { return detailReady; },
     get tiles() { return active.size; }, get photos() { return imageryCount; } };
 }
