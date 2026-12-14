@@ -1,61 +1,71 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Heritage Atlas</title>
-  <link rel="icon" href="./favicon-32.png">
-  <link rel="stylesheet" href="./atlas.css">
-  <script type="module" src="./atlas.js"></script>
+  <title>Nautilus · Model flybys</title>
+  <link rel="stylesheet" href="inspect.css">
 </head>
-<body>
-  <main>
-    <header>
-      <a href="../">Astrarium</a> · <a href="./nautilus/">Nautilus flythrough</a>
-      <h1>World Heritage Atlas</h1>
-      <p>Explore UNESCO World Heritage properties, Atlas Projector landmark models, and published 3D surveys.</p>
-    </header>
-    <section aria-labelledby="properties">
-      <h2 id="properties">World Heritage properties</h2>
-      <div class="filters">
-        <label>Search <input id="search" type="search" placeholder="Property, country, or UNESCO ID"></label>
-        <label>Country or territory <select id="country"><option value="">All</option></select></label>
-        <label>Category
-          <select id="category">
-            <option value="">All</option>
-            <option>Cultural</option><option>Natural</option><option>Mixed</option>
-          </select>
-        </label>
-        <label>3D coverage
-          <select id="coverage">
-            <option value="">All</option>
-            <option value="model">Atlas display mesh</option>
-            <option value="download">Downloadable 3D model</option>
-            <option value="building">Building mesh</option>
-            <option value="points">Point cloud</option>
-            <option value="terrain">Elevation terrain or surface mesh</option>
-            <option value="survey">Published survey sources</option>
-            <option value="gap">No 3D coverage cataloged</option>
-          </select>
-        </label>
+<body class="simulator">
+<main>
+  <header>
+    <a href="../">Nautilus · A World in Time</a>
+    <h1>Nautilus · World Heritage Tour</h1>
+    <p id="availability"></p>
+  </header>
+  <div class="layout">
+    <section class="viewer" aria-label="Earth approach and 3D model">
+      <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
+      <p id="phase" role="status"></p>
+      <div id="camera-controls" class="controls">
+        <button id="flyby" type="button" disabled>Fly by model</button>
+        <button id="pause" type="button" disabled>Pause camera</button>
+        <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
+        <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
       </div>
-      <p id="status" role="status">Loading the catalog…</p>
-      <div class="columns">
-        <div>
-          <ul id="results"></ul>
-          <nav class="pages" aria-label="Result pages">
-            <button id="previous" disabled>Previous</button>
-            <span id="page"></span>
-            <button id="next" disabled>Next</button>
-          </nav>
-        </div>
-        <article id="detail" aria-label="Selected property" hidden></article>
+      <div class="earth-tools">
+        <button id="view-earth" type="button" disabled>View on Earth</button>
+        <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
+        <p id="position" hidden></p>
+        <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
       </div>
     </section>
-    <p class="sources">Sources: <a href="https://data.unesco.org/explore/assets/whc001/">UNESCO DataHub</a>
-      <a href="https://www.openheritage3d.org/data">Open Heritage 3D</a>, and
-      <a href="https://funes.world/datasets/3dgs-cultural-heritage">FUNES.WORLD</a>.
-      Survey resolution, coverage, and access terms vary by project. See each linked dataset for details.</p>
-  </main>
+    <details class="navigation">
+      <summary aria-label="Flight controls">☰</summary>
+      <aside aria-label="Flight controls">
+      <div class="controls">
+        <button id="manual" type="button" disabled>Manual override</button>
+        <button id="resume" type="button" disabled>Resume tour</button>
+      </div>
+      <div class="links">
+        <a href="/unesco/tour/">Watch the film</a>
+        <a href="/unesco/atlas.html">Browse the atlas</a>
+      </div>
+      <div class="controls">
+        <button id="demo" type="button" disabled>Play inspection demo</button>
+        <button id="tour" type="button" disabled>Play modeled route</button>
+        <button id="next" type="button" disabled>Next modeled stop</button>
+      </div>
+      <label for="stops">Tour stop</label>
+      <select id="stops" disabled></select>
+      <label for="models">Model</label>
+      <select id="models" disabled></select>
+      <h2 id="property"></h2>
+      <p id="coverage"></p>
+      <p id="credit"></p>
+      <div class="links">
+        <a id="source" hidden>Model source</a>
+        <a id="license" hidden>Terms of use</a>
+        <a id="download" hidden>Original GLB</a>
+        <a id="atlas" href="/unesco/">Atlas entry</a>
+      </div>
+      <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The globe uses NASA Blue Marble imagery.</p>
+      </aside>
+    </details>
+  </div>
+</main>
+<script src="../route-data.js"></script>
+<script type="module" src="inspect.js"></script>
 </body>
 </html>

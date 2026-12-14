@@ -121,22 +121,45 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     }, undefined, () => {});
   }
 
-  function draw(renderer, aspect, phase) {
+  function draw(renderer, aspect, phase, startHeight = 2.15) {
     if (!axes) return;
     const { up, east, north } = axes;
     const zoom = smoothstep(phase, 0, 1);
     const arrivalHeight = Math.max(.0013, modelMetres * 14 / radiusMetres);
-    const height = Math.exp(lerp(Math.log(2.15), Math.log(arrivalHeight), zoom));
+    const height = Math.exp(lerp(Math.log(startHeight), Math.log(arrivalHeight), zoom));
     const relativeHeight = height / 2.15;
     distantCamera.aspect = aspect;
     distantCamera.up.copy(north);
     distantCamera.position.copy(up).multiplyScalar(1 + height)
       .addScaledVector(east, -.42 * relativeHeight).addScaledVector(north, .24 * relativeHeight);
-    distantCamera.lookAt(up.clone().multiplyScalar(smoothstep(phase, 0, .65)));
+    distantCamera.lookAt(up.clone().multiplyScalar((startHeight < .1 ? .98 + .02 * zoom : smoothstep(phase, 0, .65))));
     distantCamera.updateProjectionMatrix();
     pin.scale.setScalar(Math.max(.000025, .016 * relativeHeight));
     ring.scale.setScalar(Math.max(.00011, .052 * relativeHeight));
+    const visible = pin.visible;
+    if (document.body.classList.contains('simulator')) pin.visible = ring.visible = false;
     renderer.render(space, distantCamera);
+    pin.visible = ring.visible = visible;
+  }
+
+  function drawTransit(renderer, aspect, from, to, phase, distance) {
+    const start = frame(from).up;
+    const end = frame(to).up;
+    const arc = new THREE.Vector3().crossVectors(start, end);
+    const angle = start.angleTo(end);
+    if (arc.lengthSq() < 1e-12) arc.copy(frame(from).east);
+    arc.normalize();
+    const progress = smoothstep(phase, 0, 1);
+    const position = start.clone().applyAxisAngle(arc, angle * progress);
+    const height = .012 + Math.sin(Math.PI * progress) * Math.min(1.25, .35 + distance * .32);
+    distantCamera.aspect = aspect;
+    distantCamera.position.copy(position).multiplyScalar(1 + height);
+    distantCamera.up.copy(new THREE.Vector3().crossVectors(arc, position));
+    distantCamera.lookAt(position.clone().multiplyScalar(.98));
+    distantCamera.updateProjectionMatrix();
+    pin.visible = ring.visible = false;
+    renderer.render(space, distantCamera);
+    pin.visible = ring.visible = true;
   }
 
   function drawLocator(renderer, canvas) {
@@ -153,5 +176,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawLocator };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator };
 }

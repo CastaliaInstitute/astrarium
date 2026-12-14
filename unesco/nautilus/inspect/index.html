@@ -10,7 +10,7 @@
 <main>
   <header>
     <a href="../">Nautilus · A World in Time</a>
-    <h1>Model flybys</h1>
+    <h1>Nautilus · World Heritage Tour</h1>
     <p id="availability"></p>
   </header>
   <div class="layout">
@@ -30,7 +30,17 @@
         <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
       </div>
     </section>
-    <aside>
+    <details class="navigation">
+      <summary>Flight controls</summary>
+      <aside aria-label="Flight controls">
+      <div class="controls">
+        <button id="manual" type="button" disabled>Manual override</button>
+        <button id="resume" type="button" disabled>Resume tour</button>
+      </div>
+      <div class="links">
+        <a href="/unesco/tour/">Watch the film</a>
+        <a href="/unesco/atlas.html">Browse the atlas</a>
+      </div>
       <div class="controls">
         <button id="demo" type="button" disabled>Play inspection demo</button>
         <button id="tour" type="button" disabled>Play modeled route</button>
@@ -50,7 +60,8 @@
         <a id="atlas" href="/unesco/">Atlas entry</a>
       </div>
       <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The globe uses NASA Blue Marble imagery.</p>
-    </aside>
+      </aside>
+    </details>
   </div>
 </main>
 <script src="../route-data.js"></script>
