@@ -32,7 +32,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   piratesBoard.onclick = () => {
     running = false;
     dismiss();
-    piratesFrame.src = new URL('./anatomy-park/pirates.html?view=atlas&v=6', import.meta.url).href;
+    piratesFrame.src = new URL('./anatomy-park/pirates.html?view=atlas&v=7', import.meta.url).href;
     piratesView.showModal();
   };
   piratesMenu.onclick = () => piratesBoard.click();

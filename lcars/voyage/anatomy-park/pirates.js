@@ -1,7 +1,7 @@
 import { drawPirateShip } from './pirate-ship.js';
-import { docks } from './pancreas-activities.js';
+import { sceneAlongRide, scenes } from './pancreas-scenes.js';
 import { createPirateQueue } from './pirate-queue.js?v=2';
-import { createPirateCavern } from './pirate-cavern.js?v=2';
+import { createPirateCavern } from './pirate-cavern.js?v=3';
 import { pancreasCourseLength } from '../pancreas-route.js';
 import { drawCavern, drawEntrance, loadPirateScenery, paintScenicShip } from './pirate-scenery.js';
 
@@ -9,44 +9,27 @@ const canvas = document.querySelector('#ride-view');
 const queueView = document.querySelector('#queue-view');
 const queueActions = document.querySelector('#queue-actions');
 const objective = document.querySelector('#objective');
-const cargo = document.querySelector('#cargo');
 const status = document.querySelector('#status');
 const launch = document.querySelector('#launch');
-const dockPanel = document.querySelector('#dock');
-const dockTitle = document.querySelector('#dock-title');
-const dockPrompt = document.querySelector('#dock-prompt');
-const dockOptions = document.querySelector('#dock-options');
-const dockFeedback = document.querySelector('#dock-feedback');
-const dockDisplay = document.querySelector('#dock-display');
-const dockIndicator = document.querySelector('#dock-indicator');
-const dockNext = document.querySelector('#dock-next');
-const dockSkip = document.querySelector('#dock-skip');
+const pause = document.querySelector('#pause');
+const showCard = document.querySelector('#show-card');
+const showTitle = document.querySelector('#show-title');
+const showDescription = document.querySelector('#show-description');
 const settings = new URLSearchParams(location.search);
 const demo = settings.has('demo');
 const atlasToggle = document.querySelector('#atlas-toggle');
 const atlasLegend = document.querySelector('#atlas-legend');
 const rideActions = document.querySelector('#ride-actions');
-const isletDock = docks.find(({ kind }) => kind === 'islets');
 const finish = pancreasCourseLength;
-const target = 6;
-const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-const cargoLanes = [0, -1, -1, 0, 1, 1, 0, -1, 1, 0];
-const course = cargoLanes.flatMap((lane, index) => [
-  { distance: 34 + index * 27, lane, crate: true },
-  { distance: 34 + index * 27, lane: lane === 0 ? (index % 2 ? -1 : 1) : 0, crate: false }
-]);
 let cavern, scenery, ink;
 try {
-  cavern = createPirateCavern(canvas, course, docks, finish, demo);
+  cavern = createPirateCavern(canvas, scenes, finish, demo);
 } catch (error) {
   if (!error.message.includes('WebGL')) throw error;
   scenery = await loadPirateScenery();
   ink = canvas.getContext('2d');
 }
-let distance = 0, lane = 0, score = 0, previous, running = false, flash = 0;
-const keys = new Set();
-let drag = null, pointerLane = null;
-let nextDock = 0, activity = null, round = 0;
+let distance = 0, previous, running = false, rideTime = 0, activeScene = null;
 let queue, inQueue = false, queueDirection;
 let atlas, showingAtlas = false, atlasOrbit = 0, atlasDrag = null;
 
@@ -64,7 +47,7 @@ async function showAtlas() {
     rideActions.hidden = showingAtlas;
     queueView.hidden = queueActions.hidden = showingAtlas || !inQueue;
     canvas.hidden = !showingAtlas && inQueue;
-    dockPanel.hidden = showingAtlas || !activity;
+    showCard.hidden = showingAtlas || !activeScene;
     atlasToggle.setAttribute('aria-pressed', String(showingAtlas));
     atlasToggle.textContent = showingAtlas ? (inQueue ? 'Back to queue' : 'Back to ship') : 'Pancreas view';
   } catch {
@@ -114,138 +97,48 @@ function openQueue() {
   });
 }
 
-function returnToShip() {
-  dockPanel.hidden = true;
-  activity = null;
-  running = true;
+function start() {
+  distance = rideTime = 0;
+  activeScene = null;
+  showCard.hidden = true;
+  previous = undefined;
+  objective.textContent = 'Follow the pancreatic duct from the tail of the pancreas to the duodenum.';
   status.value = 'Underway';
-  canvas.focus();
+  launch.hidden = true;
+  pause.hidden = demo;
+  pause.textContent = 'Pause ride';
+  running = true;
 }
 
-function showActivityEffect(question, solved) {
-  dockDisplay.hidden = false;
-  dockDisplay.toggleAttribute('data-solved', solved);
-  let amount;
-  if (activity.kind === 'enzymes') {
-    dockIndicator.textContent = `${question.subject} · ${solved ? 'Broken into smaller pieces' : 'Large molecules'}`;
-    amount = solved ? 32 : 86;
-  } else if (activity.kind === 'buffer') {
-    dockIndicator.textContent = solved ? 'Stomach acid · Buffered' : 'Stomach acid · High acidity';
-    amount = solved ? 35 : 90;
-  } else {
-    const afterMeal = round === 0;
-    dockIndicator.textContent = solved ? 'Blood glucose · Moving toward balance' :
-      `Blood glucose · ${afterMeal ? 'High after a meal' : 'Falling between meals'}`;
-    amount = solved ? 52 : afterMeal ? 87 : 20;
-  }
-  dockDisplay.style.setProperty('--amount',`${amount}%`);
-}
-
-function presentRound() {
-  const question = activity.rounds[round];
-  dockPrompt.textContent = question.prompt;
-  dockFeedback.textContent = '';
-  showActivityEffect(question, false);
-  dockNext.hidden = true;
-  dockOptions.replaceChildren();
-  question.choices.forEach((choice, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = choice;
-    button.onclick = () => {
-      if (index !== question.correct) {
-        dockFeedback.textContent = 'Try another answer.';
-        return;
-      }
-      dockFeedback.textContent = question.result;
-      showActivityEffect(question, true);
-      for (const option of dockOptions.children) option.disabled = true;
-      dockNext.hidden = false;
-      dockNext.textContent = round + 1 < activity.rounds.length ? 'Next' : 'Continue sailing';
-      dockNext.focus();
-    };
-    dockOptions.append(button);
-  });
-  dockOptions.firstElementChild.focus();
-}
-
-function visitDock(dock) {
-  activity = dock;
-  round = 0;
-  running = false;
-  keys.clear();
-  drag = pointerLane = null;
-  status.value = dock.name;
-  dockTitle.textContent = dock.name;
-  dockPanel.hidden = false;
-  presentRound();
-}
-
-dockNext.onclick = () => {
-  round++;
-  if (round === activity.rounds.length) returnToShip();
-  else presentRound();
-};
-dockSkip.onclick = returnToShip;
-dockPanel.addEventListener('keydown', event => {
-  if (event.key === 'Escape') returnToShip();
-  if (event.key !== 'Tab') return;
-  const choices = Array.from(dockPanel.querySelectorAll('button:not([hidden]):not(:disabled)'));
-  const edge = event.shiftKey ? choices[0] : choices.at(-1);
-  if (document.activeElement !== edge) return;
-  event.preventDefault();
-  (event.shiftKey ? choices.at(-1) : choices[0]).focus();
+pause.addEventListener('click', () => {
+  running = !running;
+  pause.textContent = running ? 'Pause ride' : 'Resume ride';
+  status.value = running ? 'Underway' : 'Ride paused';
 });
 
-function start() {
-  distance = lane = score = flash = nextDock = 0;
-  activity = null;
-  dockPanel.hidden = true;
-  previous = undefined;
-  for (const item of course) item.passed = false;
-  objective.textContent = 'Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.';
-  status.value = demo ? 'Demo pilot at the helm' : 'Underway';
-  cargo.hidden = false;
-  cargo.value = 'Cargo 0 / 6';
-  for (const id of ['left', 'right']) document.querySelector('#' + id).hidden = demo;
-  launch.hidden = true;
-  running = true;
-  if (!demo) canvas.focus();
+function describeScene(scene) {
+  if (scene === activeScene) return;
+  activeScene = scene;
+  showCard.hidden = !scene;
+  if (scene) {
+    showTitle.textContent = scene.name;
+    showDescription.textContent = scene.description;
+  }
 }
 
 function advance(dt) {
-  const next = course.find(item => item.crate && !item.passed);
-  const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-  const desired = demo ? next?.lane ?? 0 : pointerLane ?? clamp(lane + steer * dt * 2.5, -1.35, 1.35);
-  lane += clamp(desired - lane, -dt * 2.8, dt * 2.8);
-  flash = Math.max(0, flash - dt);
-  distance = Math.min(finish, distance + dt * (flash > 0 ? 8 : 12));
-  for (const item of course) {
-    if (item.passed || item.distance > distance) continue;
-    item.passed = true;
-    if (Math.abs(lane - item.lane) > .37) continue;
-    if (item.crate) {
-      score++;
-      cargo.value = `Cargo ${score} / ${target}`;
-    } else {
-      score = Math.max(0, score - 1);
-      cargo.value = `Cargo ${score} / ${target}`;
-      flash = .65;
-      status.value = 'Rock strike. One crate lost.';
-    }
-  }
-  if (!demo && docks[nextDock]?.distance <= distance) {
-    visitDock(docks[nextDock++]);
-    return;
-  }
+  rideTime += dt;
+  const islet = scenes.find(scene => scene.hormone && Math.abs(distance - scene.distance + 8) < 17);
+  const speed = islet ? 12 - 6 * Math.cos((distance - islet.distance + 8) * Math.PI / 34) ** 2 : 12;
+  distance = Math.min(finish, distance + dt * speed);
+  describeScene(sceneAlongRide(distance));
   if (distance < finish) return;
   running = false;
-  const success = score >= target && Math.abs(lane) < .48;
-  status.value = success ? `Docked · ${score} crates delivered`
-    : score < target ? 'Too little cargo. Collect six crates and try again.' : 'Missed the dock. Line up with the center channel.';
+  status.value = 'Docked at the duodenum';
   objective.textContent = 'The pancreatic duct carries digestive enzymes to the duodenum.';
+  pause.hidden = true;
   launch.hidden = false;
-  launch.textContent = 'Replay';
+  launch.textContent = 'Ride again';
   if (demo && parent !== window) parent.postMessage({ type: 'pirates-demo-finished' }, location.origin);
 }
 
@@ -268,10 +161,10 @@ function quad(a, b, c, d, color) {
 }
 
 function drawIsletBank(time) {
-  for (const [index, distanceAlong] of [-13, 5, 19].entries()) {
-    const ahead = isletDock.distance + distanceAlong - distance;
+  for (const station of scenes.filter(scene => scene.hormone)) {
+    const ahead = station.distance - distance;
     if (ahead < -8 || ahead > 94) continue;
-    const [x,y,scale] = coursePoint(ahead, isletDock.shore * (2.7 + index*.41));
+    const [x,y,scale] = coursePoint(ahead, station.shore * 2.26);
     ink.save();
     ink.translate(x,y - 22*scale);
     ink.scale(scale,scale);
@@ -286,7 +179,7 @@ function drawIsletBank(time) {
     ink.stroke();
     for (let pulse = 0; pulse < 4; pulse++) {
       const position = (time*.59 + pulse*.25) % 1;
-      ink.fillStyle = '#ffd0bb';
+      ink.fillStyle = station.hormone === 'Insulin' ? '#8af2da' : '#ffc378';
       ink.beginPath();
       ink.arc(-43+99*position,34-64*position,2.8,0,Math.PI*2);
       ink.fill();
@@ -308,6 +201,28 @@ function drawIsletBank(time) {
       ink.arc(-11+Math.cos(angle)*radius,-14+Math.sin(angle)*radius*.84,2.6,0,Math.PI*2);
       ink.fill();
     }
+    // Articulated silhouette for browsers without WebGL.
+    const swing = .2 + .56 * Math.sin(time * 3.3);
+    ink.translate(-station.shore*47,-17);
+    ink.strokeStyle = '#d5b29a';
+    ink.lineWidth = 5;
+    ink.beginPath();
+    ink.moveTo(-6,26);
+    ink.lineTo(-5,4);
+    ink.lineTo(7,4);
+    ink.lineTo(8,26);
+    ink.moveTo(3,-7);
+    ink.lineTo(15,-3);
+    ink.lineTo(17+Math.cos(swing)*12,-3-Math.sin(swing)*16);
+    ink.stroke();
+    ink.fillStyle = station.hormone === 'Insulin' ? '#71c5ad' : '#d78f6a';
+    ink.fillRect(-10,-13,22,22);
+    ink.fillStyle = '#efccac';
+    ink.beginPath();
+    ink.ellipse(0,-22,8,12,0,0,Math.PI*2);
+    ink.fill();
+    ink.fillStyle = '#382a31';
+    ink.fillRect(-13,-32,26,5);
     ink.restore();
   }
 }
@@ -315,7 +230,7 @@ function drawIsletBank(time) {
 function draw(time) {
   canvas.dataset.position = String(distance);
   if (cavern) {
-    cavern.draw(distance, lane, time, running, flash, Boolean(activity) || distance === finish);
+    cavern.draw(distance, time, running);
     return;
   }
   const background = ink.createLinearGradient(0, 0, 0, 540);
@@ -339,29 +254,8 @@ function draw(time) {
       quad(p(side-width),p(side+width),q(side+width),q(side-width),'#a55354');
     }
   }
-  for (const item of [...course].reverse()) {
-    const ahead = item.distance - distance;
-    if (item.passed || ahead > 115) continue;
-    const [x,y,s] = coursePoint(ahead, item.lane);
-    if (item.crate) {
-      ink.fillStyle = '#3e2d37';
-      ink.fillRect(x - 23*s, y - 34*s, 46*s, 36*s);
-      const timber = ink.createLinearGradient(0,y-30*s,0,y-4*s);
-      timber.addColorStop(0,'#ffd18a');
-      timber.addColorStop(.6,'#a46d39');
-      timber.addColorStop(1,'#704330');
-      ink.fillStyle = timber;
-      ink.fillRect(x - 19*s, y - 30*s, 38*s, 26*s);
-      ink.strokeStyle = '#6f402f';
-      ink.lineWidth = Math.max(1, 3*s);
-      ink.strokeRect(x - 15*s, y - 26*s, 30*s, 18*s);
-    } else {
-      quad([x-25*s,y],[x-9*s,y-42*s],[x+14*s,y-30*s],[x+29*s,y], '#3c2c39');
-      quad([x-25*s,y],[x-9*s,y-42*s],[x+2*s,y-14*s],[x+5*s,y], '#766160');
-    }
-  }
   drawIsletBank(time);
-  for (const station of docks) {
+  for (const station of scenes) {
     const ahead = station.distance - distance;
     if (ahead < -4 || ahead > 88) continue;
     const [x,y,scale] = coursePoint(ahead, station.shore * 1.9);
@@ -387,8 +281,8 @@ function draw(time) {
     ink.font = `bold ${Math.max(7, 16*s)}px system-ui`;
     ink.fillText('DUODENUM DOCK',x,y-68*s);
   }
-  const [x,y] = coursePoint(0,lane);
-  if (!paintScenicShip(ink,scenery.ship,x,y,time,flash,running)) drawPirateShip(ink,x,y,time,flash,running);
+  const [x,y] = coursePoint(0);
+  if (!paintScenicShip(ink,scenery.ship,x,y,time,0,running)) drawPirateShip(ink,x,y,time,0,running);
   ink.fillStyle = '#f1ba79';
   ink.fillRect(0,535,960 * distance / finish,5);
   drawEntrance(ink,scenery.entrance,distance,time);
@@ -397,56 +291,26 @@ function draw(time) {
 function frame(now) {
   const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, .08);
   previous = now;
-  if (showingAtlas) cavern.drawAtlas(atlas,distance,lane,now/1000,atlasOrbit);
+  if (showingAtlas) cavern.drawAtlas(atlas,distance,0,now/1000,atlasOrbit);
   else if (inQueue) queue.update(dt, queueDirection);
   else {
     if (running) advance(dt);
-    draw(now / 1000);
+    draw(pause.hidden && distance === 0 ? now / 1000 : rideTime);
   }
   if (demo) canvas.dataset.distance = String(distance);
   requestAnimationFrame(frame);
 }
 
 launch.addEventListener('click', start);
-for (const key of ['ArrowLeft', 'ArrowRight']) {
-  const button = document.querySelector(key === 'ArrowLeft' ? '#left' : '#right');
-  if (demo) button.hidden = true;
-  button.addEventListener('pointerdown', event => {
-    button.setPointerCapture(event.pointerId);
-    keys.add(key);
-  });
-  button.addEventListener('lostpointercapture', () => keys.delete(key));
-  button.addEventListener('click', event => {
-    if (event.detail === 0) lane = clamp(lane + (key === 'ArrowLeft' ? -.35 : .35), -1.35, 1.35);
-  });
-}
-canvas.addEventListener('keydown', event => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-  event.preventDefault();
-  keys.add(event.key);
-});
-window.addEventListener('keyup', event => keys.delete(event.key));
-window.addEventListener('blur', () => { keys.clear(); pointerLane = drag = null; });
-function steerTo(event) {
-  const area = canvas.getBoundingClientRect();
-  pointerLane = clamp(((event.clientX - area.left) / area.width - .5) * 960 / 152, -1.35, 1.35);
-}
 canvas.addEventListener('pointerdown', event => {
-  if (showingAtlas) {
-    atlasDrag = { id: event.pointerId, x: event.clientX, angle: atlasOrbit };
-    canvas.setPointerCapture(event.pointerId);
-    return;
-  }
-  if (!running || drag !== null || demo) return;
-  drag = event.pointerId;
-  canvas.setPointerCapture(drag);
-  steerTo(event);
+  if (!showingAtlas) return;
+  atlasDrag = { id: event.pointerId, x: event.clientX, angle: atlasOrbit };
+  canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove', event => {
   if (event.pointerId === atlasDrag?.id) atlasOrbit = atlasDrag.angle + (event.clientX-atlasDrag.x)*.013;
-  else if (event.pointerId === drag) steerTo(event);
 });
-canvas.addEventListener('lostpointercapture', () => { pointerLane = drag = atlasDrag = null; });
+canvas.addEventListener('lostpointercapture', () => { atlasDrag = null; });
 if (demo) start();
 else openQueue();
 requestAnimationFrame(frame);
