@@ -1,5 +1,5 @@
 import { createEarthFormation, diskSource, youngEarthSource } from './earth-formation.js';
-import { createPrimordialPool, poolSource } from './primordial-pool.js';
+import { createPrimordialPool, poolSource } from './primordial-pool.js?v=2';
 import { createStellarApproach, solarApproachSeconds, solarImageSource } from './stellar-approach.js';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
