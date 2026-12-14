@@ -22,7 +22,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07111b);
 const camera = new THREE.PerspectiveCamera(37, 1, .005, 40);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-scene.add(new THREE.HemisphereLight(0xdcecff, 0x56605c, 2.1));
+const ambient = new THREE.HemisphereLight(0xdcecff, 0x56605c, 2.1);
+scene.add(ambient);
 const sunlight = new THREE.DirectionalLight(0xffedd2, 2.4);
 sunlight.position.set(4, 6, 3);
 scene.add(sunlight);
@@ -74,6 +75,27 @@ function dispose(root) {
     texture.source.data?.close?.();
     texture.dispose();
   }
+}
+
+function altamiraChamber() {
+  const geometry = new THREE.CylinderGeometry(3.2, 3.5, 1.45, 64, 18, false);
+  geometry.translate(0, -.08, 0);
+  const points = geometry.attributes.position;
+  const colors = [];
+  const rock = new THREE.Color();
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+    const grain = Math.sin(x * 7 + z * 3) * Math.cos(y * 14 - z * 5);
+    const ripple = Math.sin(x * 21 + z * 17 + y * 15);
+    points.setXYZ(i, x + .095 * grain, y + .052 * grain + .018 * ripple, z + .08 * grain);
+    rock.setHSL(.082 + .017 * ripple, .30, .19 + .055 * grain);
+    colors.push(rock.r, rock.g, rock.b);
+  }
+  geometry.computeVertexNormals();
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    vertexColors: true, side: THREE.BackSide, roughness: 1,
+  }));
 }
 
 function availableModels(id) {
@@ -141,7 +163,12 @@ async function selectStop(id, filename, fly = true) {
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
   $('credit').textContent = model?.credit || '';
-  $('coverage').textContent = model?.coverage || '';
+  const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
+  $('coverage').textContent = caveCeiling
+    ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
+    : model?.coverage || '';
+  ambient.intensity = caveCeiling ? 1.25 : 2.1;
+  sunlight.intensity = caveCeiling ? .3 : 2.4;
   link('source', model?.source);
   link('license', model?.licenseUrl);
   link('download', model?.download);
@@ -182,18 +209,27 @@ async function selectStop(id, filename, fly = true) {
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
+    normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     const floor = min.y - .025;
-    earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null, floor,
-      bareSurvey ? { root: normalized, min, max, flat: floor + .002 } : null);
+    if (caveCeiling) {
+      const room = altamiraChamber();
+      room.scale.setScalar(sphere.radius);
+      room.position.copy(sphere.center);
+      normalized.add(room);
+    } else {
+      earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null, floor,
+        bareSurvey ? { root: normalized, min, max, flat: floor + .002 } : null);
+    }
     viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
-    Object.assign(motion, { azimuth: .7, elevation: .42, distance: 3.2 });
+    Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.24, distance: 2.25 } :
+      { azimuth: .7, elevation: .42, distance: 3.2 });
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
     else status('Inspecting the model');
@@ -304,6 +340,12 @@ function render(now) {
     motion.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
     motion.distance = 5.4 - 2.5 * approach - .81 * inspect + 1.9 * depart;
     target.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+    if (asset?.userData.caveCeiling) {
+      motion.azimuth = -.65 + 1.35 * pass;
+      motion.elevation = -.21 - .15 * inspect;
+      motion.distance = 2.55 - 1.05 * approach;
+      target.set(.18 * pass, .04, .13 - .31 * pass);
+    }
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 11 ? 'Moving in to inspect details' : 'Leaving the site');
     if (local > 14) {
@@ -347,7 +389,8 @@ function zoom(scale) {
 function orbit(dx, dy) {
   stopMotion();
   motion.azimuth -= dx * .009;
-  motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009, -1.45, 1.45);
+  motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009,
+    asset?.userData.caveCeiling ? -.55 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
   needsRender = true;
 }
 
