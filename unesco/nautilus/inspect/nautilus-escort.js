@@ -1,0 +1,81 @@
+import * as THREE from '/lcars/vendor/three.module.js';
+import { createAluminumSaucer } from '/lcars/models/aluminum-saucer.js';
+
+export function createNautilusEscort(scene) {
+  const { ship, headlights, setUnderway, setPaint, updateLandingGear } = createAluminumSaucer();
+  ship.name = 'Nautilus';
+  setPaint('nautilus');
+  setUnderway(true);
+  updateLandingGear(false);
+  scene.add(ship);
+
+  const axis = new THREE.Vector3(0, -1, 0);
+  const forward = new THREE.Vector3(1, 0, 0);
+  const direction = new THREE.Vector3();
+  const position = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  const angle = .18;
+  const cone = new THREE.CylinderGeometry(.006, Math.tan(angle), 1, 24, 1, true)
+    .translate(0, -.5, 0);
+  const haze = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {},
+    vertexShader: `
+      varying float reach;
+      varying vec3 surfaceNormal, eye;
+      void main() {
+        vec4 point = modelViewMatrix * vec4(position, 1.);
+        reach = -position.y;
+        surfaceNormal = normalMatrix * normal;
+        eye = -point.xyz;
+        gl_Position = projectionMatrix * point;
+      }
+    `,
+    fragmentShader: `
+      varying float reach;
+      varying vec3 surfaceNormal, eye;
+      void main() {
+        float facing = abs(dot(normalize(surfaceNormal), normalize(eye)));
+        float fade = smoothstep(0., .10, reach) * (1. - smoothstep(.3, 1., reach));
+        gl_FragColor = vec4(.75, .89, 1., .46 * (0.25 + 0.75 * facing) * fade);
+      }
+    `,
+  });
+  const fixtures = headlights.map((lens, index) => {
+    const light = new THREE.SpotLight(0xc9edff, 5, 0, angle, .82, 2);
+    const beam = new THREE.Mesh(cone, haze);
+    beam.name = lens.name + ' inspection beam';
+    scene.add(light, light.target, beam);
+    return { lens, light, beam, side: index === 0 ? -1 : 1 };
+  });
+
+  return function positionNautilus(camera, target, distance, show, lampsOn) {
+    ship.visible = show;
+    if (show) {
+      const framing = Math.min(1.14, distance * .57);
+      position.set(-.34 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
+      ship.position.copy(camera.localToWorld(position));
+      ship.scale.setScalar(.062 * framing * Math.min(1, camera.aspect));
+      direction.subVectors(target, ship.position).normalize();
+      ship.quaternion.setFromUnitVectors(forward, direction);
+    }
+
+    for (const { lens, light, beam, side } of fixtures) {
+      light.visible = beam.visible = show && lampsOn;
+      lens.material.emissiveIntensity = lampsOn ? 2.2 : 0;
+      if (!light.visible) continue;
+      lens.getWorldPosition(light.position);
+      aim.copy(target).addScaledVector(direction, -.15);
+      aim.x += side * .13;
+      aim.y -= .12;
+      light.target.position.copy(aim);
+      const reach = aim.distanceTo(light.position);
+      light.intensity = 7 * reach * reach;
+      beam.position.copy(light.position);
+      beam.quaternion.setFromUnitVectors(axis, aim.sub(light.position).normalize());
+      beam.scale.set(.82 * reach, reach, .82 * reach);
+    }
+  };
+}

@@ -35,18 +35,19 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:15px;color:v
 <header><p class="kicker">NAUTILUS</p><h1>A World in Time</h1><p id="summary"></p></header>
 <div class="grid">
 <section class="player" aria-label="Nautilus flythrough film">
+<section class="demo" aria-labelledby="demo-heading">
+<h2 id="demo-heading">Nautilus inspection demo</h2>
+<p class="muted">Watch Nautilus descend from Earth orbit and use its headlights to inspect Angra do Heroísmo and Laughing Bird Caye.</p>
+<video aria-labelledby="demo-heading" controls playsinline preload="metadata" width="960" height="600" poster="inspect/inspection-poster.jpg" src="inspect/inspection-demo.mp4">
+<a href="inspect/inspection-demo.mp4">Open the inspection demo MP4</a>
+</video>
+</section>
+<h2>Chronological route film</h2>
 <video id="film" controls playsinline preload="metadata" poster="poster.jpg" src="nautilus-playback.mp4">
 <track src="stops.vtt" kind="chapters" label="Tour stops" default>
 </video>
 <p id="film-error" class="muted" role="status" hidden>The video could not load. Use the MP4 download below to watch it offline.</p>
 <div class="links"><a id="inspect-demo" href="inspect/">Fly by and inspect models</a><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
-<section class="demo" aria-labelledby="demo-heading">
-<h2 id="demo-heading">Site inspection demo</h2>
-<p class="muted">Watch Nautilus descend from Earth orbit, then circle and zoom in on Angra do Heroísmo and Laughing Bird Caye.</p>
-<video aria-labelledby="demo-heading" controls playsinline preload="metadata" width="960" height="600" src="inspect/inspection-demo.mp4">
-<a href="inspect/inspection-demo.mp4">Open the inspection demo MP4</a>
-</video>
-</section>
 </section>
 <section aria-labelledby="map-heading">
 <div class="toolbar"><h2 id="map-heading">Flight plan</h2><label><input id="all-legs" type="checkbox"> Show every leg</label></div>

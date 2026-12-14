@@ -2,6 +2,7 @@ import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js';
+import { createNautilusEscort } from './nautilus-escort.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -10,9 +11,8 @@ const modelList = $('models');
 const phase = $('phase');
 const cameraControls = [...$('camera-controls').querySelectorAll('button')];
 const DEMO = [
-  ['483', 'chichen-itza-temple-aerial.glb'],
-  ['1733', 'knossos-palace-aerial-survey.glb'],
-  ['75', 'grand-canyon-south-rim-1m.glb'],
+  ['206', 'angra-do-heroismo-palace-and-historic-centre-geonadir.glb'],
+  ['764', 'laughing-bird-caye-aerial-overview-geonadir.glb'],
 ];
 const motion = { azimuth: .7, elevation: .42, distance: 3.2 };
 const target = new THREE.Vector3();
@@ -28,6 +28,9 @@ scene.add(sunlight);
 const earth = createEarthApproach(() => { needsRender = true; },
   ready => { $('local-imagery').hidden = !ready; });
 scene.add(earth.ground);
+const positionNautilus = createNautilusEscort(scene);
+const headlights = $('headlights');
+headlights.addEventListener('change', () => { needsRender = true; });
 
 let renderer, asset, catalog, previews, anchors, stops, modeledStops, anchor;
 let loadId = 0;
@@ -221,6 +224,8 @@ function render(now) {
     radius * Math.cos(motion.azimuth));
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
+  camera.updateMatrixWorld();
+  positionNautilus(camera, target, motion.distance, Boolean(asset), headlights.checked);
   renderer.render(scene, camera);
   earth.drawLocator(renderer, canvas);
   needsRender = false;
