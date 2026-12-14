@@ -2601,6 +2601,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.sciencebase.gov/catalog/item/684a380ad4be026f96d9e0df
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
 
+## Prejmer Fortified Church
+- File: `prejmer-fortified-church-fae.glb`
+- Credit: FAE_Drones
+- Source: https://sketchfab.com/3d-models/prejmer-fortified-church-in-transylvania-by-fae-92cba4dc4ff94fd298e870dd28e5ed56
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: FAE_Drones, Prejmer fortified church in Transylvania, CC BY 4.0. GLB from Artheon Museum, optimized for browser inspection by Castalia Institute.
+
 ## Provins medieval upper town, 50 cm surface
 - File: `provins-medieval-upper-town-ign-correl-0p5m.glb`
 - Credit: IGN MNS Correl, Licence Ouverte 2.0
