@@ -126,7 +126,7 @@ function showProperty(site) {
       if (model.geometry.kind === 'colladaArchive') {
         actions.append(' · ', link('Source COLLADA archive', model.geometry.tiles[0].url));
       }
-      if (model.geometry.kind === 'glbFromTarZip') {
+      if (['glbArchive', 'glbFromTarZip'].includes(model.geometry.kind)) {
         actions.append(' · ', link('Download original dataset archive', model.geometry.tiles[0].url));
       }
       if (model.geometry.kind === 'blendArchive') {
