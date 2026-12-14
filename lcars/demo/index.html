@@ -24,6 +24,10 @@
     h1 { font-size: clamp(1.6rem, 5vw, 2.75rem); line-height: 1.1; margin: .75rem 0 1.5rem; }
     a { color: #b9d9ee; text-underline-offset: .18em; }
     a:focus-visible, button:focus-visible, select:focus-visible, video:focus-visible { outline: 2px solid #ffd59b; outline-offset: 4px; }
+    #demo-sound { position: absolute; top: .6rem; right: .6rem; min-height: 44px; min-width: 44px; padding: .45rem .65rem; border: 1px solid #45627c; border-radius: .45rem; font: inherit; background: #101e30e8; color: inherit; cursor: pointer; }
+    #demo-sound[aria-pressed="true"] { opacity: 0; transition: opacity .2s; }
+    .demo-player:hover #demo-sound, #demo-sound:focus-visible { opacity: 1; }
+    .demo-player { position: relative; }
     video::cue { background: #091523; color: #fff; font-size: clamp(14px, 2.2vw, 23px); }
     video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .65rem; background: #000; }
     .chapter-bar { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: end; margin-top: 1rem; }
@@ -36,7 +40,7 @@
     #share-fallback { width: min(100%, 30rem); margin-top: .5rem; padding: .5rem; background: #101e30; color: inherit; border: 1px solid #45627c; }
     .player-only { background: #000; }
     .player-only main { width: 100%; padding: 0; }
-    .player-only main > :not(video) { display: none; }
+    .player-only main > :not(.demo-player) { display: none; }
     .player-only video { height: 100dvh; border-radius: 0; }
   </style>
 </head>
@@ -44,11 +48,14 @@
   <main>
     <a href="../">Astrarium</a>
     <h1>Nautilus demo</h1>
-    <video controls autoplay muted loop playsinline preload="metadata" poster="./driveway-fidelity-preview.jpg?v=driveway-loop" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
-      <source src="./nautilus-earth-sea-space.mp4?v=paris-mutianyu" type="video/mp4">
-      <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt?v=paris-mutianyu">
-      <a href="./nautilus-earth-sea-space.mp4?v=paris-mutianyu">Open the MP4</a>
-    </video>
+    <div class="demo-player">
+      <video controls autoplay muted loop playsinline preload="metadata" poster="./driveway-fidelity-preview.jpg?v=driveway-loop" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
+        <source src="./nautilus-earth-sea-space.mp4?v=classical-soundtrack" type="video/mp4">
+        <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt?v=paris-mutianyu">
+        <a href="./nautilus-earth-sea-space.mp4?v=classical-soundtrack">Open the MP4</a>
+      </video>
+      <button id="demo-sound" type="button" hidden>Play with sound</button>
+    </div>
     <div class="chapter-bar">
       <label for="chapter">Watch chapter
         <select id="chapter">
@@ -103,7 +110,9 @@
     <input id="share-fallback" aria-label="Chapter link" readonly hidden>
   </main>
   <script type="module">
+    import { attachSoundtrack } from './soundtrack.js?v=1';
     const reel = document.querySelector('video');
+    attachSoundtrack(reel, document.querySelector('#demo-sound'));
     const chapter = document.querySelector('#chapter');
     const openScene = document.querySelector('#open-scene');
     const copy = document.querySelector('#copy-chapter');
