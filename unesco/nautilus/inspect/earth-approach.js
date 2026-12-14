@@ -81,14 +81,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axes.up);
   }
 
-  function placeSurface(metresPerUnit, y) {
+  function placeSurface(metresPerUnit, y, survey) {
     if (!axes) return;
     modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
     const bearing = degToRad(anchor.bearing || 0);
     const { up, east, north } = axes;
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const geometry = new THREE.PlaneGeometry(46, 46, 34, 34);
+    const geometry = new THREE.PlaneGeometry(survey ? 16 : 46, survey ? 16 : 46, 34, 34);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
     const uv = geometry.attributes.uv;
@@ -121,7 +121,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const params = new URLSearchParams({
       SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', SRS: 'EPSG:4326',
       BBOX: [west, south, eastBound, northBound].map(degrees => degrees.toFixed(7)).join(','),
-      WIDTH: '1024', HEIGHT: '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
+      WIDTH: survey ? '2048' : '1024', HEIGHT: survey ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
     const current = request;
     new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params, imagery => {
@@ -132,6 +132,48 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       imagery.colorSpace = THREE.SRGBColorSpace;
       ground.material.map = imagery;
       ground.material.color.set(0xd8dedb);
+      if (survey) {
+        const { root, min, max, flat } = survey;
+        const extentLon = eastBound - west, extentLat = northBound - south;
+        const lonScale = THREE.MathUtils.radToDeg(modelMetres / (radiusMetres * Math.cos(degToRad(anchor.lat))));
+        const latScale = THREE.MathUtils.radToDeg(modelMetres / radiusMetres);
+        const scale = new THREE.Vector4(
+          Math.cos(bearing) * lonScale / extentLon, -Math.sin(bearing) * lonScale / extentLon,
+          -Math.sin(bearing) * latScale / extentLat, -Math.cos(bearing) * latScale / extentLat);
+        const centre = new THREE.Vector2((anchor.lon - west) / extentLon, (anchor.lat - south) / extentLat);
+        const edge = new THREE.Vector4(min.x, max.x, min.z, max.z);
+        root.traverse(node => {
+          if (!node.isMesh || Array.isArray(node.material) || node.material.map) return;
+          const material = node.material;
+          material.map = imagery;
+          material.color.copy(ground.material.color);
+          material.onBeforeCompile = shader => {
+            Object.assign(shader.uniforms, {
+              surveyProjection: { value: scale }, surveyCentre: { value: centre },
+              surveyEdge: { value: edge }, surveyFloor: { value: flat },
+            });
+            shader.vertexShader = `
+              uniform vec4 surveyProjection, surveyEdge;
+              uniform vec2 surveyCentre;
+              uniform float surveyFloor;
+            ` + shader.vertexShader.replace('#include <uv_vertex>', `
+              #include <uv_vertex>
+              vec3 localSurvey = (modelMatrix * vec4(position, 1.)).xyz;
+              vMapUv = surveyCentre + vec2(dot(localSurvey.xz, surveyProjection.xy),
+                dot(localSurvey.xz, surveyProjection.zw));
+            `).replace('#include <begin_vertex>', `
+              #include <begin_vertex>
+              vec4 edgeDistance = vec4(localSurvey.x - surveyEdge.x, surveyEdge.y - localSurvey.x,
+                localSurvey.z - surveyEdge.z, surveyEdge.w - localSurvey.z);
+              float edgeBlend = smoothstep(0., .24,
+                min(min(edgeDistance.x, edgeDistance.y), min(edgeDistance.z, edgeDistance.w)));
+              float worldY = mix(surveyFloor, localSurvey.y, edgeBlend);
+              transformed.y += (worldY - localSurvey.y) / modelMatrix[1][1];
+            `);
+          };
+          material.needsUpdate = true;
+        });
+      }
       ground.material.needsUpdate = true;
       onLocalImagery(true);
       onTextureReady();
@@ -168,7 +210,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     arc.normalize();
     const progress = smoothstep(phase, 0, 1);
     const position = start.clone().applyAxisAngle(arc, angle * progress);
-    const height = .012 + Math.sin(Math.PI * progress) * Math.min(1.25, .35 + distance * .32);
+    const height = .003 + Math.sin(Math.PI * progress) * Math.min(.003, .001 + distance * .003);
     distantCamera.aspect = aspect;
     distantCamera.position.copy(position).multiplyScalar(1 + height);
     distantCamera.up.copy(new THREE.Vector3().crossVectors(arc, position));

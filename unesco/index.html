@@ -18,51 +18,64 @@
     <section class="viewer" aria-label="Earth approach and 3D model">
       <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
       <p id="phase" role="status"></p>
-      <div id="camera-controls" class="controls">
-        <button id="flyby" type="button" disabled>Fly by model</button>
-        <button id="pause" type="button" disabled>Pause camera</button>
-        <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
-        <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
-      </div>
-      <div class="earth-tools">
-        <button id="view-earth" type="button" disabled>View on Earth</button>
-        <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
-        <p id="position" hidden></p>
-        <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
-      </div>
     </section>
-    <details class="navigation">
-      <summary aria-label="Flight controls">☰</summary>
-      <aside aria-label="Flight controls">
-      <div class="controls">
-        <button id="manual" type="button" disabled>Manual override</button>
-        <button id="resume" type="button" disabled>Resume tour</button>
-      </div>
-      <div class="links">
-        <a href="/unesco/tour/">Watch the film</a>
-        <a href="/unesco/atlas.html">Browse the atlas</a>
-      </div>
-      <div class="controls">
-        <button id="demo" type="button" disabled>Play inspection demo</button>
-        <button id="tour" type="button" disabled>Play modeled route</button>
-        <button id="next" type="button" disabled>Next modeled stop</button>
-      </div>
-      <label for="stops">Tour stop</label>
-      <select id="stops" disabled></select>
-      <label for="models">Model</label>
-      <select id="models" disabled></select>
-      <h2 id="property"></h2>
-      <p id="coverage"></p>
-      <p id="credit"></p>
-      <div class="links">
-        <a id="source" hidden>Model source</a>
-        <a id="license" hidden>Terms of use</a>
-        <a id="download" hidden>Original GLB</a>
-        <a id="atlas" href="/unesco/">Atlas entry</a>
-      </div>
-      <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The globe uses NASA Blue Marble imagery.</p>
-      </aside>
-    </details>
+    <div class="monitor-drawers" aria-label="Nautilus monitors">
+      <details name="nautilus-monitor">
+        <summary>Warp</summary>
+        <div class="monitor-panel">
+          <button id="next" type="button" disabled>Jump to next modeled stop</button>
+          <button id="demo" type="button" disabled>Play inspection demo</button>
+          <button id="tour" type="button" disabled>Play modeled route</button>
+        </div>
+      </details>
+      <details name="nautilus-monitor">
+        <summary>Control</summary>
+        <div class="monitor-panel">
+          <div id="camera-controls" class="controls">
+            <button id="flyby" type="button" disabled>Fly by model</button>
+            <button id="pause" type="button" disabled>Pause camera</button>
+            <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
+            <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
+          </div>
+          <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
+          <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom.</p>
+        </div>
+      </details>
+      <details class="navigation" name="nautilus-monitor">
+        <summary>Navigation</summary>
+        <div class="monitor-panel">
+          <div class="controls">
+            <button id="manual" type="button" disabled>Manual override</button>
+            <button id="resume" type="button" disabled>Resume tour</button>
+          </div>
+          <label for="stops">Tour stop</label>
+          <select id="stops" disabled></select>
+          <p id="position" hidden></p>
+          <button id="view-earth" type="button" disabled>View on Earth</button>
+          <div class="links">
+            <a href="/unesco/tour/">Watch the film</a>
+            <a href="/unesco/atlas.html">Browse the atlas</a>
+          </div>
+        </div>
+      </details>
+      <details name="nautilus-monitor">
+        <summary>Science</summary>
+        <div class="monitor-panel">
+          <h2 id="property"></h2>
+          <label for="models">Model</label>
+          <select id="models" disabled></select>
+          <p id="coverage"></p>
+          <p id="credit"></p>
+          <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
+          <div class="links">
+            <a id="source" hidden>Model source</a>
+            <a id="license" hidden>Terms of use</a>
+            <a id="download" hidden>Original GLB</a>
+            <a id="atlas" href="/unesco/atlas.html">Atlas entry</a>
+          </div>
+        </div>
+      </details>
+    </div>
   </div>
 </main>
 <script src="../route-data.js"></script>

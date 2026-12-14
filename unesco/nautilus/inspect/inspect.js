@@ -177,11 +177,16 @@ async function selectStop(id, filename, fly = true) {
       }
     });
     const terrain = model.terrain;
-    normalized.userData.headlightPower = terrain && !terrain.textureRaster && !terrain.textureAsset ? 1.2 : 7;
+    const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
+      !terrain.textureRaster && !terrain.textureAsset;
+    normalized.userData.headlightPower = bareSurvey ? .48 : 7;
     asset = normalized;
     scene.add(asset);
-    earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null,
-      (bounds.min.y - sphere.center.y) / sphere.radius - .025);
+    const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
+    const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
+    const floor = min.y - .025;
+    earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null, floor,
+      bareSurvey ? { root: normalized, min, max, flat: floor + .002 } : null);
     viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
@@ -264,8 +269,8 @@ function render(now) {
     const elapsed = animation.elapsed;
     const earthDuration = anchor ? 2.8 : 0;
     if (elapsed < earthDuration) {
-      status('Approaching the site from Earth orbit');
-      earth.draw(renderer, camera.aspect, elapsed / earthDuration, animation.arrival ? .012 : 2.15);
+      status(simulator ? 'Descending toward the site' : 'Approaching the site from Earth orbit');
+      earth.draw(renderer, camera.aspect, elapsed / earthDuration, simulator || animation.arrival ? .003 : 2.15);
       return;
     }
     const local = elapsed - earthDuration;
@@ -284,7 +289,7 @@ function render(now) {
     }
   }
   if (viewingEarth && anchor) {
-    earth.draw(renderer, camera.aspect, holdUntil ? .55 + .28 * (1 - (holdUntil - now) / 2400) : 0, simulator ? .012 : 2.15);
+    earth.draw(renderer, camera.aspect, holdUntil ? .55 + .28 * (1 - (holdUntil - now) / 2400) : 0, simulator ? .003 : 2.15);
     needsRender = false;
     return;
   }
