@@ -1,6 +1,6 @@
 import { createEarthFormation, diskSource, youngEarthSource } from './earth-formation.js';
 import { createPrimordialPool, poolSource } from './primordial-pool.js?v=2';
-import { createStellarApproach, solarApproachSeconds, solarImageSource } from './stellar-approach.js';
+import { createStellarApproach, solarApproachSeconds, solarAtmosphereSource, solarImageSource } from './stellar-approach.js?v=2';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
 
@@ -44,12 +44,12 @@ function connect(item, a, b, width) {
 }
 
 function fluidSky() {
-  const uniforms = { clock: { value: 0 }, hot: { value: 1 }, liquid: { value: 0 } };
+  const uniforms = { clock: { value: 0 }, hot: { value: 1 }, liquid: { value: 0 }, stellar: { value: 0 } };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms,
     vertexShader: `varying vec3 p; void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `
-      varying vec3 p; uniform float clock, hot, liquid;
+      varying vec3 p; uniform float clock, hot, liquid, stellar;
       float hash(vec3 v) { v=fract(v*.3183099+vec3(.11,.27,.43))*17.; return fract(v.x*v.y*v.z*(v.x+v.y+v.z)); }
       float noise3(vec3 v) {
         vec3 i=floor(v),f=fract(v); f=f*f*(3.-2.*f);
@@ -57,7 +57,34 @@ function fluidSky() {
         vec4 b=vec4(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)));
         vec4 c=mix(a,b,f.z); return mix(mix(c.x,c.y,f.x),mix(c.z,c.w,f.x),f.y);
       }
+      vec3 solarInterior(vec3 direction) {
+        vec3 scattered=vec3(0.);
+        float transmission=1.;
+        for (int i=0; i<7; ++i) {
+          float t=1.6+float(i)*2.6;
+          vec3 q=(cameraPosition+direction*t)*.43;
+          q+=vec3(-.27,.40,.18)*clock;
+          vec3 warp=vec3(noise3(q*.65+2.1),noise3(q*.59-1.9),noise3(q*.61+5.2));
+          vec3 stretched=q*vec3(.64,1.05,.70)+warp*1.95;
+          float broad=noise3(stretched);
+          float curl=noise3(stretched*2.24+warp*.7);
+          float folded=.67*broad+.24*curl+.09*noise3(stretched*4.6);
+          float density=smoothstep(.28,.74,folded);
+          float layer=1.-exp(-(.28+density*.72));
+          vec3 thermal=mix(vec3(.27,.018,.013),vec3(1.48,.56,.12),smoothstep(.26,.79,folded));
+          thermal+=vec3(.93,.46,.16)*smoothstep(.64,.89,folded)*.8;
+          scattered+=transmission*layer*thermal;
+          transmission*=1.-layer;
+        }
+        return scattered+transmission*vec3(.96,.38,.13);
+      }
       void main(){
+        if(stellar>.5) {
+          gl_FragColor=vec4(solarInterior(normalize(p-cameraPosition)),1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         vec3 d=normalize(p), q=d*5.+vec3(clock*.105,-clock*.07,0.);
         float f=noise3(q);
         float n=.55*f+.28*noise3(q*2.2+f*1.9)+.12*noise3(q*5.3)+.05*noise3(q*11.);
@@ -292,6 +319,8 @@ export async function createOriginsFlight(ship, cabin) {
     }
     const phase = stageIndex <= 4 ? stageIndex : ['rna', 'protocell', 'tissue'].indexOf(stage.id) + 5;
     uniforms.clock.value = clock;
+    uniforms.stellar.value = phase === 0 ? 1 : 0;
+    dust.visible = phase !== 0;
     uniforms.hot.value = phase < 3 ? 1 : .05;
     uniforms.liquid.value = phase >= 5 ? 1 : 0;
     dust.rotation.y = clock * .034;
@@ -371,8 +400,10 @@ export async function createOriginsFlight(ship, cabin) {
     },
     pick() {
       if (this.enteringSun) return { point: V(), detail: { title: 'Solar photosphere', category: 'Star',
-        facts: [['Image', 'SDO/HMI continuum · 10 May 2024'], ['Camera path', 'Illustrative descent across the visible surface']],
-        links: [['NASA Solar Dynamics Observatory', solarImageSource]] } };
+        facts: [['Photosphere', 'SDO/HMI continuum · 10 May 2024'],
+          ['Atmosphere', 'SDO/AIA 304 Å and 171 Å · Projected extreme-ultraviolet observations'],
+          ['Camera path', 'Illustrative descent across the visible surface']],
+        links: [['NASA SDO · HMI continuum', solarImageSource], ['NASA SDO · AIA wavelength channels', solarAtmosphereSource]] } };
       const item = stages[stageIndex];
       return { point: V(), detail: { title: item.title, category: 'Origins',
         facts: [['What you are seeing', item.detail], ['Representation', 'Illustrated scale transition']],
