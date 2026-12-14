@@ -108,6 +108,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Terms: CC BY-NC-SA https://www.openheritage3d.org/project.php?id=vngf-1h12
 - This adapted GLB is distributed under CC BY-NC-SA. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
+## Angra do Heroísmo · Palace of the Captains-General and historic blocks
+- File: `angra-do-heroismo-palace-and-historic-centre-geonadir.glb`
+- Credit: rf780917, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/12228-0cfd2e15-4132-4f4b-8663-c38b61df8460.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: rf780917, GeoNadir, Angra do Heroísmo, Portugal_20250701_1156, 1 July 2025, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
+
 ## Anticosti fossil shoreline near the mouth of the Chicotte River
 - File: `anticosti-chicotte-river-hrdem-terrain-1m.glb`
 - Credit: Natural Resources Canada, CanElevation HRDEM
@@ -804,6 +811,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Diamantina · Parque Urbano Gustavo Botelho Júnior
+- File: `diamantina-parque-urbano-geonadir.glb`
+- Credit: Eric Gorgens, UFVJM, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/2308-b161ab21-cf09-421d-bb00-a05266bc2302.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Eric Gorgens, UFVJM, GeoNadir, Parque Urbano, 9 May 2023, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
 
 ## Dinorwig Slate Quarry Mountain Landscape
 - File: `dinorwig-slate-quarry-terrain-1m.glb`
@@ -1772,6 +1786,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: © Instituto Geográfico Nacional de España · PNOA
 - Source: https://datos.gob.es/es/catalogo/e00125901-spaignmdt
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Laughing Bird Caye · aerial survey overview
+- File: `laughing-bird-caye-aerial-overview-geonadir.glb`
+- Credit: afletes95, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/3074-327e9b70-d2be-40d8-91f8-8e750cc1bcaf.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: afletes95, GeoNadir, Linden/ MayaPlacencia, Belize_20230819_1229, 19 August 2023, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
+
+## Laughing Bird Caye · shoreline detail
+- File: `laughing-bird-caye-shoreline-detail-geonadir.glb`
+- Credit: Andres Fletes, afletes95, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/3072-4ef6fba7-8156-46e7-bd9c-8c69b352be88.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Andres Fletes, afletes95, GeoNadir, Laughing Bird Caye Placencia, Belize_20230819_1212, 19 August 2023, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
 
 ## Lavaux vineyard terraces near Dézaley
 - File: `lavaux-dezaley-lidar-05m.glb`
