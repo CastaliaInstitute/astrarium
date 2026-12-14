@@ -2,6 +2,12 @@
 const { sites, chapters, fps, frames } = window.nautilusHeritage;
 const $ = id => document.getElementById(id);
 const film = $('film');
+const filmError = $('film-error');
+function showFilmError() {
+  filmError.hidden = !film.error;
+}
+film.addEventListener('error', showFilmError);
+showFilmError();
 const map = $('map');
 const ctx = map.getContext('2d');
 const image = new Image();

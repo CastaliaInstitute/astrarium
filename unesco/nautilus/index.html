@@ -34,10 +34,11 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:15px;color:v
 <header><p class="kicker">NAUTILUS</p><h1>A World in Time</h1><p id="summary"></p></header>
 <div class="grid">
 <section class="player" aria-label="Nautilus flythrough film">
-<video id="film" controls playsinline preload="metadata" poster="poster.jpg" src="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4">
+<video id="film" controls playsinline preload="metadata" poster="poster.jpg" src="nautilus-playback.mp4">
 <track src="stops.vtt" kind="chapters" label="Tour stops" default>
 </video>
-<div class="links"><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
+<p id="film-error" class="muted" role="status" hidden>The video could not load. Use the MP4 download below to watch it offline.</p>
+<div class="links"><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
 </section>
 <section aria-labelledby="map-heading">
 <div class="toolbar"><h2 id="map-heading">Flight plan</h2><label><input id="all-legs" type="checkbox"> Show every leg</label></div>
