@@ -1,4 +1,4 @@
-import { createEarthFormation, diskSource, youngEarthSource } from './earth-formation.js';
+import { createEarthFormation, diskSource, youngEarthSource } from './earth-formation.js?v=3';
 import { createPrimordialPool, poolSource } from './primordial-pool.js?v=2';
 import { createStellarApproach, solarApproachSeconds, solarAtmosphereSource, solarImageSource } from './stellar-approach.js?v=2';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
@@ -10,8 +10,8 @@ const stages = [
   { id: 'carbon', title: 'Helium fusion', detail: 'Triple-alpha process · Three helium nuclei yield carbon-12', progress: .26 },
   { id: 'atom', title: 'Carbon atoms', detail: 'Electrons bind to nuclei as the ejected gas cools', progress: .39 },
   { id: 'molecule', title: 'Molecular clouds', detail: 'In cooler gas, carbon and oxygen can bond as carbon monoxide', progress: .52 },
-  { id: 'disk', title: 'The young solar disk', detail: 'About 4.6 billion years ago · Gas and dust orbit the young Sun', progress: .624, source: diskSource },
-  { id: 'accretion', title: 'Earth takes shape', detail: 'About 4.5 billion years ago · Collisions and accretion build a rocky planet', progress: .664, source: youngEarthSource },
+  { id: 'disk', title: 'The young solar disk', detail: 'About 4.6 billion years ago · Rocky embryos and giant cores grow in the same disk', progress: .624, source: diskSource },
+  { id: 'accretion', title: 'Earth takes shape', detail: 'About 4.5 billion years ago · Earth grows alongside the other planets', progress: .664, source: youngEarthSource },
   { id: 'cooling', title: 'Earth cools', detail: 'A crust forms and liquid water can persist at the surface', progress: .699, source: youngEarthSource },
   { id: 'pool', title: 'Primordial Earth', detail: 'A volcanic tide pool · One hypothesis for the origin of life', progress: .744 },
   { id: 'rna', title: 'RNA world', detail: 'Hypothesis · Folded RNA can carry information and catalyze reactions', progress: .803 },
@@ -398,7 +398,9 @@ export async function createOriginsFlight(ship, cabin) {
         (progress - stages[index].progress) / (next - stages[index].progress));
       return [Math.min(stages.length - 1, index + (progress - stages[index].progress) / (next - stages[index].progress)), y];
     },
-    pick() {
+    pick(ray) {
+      const formingPlanet = ray && formation.pick(ray);
+      if (formingPlanet) return formingPlanet;
       if (this.enteringSun) return { point: V(), detail: { title: 'Solar photosphere', category: 'Star',
         facts: [['Photosphere', 'SDO/HMI continuum · 10 May 2024'],
           ['Atmosphere', 'SDO/AIA 304 Å and 171 Å · Projected extreme-ultraviolet observations'],

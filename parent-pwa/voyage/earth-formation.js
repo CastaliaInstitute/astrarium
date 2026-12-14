@@ -72,8 +72,9 @@ function dustDisk(clock) {
         float radius=length(localPoint.xz), r=radius/48.;
         float angle=atan(localPoint.z,localPoint.x)-clock*.23*pow(max(4./9.,radius/9.),-1.5);
         vec3 p=vec3(cos(angle)*radius*.19,sin(angle)*radius*.19,radius*.13);
-        float bands=.57+.43*cos(radius*1.52+fbm(p)*1.84);
         float structure=fbm(p);
+        float lanes=cos(radius*1.46+structure*3.35);
+        float bands=.66+.34*lanes;
         float taper=smoothstep(.042,.13,r)*(1.-smoothstep(.60,1.,r));
         float density=taper*(.17+structure*.50)*(.56+.44*bands);
         vec3 gas=mix(vec3(.32,.12,.105),vec3(.94,.53,.26),exp(-radius*.07));
@@ -85,13 +86,17 @@ function dustDisk(clock) {
   }));
 }
 
-function moltenPlanet(clock) {
-  const uniforms = { clock, cool: { value: 0 }, heat: { value: 0 } };
+function moltenPlanet(clock, tint = 0xffffff) {
+  const uniforms = {
+    clock, cool: { value: 0 }, heat: { value: 0 }, tint: { value: new THREE.Color(tint) },
+    solar: { value: V(-.78,.47,-.40).normalize() }
+  };
   return new THREE.Mesh(new THREE.SphereGeometry(1, 116, 78), new THREE.ShaderMaterial({
     uniforms, vertexShader: vertex,
     fragmentShader: `
       varying vec3 localPoint, worldPoint, worldNormal;
       uniform float clock,cool,heat;
+      uniform vec3 tint,solar;
       #include <common>
       #include <logdepthbuf_pars_fragment>
       ${shaderNoise}
@@ -100,13 +105,12 @@ function moltenPlanet(clock) {
         vec3 p=normalize(localPoint);
         vec3 n=normalize(worldNormal);
         vec3 view=normalize(cameraPosition-worldPoint);
-        vec3 sun=normalize(vec3(-.78,.47,-.40));
-        float light=.22+.78*smoothstep(-.20,.68,dot(n,sun));
+        float light=.22+.78*smoothstep(-.20,.68,dot(n,solar));
         float relief=fbm(p*4.9+vec3(1.,3.,5.));
         float stone=fbm(p*20.+relief*4.);
         float seams=1.-smoothstep(.017,.098,abs(noise3(p*12.+stone*.31)-.50));
         float lava=max(seams*.55,smoothstep(.39,.69,relief));
-        vec3 basalt=mix(vec3(.030,.024,.024),vec3(.23,.162,.102),stone);
+        vec3 basalt=mix(vec3(.030,.024,.024),vec3(.23,.162,.102),stone)*tint;
         vec3 magma=basalt*light+lava*lava*vec3(1.44,.36,.055)*(1.-cool)*(1.+heat*.8);
         float coast=.46+stone*.055;
         float depth=max(0.,coast-relief);
@@ -125,6 +129,130 @@ function moltenPlanet(clock) {
   }));
 }
 
+const planets = [
+  { name: 'Mercury', kind: 'Rocky embryo', orbit: 7, phase: .48, radius: .76, tint: 0xdab59a, offset: .04 },
+  { name: 'Venus', kind: 'Rocky embryo', orbit: 11, phase: -.31, radius: 1.37, tint: 0xe8b77e, offset: .10 },
+  { name: 'Mars', kind: 'Rocky embryo', orbit: 20, phase: -.58, radius: 1.00, tint: 0xe08b69, offset: .18 },
+  { name: 'Jupiter', kind: 'Forming gas giant', orbit: 28, phase: -.84, radius: 4.15, tint: 0xe1ac83, offset: -.10 },
+  { name: 'Saturn', kind: 'Forming gas giant', orbit: 35, phase: -1.85, radius: 3.28, tint: 0xe7c994, offset: -.04 },
+  { name: 'Uranus', kind: 'Forming ice giant', orbit: 41, phase: -2.57, radius: 2.34, tint: 0x8ec9c6, offset: .15 },
+  { name: 'Neptune', kind: 'Forming ice giant', orbit: 47, phase: -.23, radius: 2.24, tint: 0x8faee0, offset: .20 }
+];
+
+function growingEnvelope(clock, tint) {
+  return new THREE.Mesh(new THREE.SphereGeometry(1, 64, 42), new THREE.ShaderMaterial({
+    uniforms: { clock, tint: { value: new THREE.Color(tint) }, solar: { value: V() }, cloud: { value: 0 } },
+    vertexShader: vertex,
+    fragmentShader: `
+      varying vec3 localPoint, worldPoint, worldNormal;
+      uniform vec3 tint, solar;
+      uniform float clock, cloud;
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
+      ${shaderNoise}
+      void main() {
+        #include <logdepthbuf_fragment>
+        vec3 p=normalize(localPoint), n=normalize(worldNormal);
+        float stream=fbm(p*5.+vec3(0.,clock*.06,0.));
+        float latitude=p.y+stream*.18;
+        float lanes=.5+.5*sin(latitude*29.+3.8*fbm(p*8.4));
+        float turbulence=fbm(p*vec3(7.,21.,7.)+stream*1.7);
+        float cloudDetail=mix(stream,.56*lanes+.44*turbulence,cloud*.8);
+        vec3 gas=mix(tint*.28,tint*1.12,smoothstep(.11,.89,cloudDetail));
+        float daylight=.28+.72*smoothstep(-.25,.68,dot(n,solar));
+        vec3 view=normalize(cameraPosition-worldPoint);
+        float limb=pow(1.-max(0.,dot(view,n)),2.9);
+        gl_FragColor=vec4(gas*daylight+limb*tint*(.12+.16*cloud),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  }));
+}
+
+function dustSprite() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext('2d');
+  const falloff = context.createRadialGradient(16,16,1,16,16,16);
+  falloff.addColorStop(0, '#fff');
+  falloff.addColorStop(.35, '#fffd');
+  falloff.addColorStop(1, '#fff0');
+  context.fillStyle = falloff;
+  context.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(canvas);
+}
+
+function formingWorlds(clock, sprite) {
+  const group = new THREE.Group(), count = 96;
+  const positions = new THREE.Float32BufferAttribute(planets.length * count * 3, 3);
+  positions.setUsage(THREE.DynamicDrawUsage);
+  const colors = new THREE.Float32BufferAttribute(planets.length * count * 3, 3);
+  const geometry = new THREE.BufferGeometry().setAttribute('position', positions).setAttribute('color', colors);
+  const streams = new THREE.Points(geometry, new THREE.PointsMaterial({
+    size: .27, map: sprite, vertexColors: true, opacity: .82, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  streams.frustumCulled = false;
+  group.add(streams);
+  const worlds = planets.map((planet, index) => {
+    const giant = planet.orbit >= 28;
+    const world = giant ? growingEnvelope(clock, planet.tint) : moltenPlanet(clock, planet.tint);
+    world.userData.protoplanet = planet.name;
+    group.add(world);
+    const color = new THREE.Color(planet.tint);
+    for (let i = 0; i < count; i++) {
+      const brightness = lerp(.48, 1.25, (i * .754877666) % 1);
+      colors.setXYZ(index * count + i, color.r * brightness, color.g * brightness, color.b * brightness);
+    }
+    return { planet, giant, world };
+  });
+  const raycaster = new THREE.Raycaster();
+  function update(epoch, activity, time) {
+    streams.visible = activity > .01;
+    streams.material.opacity = .85 * activity;
+    for (let index = 0; index < worlds.length; index++) {
+      const { planet, giant, world } = worlds[index];
+      const angle = planet.phase + .14 * epoch * (15 / planet.orbit) ** 1.5;
+      const growth = smoothstep(epoch - planet.offset, -.17, .72);
+      const size = planet.radius * lerp(giant ? .40 : .46, 1, growth);
+      world.position.set(planet.orbit * Math.cos(angle), .06, planet.orbit * Math.sin(angle));
+      world.scale.set(size, giant ? size * .93 : size, size);
+      world.rotation.y = time * lerp(.18, .31, index / worlds.length);
+      world.material.uniforms.solar.value.copy(world.position).negate().normalize();
+      if (giant) world.material.uniforms.cloud.value = growth;
+      else world.material.uniforms.heat.value = .44 * activity * Math.sin(epoch * 21 + index * 2) ** 6;
+      if (!streams.visible) continue;
+      for (let i = 0; i < count; i++) {
+        const lane = i % 2, fraction = ((i * .61803398875) % 1 + epoch * (giant ? 2 : 1.1)) % 1;
+        const distance = size + (1 - fraction) * (giant ? 4.3 : 1.55);
+        const twist = angle + lane * Math.PI + fraction * 3.9 + .48 * Math.sin(i * 5.17);
+        positions.setXYZ(index * count + i,
+          world.position.x + Math.cos(twist) * distance,
+          world.position.y + Math.sin(i * 2.57) * distance * .19,
+          world.position.z + Math.sin(twist) * distance);
+      }
+    }
+    positions.needsUpdate = streams.visible;
+  }
+  function pick(ray) {
+    if (!group.parent.visible) return null;
+    raycaster.ray.copy(ray.ray);
+    const hit = raycaster.intersectObjects(worlds.map(({ world }) => world), false)[0];
+    if (!hit) return null;
+    const { planet, giant } = worlds.find(({ world }) => world === hit.object);
+    return { point: hit.point, detail: {
+      title: `Young ${planet.name}`, category: planet.kind,
+      facts: [['Region', giant ? 'Cooler outer solar nebula' : 'Hotter inner solar nebula'],
+        ['Growth', giant ? 'A growing core gathers material from the surrounding disk' :
+          'Rocky planetesimals collide and build a planetary embryo'],
+        ['Representation', 'Compressed times and distances · Illustrative growth']],
+      links: [['NASA · Solar system formation', diskSource]]
+    } };
+  }
+  return { group, update, pick };
+}
+
 export async function createEarthFormation(scene, ship) {
   const group = new THREE.Group();
   group.visible = false;
@@ -133,11 +261,14 @@ export async function createEarthFormation(scene, ship) {
   const gaia = gaiaPoints(await gaiaCatalog().catch(() => []), { radius: 122, size: 1.27, brightness: 1.0 });
   const disk = dustDisk(clock);
   const embryo = moltenPlanet(clock);
+  embryo.userData.protoplanet = 'Earth';
+  const particles = dustSprite();
+  const neighbors = formingWorlds(clock, particles);
   const star = new THREE.Mesh(new THREE.SphereGeometry(2.08, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffd0a1 }));
   const glow = softGlow(0xffd1ae);
   glow.scale.setScalar(23);
   const impact = softGlow(0xffcb8c);
-  group.add(gaia, disk, star, glow, embryo, impact);
+  group.add(gaia, disk, star, glow, embryo, impact, neighbors.group);
   const dustGeometry = new THREE.BufferGeometry();
   const dustCount = 3600;
   const xyz = new Float32Array(dustCount * 3), rgb = new Float32Array(xyz.length);
@@ -152,7 +283,7 @@ export async function createEarthFormation(scene, ship) {
   }
   dustGeometry.setAttribute('position', position).setAttribute('color', new THREE.BufferAttribute(rgb, 3));
   const grains = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
-    color: 0xffffff, vertexColors: true, size: .13, transparent: true, opacity: .80, depthWrite: false
+    color: 0xffffff, map: particles, vertexColors: true, size: .17, transparent: true, opacity: .80, depthWrite: false
   }));
   grains.frustumCulled = false;
   group.add(grains);
@@ -176,6 +307,8 @@ export async function createEarthFormation(scene, ship) {
     const growth = diskStage ? lerp(.64, .94, u) : accreting ? lerp(.94, 2.82, smoothstep(u, .05, .96)) : 2.82;
     const diskFade = diskStage ? 1 : accreting ? lerp(1,.22,u) : lerp(.22,0.,u);
     clock.value = time;
+    const epoch = diskStage ? .32 * u : accreting ? .32 + .44 * u : .76 + .24 * u;
+    neighbors.update(epoch, diskFade, time);
     disk.material.uniforms.strength.value = diskFade;
     grains.material.opacity = .79 * diskFade;
     grains.visible = diskFade > .02;
@@ -211,12 +344,12 @@ export async function createEarthFormation(scene, ship) {
       const flight = smoothstep(u, 0, 1);
       shipPath.getPointAt(flight, ship.position);
       shipPath.getTangentAt(flight, nose);
-      camera.position.set(lerp(22, 23, flight), lerp(25, 7.8, flight), lerp(37, 14.3, flight));
-      aim.set(lerp(2.3, 14.1, flight), .28, lerp(.1, 2.5, flight));
+      camera.position.set(lerp(25, 25.5, flight), lerp(44, 11.4, flight), lerp(55, 18, flight));
+      aim.set(lerp(2.3, 15, flight), .28, lerp(-8, 0, flight));
     } else {
-      const angle = accreting ? lerp(.93, .17, u) : lerp(.17, -.32, u);
-      const distance = accreting ? lerp(15.5, 12.7, u) : lerp(12.7, 3.56, smoothstep(u, .53, 1));
-      camera.position.copy(at).add(ahead.set(Math.sin(angle) * distance, lerp(4.4, .53, cool), Math.cos(angle) * distance));
+      const angle = accreting ? lerp(Math.atan2(10.5, 18), .17, u) : lerp(.17, -.32, u);
+      const distance = accreting ? lerp(Math.hypot(10.5, 18), 12.7, u) : lerp(12.7, 3.56, smoothstep(u, .53, 1));
+      camera.position.copy(at).add(ahead.set(Math.sin(angle) * distance, accreting ? lerp(11.4, 4.4, u) : lerp(4.4, .53, cool), Math.cos(angle) * distance));
       aim.copy(at).add(ahead.set(0, lerp(.22, .47, cool), 0));
       ship.position.copy(at).add(ahead.set(Math.sin(angle + .40) * distance * .54,
         1.0 + .82 * Math.sin(u*Math.PI) - .21 * cool, Math.cos(angle + .40) * distance * .54 + growth*.42));
@@ -245,5 +378,5 @@ export async function createEarthFormation(scene, ship) {
     if (ship.parent !== scene) scene.add(ship);
     ship.visible = true;
   }
-  return { show, hide() { group.visible = false; } };
+  return { show, pick: neighbors.pick, hide() { group.visible = false; } };
 }

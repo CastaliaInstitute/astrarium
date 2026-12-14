@@ -9,7 +9,7 @@ export function attachSoundtrack(video, button) {
   function chooseScore() {
     const choices = scores.filter(candidate => candidate !== score);
     score = choices[Math.floor(Math.random() * choices.length)];
-    audio.src = new URL(`./music/${score}.m4a?v=chicxulub-approach`, import.meta.url).href;
+    audio.src = new URL(`./music/${score}.m4a?v=full-uk-intro`, import.meta.url).href;
     video.dataset.score = score;
   }
 
