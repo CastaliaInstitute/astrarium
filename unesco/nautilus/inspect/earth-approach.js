@@ -190,7 +190,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (!axes) return;
     const { up, east, north } = axes;
     const zoom = smoothstep(phase, 0, 1);
-    const arrivalHeight = Math.max(.0013, modelMetres * 14 / radiusMetres);
+    const arrivalHeight = simulator
+      ? Math.min(.003, Math.max(.00006, modelMetres * 5.4 / radiusMetres))
+      : Math.max(.0013, modelMetres * 14 / radiusMetres);
     const height = Math.exp(lerp(Math.log(startHeight), Math.log(arrivalHeight), zoom));
     const relativeHeight = height / 2.15;
     distantCamera.aspect = aspect;

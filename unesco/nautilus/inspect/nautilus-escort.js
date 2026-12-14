@@ -41,7 +41,7 @@ export function createNautilusEscort(scene) {
       void main() {
         float facing = abs(dot(normalize(surfaceNormal), normalize(eye)));
         float fade = smoothstep(0., .10, reach) * (1. - smoothstep(.3, 1., reach));
-        gl_FragColor = vec4(.75, .89, 1., .46 * (0.25 + 0.75 * facing) * fade);
+        gl_FragColor = vec4(.75, .89, 1., .23 * (0.25 + 0.75 * facing) * fade);
       }
     `,
   });
@@ -59,7 +59,7 @@ export function createNautilusEscort(scene) {
       const framing = Math.min(1.14, distance * .57);
       position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
       ship.position.copy(camera.localToWorld(position));
-      ship.scale.setScalar(.062 * framing * Math.min(1, camera.aspect));
+      ship.scale.setScalar(.050 * framing * Math.min(1, camera.aspect));
       direction.subVectors(target, ship.position).normalize();
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       side.crossVectors(direction, up).normalize();

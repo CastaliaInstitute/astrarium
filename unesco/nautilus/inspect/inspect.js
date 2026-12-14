@@ -179,7 +179,8 @@ async function selectStop(id, filename, fly = true) {
     const terrain = model.terrain;
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
-    normalized.userData.headlightPower = bareSurvey ? .48 : 7;
+    normalized.userData.bareSurvey = Boolean(bareSurvey);
+    normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
@@ -275,14 +276,18 @@ function render(now) {
     }
     const local = elapsed - earthDuration;
     const unit = THREE.MathUtils.smoothstep;
-    const approach = unit(local, 0, 3.2);
-    const inspect = unit(local, 4.8, 8.8);
-    motion.azimuth = -.72 + 1.75 * approach + .7 * inspect;
-    motion.elevation = .24 + .23 * approach - .17 * inspect;
-    motion.distance = 5 - 2.15 * approach - .73 * inspect;
-    target.set(.15 * inspect, -.10 * inspect, 0);
-    status(local < 3.2 ? 'Approaching the model' : local < 4.8 ? 'Flying past the model' : 'Moving in to inspect details');
-    if (local > 10) {
+    const approach = unit(local, 0, 4.2);
+    const pass = unit(local, 2.4, 9.4);
+    const inspect = unit(local, 5.7, 10.1);
+    const depart = unit(local, 11, 14);
+    const terrain = asset?.userData.bareSurvey;
+    motion.azimuth = -.9 + .76 * approach + 1.24 * pass + .35 * depart;
+    motion.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
+    motion.distance = 5.4 - 2.5 * approach - .81 * inspect + 1.9 * depart;
+    target.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+    status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
+      local < 11 ? 'Moving in to inspect details' : 'Leaving the site');
+    if (local > 14) {
       animation = null;
       advanceRoute();
       return;
