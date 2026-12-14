@@ -146,6 +146,9 @@ function showProperty(site) {
       if (model.geometry.kind === 'potree') {
         actions.append(' · ', link('Source point cloud metadata', model.geometry.tiles[0].url));
       }
+      if (model.geometry.kind === 'surveyPointCloud') {
+        actions.append(' · ', link('Source point cloud archive', model.geometry.tiles[0].url));
+      }
       if (['photogrammetryGrid', 'surveyLidar'].includes(model.geometry.kind)) {
         const tiles = model.geometry.tiles;
         const tileLinks = tiles.map((source, index) =>
