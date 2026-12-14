@@ -28,7 +28,7 @@ scene.add(sunlight);
 let renderer, asset, catalog, previews, stops, modeledStops;
 let loadId = 0;
 let animation = null;
-let demoIndex = -1;
+let playlist = null;
 let pointer = null;
 let needsRender = true;
 
@@ -69,9 +69,10 @@ function availableModels(id) {
 
 function stopMotion() {
   animation = null;
-  demoIndex = -1;
+  playlist = null;
   $('pause').disabled = true;
   $('demo').textContent = 'Play inspection demo';
+  $('tour').textContent = 'Play modeled route';
   if (asset) status('Inspecting the model');
 }
 
@@ -153,8 +154,8 @@ async function selectStop(id, filename, fly = true) {
   }
 }
 
-function demoStop() {
-  const [id, filename] = DEMO[demoIndex];
+function playStop() {
+  const [id, filename] = playlist.items[playlist.index];
   selectStop(id, filename);
 }
 
@@ -174,9 +175,9 @@ function render(now) {
     status(elapsed < 3.2 ? 'Approaching the model' : elapsed < 4.8 ? 'Flying past the model' : 'Moving in to inspect details');
     if (elapsed > 10) {
       animation = null;
-      if (demoIndex >= 0 && demoIndex + 1 < DEMO.length) {
-        demoIndex++;
-        demoStop();
+      if (playlist && playlist.index + 1 < playlist.items.length) {
+        playlist.index++;
+        playStop();
       } else stopMotion();
     }
   }
@@ -251,12 +252,16 @@ $('next').addEventListener('click', () => {
   const next = modeledStops.find(stop => stop.position > current) || modeledStops[0];
   selectStop(String(next.id));
 });
-$('demo').addEventListener('click', () => {
-  if (demoIndex >= 0) { stopMotion(); return; }
-  demoIndex = 0;
-  $('demo').textContent = 'Stop inspection demo';
-  demoStop();
-});
+function playList(control, items, stopLabel) {
+  const wasPlaying = playlist?.control === control;
+  stopMotion();
+  if (wasPlaying) return;
+  playlist = { control, items, index: 0 };
+  $(control).textContent = stopLabel;
+  playStop();
+}
+$('demo').addEventListener('click', () => playList('demo', DEMO, 'Stop inspection demo'));
+$('tour').addEventListener('click', () => playList('tour', modeledStops.map(stop => [stop.id]), 'Stop modeled route'));
 
 async function start() {
   try {
@@ -296,6 +301,7 @@ async function start() {
   $('availability').textContent = modeledStops.length.toLocaleString() + ' of ' +
     stops.length.toLocaleString() + ' tour stops have interactive models.';
   $('next').disabled = !modeledStops.length;
+  $('tour').disabled = !modeledStops.length;
   $('demo').disabled = !DEMO.every(([, name]) => previews[name]);
   const requested = new URLSearchParams(location.search).get('site');
   const found = [...stopList.options].some(option => option.value === requested);
