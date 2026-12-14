@@ -10,7 +10,9 @@ export function createNautilusEscort(scene) {
   scene.add(ship);
 
   const axis = new THREE.Vector3(0, -1, 0);
-  const forward = new THREE.Vector3(1, 0, 0);
+  const up = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const orientation = new THREE.Matrix4();
   const direction = new THREE.Vector3();
   const position = new THREE.Vector3();
   const aim = new THREE.Vector3();
@@ -59,7 +61,11 @@ export function createNautilusEscort(scene) {
       ship.position.copy(camera.localToWorld(position));
       ship.scale.setScalar(.062 * framing * Math.min(1, camera.aspect));
       direction.subVectors(target, ship.position).normalize();
-      ship.quaternion.setFromUnitVectors(forward, direction);
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      side.crossVectors(direction, up).normalize();
+      up.crossVectors(side, direction).normalize();
+      orientation.makeBasis(direction, up, side);
+      ship.quaternion.setFromRotationMatrix(orientation);
     }
 
     for (const { lens, light, beam, side } of fixtures) {
