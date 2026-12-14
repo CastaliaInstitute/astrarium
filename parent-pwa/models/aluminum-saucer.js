@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { buildSaucerBoarding } from './saucer-boarding.js';
+import { buildSaucerBoarding, cutBoardingOpening } from './saucer-boarding.js?v=2';
 import { defaultSaucerPaint, saucerPaintPresets } from '../saucer-paint.js?v=294';
 
 // Local axes: +X is forward, +Y is up.
@@ -388,7 +388,7 @@ function buildCockpitCeilingLights() {
   return lights;
 }
 
-export function createSaucerCockpit({ science = false } = {}) {
+export function createSaucerCockpit({ science = false, boardingAccess = false } = {}) {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
   const panels = new THREE.MeshStandardMaterial({ name: 'White cabin wall panels', color: 0xf1f4f4, roughness: .66, side: THREE.BackSide });
@@ -396,7 +396,17 @@ export function createSaucerCockpit({ science = false } = {}) {
   // Only the exterior view draws the tinted glass.
   const glazing = new THREE.MeshBasicMaterial({ visible: false });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe0e6eb, metalness: .08, roughness: .49, side: THREE.BackSide });
-  cockpit.add(buildCanopy(panels, glazing, trim), buildCockpitCeilingLights());
+  const canopy = buildCanopy(panels, glazing, trim);
+  if (boardingAccess) {
+    const covers = new THREE.Group();
+    covers.name = 'Interior boarding hatch cover';
+    for (const segment of canopy.children) {
+      const fill = cutBoardingOpening(segment);
+      if (fill) covers.add(new THREE.Mesh(fill, panels));
+    }
+    canopy.add(covers);
+  }
+  cockpit.add(canopy, buildCockpitCeilingLights());
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
     new THREE.MeshStandardMaterial({ color: 0x343635, roughness: .92 }));
   const deckRadius = Math.sqrt(1 - ((deckHeight - canopyCenter[1]) / canopyRadii[1]) ** 2);
@@ -475,11 +485,15 @@ export function createAluminumSaucer({ animateBoarding = false } = {}) {
     return mesh;
   }
 
-  const boarding = buildSaucerBoarding(darkIron,aluminum,brass,gasket,wheelClearance,animateBoarding);
-  ship.add(boarding.underside);
+  const lowerHull = new THREE.SphereGeometry(1,48,24,0,Math.PI*2,.61,Math.PI-.61);
+  add(lowerHull,darkIron,[.16,-.17,0],[2.03,.56,1.20]);
+  const boarding = buildSaucerBoarding(yellowBrass,aluminum,brass,gasket,wheelClearance,animateBoarding);
+  ship.add(boarding.assembly);
   const upperPosition = [.18, .03, 0], upperScale = [2.23, .54, 1.33];
   const fullHull = add(sphere, yellowBrass, upperPosition, upperScale);
   const exposedHull = add(cockpitHullGeometry(upperPosition, upperScale), yellowBrass, upperPosition, upperScale);
+  boarding.fitDoor(fullHull);
+  cutBoardingOpening(exposedHull);
   fullHull.name = 'Upper hull';
   exposedHull.name = 'Exposed cockpit hull';
   exposedHull.visible = false;
@@ -487,6 +501,7 @@ export function createAluminumSaucer({ animateBoarding = false } = {}) {
   seam.rotation.x = Math.PI / 2;
 
   const canopy = buildCanopy(yellowBrass, glass, brass);
+  canopy.children.forEach(boarding.fitDoor);
   ship.add(canopy);
 
   const hullRivets = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), copper, 56);

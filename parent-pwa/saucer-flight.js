@@ -3,7 +3,7 @@ import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=334';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=335';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=315';
@@ -245,6 +245,7 @@ function startSimulator() {
     updateLandingGear(onWheels || landing, grounded() ? Infinity : dt, onWheels ? wheelGround : undefined,
       driving() ? velocity.length() / craftScale : 0);
     boardingGear.update(dt, grounded() ? wheelGround : undefined);
+    cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
   }
   const stairs = boardingGear.stairs;
   const ray = new THREE.Raycaster();
@@ -285,10 +286,10 @@ function startSimulator() {
       for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return false;
       return true;
     });
-    return hit?.object.parent === stairs;
+    return boardingGear.contains(hit?.object);
   }
 
-  const { cockpit: cabin, display, controls, needles, helmDisplays } = createSaucerCockpit();
+  const { cockpit: cabin, display, controls, needles, helmDisplays } = createSaucerCockpit({ boardingAccess: true });
   cabin.visible = false;
   vehicle.add(cabin);
   const helmButton = get('helmToggle');
@@ -538,8 +539,8 @@ function startSimulator() {
     boarding = {
       elapsed: 0,
       path: new THREE.CatmullRomCurve3([
-        start, V(toe.x,toe.y+.42,toe.z-.34), V(sill.x,sill.y+.25,sill.z-.27),
-        V(sill.x,sill.y+.32,sill.z), V(-.36,.77,-.38), pilotEye.clone()
+        start, V(toe.x,toe.y+.42,toe.z-.34), V(sill.x,sill.y+.33,sill.z-.24),
+        V(sill.x,sill.y+.42,sill.z), V(-.36,.77,-.38), pilotEye.clone()
       ]),
       targets: new THREE.CatmullRomCurve3([
         orbitTarget.clone(), V(sill.x,sill.y+.10,sill.z), V(sill.x,.30,sill.z+.10),
@@ -964,7 +965,16 @@ function startSimulator() {
     weather.update(dt, camera.position, position);
     googleTerrain?.update(now);
     helm.renderFeeds(now, cockpit && cameraView === 'cockpit');
+    const cabinThroughHatch = !cabin.visible && ship.visible && stairs.visible;
+    if (cabinThroughHatch) {
+      cabin.scale.setScalar(.993);
+      cabin.visible = true;
+    }
     renderer.render(scene, camera);
+    if (cabinThroughHatch) {
+      cabin.scale.setScalar(1);
+      cabin.visible = false;
+    }
     helm.drawOverlay();
     if (now >= nextReadout) {
       const altitude = Math.max(0, position.y - supportHeight(position.x, position.z)).toFixed(1) + ' m';
