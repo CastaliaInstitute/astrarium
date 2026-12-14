@@ -19,6 +19,12 @@ function frame({ lat, lon }) {
   return { up, east, north };
 }
 
+// Interpolate direction and altitude separately so the approach never follows a chord through Earth.
+function blendFlightPoint(point, endpoint, weight) {
+  const radius = lerp(point.length(), endpoint.length(), weight);
+  return point.normalize().lerp(endpoint.clone().normalize(), weight).setLength(radius);
+}
+
 export function createEarthApproach(onTextureReady, onLocalImagery) {
   const space = new THREE.Scene();
   space.background = new THREE.Color(document.body.classList.contains('simulator') ? 0x91bbd6 : 0x07111b);
@@ -49,11 +55,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     space.add(sun);
   }
 
-  function renderSpace(renderer, position, framingDistance) {
+  function renderSpace(renderer, position, framingDistance, minimumRadius) {
     if (escort) {
       distantCamera.updateMatrixWorld();
       escort(distantCamera, position, framingDistance ??
-        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false);
+        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false, 7, minimumRadius);
     }
     renderer.render(space, distantCamera);
   }
@@ -285,12 +291,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const leave = 1 - smoothstep(phase, 0, .22);
     const land = smoothstep(phase, .78, 1);
     if (departure) {
-      eye.lerp(departure.eye, leave);
-      aim.lerp(departure.aim, leave);
+      blendFlightPoint(eye, departure.eye, leave);
+      blendFlightPoint(aim, departure.aim, leave);
     }
     if (arrival) {
-      eye.lerp(arrival.eye, land);
-      aim.lerp(arrival.aim, land);
+      blendFlightPoint(eye, arrival.eye, land);
+      blendFlightPoint(aim, arrival.aim, land);
     }
     if (streamedTerrain) {
       const { lat, lon } = coordinates(eye.clone().normalize());
@@ -298,13 +304,23 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight);
       streamScene.visible = true;
     }
+    function groundRadius(point) {
+      const { lat, lon } = coordinates(point.clone().normalize());
+      const elevation = streamedTerrain?.sample(degToRad(lat), degToRad(lon));
+      return 1 + Math.max(0, Number.isFinite(elevation) ? elevation : 0) / radiusMetres;
+    }
+
+    const clearance = 160 / radiusMetres;
+    const terrainRadius = groundRadius(eye);
+    if (eye.length() < terrainRadius + clearance) eye.setLength(terrainRadius + clearance);
     distantCamera.aspect = aspect;
     distantCamera.position.copy(eye);
     distantCamera.up.copy(position);
     distantCamera.lookAt(aim);
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
-    renderSpace(renderer, aim, Math.max(.00002, eye.length() - 1) * .85);
+    renderSpace(renderer, aim, (eye.length() - terrainRadius) * .85,
+      point => groundRadius(point) + clearance / 3);
     pin.visible = ring.visible = true;
     return progress;
   }

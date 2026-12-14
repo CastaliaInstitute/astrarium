@@ -8,6 +8,8 @@ export function createNautilusEscort(scene) {
   setUnderway(true);
   updateLandingGear(false);
   scene.add(ship);
+  const hull = new THREE.Box3().setFromObject(ship).getBoundingSphere(new THREE.Sphere());
+  const hullRadius = hull.radius + hull.center.length();
 
   const axis = new THREE.Vector3(0, -1, 0);
   const up = new THREE.Vector3();
@@ -53,13 +55,17 @@ export function createNautilusEscort(scene) {
     return { lens, light, beam, side: index === 0 ? -1 : 1 };
   });
 
-  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7) {
+  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius) {
     ship.visible = show;
     if (show) {
       const framing = Math.min(1.14, distance * .57);
       position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
       ship.position.copy(camera.localToWorld(position));
       ship.scale.setScalar(.050 * framing * Math.min(1, camera.aspect));
+      if (minimumRadius) {
+        const safeRadius = minimumRadius(ship.position) + hullRadius * ship.scale.x;
+        if (ship.position.length() < safeRadius) ship.position.setLength(safeRadius);
+      }
       direction.subVectors(target, ship.position).normalize();
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       side.crossVectors(direction, up).normalize();
