@@ -247,22 +247,23 @@ export async function createEarthTime(ship, cabin) {
   const raycaster = new THREE.Raycaster();
   const atProgress = p => chapterList.findLast(chapter => p >= chapter.progress) ?? chapterList[0];
   function rawCanyonCamera(progress, rewind) {
-    const sweep = smooth(progress, 0, .48);
-    const riverView = smooth(progress, .021, .14) * (1 - smooth(progress, .34, .51));
-    const along = mix(.54, .73, smooth(progress, .076, .45));
-    const riverEye = water.atFraction(along, rewind).add(V(0, 565, 105));
-    const riverAim = water.atFraction(along + .09, rewind).add(V(0, 107, 0));
-    const eye = V(mix(-5930, -3400, sweep), mix(2980, 2800, sweep), mix(2810, 2240, sweep))
-      .lerp(riverEye, riverView);
-    eye.y = Math.max(eye.y, water.heightAt(eye.x, eye.z, rewind) + 240);
-    return {
-      eye,
-      aim: V(mix(-1300, 320, sweep), mix(1530, 2065, rewind), mix(-560, -140, sweep)).lerp(riverAim, riverView)
-    };
+    // Fractions decrease upstream. Keep advancing along the river as its bed rises.
+    const advance = THREE.MathUtils.clamp(progress / .53, 0, 1);
+    const along = mix(.885, .64, advance);
+    const reveal = smooth(progress, 0, .145);
+    const climb = smooth(progress, .34, .53);
+    const eye = water.atFraction(along, rewind);
+    eye.z += mix(365, 110, reveal) + 120 * climb;
+    eye.y = Math.max(eye.y + mix(1160, 595, reveal) + 130 * climb,
+      water.heightAt(eye.x, eye.z, rewind) + 240);
+    const aim = water.atFraction(along - .102, rewind);
+    aim.y += 145 + climb * 240;
+    return { eye, aim };
   }
 
   // Average the surveyed camera path before interpolating it. River vertices and
   // elevation-grid edges otherwise give the ship a series of abrupt course changes.
+  const departure = .505, approach = .585;
   const cameraPathEnd = .53;
   const cameraPathSamples = 121;
   const rawCameraPath = Array.from({ length: cameraPathSamples }, (_, index) => {
@@ -290,20 +291,47 @@ export async function createEarthTime(ship, cabin) {
     return { eye: canyonEyes.getPoint(t), aim: canyonAims.getPoint(t) };
   }
 
-  function canyonFlight(progress) {
+  function riggsCamera(progress) {
     const descent = smooth(progress, riggsArrival, fieldApproach);
     const close = smooth(progress, fieldApproach, .849);
     const fieldEye = V(mix(15.5, 10.6, close), mix(5.2, 4.0, close), mix(22.5, 17.2, close))
       .add(fieldSite);
     const fieldAim = V(mix(-3.2, -.7, close), 5.3, -3.0).add(fieldSite);
+    return {
+      eye: V(-925, fieldSite.y + 570, 870).lerp(fieldEye, descent),
+      aim: fieldSite.clone().lerp(fieldAim, descent)
+    };
+  }
+
+  // Join the two surveyed local scenes through a climb above the plateau. Match
+  // the incoming and outgoing tangents so neither the camera nor the ship snaps.
+  const transferDuration = approach - departure;
+  const tangentStep = .0001;
+  const transfer = ['eye', 'aim'].map(key => {
+    const start = canyonCamera(departure)[key];
+    const end = riggsCamera(approach)[key];
+    const incoming = canyonCamera(departure + tangentStep)[key]
+      .sub(canyonCamera(departure - tangentStep)[key]).multiplyScalar(transferDuration / (2 * tangentStep));
+    const outgoing = riggsCamera(approach + tangentStep)[key]
+      .sub(riggsCamera(approach - tangentStep)[key]).multiplyScalar(transferDuration / (2 * tangentStep));
+    return new THREE.CubicBezierCurve3(start, start.clone().addScaledVector(incoming, 1 / 3),
+      end.clone().addScaledVector(outgoing, -1 / 3), end);
+  });
+
+  function flightCamera(progress) {
+    if (progress <= departure) return canyonCamera(progress);
+    if (progress >= approach) return riggsCamera(progress);
+    const t = (progress - departure) / transferDuration;
+    const eye = transfer[0].getPoint(t);
+    eye.y += 740 * Math.sin(Math.PI * t) ** 2;
+    return { eye, aim: transfer[1].getPoint(t) };
+  }
+
+  function canyonFlight(progress) {
+    const descent = smooth(progress, riggsArrival, fieldApproach);
+    const close = smooth(progress, fieldApproach, .849);
     const sweep = smooth(progress, 0, .48);
-    const atRiggs = progress >= riggsArrival;
-    const { eye, aim } = atRiggs ? {
-      eye: V(-925, fieldSite.y + 570, 870),
-      aim: fieldSite.clone()
-    } : canyonCamera(progress);
-    eye.lerp(fieldEye, descent);
-    aim.lerp(fieldAim, descent);
+    const { eye, aim } = flightCamera(progress);
     const ahead = aim.clone().sub(eye).normalize();
     const side = V().crossVectors(ahead, worldUp).normalize();
     const fieldShip = V(mix(-14, 19, close), 8.4 + Math.sin(clock) * .16, mix(-10, -19, close))
@@ -317,10 +345,8 @@ export async function createEarthTime(ship, cabin) {
   function faceCanyonCourse(progress, position) {
     // Sample the flight path on both sides of the ship. Scrubbing, reversing time, and
     // moving the camera leave the ship pointing along its forward route.
-    const atRiggs = progress >= riggsArrival;
-    const sample = atRiggs ? progress : Math.min(progress, cameraPathEnd - .0015);
-    const before = canyonFlight(Math.max(atRiggs ? riggsArrival : 0, sample - .0015)).shipPosition;
-    const after = canyonFlight(Math.min(atRiggs ? .849999 : cameraPathEnd, sample + .0015)).shipPosition;
+    const before = canyonFlight(Math.max(0, progress - .0015)).shipPosition;
+    const after = canyonFlight(Math.min(.85, progress + .0015)).shipPosition;
     velocity.subVectors(after, before).normalize();
     previousVelocity.subVectors(position, before).normalize();
     nextVelocity.subVectors(after, position).normalize();
@@ -367,7 +393,10 @@ export async function createEarthTime(ship, cabin) {
     const rewind = smooth(progress, .205, .53);
     scene.background.copy(day).lerp(ancient, ageBlend);
     scene.fog.color.copy(scene.background);
-    scene.fog.density = mix(.000065, .0075, smooth(descent, .955, 1));
+    // The two local elevation tiles meet behind haze while the foreground ship
+    // remains in motion. The overlap at full density hides both tile edges.
+    const haze = smooth(progress, departure, .535) * (1 - smooth(progress, .545, approach));
+    scene.fog.density = mix(mix(.000065, .0075, smooth(descent, .955, 1)), .012, haze);
     const atRiggs = progress >= riggsArrival;
     floodplain.group.visible = progress >= .655;
     terrain.group.visible = !atRiggs;
