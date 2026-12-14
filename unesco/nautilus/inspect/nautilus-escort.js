@@ -57,7 +57,7 @@ export function createNautilusEscort(scene) {
     ship.visible = show;
     if (show) {
       const framing = Math.min(1.14, distance * .57);
-      position.set(-.34 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
+      position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
       ship.position.copy(camera.localToWorld(position));
       ship.scale.setScalar(.062 * framing * Math.min(1, camera.aspect));
       direction.subVectors(target, ship.position).normalize();

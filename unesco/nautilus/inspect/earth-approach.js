@@ -146,6 +146,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           if (!node.isMesh || Array.isArray(node.material) || node.material.map) return;
           const material = node.material;
           material.map = imagery;
+          material.transparent = true;
+          material.depthWrite = false;
           material.color.copy(ground.material.color);
           material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {
@@ -156,6 +158,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
               uniform vec4 surveyProjection, surveyEdge;
               uniform vec2 surveyCentre;
               uniform float surveyFloor;
+              varying float surveyOpacity;
             ` + shader.vertexShader.replace('#include <uv_vertex>', `
               #include <uv_vertex>
               vec3 localSurvey = (modelMatrix * vec4(position, 1.)).xyz;
@@ -167,9 +170,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
                 localSurvey.z - surveyEdge.z, surveyEdge.w - localSurvey.z);
               float edgeBlend = smoothstep(0., .24,
                 min(min(edgeDistance.x, edgeDistance.y), min(edgeDistance.z, edgeDistance.w)));
+              surveyOpacity = edgeBlend;
               float worldY = mix(surveyFloor, localSurvey.y, edgeBlend);
               transformed.y += (worldY - localSurvey.y) / modelMatrix[1][1];
             `);
+            shader.fragmentShader = 'varying float surveyOpacity;\n' + shader.fragmentShader
+              .replace('#include <alphatest_fragment>', 'diffuseColor.a *= surveyOpacity;\n#include <alphatest_fragment>');
           };
           material.needsUpdate = true;
         });

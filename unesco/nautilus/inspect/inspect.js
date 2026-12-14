@@ -405,7 +405,7 @@ $('resume').addEventListener('click', () => {
   } else {
     playStop(saved.transit?.from || anchor);
   }
-  document.querySelector('.navigation').open = false;
+  ($('navigationDrawer') || document.querySelector('.navigation')).open = false;
 });
 
 async function start() {
