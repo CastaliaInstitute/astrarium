@@ -2,6 +2,7 @@ import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js';
 import { elevationSampler } from './earth-elevation.js';
 import { localWorldImagery } from './earth-imagery.js';
+import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
 
 const radiusMetres = 6371008.8;
 const flightCeiling = 40000 * .3048 / radiusMetres;
@@ -35,6 +36,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   space.add(globe);
   const simulator = document.body.classList.contains('simulator');
   const escort = simulator ? createNautilusEscort(space) : null;
+  const streamScene = new THREE.Group();
+  streamScene.scale.set(1 / radiusMetres, 1 / radiusMetres, -1 / radiusMetres);
+  space.add(streamScene);
+  const noCutout = new THREE.Vector4(1, 1, -1, -1);
+  const streamedTerrain = simulator ? createStreamTerrain(streamScene, noCutout, noCutout) : null;
   if (escort) {
     space.add(new THREE.HemisphereLight(0xe5f5ff, 0x54697c, 2));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
@@ -42,10 +48,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     space.add(sun);
   }
 
-  function renderSpace(renderer, position) {
+  function renderSpace(renderer, position, framingDistance) {
     if (escort) {
       distantCamera.updateMatrixWorld();
-      escort(distantCamera, position, Math.max(.0003, distantCamera.position.distanceTo(position)), true, false);
+      escort(distantCamera, position, framingDistance ??
+        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false);
     }
     renderer.render(space, distantCamera);
   }
@@ -226,6 +233,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function draw(renderer, aspect, phase, startHeight = 2.15) {
     if (!axes) return;
+    streamScene.visible = false;
     const { up, east, north } = axes;
     const zoom = smoothstep(phase, 0, 1);
     const arrivalHeight = simulator
@@ -257,14 +265,21 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const progress = smoothstep(phase, 0, 1);
     const position = start.clone().applyAxisAngle(arc, angle * progress);
     const ahead = new THREE.Vector3().crossVectors(arc, position).normalize();
-    const height = Math.min(flightCeiling, .00032 + Math.sin(Math.PI * progress) * Math.min(.0004, distance * .0005));
+    const height = Math.min(flightCeiling, .00072 + Math.sin(Math.PI * progress) * Math.min(.0006, distance * .0007));
+    if (streamedTerrain) {
+      const latitude = Math.asin(position.y);
+      const longitude = Math.atan2(-position.z, position.x);
+      streamedTerrain.update(performance.now(), latitude, longitude, height * radiusMetres,
+        renderer.domElement.clientHeight);
+      streamScene.visible = true;
+    }
     distantCamera.aspect = aspect;
     distantCamera.position.copy(position).multiplyScalar(1 + height);
     distantCamera.up.copy(position);
     distantCamera.lookAt(position.clone().addScaledVector(ahead, .002));
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
-    renderSpace(renderer, distantCamera.position.clone().addScaledVector(ahead, .01));
+    renderSpace(renderer, distantCamera.position.clone().addScaledVector(ahead, .01), height * .85);
     pin.visible = ring.visible = true;
   }
 
