@@ -3,10 +3,13 @@ import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js';
 import { createNautilusEscort } from './nautilus-escort.js';
+import { createNavigationMap, flightArc } from './navigation-map.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const simulator = document.body.classList.contains('simulator');
+const navigation = simulator ? createNavigationMap($('navigationDrawer')) : null;
+let constructionDates = {};
 const stopList = $('stops');
 const modelList = $('models');
 const phase = $('phase');
@@ -185,6 +188,7 @@ async function selectStop(id, filename, fly = true) {
   anchor = anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
     { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
   earth.locate(anchor);
+  if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
   viewingEarth = Boolean(anchor);
   $('view-earth').disabled = !anchor;
   $('position').hidden = !anchor;
@@ -279,32 +283,56 @@ function destination(id, filename) {
     { lat: stop.latitude, lon: stop.longitude });
 }
 
-async function playStop(from, arrival = false) {
-  const route = playlist;
-  const [id, filename] = route.items[route.index];
-  const to = destination(id, filename);
-  if (from && to && (from.lat !== to.lat || from.lon !== to.lon)) {
-    const distance = Math.hypot(to.lat - from.lat, Math.min(
-      Math.abs(to.lon - from.lon), 360 - Math.abs(to.lon - from.lon)));
-    transit = { from, to, distance, started: performance.now(), duration: 2400 + 3600 * Math.min(distance / 120, 1) };
-    status('In flight to ' + stops.find(stop => String(stop.id) === id).name);
-    return;
-  }
-  await selectStop(id, filename, false);
-  if (playlist !== route) return;
+function beginInspection(arrival = false) {
+  navigation?.arrive(anchor);
   if (asset) {
     flyBy();
     animation.arrival = arrival;
   } else {
     holdUntil = performance.now() + (simulator ? 6500 : 3200);
-    if (simulator && anchor) earth.placeSurface(340, 0, null, true);
+    if (simulator && anchor && !earth.ground.visible) earth.placeSurface(340, 0, null, true);
   }
+}
+
+function approachPose() {
+  if (!asset || asset.userData.caveCeiling) return null;
+  const aim = new THREE.Vector3(-.28, .08, .22);
+  const horizontal = 5.4 * Math.cos(.59);
+  const eye = aim.clone().add(new THREE.Vector3(horizontal * Math.sin(-.9), 5.4 * Math.sin(.59),
+    horizontal * Math.cos(-.9)));
+  return earth.worldPose(eye, aim);
+}
+
+async function playStop(from, departure = null) {
+  const route = playlist;
+  const [id, filename] = route.items[route.index];
+  const to = destination(id, filename);
+  if (from && to && (from.lat !== to.lat || from.lon !== to.lon)) {
+    const arc = flightArc(from, to);
+    const distance = arc.angle / Math.PI;
+    const flight = { arc, distance, departure, elapsed: 0, previous: null, duration: 7 + 16 * Math.sqrt(distance) };
+    transit = flight;
+    navigation?.depart(from, to, stops.find(stop => String(stop.id) === id).name);
+    const load = selectStop(id, filename, false);
+    flight.loadId = loadId;
+    status('In flight to ' + stops.find(stop => String(stop.id) === id).name);
+    await load;
+    if (flight.loadId !== loadId) return;
+    if (!asset && anchor) earth.placeSurface(340, 0, null, true);
+    flight.arrival = approachPose();
+    flight.ready = true;
+    return;
+  }
+  await selectStop(id, filename, false);
+  if (playlist === route) beginInspection();
 }
 
 function advanceRoute() {
   if (playlist && playlist.index + 1 < playlist.items.length) {
     playlist.index++;
-    playStop(playlist.control === 'simulator' ? anchor : null);
+    const from = playlist.control === 'simulator' ? anchor : null;
+    const departure = from && !asset?.userData.caveCeiling ? earth.worldPose(camera.position, target) : null;
+    playStop(from, departure);
   } else {
     playlist = null;
     stopMotion();
@@ -329,12 +357,16 @@ function render(now) {
     return;
   }
   if (transit) {
-    const progress = (now - transit.started) / transit.duration;
-    earth.drawTransit(renderer, camera.aspect, transit.from, transit.to,
-      Math.min(progress, 1), transit.distance / 180);
-    if (progress >= 1) {
+    if (transit.previous !== null) {
+      const limit = (transit.ready ? 1 : .78) * transit.duration;
+      transit.elapsed = Math.min(limit, transit.elapsed + Math.min(.3, (now - transit.previous) / 1000));
+    }
+    transit.previous = now;
+    const progress = transit.elapsed / transit.duration;
+    navigation?.update(earth.drawTransit(renderer, camera.aspect, transit, progress));
+    if (transit.ready && progress >= 1) {
       transit = null;
-      playStop(null, true);
+      beginInspection(true);
     }
     return;
   }
@@ -345,8 +377,7 @@ function render(now) {
   }
   if (paused?.transit && paused.loadId === loadId && !asset) {
     const flight = paused.transit;
-    earth.drawTransit(renderer, camera.aspect, flight.from, flight.to,
-      Math.min((paused.time - flight.started) / flight.duration, 1), flight.distance / 180);
+    earth.drawTransit(renderer, camera.aspect, flight, flight.elapsed / flight.duration);
     return;
   }
   if (!animation && !needsRender && !holdUntil) return;
@@ -501,7 +532,8 @@ $('resume').addEventListener('click', () => {
   if (saved.loadId === loadId && saved.launch) {
     launch = { ...saved.launch, previous: null };
   } else if (saved.loadId === loadId && saved.transit) {
-    transit = { ...saved.transit, started: saved.transit.started + performance.now() - saved.time };
+    transit = saved.transit;
+    transit.previous = null;
   } else if (saved.loadId === loadId && saved.holdUntil) {
     holdUntil = saved.holdUntil + performance.now() - saved.time;
   } else if (saved.loadId === loadId && saved.animation && asset) {
@@ -510,7 +542,7 @@ $('resume').addEventListener('click', () => {
       elapsed: Math.max(0, elapsed - 1) };
     viewingEarth = false;
   } else {
-    playStop(saved.transit?.from || anchor);
+    playStop(anchor);
   }
   ($('navigationDrawer') || document.querySelector('.navigation')).open = false;
 });
@@ -538,12 +570,14 @@ async function start() {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   };
-  const [properties, library, placements] = await Promise.all([
+  const [properties, library, placements, built] = await Promise.all([
     loadJson('../../catalog.json'), loadJson('models.json'), loadJson('anchors.json').catch(() => ({})),
+    simulator ? loadJson('construction-dates.json').catch(() => ({})) : {},
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   anchors = placements;
+  constructionDates = built;
   stops = window.nautilusHeritage.sites;
   modeledStops = [];
   stops.forEach((stop, position) => {

@@ -3,6 +3,7 @@ import { createNautilusEscort } from './nautilus-escort.js';
 import { elevationSampler } from './earth-elevation.js';
 import { localWorldImagery } from './earth-imagery.js';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
+import { flightArc, coordinates } from './navigation-map.js';
 
 const radiusMetres = 6371008.8;
 const flightCeiling = 40000 * .3048 / radiusMetres;
@@ -73,6 +74,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let anchor;
   let axes;
   let modelMetres = 130;
+  let surfaceY = 0;
   let request = 0;
 
   function locate(value) {
@@ -83,6 +85,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ground.material.needsUpdate = true;
     onLocalImagery(false);
     anchor = value;
+    modelMetres = 130;
+    surfaceY = 0;
     axes = value ? frame(value) : null;
     ground.visible = false;
     ground.userData.hasElevation = false;
@@ -96,6 +100,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   function placeSurface(metresPerUnit, y, survey, geographic = false) {
     if (!axes) return;
     modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
+    surfaceY = y;
     const bearing = degToRad(anchor.bearing || 0);
     const { up, east, north } = axes;
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
@@ -255,32 +260,53 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     pin.visible = ring.visible = visible;
   }
 
-  function drawTransit(renderer, aspect, from, to, phase, distance) {
-    const start = frame(from).up;
-    const end = frame(to).up;
-    const arc = new THREE.Vector3().crossVectors(start, end);
-    const angle = start.angleTo(end);
-    if (arc.lengthSq() < 1e-12) arc.copy(frame(from).east);
-    arc.normalize();
+  function worldPose(eye, aim) {
+    if (!axes) return null;
+    const { up, east, north } = axes;
+    const bearing = degToRad(anchor.bearing || 0);
+    const metre = modelMetres / radiusMetres;
+    function transform(point, cameraPoint) {
+      const height = THREE.MathUtils.clamp((point.y - surfaceY) * metre, cameraPoint ? .00002 : 0, flightCeiling);
+      return up.clone().multiplyScalar(1 + height)
+        .addScaledVector(east, (point.x * Math.cos(bearing) - point.z * Math.sin(bearing)) * metre)
+        .addScaledVector(north, (-point.x * Math.sin(bearing) - point.z * Math.cos(bearing)) * metre);
+    }
+    return { eye: transform(eye, true), aim: transform(aim, false) };
+  }
+
+  function drawTransit(renderer, aspect, flight, phase) {
+    const { arc, distance, departure, arrival } = flight;
     const progress = smoothstep(phase, 0, 1);
-    const position = start.clone().applyAxisAngle(arc, angle * progress);
-    const ahead = new THREE.Vector3().crossVectors(arc, position).normalize();
+    const position = arc.start.clone().applyAxisAngle(arc.axis, arc.angle * progress);
+    const ahead = new THREE.Vector3().crossVectors(arc.axis, position).normalize();
     const height = Math.min(flightCeiling, .00072 + Math.sin(Math.PI * progress) * Math.min(.0006, distance * .0007));
+    const eye = position.clone().multiplyScalar(1 + height);
+    const aim = position.clone().addScaledVector(ahead, .002);
+    const leave = 1 - smoothstep(phase, 0, .22);
+    const land = smoothstep(phase, .78, 1);
+    if (departure) {
+      eye.lerp(departure.eye, leave);
+      aim.lerp(departure.aim, leave);
+    }
+    if (arrival) {
+      eye.lerp(arrival.eye, land);
+      aim.lerp(arrival.aim, land);
+    }
     if (streamedTerrain) {
-      const latitude = Math.asin(position.y);
-      const longitude = Math.atan2(-position.z, position.x);
-      streamedTerrain.update(performance.now(), latitude, longitude, height * radiusMetres,
-        renderer.domElement.clientHeight);
+      const { lat, lon } = coordinates(eye.clone().normalize());
+      streamedTerrain.update(performance.now(), degToRad(lat), degToRad(lon),
+        Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight);
       streamScene.visible = true;
     }
     distantCamera.aspect = aspect;
-    distantCamera.position.copy(position).multiplyScalar(1 + height);
+    distantCamera.position.copy(eye);
     distantCamera.up.copy(position);
-    distantCamera.lookAt(position.clone().addScaledVector(ahead, .002));
+    distantCamera.lookAt(aim);
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
-    renderSpace(renderer, distantCamera.position.clone().addScaledVector(ahead, .01), height * .85);
+    renderSpace(renderer, aim, Math.max(.00002, eye.length() - 1) * .85);
     pin.visible = ring.visible = true;
+    return progress;
   }
 
   function drawLocator(renderer, canvas) {
@@ -297,5 +323,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose };
 }
