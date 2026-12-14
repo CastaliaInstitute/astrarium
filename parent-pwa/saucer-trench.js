@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createTrenchWildlife } from './saucer-trench-wildlife.js';
+import { createTrenchWildlife } from './saucer-trench-wildlife.js?v=2';
 import { earthRadius } from './saucer-flight-scale.js?v=283';
 
 export const challengerDeep = Object.freeze({

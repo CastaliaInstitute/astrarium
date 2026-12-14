@@ -135,7 +135,7 @@ export function createTrenchWildlife(floorHeight) {
   const patches = [[-5, 30], [-4.64, 30.35]];
   const animals = [];
   const rootToSpecies = new Map();
-  const centers = patches.map(([x,z]) => vector(x,floorHeight(x,z) + .06,z));
+  const specimens = [];
   for (const [species, [x,z]] of patches.entries()) {
     for (let i = 0; i < (species === 0 ? 6 : 4); i++) {
       const root = new THREE.Group();
@@ -149,6 +149,7 @@ export function createTrenchWildlife(floorHeight) {
       const origin = [x + Math.sin(angle) * scatter, z + Math.cos(angle) * scatter];
       const animate = (species === 0 ? amphipod : seaCucumber)(root);
       animals.push({ root, shadow, origin, species, phase: i * 1.8, animate });
+      if (i === 0) specimens[species] = root;
     }
   }
 
@@ -191,14 +192,13 @@ export function createTrenchWildlife(floorHeight) {
     fill.intensity = active ? .035 : 0;
   }
 
-  function view(selection, aspect, orbit = 0) {
-    const target = centers[selection];
-    const narrow = aspect < .85 ? 1.22 : 1;
-    const distance = (selection === 0 ? .26 : .33) * narrow;
-    aim.copy(target);
-    aim.y -= selection === 0 ? .015 : .025;
+  function view(selection, aspect) {
+    const specimen = specimens[selection];
+    const distance = selection === 0 ? .15 : .22;
+    aim.copy(specimen.position);
+    aim.y += selection === 0 ? .018 : .022;
     group.localToWorld(aim);
-    camera.position.copy(aim).add(vector(.105 + orbit * .075, distance * .65, distance));
+    camera.position.copy(aim).add(vector(.043,distance*.57,distance));
     camera.lookAt(aim);
     if (camera.aspect !== aspect) {
       camera.aspect = aspect;

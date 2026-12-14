@@ -1,7 +1,8 @@
 import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
-import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=2';
-import { trenchSpecies } from './saucer-trench-wildlife.js';
+import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=3';
+import { trenchSpecies } from './saucer-trench-wildlife.js?v=2';
+import { createTrenchMagnifier } from './saucer-trench-magnifier.js';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
@@ -344,7 +345,7 @@ async function start() {
       if (event.code !== 'Enter') return;
       event.preventDefault();
       const box = canvas.getBoundingClientRect();
-      inspectAt({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+      inspectAt({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, inspectLens: true });
     });
     window.addEventListener('keydown', event => { if (event.code === 'Escape') inspector.dismiss(); });
     window.addEventListener('blur', releaseYoke);
@@ -556,7 +557,7 @@ async function start() {
   const reefBounds = new THREE.Vector4(1, 1, -1, -1);
   const reefPoint = globePoint(hanaumaBay.latitude * radians, hanaumaBay.longitude * radians);
   let reef, reefLoading, reefRetryAt = 0;
-  let trench, trenchLoading, trenchGuide, activeTrenchCamera, trenchSelection = -1;
+  let trench, trenchLoading, trenchGuide, activeTrenchCamera, trenchExteriorCamera, trenchSelection = -1;
   const trenchControls = $('trenchWildlifeControls');
   const trenchToggle = $('trenchSurveyToggle');
   const trenchNext = $('trenchSurveyNext');
@@ -565,7 +566,8 @@ async function start() {
   function selectTrenchWildlife(selection) {
     trenchSelection = selection;
     const active = selection >= 0;
-    trenchToggle.textContent = active ? 'Back to ship' : 'Seafloor wildlife';
+    trenchToggle.textContent = active ? 'Retract magnifier' : 'Deploy magnifier';
+    trenchToggle.setAttribute('aria-pressed', String(active));
     trenchNext.hidden = trenchSpeciesName.hidden = !active;
     if (active) trenchSpeciesName.textContent = trenchSpecies[selection].title;
     else activeTrenchCamera = null;
@@ -618,6 +620,7 @@ async function start() {
   const trenchSurveyLight = new THREE.SpotLight(0xe2eee2, 0, 96, .49, .71, 1.67);
   const trenchLampAim = V();
   earth.add(trenchMotes, trenchDeckLight, trenchSurveyLight, trenchSurveyLight.target);
+  const trenchMagnifier = createTrenchMagnifier(earth, ship);
   const streamed = createStreamTerrain(earth, detailBounds, reefBounds);
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
@@ -2279,12 +2282,20 @@ async function start() {
   }
 
   function inspectAt(event) {
-    aimAtPointer(event, activeTrenchCamera ?? camera);
-    const ray = boardingRay;
     if (activeTrenchCamera) {
-      const hit = trench.wildlife.pick(ray);
-      return hit ? inspector.open(hit.detail, hit.point, layer) : inspector.dismiss();
+      const rect = canvas.getBoundingClientRect();
+      const species = trenchSpecies[trenchSelection];
+      if (event.inspectLens) return inspector.open(species, activeTrenchCamera.position, layer);
+      if (trenchMagnifier.pointInLens(
+        event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height, rayPoint)) {
+        boardingRay.setFromCamera(rayPoint, activeTrenchCamera);
+        const hit = trench.wildlife.pick(boardingRay);
+        if (hit) return inspector.open(hit.detail, hit.point, layer);
+        return inspector.open(species, activeTrenchCamera.position, layer);
+      }
     }
+    aimAtPointer(event, trenchExteriorCamera ?? camera);
+    const ray = boardingRay;
     if (bodyActive) {
       if (cabin.visible && ray.intersectObject(sciencePanel).length) {
         if (scienceRecord) return inspector.open(scienceRecord, sciencePanel.getWorldPosition(sciencePoint), 'body');
@@ -2900,6 +2911,8 @@ async function start() {
       }
       trenchControls.hidden = true;
       if (trenchSelection >= 0) selectTrenchWildlife(-1);
+      trenchMagnifier.reset();
+      trenchExteriorCamera = null;
       inspector.update(camera, 'body');
       renderer.render(scene, camera);
       if (now >= nextDisplay) {
@@ -2979,8 +2992,9 @@ async function start() {
         trench.wildlife.group.visible = Boolean(nearSurvey);
         trench.wildlife.update(now / 1000, trenchSelection);
         activeTrenchCamera = trenchSelection >= 0 && nearSurvey ?
-          trench.wildlife.view(trenchSelection, camera.aspect) : null;
+          trench.wildlife.view(trenchSelection, 1) : null;
       }
+      trenchExteriorCamera = trenchMagnifier.update(dt, activeTrenchCamera, camera);
       const atRossSea = updateRossSquid(now);
       const dark = atTrench || atRossSea || diveTransit ? smooth(waterDepth, 10, 940) : 0;
       if (dark) {
@@ -3014,6 +3028,8 @@ async function start() {
     } else {
       trenchControls.hidden = true;
       if (trenchSelection >= 0) selectTrenchWildlife(-1);
+      trenchMagnifier.reset();
+      trenchExteriorCamera = null;
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
       $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = $('trenchCredit').hidden = true;
       if (weatherSite) clearWeather();
@@ -3025,9 +3041,13 @@ async function start() {
       renderFlightMonitor(now);
     }
     camera.updateMatrixWorld();
-    const displayCamera = activeTrenchCamera ?? camera;
+    const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);
     renderer.render(viewScene, displayCamera);
+    if (activeTrenchCamera) {
+      $('objectMarker').hidden = true;
+      trenchMagnifier.render(renderer, viewScene, activeTrenchCamera, now);
+    }
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
     if (!projectionMode) {
