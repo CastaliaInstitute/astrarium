@@ -428,6 +428,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://open.scayle.es/es/dataset/lidar-pnoa
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Burrup Peninsula erosion survey
+- File: `burrup-peninsula-erosion-murujuga-geonadir.glb`
+- Credit: grady.toomath, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/8062-bc8881ad-3f7c-4615-b5d2-846177955ad3.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: grady.toomath, GeoNadir, Jpeg, 2024-04-16, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
+
 ## Byblos · castle tower detail
 - File: `byblos-castle-tower-photogrammetry.glb`
 - Credit: v124entkl
@@ -759,6 +766,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://zenodo.org/records/10347753
 - Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
 - This adapted GLB is distributed under CC BY-NC-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Dan-do islet and shoreline
+- File: `dando-islet-getbol-geonadir.glb`
+- Credit: kittyhigh, GeoNadir
+- Source: https://data.geonadir.com/stac/collections/geonadir-fair-data/items/11925-9d9377e1-21d3-48f8-960c-70dce05986a6.json
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: kittyhigh, GeoNadir, 250526_Mavic3_단도, 2025-05-26, GeoNadir FAIR Data. Aligned and converted to textured GLB by Castalia Institute.
 
 ## Danevirke Kovirke Area 7 · 1 m terrain
 - File: `danevirke-kovirke-area-7-lvermgeo-dgm1.glb`
