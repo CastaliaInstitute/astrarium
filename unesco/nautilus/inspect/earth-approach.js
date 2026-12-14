@@ -1,7 +1,9 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js';
+import { elevationSampler } from './earth-elevation.js';
 
 const radiusMetres = 6371008.8;
+const flightCeiling = 40000 * .3048 / radiusMetres;
 const { degToRad, lerp, smoothstep } = THREE.MathUtils;
 
 function frame({ lat, lon }) {
@@ -75,20 +77,22 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     anchor = value;
     axes = value ? frame(value) : null;
     ground.visible = false;
+    ground.userData.hasElevation = false;
     if (!axes) return;
     pin.position.copy(axes.up).multiplyScalar(1.0002);
     ring.position.copy(pin.position);
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axes.up);
   }
 
-  function placeSurface(metresPerUnit, y, survey) {
+  function placeSurface(metresPerUnit, y, survey, geographic = false) {
     if (!axes) return;
     modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
     const bearing = degToRad(anchor.bearing || 0);
     const { up, east, north } = axes;
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const geometry = new THREE.PlaneGeometry(survey ? 16 : 46, survey ? 16 : 46, 34, 34);
+    const span = survey || geographic ? 16 : 46;
+    const geometry = new THREE.PlaneGeometry(span, span, 64, 64);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
     const uv = geometry.attributes.uv;
@@ -121,9 +125,33 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const params = new URLSearchParams({
       SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', SRS: 'EPSG:4326',
       BBOX: [west, south, eastBound, northBound].map(degrees => degrees.toFixed(7)).join(','),
-      WIDTH: survey ? '2048' : '1024', HEIGHT: survey ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
+      WIDTH: survey || geographic ? '2048' : '1024', HEIGHT: survey || geographic ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
     const current = request;
+    if (simulator && (geographic || survey)) {
+      elevationSampler(west, south, eastBound, northBound).then(sample => {
+        if (current !== request) return;
+        const centre = sample(anchor.lon, anchor.lat);
+        if (centre === null) return;
+        for (let i = 0; i < positions.count; i++) {
+          const lon = lerp(west, eastBound, uv.getX(i));
+          const lat = lerp(south, northBound, uv.getY(i));
+          const height = sample(lon, lat);
+          if (height === null) continue;
+          let strength = 1;
+          if (survey) {
+            const x = positions.getX(i), z = positions.getZ(i);
+            const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
+            strength = smoothstep(margin, 0, 1.65);
+          }
+          positions.setY(i, positions.getY(i) + (height - centre) * strength / modelMetres);
+        }
+        positions.needsUpdate = true;
+        geometry.computeVertexNormals();
+        ground.userData.hasElevation = true;
+        onTextureReady();
+      }).catch(() => {});
+    }
     new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params, imagery => {
       if (current !== request) {
         imagery.dispose();
@@ -219,7 +247,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const progress = smoothstep(phase, 0, 1);
     const position = start.clone().applyAxisAngle(arc, angle * progress);
     const ahead = new THREE.Vector3().crossVectors(arc, position).normalize();
-    const height = .00032 + Math.sin(Math.PI * progress) * Math.min(.0004, distance * .0005);
+    const height = Math.min(flightCeiling, .00032 + Math.sin(Math.PI * progress) * Math.min(.0004, distance * .0005));
     distantCamera.aspect = aspect;
     distantCamera.position.copy(position).multiplyScalar(1 + height);
     distantCamera.up.copy(position);

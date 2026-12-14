@@ -10,7 +10,7 @@ const base = new URL('/lcars/', location.origin);
 export async function createDrivewayLaunch() {
   const assets = Object.fromEntries(Object.entries(monumentDriveway.terrain).map(([key, value]) =>
     [key, typeof value === 'string' ? new URL(value, base).href : value]));
-  const terrain = await loadLandingTerrain(monumentDriveway, AbortSignal.timeout(12000), assets);
+  const terrain = await loadLandingTerrain(monumentDriveway, AbortSignal.timeout(45000), assets);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bd0ef);
   scene.fog = new THREE.FogExp2(0xb6d7eb, .00075);

@@ -229,7 +229,8 @@ async function playStop(from, arrival = false) {
     flyBy();
     animation.arrival = arrival;
   } else {
-    holdUntil = performance.now() + 2400;
+    holdUntil = performance.now() + 3200;
+    if (simulator && anchor) earth.placeSurface(340, 0, null, true);
   }
 }
 
@@ -245,9 +246,10 @@ function advanceRoute() {
 
 function render(now) {
   if (launch) {
-    const elapsed = (now - launch.started) / 1000;
-    launch.scene.draw(renderer, camera.aspect, Math.min(elapsed, launch.scene.duration));
-    if (elapsed >= launch.scene.duration) {
+    if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
+    launch.previous = now;
+    launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
+    if (launch.elapsed >= launch.scene.duration) {
       const { from } = launch.scene;
       launch.scene.dispose();
       launch = null;
@@ -256,7 +258,7 @@ function render(now) {
     return;
   }
   if (paused?.launch && paused.loadId === loadId) {
-    paused.launch.scene.draw(renderer, camera.aspect, (paused.time - paused.launch.started) / 1000);
+    paused.launch.scene.draw(renderer, camera.aspect, paused.launch.elapsed);
     return;
   }
   if (transit) {
@@ -311,9 +313,16 @@ function render(now) {
     }
   }
   if (viewingEarth && anchor) {
-    earth.draw(renderer, camera.aspect, holdUntil ? .55 + .28 * (1 - (holdUntil - now) / 2400) : 0, simulator ? .00045 : 2.15);
-    needsRender = false;
-    return;
+    if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
+      motion.azimuth = .6 + .16 * (1 - (holdUntil - now) / 3200);
+      motion.elevation = .67;
+      motion.distance = 6.2;
+      target.set(0, 0, 0);
+    } else {
+      earth.draw(renderer, camera.aspect, holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
+      needsRender = false;
+      return;
+    }
   }
   const radius = motion.distance * Math.cos(motion.elevation);
   offset.set(radius * Math.sin(motion.azimuth), motion.distance * Math.sin(motion.elevation),
@@ -321,7 +330,7 @@ function render(now) {
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  positionNautilus(camera, target, motion.distance, Boolean(asset), headlights.checked,
+  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil), Boolean(asset) && headlights.checked,
     asset?.userData.headlightPower);
   renderer.render(scene, camera);
   if (!simulator) earth.drawLocator(renderer, canvas);
@@ -416,7 +425,7 @@ $('resume').addEventListener('click', () => {
   playlist = { control: saved.control, items: saved.items, index: saved.index };
   flightControls();
   if (saved.loadId === loadId && saved.launch) {
-    launch = { ...saved.launch, started: saved.launch.started + performance.now() - saved.time };
+    launch = { ...saved.launch, previous: null };
   } else if (saved.loadId === loadId && saved.transit) {
     transit = { ...saved.transit, started: saved.transit.started + performance.now() - saved.time };
   } else if (saved.loadId === loadId && saved.holdUntil) {
@@ -490,7 +499,7 @@ async function start() {
           scene.dispose();
           return;
         }
-        launch = { scene, started: performance.now() };
+        launch = { scene, elapsed: 0, previous: null };
         status('Departing from the driveway');
         flightControls();
         return;
