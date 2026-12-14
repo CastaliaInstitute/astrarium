@@ -1,14 +1,13 @@
 import { drawPirateShip } from './pirate-ship.js';
 import { docks } from './pancreas-activities.js';
-import { createPirateQueue } from './pirate-queue.js';
+import { createPirateQueue } from './pirate-queue.js?v=2';
+import { createPirateCavern } from './pirate-cavern.js';
 import { drawCavern, drawEntrance, loadPirateScenery, paintScenicShip } from './pirate-scenery.js';
 
-const scenery = await loadPirateScenery();
 const canvas = document.querySelector('#ride-view');
 const queueView = document.querySelector('#queue-view');
 const queueActions = document.querySelector('#queue-actions');
 const objective = document.querySelector('#objective');
-const ink = canvas.getContext('2d');
 const cargo = document.querySelector('#cargo');
 const status = document.querySelector('#status');
 const launch = document.querySelector('#launch');
@@ -31,6 +30,14 @@ const course = cargoLanes.flatMap((lane, index) => [
   { distance: 34 + index * 27, lane, crate: true },
   { distance: 34 + index * 27, lane: lane === 0 ? (index % 2 ? -1 : 1) : 0, crate: false }
 ]);
+let cavern, scenery, ink;
+try {
+  cavern = createPirateCavern(canvas, course, docks, finish, demo);
+} catch (error) {
+  if (!error.message.includes('WebGL')) throw error;
+  scenery = await loadPirateScenery();
+  ink = canvas.getContext('2d');
+}
 let distance = 0, lane = 0, score = 0, previous, running = false, flash = 0;
 const keys = new Set();
 let drag = null, pointerLane = null;
@@ -48,7 +55,7 @@ function atBoarding() {
 }
 
 function openQueue() {
-  queue = createPirateQueue(queueView, scenery.entrance, atBoarding);
+  queue = createPirateQueue(queueView, atBoarding);
   if (!queue) {
     atBoarding();
     return;
@@ -274,6 +281,11 @@ function drawIsletBank(time) {
 }
 
 function draw(time) {
+  canvas.dataset.position = String(distance);
+  if (cavern) {
+    cavern.draw(distance, lane, time, running, flash, Boolean(activity) || distance === finish);
+    return;
+  }
   const background = ink.createLinearGradient(0, 0, 0, 540);
   background.addColorStop(0, '#1b0f22');
   background.addColorStop(.52, '#713044');
@@ -348,7 +360,6 @@ function draw(time) {
   ink.fillStyle = '#f1ba79';
   ink.fillRect(0,535,960 * distance / finish,5);
   drawEntrance(ink,scenery.entrance,distance,time);
-  canvas.dataset.position = String(distance);
 }
 
 function frame(now) {
