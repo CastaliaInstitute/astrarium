@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.module.js';
+import { marquee } from './pirate-props.js';
 
 const rows = [
   [1, 2, 3, 4, 5, 6, 7].map(x => [x, 6]),
@@ -35,7 +36,7 @@ function paintSign(label) {
   return texture;
 }
 
-function buildScene(canvas, entrance) {
+function buildScene(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#08161a');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -148,15 +149,8 @@ function buildScene(canvas, entrance) {
 
   const entranceX = 7 * step;
   const archZ = -.92;
-  const panel = new THREE.PlaneGeometry(3.65, 2.16);
-  if (entrance) {
-    const texture = new THREE.Texture(entrance);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.needsUpdate = true;
-    add(panel, new THREE.MeshBasicMaterial({ map: texture }), entranceX, 1.37, archZ);
-  } else {
-    add(panel, new THREE.MeshBasicMaterial({ color: '#173238' }), entranceX, 1.37, archZ);
-  }
+  marquee(scene, entranceX, 2.23, archZ + .4, .31);
+  add(box, new THREE.MeshBasicMaterial({ color: '#071c1e' }), entranceX, .87, archZ - .16, 2.33, 1.72, .16);
   for (const side of [-1, 1]) {
     add(stoneShape, stone, entranceX + side * 1.91, 1.03, archZ, .66, 1.48, .67).rotation.z = side * .17;
     add(stoneShape, stone, entranceX + side * 1.47, 2.42, archZ, .97, .54, .63).rotation.z = side * -.38;
@@ -197,10 +191,10 @@ function buildScene(canvas, entrance) {
   };
 }
 
-export function createPirateQueue(canvas, entrance, onArrive) {
+export function createPirateQueue(canvas, onArrive) {
   let scene;
   try {
-    scene = buildScene(canvas, entrance);
+    scene = buildScene(canvas);
   } catch (error) {
     // The boarding action remains available on a device without WebGL.
     if (error.message.includes('WebGL')) return null;
