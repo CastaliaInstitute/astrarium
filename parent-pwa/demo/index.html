@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090f1b">
-  <meta name="description" content="Board Nautilus in the driveway, dive to Challenger Deep, meet a colossal squid in the Ross Sea, rewind the Grand Canyon, follow the Chicxulub asteroid to the outer main belt, watch Earth form, dive into a volcanic tide pool, and fly through the human digestive tract.">
+  <meta name="description" content="Fly through Garden of the Gods, dive to Challenger Deep, meet a colossal squid in the Ross Sea, rewind the Grand Canyon, follow the Chicxulub asteroid to the outer main belt, watch Earth form, dive into a volcanic tide pool, and fly through the human digestive tract.">
   <link rel="canonical" href="https://astrarium.castalia.institute/lcars/demo/">
   <title>Nautilus demo</title>
   <script>
@@ -49,17 +49,17 @@
     <a href="../">Astrarium</a>
     <h1>Nautilus demo</h1>
     <div class="demo-player">
-      <video controls autoplay muted loop playsinline preload="metadata" poster="./driveway-fidelity-preview.jpg?v=hull-airstair" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
-        <source src="./nautilus-earth-sea-space.mp4?v=hull-airstair" type="video/mp4">
-        <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt?v=hull-airstair">
-        <a href="./nautilus-earth-sea-space.mp4?v=hull-airstair">Open the MP4</a>
+      <video controls autoplay muted loop playsinline preload="metadata" poster="./garden-of-the-gods-preview.jpg" aria-label="Nautilus flight, anatomy, and subatomic exploration demo">
+        <source src="./nautilus-earth-sea-space.mp4?v=garden-of-the-gods" type="video/mp4">
+        <track kind="subtitles" srclang="en" label="English scene captions" src="./scene-captions.vtt?v=garden-of-the-gods">
+        <a href="./nautilus-earth-sea-space.mp4?v=garden-of-the-gods">Open the MP4</a>
       </video>
       <button id="demo-sound" type="button" hidden>Play with sound</button>
     </div>
     <div class="chapter-bar">
       <label for="chapter">Watch chapter
         <select id="chapter">
-          <option value="0" data-scene="../saucer-world.html?site=monument&amp;camera=follow&amp;v=386" data-chapter="driveway-departure">Driveway departure</option>
+          <option value="0" data-scene="../saucer-world.html?fromLat=38.87831&amp;fromLon=-104.87778&amp;bearing=270&amp;msl=2005&amp;speed=56&amp;camera=follow&amp;v=386" data-chapter="garden-of-the-gods">Garden of the Gods</option>
           <option value="7" data-scene="../saucer-world.html?landmark=taj-mahal&amp;v=352" data-chapter="taj-mahal">Taj Mahal</option>
           <option value="10" data-scene="../saucer-world.html?dive=hanauma-bay&amp;v=354" data-chapter="hanauma-bay">Hanauma Bay</option>
           <option value="18" data-scene="../saucer-world.html?dive=challenger-deep&amp;via=hanauma-bay&amp;v=354" data-chapter="mariana-trench-descent">Mariana Trench descent</option>
@@ -106,7 +106,7 @@
           <option value="203.167" data-scene="../saucer-world.html?site=monument&amp;camera=cockpit&amp;v=352" data-chapter="back-in-the-driveway">Back in the driveway</option>
         </select>
       </label>
-      <a id="open-scene" href="../saucer-world.html?site=monument&amp;camera=follow&amp;v=386">Fly this scene in Nautilus</a>
+      <a id="open-scene" href="../saucer-world.html?fromLat=38.87831&amp;fromLon=-104.87778&amp;bearing=270&amp;msl=2005&amp;speed=56&amp;camera=follow&amp;v=386">Fly this scene in Nautilus</a>
       <button id="copy-chapter" type="button" hidden>Copy chapter link</button>
       <p id="share-status" role="status"></p>
     </div>
@@ -122,8 +122,9 @@
     const shareStatus = document.querySelector('#share-status');
     const fallback = document.querySelector('#share-fallback');
     const chapters = Array.from(chapter.options);
-    const initial = chapters.find(option => option.dataset.chapter ===
-      new URLSearchParams(location.search).get('chapter'));
+    const requestedChapter = new URLSearchParams(location.search).get('chapter');
+    const openingChapter = requestedChapter === 'driveway-departure' ? 'garden-of-the-gods' : requestedChapter;
+    const initial = chapters.find(option => option.dataset.chapter === openingChapter);
     let seekToStart = Boolean(initial);
     let sharing = 0;
 
