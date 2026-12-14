@@ -22,7 +22,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=333';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=334';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
@@ -362,13 +362,13 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createAluminumSaucer({ animateBoarding: true });
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   helmDisplays.flight.material.map = fpv.target.texture;
   helmDisplays.flight.material.color.set(0xffffff);
   const fpvVelocity = V();
 
-  const stairs = ship.getObjectByName('Rear-left boarding stairs');
+  const stairs = boarding.stairs;
   const boardingRay = new THREE.Raycaster();
   const rayPoint = new THREE.Vector2();
   const inspector = createInspector({
@@ -384,7 +384,7 @@ async function start() {
   function hitBoardingStairs(event) {
     if (domain !== 'earth' || isFlying || driving || cameraView !== 'follow' || !stairs?.visible) return false;
     aimAtPointer(event);
-    return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
+    return boardingRay.intersectObject(ship, true).find(renderedHit)?.object.parent === stairs;
   }
 
   function aimAtPointer(event, view = camera) {
@@ -2408,6 +2408,7 @@ async function start() {
     const onWheels = !submerged && (driving || parkedOnLand);
     updateLandingGear(onWheels || landing, parkedOnLand ? Infinity : dt,
       onWheels ? worldWheelGround : undefined, driving ? speed / hullMetresPerUnit : 0);
+    boarding.update(dt, parkedOnLand ? worldWheelGround : undefined);
     updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
     const narrow = camera.aspect < .85;
     const openWater = floor < -minimumDiveDepth;
@@ -2846,6 +2847,7 @@ async function start() {
       }
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now);
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
+      boarding.update(dt);
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
       const fittedHull = bodyMode.digestive && dashboardVisible && ship.parent === scene;
@@ -3035,6 +3037,7 @@ async function start() {
       if (weatherSite) clearWeather();
       updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
+      boarding.update(dt);
     }
     if (!activeTrenchCamera && cameraView === 'cockpit' && now >= nextFlightFeed) {
       nextFlightFeed = now + 72;

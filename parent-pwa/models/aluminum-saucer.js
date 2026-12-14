@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { buildSaucerBoarding } from './saucer-boarding.js';
 import { defaultSaucerPaint, saucerPaintPresets } from '../saucer-paint.js?v=294';
 
 // Local axes: +X is forward, +Y is up.
@@ -438,7 +439,7 @@ function cockpitHullGeometry(position, scale) {
   return geometry;
 }
 
-export function createAluminumSaucer() {
+export function createAluminumSaucer({ animateBoarding = false } = {}) {
   const ship = new THREE.Group();
   ship.name = 'Nautilus saucer';
   const defaultPaint = saucerPaintPresets[defaultSaucerPaint];
@@ -474,7 +475,8 @@ export function createAluminumSaucer() {
     return mesh;
   }
 
-  add(sphere, darkIron, [.16, -.17, 0], [2.03, .56, 1.20]);
+  const boarding = buildSaucerBoarding(darkIron,aluminum,brass,gasket,wheelClearance,animateBoarding);
+  ship.add(boarding.underside);
   const upperPosition = [.18, .03, 0], upperScale = [2.23, .54, 1.33];
   const fullHull = add(sphere, yellowBrass, upperPosition, upperScale);
   const exposedHull = add(cockpitHullGeometry(upperPosition, upperScale), yellowBrass, upperPosition, upperScale);
@@ -568,54 +570,9 @@ export function createAluminumSaucer() {
   const landingGear = buildLandingGear(brass, aluminum, gasket);
   ship.add(landingGear.gear);
 
-  const boarding = new THREE.Group();
-  boarding.name = 'Rear-left boarding stairs';
-  ship.add(boarding);
-  const stairX = -1.10;
-  const sillY = .13;
-  const sillZ = -1.10;
-  const hatch = add(new THREE.BoxGeometry(.53, .70, .10), brass, [stairX, sillY + .35, sillZ + .12]);
-  hatch.name = 'Rear-left boarding hatch';
-  hatch.rotation.y = .28;
-  const doorway = add(new THREE.BoxGeometry(.43, .61, .02), gasket, [stairX, sillY + .34, sillZ + .065]);
-  doorway.rotation.copy(hatch.rotation);
-
-  function stairPart(geometry, material, position) {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    boarding.add(mesh);
-    return mesh;
-  }
-
-  stairPart(new THREE.BoxGeometry(.57, .07, .30), aluminum, [stairX, sillY - .035, sillZ - .13]);
-  const tread = new THREE.BoxGeometry(.55, .055, .18);
-  const stepCount = 6;
-  for (let step = 0; step < stepCount; step++) {
-    stairPart(tread, aluminum, [stairX, sillY - .16 * (step + 1), sillZ - .34 - .17 * step]);
-  }
-
-  function railBetween(start, end) {
-    const bottom = new THREE.Vector3(...start);
-    const top = new THREE.Vector3(...end);
-    const axis = top.clone().sub(bottom);
-    const center = bottom.addScaledVector(axis, .5);
-    const rail = stairPart(new THREE.CylinderGeometry(.018, .018, axis.length(), 10), aluminum, center.toArray());
-    rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
-  }
-
-  for (const side of [-1, 1]) {
-    const x = stairX + side * .26;
-    const topZ = sillZ - .26;
-    const bottomZ = sillZ - 1.19;
-    const bottomY = sillY - .96;
-    railBetween([x, sillY - .09, topZ], [x, bottomY - .03, bottomZ]);
-    railBetween([x, sillY, topZ], [x, sillY + .45, topZ]);
-    railBetween([x, bottomY, bottomZ], [x, bottomY + .45, bottomZ]);
-    railBetween([x, sillY + .45, topZ], [x, bottomY + .45, bottomZ]);
-  }
-
   return {
     ship,
+    boarding,
     updateLandingGear: landingGear.update,
     updatePropellers,
     headlights,
@@ -635,9 +592,7 @@ export function createAluminumSaucer() {
     },
     setUnderway(underway) {
       turbine.emissiveIntensity = underway ? 1.7 : .2;
-      boarding.visible = !underway;
-      hatch.visible = !underway;
-      doorway.visible = !underway;
+      boarding.setDeployed(!underway);
     }
   };
 }
