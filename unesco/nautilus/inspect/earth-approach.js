@@ -47,7 +47,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   streamScene.scale.set(1 / radiusMetres, 1 / radiusMetres, -1 / radiusMetres);
   space.add(streamScene);
   const noCutout = new THREE.Vector4(1, 1, -1, -1);
-  const streamedTerrain = simulator ? createStreamTerrain(streamScene, noCutout, noCutout) : null;
+  const streamedTerrain = simulator ? createStreamTerrain(streamScene, noCutout, noCutout, { requireImagery: true }) : null;
   if (escort) {
     space.add(new THREE.HemisphereLight(0xe5f5ff, 0x54697c, 2));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
@@ -138,7 +138,6 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     }
     ground.geometry.dispose();
     ground.geometry = geometry;
-    ground.visible = true;
     if (west < -180 || eastBound > 180 || south < -85 || northBound > 85) return;
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
@@ -185,6 +184,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       ground.userData.imagery = provider;
       imagery.colorSpace = THREE.SRGBColorSpace;
       ground.material.map = imagery;
+      ground.visible = true;
       ground.material.color.set(0xd8dedb);
       if (survey?.drape) {
         const { root, min, max } = survey;
@@ -231,6 +231,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           };
           material.needsUpdate = true;
         });
+        root.visible = true;
       }
       previousImagery?.dispose();
       ground.material.needsUpdate = true;

@@ -142,7 +142,7 @@ function demSampler(pixels, size) {
   };
 }
 
-export function createStreamTerrain(scene, detailBounds, reefBounds) {
+export function createStreamTerrain(scene, detailBounds, reefBounds, { requireImagery = false } = {}) {
   const earth = new THREE.Group();
   earth.name = 'Streamed Earth terrain';
   earth.matrixAutoUpdate = false;
@@ -256,7 +256,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
           child.lastUsed = now;
           request(child, now, tile.z >= elevationZoom ? tile : undefined);
         }
-        if (children.every(child => child.mesh)) {
+        if (children.every(child => child.mesh && (!requireImagery || child.photo))) {
           splits++;
           const proximity = child => Math.hypot(
             wrap(u * child.count - child.x - .5 + child.count / 2, child.count) - child.count / 2,
@@ -274,7 +274,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
       else coverage[i].set(1, 1, -1, -1);
     });
     for (const tile of active.values()) tile.mesh.visible = false;
-    for (const tile of next.values()) tile.mesh.visible = true;
+    for (const tile of next.values()) tile.mesh.visible = !requireImagery || Boolean(tile.photo);
     active = next;
     imageryCount = [...active.values()].filter(tile => tile.photo).length;
     if (cache.size > 108) {

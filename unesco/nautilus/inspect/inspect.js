@@ -289,6 +289,7 @@ async function selectStop(id, filename, fly = true) {
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
+    normalized.visible = !bareSurvey;
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.specimen = specimen;
     normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
@@ -337,7 +338,7 @@ function beginInspection(arrival = false) {
     animation.arrival = arrival;
   } else {
     holdUntil = performance.now() + (simulator ? 6500 : 3200);
-    if (simulator && anchor && !earth.ground.visible) earth.placeSurface(340, 0, null, true);
+    if (simulator && anchor && !arrival) earth.placeSurface(340, 0, null, true);
   }
 }
 
@@ -466,7 +467,7 @@ function render(now) {
       return;
     }
   }
-  if (viewingEarth && anchor) {
+  if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
       motion.azimuth = .6 + .16 * (1 - (holdUntil - now) / 6500);
       motion.elevation = .67;
