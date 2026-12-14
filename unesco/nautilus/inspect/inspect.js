@@ -286,6 +286,7 @@ async function selectStop(id, filename, fly = true) {
       }
     });
     const terrain = model.terrain;
+    normalized.userData.terrain = Boolean(terrain);
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
@@ -451,13 +452,14 @@ function render(now) {
     const local = elapsed - earthDuration;
     const unit = THREE.MathUtils.smoothstep;
     const approach = unit(local, 0, 4.2);
-    const pass = unit(local, 2.4, 9.4);
-    const inspect = unit(local, 5.7, 10.1);
-    const depart = unit(local, 11, 14);
-    const terrain = asset?.userData.bareSurvey;
+    const pass = unit(local, 2.4, 14);
+    const inspect = unit(local, 5.7, 9.5);
+    const depart = unit(local, 15, 19);
+    const terrain = asset?.userData.terrain;
     motion.azimuth = -.9 + .76 * approach + 1.24 * pass + .35 * depart;
     motion.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
-    motion.distance = 5.4 - 2.5 * approach - .81 * inspect + 1.9 * depart;
+    // Keep the camera outside the normalized model bounds while passing close enough for detail.
+    motion.distance = 5.4 - 2.5 * approach - (terrain ? 1.02 : 1.38) * inspect + 2.35 * depart;
     target.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
     if (asset?.userData.caveCeiling) {
       motion.azimuth = -.65 + 1.35 * pass;
@@ -466,8 +468,8 @@ function render(now) {
       target.set(.18 * pass, .095, .13 - .31 * pass);
     }
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
-      local < 11 ? 'Moving in to inspect details' : 'Leaving the site');
-    if (local > 14) {
+      local < 15 ? 'Inspecting details' : 'Leaving the site');
+    if (local > 19) {
       animation = null;
       advanceRoute();
       return;
