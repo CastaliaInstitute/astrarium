@@ -51,7 +51,7 @@ export function createNautilusEscort(scene) {
     return { lens, light, beam, side: index === 0 ? -1 : 1 };
   });
 
-  return function positionNautilus(camera, target, distance, show, lampsOn) {
+  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7) {
     ship.visible = show;
     if (show) {
       const framing = Math.min(1.14, distance * .57);
@@ -72,7 +72,7 @@ export function createNautilusEscort(scene) {
       aim.y -= .12;
       light.target.position.copy(aim);
       const reach = aim.distanceTo(light.position);
-      light.intensity = 7 * reach * reach;
+      light.intensity = power * reach * reach;
       beam.position.copy(light.position);
       beam.quaternion.setFromUnitVectors(axis, aim.sub(light.position).normalize());
       beam.scale.set(.82 * reach, reach, .82 * reach);

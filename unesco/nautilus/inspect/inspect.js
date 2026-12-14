@@ -161,6 +161,8 @@ async function selectStop(id, filename, fly = true) {
         node.material.sizeAttenuation = true;
       }
     });
+    const terrain = model.terrain;
+    normalized.userData.headlightPower = terrain && !terrain.textureRaster && !terrain.textureAsset ? 1.2 : 7;
     asset = normalized;
     scene.add(asset);
     earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null,
@@ -225,7 +227,8 @@ function render(now) {
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  positionNautilus(camera, target, motion.distance, Boolean(asset), headlights.checked);
+  positionNautilus(camera, target, motion.distance, Boolean(asset), headlights.checked,
+    asset?.userData.headlightPower);
   renderer.render(scene, camera);
   earth.drawLocator(renderer, canvas);
   needsRender = false;
