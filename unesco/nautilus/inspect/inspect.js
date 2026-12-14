@@ -177,6 +177,7 @@ function flightControls() {
 }
 
 function stopMotion() {
+  window.tourMusic?.motion(false);
   if (playlist?.control === 'simulator') {
     paused = { ...playlist, transit, holdUntil, animation, launch, loadId, time: performance.now() };
   }
@@ -196,6 +197,7 @@ function stopMotion() {
 
 function flyBy() {
   if (!asset) return;
+  window.tourMusic?.motion(true);
   viewingEarth = false;
   animation = { previous: performance.now(), elapsed: 0 };
   $('pause').disabled = false;
@@ -220,6 +222,7 @@ async function selectStop(id, filename, fly = true) {
   needsRender = true;
   for (const button of cameraControls) button.disabled = true;
   stopList.value = id;
+  if (!transit) window.tourMusic?.select(id);
   const site = catalog.get(id);
   const stop = stops.find(candidate => String(candidate.id) === id);
   $('property').textContent = site?.name || stop?.name || '';
@@ -371,6 +374,8 @@ function destination(id, filename) {
 }
 
 function beginInspection(arrival = false) {
+  window.tourMusic?.select(stopList.value);
+  window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
   if (projectorControl && projection) projectorControl.disabled = false;
   if (asset) {
@@ -677,6 +682,7 @@ $('tour').addEventListener('click', () => playList('tour', modeledStops.map(stop
 $('manual').addEventListener('click', stopMotion);
 $('resume').addEventListener('click', () => {
   if (!paused) return;
+  window.tourMusic?.motion(true);
   const saved = paused;
   paused = null;
   playlist = { control: saved.control, items: saved.items, index: saved.index };

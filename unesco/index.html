@@ -7,6 +7,7 @@
   <title>Nautilus · Model flybys</title>
   <link rel="stylesheet" href="inspect.css?v=unesco-blue">
   <link rel="stylesheet" href="/lcars/saucer-displays.css?v=3">
+  <link rel="stylesheet" href="../music/tour.css">
 </head>
 <body class="simulator">
 <main id="world">
@@ -20,6 +21,7 @@
       <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
       <p id="phase" role="status"></p>
     </section>
+    <button id="music-toggle" type="button" aria-pressed="false" aria-label="Tour music" hidden>♫ Music off</button>
     <div class="monitor-drawers" aria-label="Nautilus monitors">
       <details id="warpDrawer" class="ship-display rear port" name="nautilus-monitor">
         <summary class="display-handle" aria-label="Warp" title="Warp">
@@ -64,6 +66,7 @@
               <circle id="map-destination" hidden r="3.7"></circle>
             </svg>
           </div>
+          <div id="tour-music" class="inline"></div>
           <label for="stops">Tour stop</label>
           <select id="stops" disabled></select>
           <p id="position" hidden></p>
@@ -142,6 +145,7 @@
   arrangeMonitors();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js"></script>
+<script type="module" src="inspect.js?v=tour-music-1"></script>
+<script src="../music/tour-data.js"></script><script src="../music/tour.js"></script>
 </body>
 </html>
