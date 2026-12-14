@@ -85,6 +85,7 @@ function showProperty(site) {
       detail.append(related);
     }
     const actions = element('p', '');
+    let tileDetails;
     if (model.terrain) {
       const file = element('code', 'data/heritage/' + model.filename);
       const rasterTiles = model.terrain.rasterMosaic?.tiles;
@@ -125,6 +126,9 @@ function showProperty(site) {
       if (model.geometry.kind === 'colladaArchive') {
         actions.append(' · ', link('Source COLLADA archive', model.geometry.tiles[0].url));
       }
+      if (model.geometry.kind === 'glbFromTarZip') {
+        actions.append(' · ', link('Download original dataset archive', model.geometry.tiles[0].url));
+      }
       if (model.geometry.kind === 'blendArchive') {
         actions.append(' · ', link('Source Blender archive', model.geometry.tiles[0].url));
       }
@@ -132,8 +136,21 @@ function showProperty(site) {
         actions.append(' · ', link('Source point cloud metadata', model.geometry.tiles[0].url));
       }
       if (['photogrammetryGrid', 'surveyLidar'].includes(model.geometry.kind)) {
-        for (const [index, source] of model.geometry.tiles.entries()) {
-          actions.append(' · ', link((source.archiveMember ? 'Source lidar archive ' : 'Source LAZ tile ') + (index + 1), source.url));
+        const tiles = model.geometry.tiles;
+        const tileLinks = tiles.map((source, index) =>
+          link((source.archiveMember ? 'Source lidar archive ' : 'Source LAZ tile ') + (index + 1), source.url));
+        if (tileLinks.length > 8) {
+          tileDetails = document.createElement('details');
+          tileDetails.append(element('summary', 'Source lidar tiles (' + format.format(tileLinks.length) + ')'));
+          const list = document.createElement('ul');
+          for (const tileLink of tileLinks) {
+            const item = document.createElement('li');
+            item.append(tileLink);
+            list.append(item);
+          }
+          tileDetails.append(list);
+        } else {
+          for (const tileLink of tileLinks) actions.append(' · ', tileLink);
         }
       }
       if (['b3dmScene', 'lod2Tiles'].includes(model.geometry.kind)) {
@@ -153,10 +170,10 @@ function showProperty(site) {
         link('Download ' + formatName + ' (' + size + ' MiB)', model.download), ' · ',
         link('Model source', model.source));
     }
-    if (model.terrain && model.download) actions.append(' · ', link('Download GLB', model.download));
     if (model.licenseUrl) actions.append(' · ', link('Terms of use', model.licenseUrl));
     if (model.upstream) actions.append(' · ', link('Upstream survey and license', model.upstream));
     detail.append(actions);
+    if (tileDetails) detail.append(tileDetails);
   }
   if (site.surveys.length) {
     detail.append(element('h4', 'Published 3D survey sources'));
