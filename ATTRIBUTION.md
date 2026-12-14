@@ -63,6 +63,24 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://zenodo.org/records/7767023
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Malia · Above-roof survey sector 2
+- File: `malia-above-roof-sector-2.glb`
+- Credit: Xenophon Zabulis, Theodoros Evdemon, and Nikolaos Partarakis · FORTH-ICS / Craeft
+- Source: https://zenodo.org/records/7767023
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Malia · Below-roof survey sector 1
+- File: `malia-below-roof-sector-1.glb`
+- Credit: Xenophon Zabulis, Theodoros Evdemon, and Nikolaos Partarakis · FORTH-ICS / Craeft
+- Source: https://zenodo.org/records/7767023
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Malia · Below-roof survey sector 2
+- File: `malia-below-roof-sector-2.glb`
+- Credit: Xenophon Zabulis, Theodoros Evdemon, and Nikolaos Partarakis · FORTH-ICS / Craeft
+- Source: https://zenodo.org/records/7767023
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
 ## Morelia historic centre · 1.5 m elevation surface
 - File: `morelia-historic-centre-inegi-surface-1p5m.glb`
 - Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
