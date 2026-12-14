@@ -26,6 +26,8 @@ const hash = n => ((Math.sin(n * 16.389 + .171) * 43758.5453) % 1 + 1) % 1;
 
 const fieldSite = V(0, 2180, 0);
 const fieldApproach = .69;
+const worldUp = V(0, 1, 0);
+const hullAxis = V(1, 0, 0);
 
 function canyonMaterial(erosion, alluvial, aerial) {
   const rock = material(0xffffff, { map: aerial });
@@ -204,6 +206,8 @@ export async function createEarthTime(ship, cabin) {
   let clock = 0, time = 0;
   const forward = V(), lateral = V(), top = V(), helmAim = V();
   const attitude = new THREE.Matrix4();
+  const velocity = V(), flightRight = V(), flightUp = V(), previousVelocity = V(), nextVelocity = V();
+  const canyonAttitude = new THREE.Matrix4();
   function useCockpit(camera, view, belt) {
     if (view === 'follow') return;
     const up = camera.up;
@@ -222,7 +226,7 @@ export async function createEarthTime(ship, cabin) {
   }
   const raycaster = new THREE.Raycaster();
   const atProgress = p => chapterList.findLast(chapter => p >= chapter.progress) ?? chapterList[0];
-  function canyonCamera(progress, rewind) {
+  function rawCanyonCamera(progress, rewind) {
     const sweep = smooth(progress, 0, .48);
     const riverView = smooth(progress, .021, .14) * (1 - smooth(progress, .34, .51));
     const along = mix(.54, .73, smooth(progress, .076, .45));
@@ -235,6 +239,70 @@ export async function createEarthTime(ship, cabin) {
       eye,
       aim: V(mix(-1300, 320, sweep), mix(1530, 2065, rewind), mix(-560, -140, sweep)).lerp(riverAim, riverView)
     };
+  }
+
+  // Average the surveyed camera path before interpolating it. River vertices and
+  // elevation-grid edges otherwise give the ship a series of abrupt course changes.
+  const cameraPathEnd = .53;
+  const cameraPathSamples = 121;
+  const rawCameraPath = Array.from({ length: cameraPathSamples }, (_, index) => {
+    const progress = cameraPathEnd * index / (cameraPathSamples - 1);
+    return rawCanyonCamera(progress, smooth(progress, .205, .53));
+  });
+  const routeWeights = [1, 2, 4, 7, 11, 15, 18, 19, 18, 15, 11, 7, 4, 2, 1];
+  function smoothedRoute(key) {
+    const samples = rawCameraPath.map((_, index) => {
+      const point = V();
+      let total = 0;
+      for (const [offset, weight] of routeWeights.entries()) {
+        const neighbor = rawCameraPath[index + offset - Math.floor(routeWeights.length / 2)];
+        if (!neighbor) continue;
+        point.addScaledVector(neighbor[key], weight);
+        total += weight;
+      }
+      return point.divideScalar(total);
+    });
+    return new THREE.CatmullRomCurve3(samples, false, 'catmullrom');
+  }
+  const canyonEyes = smoothedRoute('eye'), canyonAims = smoothedRoute('aim');
+  function canyonCamera(progress) {
+    const t = Math.min(1, progress / cameraPathEnd);
+    return { eye: canyonEyes.getPoint(t), aim: canyonAims.getPoint(t) };
+  }
+
+  function canyonFlight(progress) {
+    const descent = smooth(progress, .51, fieldApproach);
+    const close = smooth(progress, fieldApproach, .849);
+    const fieldEye = V(mix(15.5, 10.6, close), mix(5.2, 4.0, close), mix(22.5, 17.2, close))
+      .add(fieldSite);
+    const fieldAim = V(mix(-3.2, -.7, close), 5.3, -3.0).add(fieldSite);
+    const sweep = smooth(progress, 0, .48);
+    const { eye, aim } = canyonCamera(progress);
+    eye.lerp(fieldEye, descent);
+    aim.lerp(fieldAim, descent);
+    const ahead = aim.clone().sub(eye).normalize();
+    const side = V().crossVectors(ahead, worldUp).normalize();
+    const fieldShip = V(mix(-14, 19, close), 8.4 + Math.sin(clock) * .16, mix(-10, -19, close))
+      .add(fieldSite);
+    const shipPosition = eye.clone().addScaledVector(ahead, 74).addScaledVector(side, mix(-19, -9, sweep));
+    shipPosition.y -= 6;
+    shipPosition.lerp(fieldShip, smooth(descent, .916, 1));
+    return { eye, aim, shipPosition };
+  }
+
+  function faceCanyonCourse(progress, position) {
+    // Sample the flight path on both sides of the ship. Scrubbing, reversing time, and
+    // moving the camera leave the ship pointing along its forward route.
+    const before = canyonFlight(Math.max(0, progress - .0015)).shipPosition;
+    const after = canyonFlight(Math.min(.849999, progress + .0015)).shipPosition;
+    velocity.subVectors(after, before).normalize();
+    previousVelocity.subVectors(position, before).normalize();
+    nextVelocity.subVectors(after, position).normalize();
+    flightRight.crossVectors(velocity, worldUp).normalize();
+    flightUp.crossVectors(flightRight, velocity).normalize();
+    ship.quaternion.setFromRotationMatrix(canyonAttitude.makeBasis(velocity, flightUp, flightRight));
+    const turn = previousVelocity.cross(nextVelocity).dot(worldUp);
+    ship.rotateOnAxis(hullAxis, THREE.MathUtils.clamp(turn * 1.2, -.24, .24));
   }
 
   function show(camera, progress, view, look) {
@@ -282,24 +350,11 @@ export async function createEarthTime(ship, cabin) {
       floodplain.tick(clock);
       for (const walker of walkers) walker.step(clock, floodplain.height);
     }
-    const close = time >= fieldApproach ? smooth(time, fieldApproach, .849) : 0;
-    const fieldEye = V(mix(15.5, 10.6, close), mix(5.2, 4.0, close), mix(22.5, 17.2, close))
-      .add(floodplain.group.position);
-    const fieldAim = V(mix(-3.2, -.7, close), 5.3, -3.0).add(floodplain.group.position);
-    const sweep = smooth(progress, 0, .48);
-    const { eye: wideEye, aim: wideAim } = canyonCamera(progress, rewind);
-    const eye = wideEye.lerp(fieldEye, descent);
-    const aim = wideAim.lerp(fieldAim, descent);
+    const { eye, aim, shipPosition } = canyonFlight(progress);
     camera.position.copy(eye).add(V(look.x * mix(1300, 9, descent), look.y * mix(700, 5, descent), 0));
-    const ahead = aim.clone().sub(eye).normalize();
-    const side = V().crossVectors(ahead, V(0, 1, 0)).normalize();
-    const fieldShip = V(mix(-14, 19, close), 8.4 + Math.sin(clock) * .16, mix(-10, -19, close))
-      .add(floodplain.group.position);
-    ship.position.copy(eye).addScaledVector(ahead, 74).addScaledVector(side, mix(-19, -9, sweep));
-    ship.position.y -= 6;
-    ship.position.lerp(fieldShip, smooth(descent, .916, 1));
+    ship.position.copy(shipPosition);
     ship.scale.set(mix(5.69, 2.65, descent), mix(4.37, 2.05, descent), mix(4.37, 2.05, descent));
-    ship.rotation.set(mix(.03, 0, descent), mix(.59, -.22, descent), -.06 * Math.sin(Math.PI * close));
+    faceCanyonCourse(progress, shipPosition);
     camera.lookAt(aim);
     camera.up.set(0, 1, 0);
     camera.updateMatrixWorld();
@@ -347,7 +402,7 @@ export async function createEarthTime(ship, cabin) {
     mapPoints: terrain.river.map(({ x, z }) => [x, z]),
     mapPosition(progress) {
       const descent = smooth(progress, .51, fieldApproach);
-      const { eye } = canyonCamera(progress, smooth(progress, .205, .53));
+      const { eye } = canyonCamera(progress);
       return [mix(eye.x, fieldSite.x, descent), mix(eye.z, fieldSite.z, descent)];
     },
     age(progress) { return progress >= .935
