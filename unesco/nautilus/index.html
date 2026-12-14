@@ -14,6 +14,7 @@ a{color:var(--gold);text-underline-offset:3px}header p:not(.kicker),.muted{color
 header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:22px}
 .grid{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:28px;align-items:start}
 video{width:100%;max-height:466px;background:#050c16;border:1px solid var(--line);display:block;aspect-ratio:1}
+.demo{margin-top:20px}.demo p{margin:4px 0 10px}.demo video{aspect-ratio:5/3;height:auto}
 .player{max-width:466px;margin:0 auto;width:100%}
 .toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
 canvas{width:100%;height:auto;aspect-ratio:2;display:block;border:1px solid var(--line);cursor:crosshair}
@@ -38,7 +39,14 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:15px;color:v
 <track src="stops.vtt" kind="chapters" label="Tour stops" default>
 </video>
 <p id="film-error" class="muted" role="status" hidden>The video could not load. Use the MP4 download below to watch it offline.</p>
-<div class="links"><a id="inspect-demo" href="inspect/">Fly by and inspect models</a><a href="inspect/inspection-demo.mp4">Watch the inspection demo</a><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
+<div class="links"><a id="inspect-demo" href="inspect/">Fly by and inspect models</a><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
+<section class="demo" aria-labelledby="demo-heading">
+<h2 id="demo-heading">Site inspection demo</h2>
+<p class="muted">Watch Nautilus approach, orbit, and zoom in on Chichén Itzá and Knossos.</p>
+<video aria-labelledby="demo-heading" controls playsinline preload="metadata" width="960" height="576" src="inspect/inspection-demo.mp4">
+<a href="inspect/inspection-demo.mp4">Open the inspection demo MP4</a>
+</video>
+</section>
 </section>
 <section aria-labelledby="map-heading">
 <div class="toolbar"><h2 id="map-heading">Flight plan</h2><label><input id="all-legs" type="checkbox"> Show every leg</label></div>
