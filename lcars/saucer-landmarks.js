@@ -1,5 +1,49 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=333';
+import { landmarks } from './saucer-landmark-catalog.js?v=364';
+
+export async function loadRidgeLandmark(landmark, localTerrain) {
+  const [{ buildMutianyu }, { loadLandingTerrain }, response] = await Promise.all([
+    import('./models/landmarks/mutianyu.js'),
+    import('./saucer-terrain.js?v=346'),
+    fetch(new URL('./models/landmarks/' + landmark.route, import.meta.url))
+  ]);
+  if (!response.ok) throw new Error('The mapped wall could not be loaded.');
+  const terrain = localTerrain ?? await loadLandingTerrain(landmark, undefined, {
+    dem: './models/landmarks/' + landmark.id + '-dem.tif'
+  });
+  try {
+    const { wall, plan } = buildMutianyu(await response.json(), terrain.ground);
+    wall.userData.wallRoute = plan;
+    return wall;
+  } finally {
+    if (!localTerrain) terrain.dispose();
+  }
+}
+
+export async function loadLandmarkModel(landmark) {
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  if (landmark.meshopt) {
+    const { MeshoptDecoder } = await import('./vendor/meshopt-decoder-1.3.0.js');
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  }
+  const url = new URL('./models/landmarks/' + landmark.model, import.meta.url);
+  const { scene: model } = await loader.loadAsync(url.href);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const height = bounds.max.y - bounds.min.y;
+  if (!Number.isFinite(height) || height <= 0) throw new Error('Invalid landmark geometry');
+
+  const group = new THREE.Group();
+  group.name = landmark.name;
+  model.position.sub(bounds.getCenter(new THREE.Vector3()).setY(bounds.min.y));
+  group.scale.setScalar(landmark.height / height);
+  group.add(model);
+  if (landmark.id === 'taj-mahal') {
+    const { refineTajMarble } = await import('./models/landmarks/taj-marble.js');
+    model.traverse(part => { if (part.isMesh) refineTajMarble(part.material); });
+  }
+  return group;
+}
 
 export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
   const models = new Map();
@@ -11,32 +55,10 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
     const existing = models.get(landmark.id);
     if (existing) return existing;
     const pending = (async () => {
-      const { GLTFLoader } = await import('./vendor/GLTFLoader.js');
-      const loader = new GLTFLoader();
-      if (landmark.meshopt) {
-        const { MeshoptDecoder } = await import('./vendor/meshopt-decoder-1.3.0.js');
-        loader.setMeshoptDecoder(MeshoptDecoder);
-      }
-      const url = new URL('./models/landmarks/' + landmark.model, import.meta.url);
-      const { scene: model } = await loader.loadAsync(url.href);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      if (!Number.isFinite(size.y) || size.y <= 0) throw new Error('Invalid landmark geometry');
-      const centre = bounds.getCenter(new THREE.Vector3());
-      const scale = landmark.height / size.y;
-
-      const group = new THREE.Group();
-      group.name = landmark.name;
-      model.position.addScaledVector(centre.setY(bounds.min.y), -1);
-      group.scale.setScalar(scale);
-      group.add(model);
-      const refine = landmark.id === 'taj-mahal'
-        ? (await import('./models/landmarks/taj-marble.js')).refineTajMarble
-        : undefined;
-      model.traverse(part => {
+      const group = landmark.route ? await loadRidgeLandmark(landmark) : await loadLandmarkModel(landmark);
+      group.traverse(part => {
         if (!part.isMesh) return;
         part.castShadow = part.receiveShadow = true;
-        if (refine) refine(part.material);
       });
       group.visible = false;
       scene.add(group);
