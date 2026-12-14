@@ -416,6 +416,28 @@ export function createSaucerCockpit({ science = false } = {}) {
   return { cockpit, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
+function cockpitHullGeometry(position, scale) {
+  const geometry = new THREE.SphereGeometry(1, 112, 56);
+  const vertices = geometry.attributes.position;
+  const indices = geometry.index.array;
+  const outside = [];
+  // Remove the portion of the hull that would overlap the fitted cabin.
+  for (let i = 0; i < indices.length; i += 3) {
+    const point = [0, 0, 0];
+    for (let corner = 0; corner < 3; corner++) {
+      const j = indices[i + corner];
+      point[0] += vertices.getX(j) / 3;
+      point[1] += vertices.getY(j) / 3;
+      point[2] += vertices.getZ(j) / 3;
+    }
+    const radius = point.reduce((sum, value, axis) =>
+      sum + ((position[axis] + value * scale[axis] - canopyCenter[axis]) / canopyRadii[axis]) ** 2, 0);
+    if (radius >= 1.002) outside.push(indices[i], indices[i + 1], indices[i + 2]);
+  }
+  geometry.setIndex(outside);
+  return geometry;
+}
+
 export function createAluminumSaucer() {
   const ship = new THREE.Group();
   ship.name = 'Nautilus saucer';
@@ -453,11 +475,17 @@ export function createAluminumSaucer() {
   }
 
   add(sphere, darkIron, [.16, -.17, 0], [2.03, .56, 1.20]);
-  add(sphere, yellowBrass, [.18, .03, 0], [2.23, .54, 1.33]);
+  const upperPosition = [.18, .03, 0], upperScale = [2.23, .54, 1.33];
+  const fullHull = add(sphere, yellowBrass, upperPosition, upperScale);
+  const exposedHull = add(cockpitHullGeometry(upperPosition, upperScale), yellowBrass, upperPosition, upperScale);
+  fullHull.name = 'Upper hull';
+  exposedHull.name = 'Exposed cockpit hull';
+  exposedHull.visible = false;
   const seam = add(new THREE.TorusGeometry(1, .013, 8, 96), brass, [.18, -.09, 0], [2.17, 1.29, 1]);
   seam.rotation.x = Math.PI / 2;
 
-  ship.add(buildCanopy(yellowBrass, glass, brass));
+  const canopy = buildCanopy(yellowBrass, glass, brass);
+  ship.add(canopy);
 
   const hullRivets = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), copper, 56);
   hullRivets.name = 'Hull seam rivets';
@@ -591,6 +619,10 @@ export function createAluminumSaucer() {
     updateLandingGear: landingGear.update,
     updatePropellers,
     headlights,
+    setCockpitHull(viewInside) {
+      fullHull.visible = canopy.visible = spine.visible = !viewInside;
+      exposedHull.visible = viewInside;
+    },
     setPaint(preset) {
       if (!Object.hasOwn(saucerPaintPresets, preset)) return;
       const paint = saucerPaintPresets[preset];

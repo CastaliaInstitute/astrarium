@@ -1,6 +1,8 @@
 import { drawPirateShip } from './pirate-ship.js';
 import { docks } from './pancreas-activities.js';
+import { drawCavern, drawEntrance, loadPirateScenery, paintScenicShip } from './pirate-scenery.js';
 
+const scenery = await loadPirateScenery();
 const canvas = document.querySelector('canvas');
 const ink = canvas.getContext('2d');
 const cargo = document.querySelector('#cargo');
@@ -169,7 +171,7 @@ function center(at) {
 
 function coursePoint(ahead, side = 0) {
   const scale = 1 / (1 + Math.max(-4, ahead) * .052);
-  return [480 + (center(distance + ahead) - center(distance) + side * 152) * scale, 135 + 300 * scale, scale];
+  return [480 + (center(distance + ahead) - center(distance) + side * 152) * scale, (scenery.cavern ? 248 + 180 * scale : 135 + 300 * scale), scale];
 }
 
 function quad(a, b, c, d, color) {
@@ -233,7 +235,8 @@ function draw(time) {
   background.addColorStop(1, '#2f1529');
   ink.fillStyle = background;
   ink.fillRect(0, 0, 960, 540);
-  for (let z = 154; z >= -3; z -= 2) {
+  const scenicRide = drawCavern(ink,scenery.cavern,distance,time);
+  for (let z = 154; !scenicRide && z >= -3; z -= 2) {
     const p = side => coursePoint(z, side), q = side => coursePoint(z + 2, side);
     const ripple = Math.floor((distance + z) / 5) % 2;
     quad(p(-3.8),p(-1.65),q(-1.65),q(-3.8),ripple ? '#823948' : '#713040');
@@ -254,13 +257,18 @@ function draw(time) {
     if (item.crate) {
       ink.fillStyle = '#3e2d37';
       ink.fillRect(x - 23*s, y - 34*s, 46*s, 36*s);
-      ink.fillStyle = '#ffc878';
+      const timber = ink.createLinearGradient(0,y-30*s,0,y-4*s);
+      timber.addColorStop(0,'#ffd18a');
+      timber.addColorStop(.6,'#a46d39');
+      timber.addColorStop(1,'#704330');
+      ink.fillStyle = timber;
       ink.fillRect(x - 19*s, y - 30*s, 38*s, 26*s);
-      ink.strokeStyle = '#7e4734';
+      ink.strokeStyle = '#6f402f';
       ink.lineWidth = Math.max(1, 3*s);
       ink.strokeRect(x - 15*s, y - 26*s, 30*s, 18*s);
     } else {
-      quad([x-25*s,y],[x-9*s,y-42*s],[x+14*s,y-30*s],[x+29*s,y], '#512d42');
+      quad([x-25*s,y],[x-9*s,y-42*s],[x+14*s,y-30*s],[x+29*s,y], '#3c2c39');
+      quad([x-25*s,y],[x-9*s,y-42*s],[x+2*s,y-14*s],[x+5*s,y], '#766160');
     }
   }
   drawIsletBank(time);
@@ -291,9 +299,11 @@ function draw(time) {
     ink.fillText('DUODENUM DOCK',x,y-68*s);
   }
   const [x,y] = coursePoint(0,lane);
-  drawPirateShip(ink,x,y,time,flash,running);
+  if (!paintScenicShip(ink,scenery.ship,x,y,time,flash,running)) drawPirateShip(ink,x,y,time,flash,running);
   ink.fillStyle = '#f1ba79';
   ink.fillRect(0,535,960 * distance / finish,5);
+  drawEntrance(ink,scenery.entrance,distance,time);
+  canvas.dataset.position = String(distance);
 }
 
 function frame(now) {

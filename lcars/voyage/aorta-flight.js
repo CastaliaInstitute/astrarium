@@ -134,6 +134,28 @@ function showMouth(scene) {
   scene.add(tongue);
 }
 
+function registerAtlas(reference, entry, exit) {
+  const model = reference.clone(true);
+  const box = new THREE.Box3();
+  const mouth = model.getObjectByName('VH_F_tooth_row') ?? model.getObjectByName('VH_F_mouth');
+  const rectum = model.getObjectByName('VH_F_rectum');
+  if (!mouth || !rectum) throw new Error('The reference atlas is missing its mouth or rectum.');
+  box.setFromObject(mouth);
+  const oralAnchor = box.getCenter(new THREE.Vector3());
+  oralAnchor.z = box.max.z + .014;
+  box.setFromObject(rectum);
+  const distalAnchor = box.getCenter(new THREE.Vector3());
+  distalAnchor.y = box.min.y - .013;
+  const anatomyAxis = distalAnchor.sub(oralAnchor);
+  const routeAxis = exit.clone().sub(entry);
+  const scale = routeAxis.length() / anatomyAxis.length();
+  model.scale.setScalar(scale);
+  model.quaternion.setFromUnitVectors(anatomyAxis.normalize(), routeAxis.normalize());
+  model.position.copy(entry).sub(oralAnchor.applyQuaternion(model.quaternion).multiplyScalar(scale));
+  model.updateMatrixWorld(true);
+  return { model, center: box.setFromObject(model).getCenter(new THREE.Vector3()) };
+}
+
 export function createAortaFlight(stations, ship, cabin, reference) {
   const digestive = Boolean(reference);
   const stages = [];
@@ -152,6 +174,7 @@ export function createAortaFlight(stations, ship, cabin, reference) {
   path.arcLengthDivisions = digestive ? 3200 : 1024;
   const frames = path.computeFrenetFrames(rings, false);
   const length = path.getLength();
+  const entry = path.getPointAt(0), exit = path.getPointAt(1);
   const start = digestive ? .016 : .010;
   const end = length - (digestive ? EPS : .018);
   const scene = new THREE.Scene();
@@ -227,18 +250,15 @@ export function createAortaFlight(stations, ship, cabin, reference) {
   const insideFog = scene.fog;
   const atlas = new THREE.Group();
   if (digestive) {
-    const model = reference.clone(true);
-    model.traverse(node => { node.visible = true; });
-    const bounds = new THREE.Box3().setFromObject(model);
-    const size = bounds.getSize(new THREE.Vector3());
-    model.position.set(-bounds.getCenter(new THREE.Vector3()).x, .105 - bounds.max.y, .070 - bounds.max.z);
+    const { model, center } = registerAtlas(reference, entry, exit);
     atlas.add(model);
+    atlas.name = 'Registered HuBMAP digestive atlas';
     const trace = new THREE.Mesh(new THREE.TubeGeometry(path, 544, .0047, 7),
       new THREE.MeshBasicMaterial({ color: 0xb0fff4, transparent: true, opacity: .62, depthTest: false }));
     trace.renderOrder = 8;
     atlas.add(trace);
     atlas.userData.trace = trace;
-    atlas.userData.center = new THREE.Vector3(0, .105 - size.y * .5, 0);
+    atlas.userData.center = center;
     atlas.visible = false;
     const rim = new THREE.DirectionalLight(0xaad9ee, 1.25);
     rim.position.set(.6, 1.4, -2.8);
@@ -254,7 +274,11 @@ export function createAortaFlight(stations, ship, cabin, reference) {
 
   const forward = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
   const target = new THREE.Vector3(), frame = new THREE.Matrix4();
-  const entry = path.getPointAt(0), exit = path.getPointAt(1);
+  const entryShip = path.getPointAt(start / length);
+  const entryEye = path.getPointAt(Math.max(0, start - .011) / length);
+  const entryTarget = path.getPointAt((start + .004) / length).lerp(entryShip,.45);
+  const entryDirection = path.getTangentAt(start / length);
+  const entryUp = frames.normals[Math.round(start / length * rings)];
   const approach = new THREE.Vector3(), turnBack = new THREE.Vector3();
   const route = fraction => digestive ? THREE.MathUtils.clamp((fraction - ENTRY) / (EXIT - ENTRY), 0, 1) : fraction;
   const positionFor = meters => {
@@ -269,12 +293,17 @@ export function createAortaFlight(stations, ship, cabin, reference) {
     const meters = THREE.MathUtils.lerp(samples[first], samples[first + 1], index - first);
     return { ...stage, progress: stage.station ? positionFor(meters + .004) : 0 };
   });
-  if (digestive) chapters.push({ title: 'Look back at the anatomy atlas', progress: .965 });
+  if (digestive) {
+    chapters[0].progress = ENTRY * .67;
+    chapters.unshift({ title: 'Human anatomy atlas', progress: 0 });
+    chapters.push({ title: 'Look back at the anatomy atlas', progress: .965 });
+  }
   const pathFraction = fraction => THREE.MathUtils.lerp(start, end, route(fraction)) / length;
   function atProgress(fraction) {
     const meters = pathFraction(fraction) * length;
     const station = path.getUtoTmapping(meters / length) * (stations.length - 1);
     const stage = stages.findLast(stage => station >= stage.station) ?? stages[0];
+    if (digestive && fraction < ENTRY * .67) return { title: 'Human anatomy atlas', meters: 0 };
     if (digestive && fraction >= .965) return { title: 'Look back at the anatomy atlas', meters: end - start };
     return { ...stage, meters: meters - start };
   }
@@ -292,18 +321,24 @@ export function createAortaFlight(stations, ship, cabin, reference) {
       if (atlas.visible) {
         const u = THREE.MathUtils.smoothstep(fraction, nearMouth ? 0 : EXIT, nearMouth ? ENTRY : 1);
         const opening = nearMouth ? entry : exit;
-        atlas.userData.trace.visible = pastAnus && u > .10;
-        atlas.userData.trace.material.opacity = .62 * THREE.MathUtils.smoothstep(u, .1, .55);
+        atlas.userData.trace.visible = nearMouth ? u < .80 : u > .10;
+        atlas.userData.trace.material.opacity = nearMouth ? .44 * (1 - THREE.MathUtils.smoothstep(u,.30,.80))
+          : .62 * THREE.MathUtils.smoothstep(u,.10,.55);
         cabin.visible = false;
         ship.visible = true;
         ship.scale.set(scale * hullLengthScale, scale, scale);
         if (nearMouth) {
-          approach.set(-.24 * (1 - u), -.10 * (1 - u), .57 * (1 - u));
-          ship.position.copy(opening).add(approach);
-          ship.scale.multiplyScalar(1 + (1 - u) * 32);
-          ship.rotation.set(0, Math.PI / 2, 0);
-          camera.position.copy(ship.position).add(turnBack.set(.14 * (1 - u), .034 * (1 - u), .012 + .43 * (1 - u)));
-          target.copy(opening).lerp(atlas.userData.center, (1 - u) * .50);
+          const wide = 1-u;
+          approach.set(-.38 * wide, -.61 * wide, .93 * wide);
+          ship.position.copy(entryShip).add(approach);
+          ship.scale.multiplyScalar(1 + wide * 47);
+          forward.copy(entryDirection).lerp(approach.negate().normalize(), wide).normalize();
+          up.set(0,1,0).lerp(entryUp, THREE.MathUtils.smoothstep(u,.67,1)).normalize();
+          side.crossVectors(forward,up).normalize();
+          ship.quaternion.setFromRotationMatrix(frame.makeBasis(forward,up,side));
+          camera.position.copy(entryEye).addScaledVector(entryUp,.0016)
+            .add(turnBack.set(.22 * wide,-.35 * wide,1.90 * wide));
+          target.copy(atlas.userData.center).lerp(entryTarget, THREE.MathUtils.smoothstep(u,.12,.99));
         } else {
           const spread = THREE.MathUtils.smoothstep(u, 0, .90);
           ship.position.copy(opening).add(approach.set(-.25 * spread, -.31 * spread, -.20 * spread));
@@ -315,6 +350,7 @@ export function createAortaFlight(stations, ship, cabin, reference) {
         target.x += look.x * .18;
         target.y += look.y * .18;
         camera.up.set(0, 1, 0);
+        if (nearMouth) camera.up.copy(up);
         camera.lookAt(target);
         return atProgress(fraction);
       }
