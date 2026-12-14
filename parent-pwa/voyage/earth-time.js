@@ -10,12 +10,17 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = THREE.MathUtils.smoothstep;
 const mix = THREE.MathUtils.lerp;
 const geology = 'https://www.nps.gov/grca/learn/nature/grca-geology.htm';
-const fossils = 'https://www.nps.gov/dino/learn/nature/fossils.htm';
+const fossils = 'https://pubs.usgs.gov/pp/0451/report.pdf#page=61';
+const riggsTrail = 'https://museumsofwesternco.org/dinosaur-trail-hikes/';
+// Public Riggs Hill locality near Grand Junction, Colorado (39.076° N, 108.648° W).
+// USGS 3DEP and USGS Imagery Only, 9 km square in local metres. Historic terrain is illustrative.
+const riggsArrival = .54, riggsRewind = .61, riggsWidth = 9000, riggsPoints = 385;
 const chapterList = [
   { id: 'present', title: 'Grand Canyon today', progress: 0 },
   { id: 'incision', title: 'Colorado River incision', progress: .215 },
   { id: 'plateau', title: 'Before the modern canyon', progress: .51 },
-  { id: 'jurassic', title: 'Late Jurassic floodplain', progress: .69 },
+  { id: 'riggs-hill', title: 'Riggs Hill fossil site', progress: riggsArrival },
+  { id: 'jurassic', title: 'Riggs Hill · Late Jurassic', progress: .69 },
   { id: 'impact', title: 'Chicxulub impact rewind', progress: .85 },
   { id: 'belt', title: 'Follow to the outer asteroid belt', progress: .935 }
 ];
@@ -110,7 +115,7 @@ function canyonMaterial(erosion, alluvial, aerial) {
   return rock;
 }
 
-function makeCanyon(heights, aerial) {
+function makeLandscape(heights, aerial, points, width, datum = 0) {
   const group = new THREE.Group();
   const elevation = { value: 0 }, alluvial = { value: 0 };
   const geography = new THREE.PlaneGeometry(width, width, points - 1, points - 1).rotateX(-Math.PI / 2);
@@ -118,8 +123,9 @@ function makeCanyon(heights, aerial) {
   const rise = new Float32Array(position.count);
   for (let row = 0; row < points; row++) for (let col = 0; col < points; col++) {
     const i = row * points + col;
-    position.setY(i, heights[i]);
-    rise[i] = fieldSite.y + floodplainHeight(position.getX(i), position.getZ(i)) - heights[i];
+    const y = heights[i] + datum;
+    position.setY(i, y);
+    rise[i] = fieldSite.y + floodplainHeight(position.getX(i), position.getZ(i)) - y;
   }
   const slopes = new Float32Array(position.count * 2);
   const step = width / (points - 1);
@@ -136,13 +142,18 @@ function makeCanyon(heights, aerial) {
   const terrain = new THREE.Mesh(geography, canyonMaterial(elevation, alluvial, aerial));
   terrain.frustumCulled = false;
   group.add(terrain);
-  const water = canyonWater(heights, rise, points, width);
-  group.add(water.group);
-  return { group, river: water.river, riverPoint: water.atFraction, heightAt: water.heightAt, rewind(value, showFloodplain, clock) {
+  return { group, rise, rewind(value, showFloodplain) {
     elevation.value = value;
     alluvial.value = showFloodplain ? 1 : 0;
-    water.update(value, clock);
   } };
+}
+
+async function loadElevation(name, points) {
+  const response = await fetch(url(name));
+  if (!response.ok) throw new Error('Elevation data unavailable for ' + name);
+  const data = await response.arrayBuffer();
+  if (data.byteLength !== points * points * 2) throw new Error('Incomplete elevation data for ' + name);
+  return new Int16Array(data);
 }
 
 async function loadCreature(id) {
@@ -154,20 +165,23 @@ async function loadCreature(id) {
 }
 
 export async function createEarthTime(ship, cabin) {
-  const [heights, aerial, longneck, plateback, impact] = await Promise.all([
-    fetch(url('grand-canyon.i16?v=2')).then(response => {
-      if (!response.ok) throw new Error('Grand Canyon elevation did not load.');
-      return response.arrayBuffer();
-    }).then(data => {
-      if (data.byteLength !== points * points * 2) throw new Error('Incomplete Grand Canyon elevation.');
-      return new Int16Array(data);
-    }),
-    new THREE.TextureLoader().loadAsync(url('grand-canyon-aerial.webp').href),
+  const textures = new THREE.TextureLoader();
+  const [heights, aerial, riggsHeights, riggsAerial, longneck, plateback, impact] = await Promise.all([
+    loadElevation('grand-canyon.i16?v=2', points),
+    textures.loadAsync(url('grand-canyon-aerial.webp').href),
+    loadElevation('riggs-hill.i16', riggsPoints),
+    textures.loadAsync(url('riggs-hill-aerial.webp').href),
     loadCreature('brachiosaurus'), loadCreature('stegosaurus'), createChicxulub()
   ]);
-  aerial.colorSpace = THREE.SRGBColorSpace;
-  aerial.anisotropy = 8;
-  const terrain = makeCanyon(heights, aerial);
+  for (const texture of [aerial, riggsAerial]) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+  }
+  const terrain = makeLandscape(heights, aerial, points, width);
+  const water = canyonWater(heights, terrain.rise, points, width);
+  terrain.group.add(water.group);
+  // Put the measured modern terrain at the same local origin as its Jurassic reconstruction.
+  const riggs = makeLandscape(riggsHeights, riggsAerial, riggsPoints, riggsWidth, fieldSite.y - 2);
   const scene = new THREE.Scene();
   const day = new THREE.Color(0x9dbad0), ancient = new THREE.Color(0xa9bdc7);
   scene.background = day.clone();
@@ -182,11 +196,12 @@ export async function createEarthTime(ship, cabin) {
   sun.shadow.normalBias = .07;
   sun.shadow.bias = -.0002;
   sun.shadow.radius = 3;
-  scene.add(sun, sun.target, terrain.group);
+  scene.add(sun, sun.target, terrain.group, riggs.group);
   const farGround = new THREE.Mesh(new THREE.PlaneGeometry(180000, 180000).rotateX(-Math.PI / 2),
     material(0x9f805b));
   farGround.position.y = 520;
   terrain.group.add(farGround);
+  riggs.group.add(farGround.clone());
   scene.add(impact.group, impact.rocks, impact.starField);
   const floodplain = createJurassicLandscape();
   floodplain.group.position.copy(fieldSite);
@@ -230,11 +245,11 @@ export async function createEarthTime(ship, cabin) {
     const sweep = smooth(progress, 0, .48);
     const riverView = smooth(progress, .021, .14) * (1 - smooth(progress, .34, .51));
     const along = mix(.54, .73, smooth(progress, .076, .45));
-    const riverEye = terrain.riverPoint(along, rewind).add(V(0, 565, 105));
-    const riverAim = terrain.riverPoint(along + .09, rewind).add(V(0, 107, 0));
+    const riverEye = water.atFraction(along, rewind).add(V(0, 565, 105));
+    const riverAim = water.atFraction(along + .09, rewind).add(V(0, 107, 0));
     const eye = V(mix(-5930, -3400, sweep), mix(2980, 2800, sweep), mix(2810, 2240, sweep))
       .lerp(riverEye, riverView);
-    eye.y = Math.max(eye.y, terrain.heightAt(eye.x, eye.z, rewind) + 240);
+    eye.y = Math.max(eye.y, water.heightAt(eye.x, eye.z, rewind) + 240);
     return {
       eye,
       aim: V(mix(-1300, 320, sweep), mix(1530, 2065, rewind), mix(-560, -140, sweep)).lerp(riverAim, riverView)
@@ -271,13 +286,17 @@ export async function createEarthTime(ship, cabin) {
   }
 
   function canyonFlight(progress) {
-    const descent = smooth(progress, .51, fieldApproach);
+    const descent = smooth(progress, riggsArrival, fieldApproach);
     const close = smooth(progress, fieldApproach, .849);
     const fieldEye = V(mix(15.5, 10.6, close), mix(5.2, 4.0, close), mix(22.5, 17.2, close))
       .add(fieldSite);
     const fieldAim = V(mix(-3.2, -.7, close), 5.3, -3.0).add(fieldSite);
     const sweep = smooth(progress, 0, .48);
-    const { eye, aim } = canyonCamera(progress);
+    const atRiggs = progress >= riggsArrival;
+    const { eye, aim } = atRiggs ? {
+      eye: V(-925, fieldSite.y + 570, 870),
+      aim: fieldSite.clone()
+    } : canyonCamera(progress);
     eye.lerp(fieldEye, descent);
     aim.lerp(fieldAim, descent);
     const ahead = aim.clone().sub(eye).normalize();
@@ -293,8 +312,10 @@ export async function createEarthTime(ship, cabin) {
   function faceCanyonCourse(progress, position) {
     // Sample the flight path on both sides of the ship. Scrubbing, reversing time, and
     // moving the camera leave the ship pointing along its forward route.
-    const before = canyonFlight(Math.max(0, progress - .0015)).shipPosition;
-    const after = canyonFlight(Math.min(.849999, progress + .0015)).shipPosition;
+    const atRiggs = progress >= riggsArrival;
+    const sample = atRiggs ? progress : Math.min(progress, cameraPathEnd - .0015);
+    const before = canyonFlight(Math.max(atRiggs ? riggsArrival : 0, sample - .0015)).shipPosition;
+    const after = canyonFlight(Math.min(atRiggs ? .849999 : cameraPathEnd, sample + .0015)).shipPosition;
     velocity.subVectors(after, before).normalize();
     previousVelocity.subVectors(position, before).normalize();
     nextVelocity.subVectors(after, position).normalize();
@@ -313,7 +334,7 @@ export async function createEarthTime(ship, cabin) {
     impact.starField.visible = impactAge;
     impact.rocks.visible = belt;
     if (impactAge) {
-      terrain.group.visible = floodplain.group.visible = false;
+      terrain.group.visible = riggs.group.visible = floodplain.group.visible = false;
       scene.background.setHex(0x030711);
       scene.fog.color.copy(scene.background);
       scene.fog.density = 0;
@@ -331,14 +352,20 @@ export async function createEarthTime(ship, cabin) {
     }
     camera.up.set(0, 1, 0);
     const ageBlend = smooth(progress, .42, .67);
-    const descent = smooth(progress, .51, fieldApproach);
+    const descent = smooth(progress, riggsArrival, fieldApproach);
     const rewind = smooth(progress, .205, .53);
     scene.background.copy(day).lerp(ancient, ageBlend);
     scene.fog.color.copy(scene.background);
     scene.fog.density = mix(.000065, .0075, smooth(descent, .955, 1));
-    floodplain.group.visible = progress > .58;
-    terrain.group.visible = true;
-    terrain.rewind(rewind, floodplain.group.visible, clock);
+    const atRiggs = progress >= riggsArrival;
+    floodplain.group.visible = progress >= .655;
+    terrain.group.visible = !atRiggs;
+    riggs.group.visible = atRiggs;
+    if (atRiggs) riggs.rewind(smooth(progress, riggsRewind, .655), floodplain.group.visible);
+    else {
+      terrain.rewind(rewind, false);
+      water.update(rewind, clock);
+    }
     cabin.visible = false;
     if (ship.parent !== scene) scene.add(ship);
     ship.visible = true;
@@ -384,31 +411,41 @@ export async function createEarthTime(ship, cabin) {
         while (actor && !actor.userData.id) actor = actor.parent;
         const title = actor?.userData.id === 'stegosaurus' ? 'Stegosaurus' : 'Brachiosaurus';
         return { point: hit.point, detail: { title, category: 'Late Jurassic dinosaur',
-          facts: [['Setting', 'Illustrated Colorado Plateau floodplain · about 150 million years ago']],
-          links: [['Dinosaur National Monument fossil record', fossils]] } };
+          facts: [['Fossil locality', 'Riggs Hill · Grand Junction, Colorado'],
+            ['Setting', 'Illustrated Late Jurassic floodplain · about 150 million years ago']],
+          links: [['USGS · Riggs Hill fossil record', fossils]] } };
       }
     }
     const chapter = atProgress(time);
-    return { point: dinosaurAge ? fieldSite.clone() : V(800, 1650, -250), detail: { title: chapter.title,
-      category: 'Earth through time', facts: [['Landscape', dinosaurAge ? 'Regional Late Jurassic reconstruction' :
-        'Present elevation rewound to illustrate river incision']],
-      links: [[dinosaurAge ? 'National Park Service · Dinosaurs' : 'National Park Service · Grand Canyon geology', dinosaurAge ? fossils : geology]] } };
+    if (time >= riggsArrival) return { point: fieldSite.clone(), detail: {
+      title: 'Riggs Hill', category: 'Fossil locality · Grand Junction, Colorado',
+      facts: [['Fossils', 'Brachiosaurus type specimen and documented Stegosaurus remains'],
+        ['Landscape', time < riggsRewind ? 'USGS elevation and aerial imagery' : 'Late Jurassic reconstruction']],
+      links: [['Museums of Western Colorado · Riggs Hill Trail', riggsTrail], ['USGS · Fossil localities', fossils]]
+    } };
+    return { point: V(800, 1650, -250), detail: { title: chapter.title,
+      category: 'Earth through time', facts: [['Landscape', 'Present elevation rewound to illustrate river incision']],
+      links: [['National Park Service · Grand Canyon geology', geology]] } };
   }
   return { scene, chapters: chapterList, atProgress, show, pick, advance(dt) { clock += dt; },
     navigation(progress) {
       if (progress >= .935) return impact.navigation((progress - .935) / .065, true);
       if (progress >= .85) return impact.navigation((progress - .85) / .085, false);
+      if (progress >= riggsArrival) {
+        const { x, z } = canyonFlight(progress).shipPosition;
+        return { path: [[-925, 870], [0, 0]], position: [x, z] };
+      }
     },
-    mapPoints: terrain.river.map(({ x, z }) => [x, z]),
+    mapPoints: water.river.map(({ x, z }) => [x, z]),
     mapPosition(progress) {
-      const descent = smooth(progress, .51, fieldApproach);
       const { eye } = canyonCamera(progress);
-      return [mix(eye.x, fieldSite.x, descent), mix(eye.z, fieldSite.z, descent)];
+      return [eye.x, eye.z];
     },
     age(progress) { return progress >= .935
       ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · ${impact.rewindDays((progress - .935) / .065).toFixed(1)} days back` : progress >= .85
-      ? `66 million years ago · ${impact.seconds((progress - .85) / .085).toFixed(0)} s before impact` : progress >= fieldApproach ? 'About 150 million years ago · Regional reconstruction' :
-      progress <= .205 ? 'Present day · USGS elevation and imagery' : progress >= .55 ? 'Continuing to the Late Jurassic · Regional reconstruction' :
+      ? `66 million years ago · ${impact.seconds((progress - .85) / .085).toFixed(0)} s before impact` : progress >= riggsRewind ? 'Riggs Hill · Late Jurassic reconstruction' :
+      progress >= riggsArrival ? 'Grand Junction, Colorado · USGS terrain' :
+      progress <= .205 ? 'Present day · USGS elevation and imagery' :
       `About ${mix(0, 6, smooth(progress, .205, .53)).toFixed(1)} million years ago · Illustrative rewind`; }
   };
 }
