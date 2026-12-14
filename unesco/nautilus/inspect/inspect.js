@@ -4,6 +4,7 @@ import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
+import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -18,6 +19,7 @@ const worldHeritageCriteria = {
   viii: 'Earth history, fossils, or geology', ix: 'Ecological and biological processes', x: 'Biodiversity and habitats',
 };
 const inspectionFeatures = {
+  '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
   '310': 'Look for the painted animals overhead in the ceiling replica.',
   '1497': 'Choose the E surface scan to see the fossil impressions up close.',
   '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
@@ -57,6 +59,26 @@ const earth = createEarthApproach(() => { needsRender = true; }, (ready, provide
 });
 scene.add(earth.ground);
 const positionNautilus = createNautilusEscort(scene);
+const projectorControl = $('laser-projector');
+const projector = projectorControl && createScienceProjector(scene, scene.getObjectByName('Nautilus'));
+let projection;
+projectorControl?.addEventListener('change', () => {
+  if (projectorControl.value !== 'off') {
+    stopMotion();
+    if (!projection.surface) {
+      projection.surface = projectorSurface(projection.model, projection.feature);
+      projector.setSurface(projection.surface);
+    }
+    if (projectorControl.value === 'outline') {
+      target.set(0, 0, 0);
+      motion.distance = Math.max(motion.distance, 3.9);
+      motion.elevation = asset.userData.caveCeiling ? -.56 : .57;
+    } else if (projection.feature?.inspectionTime) {
+      inspectionPose(projection.feature.inspectionTime, asset.userData.terrain, asset.userData.caveCeiling, motion, target);
+    }
+  }
+  needsRender = true;
+});
 const headlights = $('headlights');
 headlights.addEventListener('change', () => { needsRender = true; });
 
@@ -182,6 +204,14 @@ function flyBy() {
 async function selectStop(id, filename, fly = true) {
   const requestId = ++loadId;
   animation = null;
+  if (projector) {
+    projectorControl.value = 'off';
+    projectorControl.options[2]?.remove();
+    projectorControl.disabled = true;
+    $('projector-detail').hidden = true;
+    projector.setSurface(null);
+    projection = null;
+  }
   if (asset) {
     scene.remove(asset);
     dispose(asset);
@@ -296,6 +326,14 @@ async function selectStop(id, filename, fly = true) {
     normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
+    if (projector) {
+      const feature = projectorFeatures[model.filename];
+      projection = { model: normalized, feature };
+      if (feature) projectorControl.add(new Option(feature.label, 'feature'));
+      projectorControl.disabled = Boolean(transit);
+      $('projector-detail').textContent = 'The footprint traces the outer extent of this scan.';
+      $('projector-detail').hidden = false;
+    }
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     const floor = min.y - .025;
@@ -334,6 +372,7 @@ function destination(id, filename) {
 
 function beginInspection(arrival = false) {
   navigation?.arrive(anchor);
+  if (projectorControl && projection) projectorControl.disabled = false;
   if (asset) {
     flyBy();
     animation.arrival = arrival;
@@ -500,7 +539,8 @@ function render(now) {
     earth.drawTransit(renderer, camera.aspect, flight, flight.elapsed / flight.duration);
     return;
   }
-  if (!animation && !needsRender && !holdUntil) return;
+  const projectorMode = projectorControl?.value ?? 'off';
+  if (!animation && !needsRender && !holdUntil && projectorMode === 'off') return;
   let forward;
   if (animation) {
     const inspecting = animation.elapsed <= 15;
@@ -543,9 +583,11 @@ function render(now) {
     }
   }
   placeCamera(camera, motion, target);
-  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil) && !asset?.userData.specimen,
-    Boolean(asset) && headlights.checked,
+  const projecting = projectorMode !== 'off' && asset?.visible;
+  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil) && (!asset?.userData.specimen || projecting),
+    Boolean(asset) && !asset.userData.specimen && headlights.checked,
     asset?.userData.headlightPower, undefined, forward);
+  projector?.draw(projecting ? projectorMode : 'off', camera, now);
   renderer.render(scene, camera);
   if (!simulator) earth.drawLocator(renderer, canvas);
   needsRender = false;
