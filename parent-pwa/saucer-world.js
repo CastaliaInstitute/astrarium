@@ -6,7 +6,7 @@ import { createTrenchMagnifier } from './saucer-trench-magnifier.js?v=2';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
-import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=330';
+import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=390';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
 import { createStreamTerrain } from './saucer-stream-terrain.js?v=336';
@@ -31,7 +31,7 @@ import {
 } from './saucer-flight-scale.js?v=283';
 import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
 import { findParking } from './saucer-parking.js?v=300';
-import { createMapPainter, createMiniMap } from './saucer-minimap.js?v=303';
+import { createMapPainter } from './saucer-minimap.js?v=303';
 import { createDaylight, solarPosition } from './saucer-daylight.js?v=346';
 
 const $ = id => document.getElementById(id);
@@ -75,19 +75,41 @@ async function start() {
   const route = new URLSearchParams(location.search);
   const projectionMode = route.has('projection');
   const cues = !projectionMode && createVehicleCues($('marimbaCues'));
-  const miniMap = !projectionMode && createMiniMap({
-    panel: $('miniMap'), canvas: $('miniMapCanvas'), toggle: $('miniMapToggle'),
-    close: $('miniMapClose'), caption: $('miniMapCaption')
-  });
+  const flightDrawer = $('flightDrawer'), navigationDrawer = $('navigationDrawer');
+  const scienceDrawer = $('scienceDrawer'), warpDrawer = $('warpDrawer');
+  const displays = [flightDrawer, navigationDrawer, warpDrawer, scienceDrawer];
+  const compactDisplays = matchMedia('(max-width: 720px), (max-height: 530px)');
+  let lastDisplay;
+  function openDisplay(display) {
+    if (projectionMode) return;
+    if (compactDisplays.matches) {
+      for (const other of displays) if (other !== display) other.open = false;
+    }
+    lastDisplay = display;
+    display.open = true;
+  }
+
   document.documentElement.classList.toggle('projected-flight', projectionMode);
   if (!projectionMode) {
-    const drawer = $('flightDrawer');
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !drawer.open) return;
-      drawer.open = false;
-      drawer.querySelector('summary').focus();
+    for (const display of displays) {
+      display.addEventListener('toggle', () => {
+        if (display.open) openDisplay(display);
+      });
+    }
+    compactDisplays.addEventListener('change', event => {
+      if (event.matches) {
+        const open = lastDisplay?.open ? lastDisplay : displays.find(display => display.open);
+        if (open) openDisplay(open);
+      }
     });
-    $('view').addEventListener('pointerdown', () => { drawer.open = false; });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      const focused = document.activeElement.closest('.ship-display[open]');
+      const display = focused || (lastDisplay?.open ? lastDisplay : displays.find(item => item.open));
+      if (!display) return;
+      display.open = false;
+      display.querySelector('summary').focus();
+    });
   }
   const response = await fetch('./earth-landing/noaa-global-relief.i16');
   if (!response.ok) throw new Error('Global relief could not be loaded.');
@@ -126,8 +148,7 @@ async function start() {
     button.add(label);
     button.userData.activeColor = button.material.color.clone();
   }
-  function fitScreen(mesh, width = 512, height = 248) {
-    const screen = document.createElement('canvas');
+  function fitScreen(mesh, width = 512, height = 248, screen = document.createElement('canvas')) {
     screen.width = width;
     screen.height = height;
     const texture = new THREE.CanvasTexture(screen);
@@ -143,7 +164,9 @@ async function start() {
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
   const drawDiveNavigation = createDiveNavigation(navigationDisplay.screen);
-  const drawDiveMiniMap = !projectionMode && createDiveNavigation($('miniMapCanvas'));
+  const webMap = $('miniMapCanvas');
+  const drawWebMap = !projectionMode && createMapPainter(webMap);
+  const drawDiveMiniMap = !projectionMode && createDiveNavigation(webMap);
   const orbitHelm = $('orbitHelmView');
   const orbitMap = $('orbitHelmMap');
   const orbitTelemetry = $('orbitHelmTelemetry');
@@ -156,14 +179,20 @@ async function start() {
     orbitHelm.showModal();
   };
   const { panel: sciencePanel, eye: scienceEye, corners: scienceCorners } = scienceStation;
-  const scienceDisplay = fitScreen(sciencePanel, 600, 248);
+  const scienceDisplay = fitScreen(sciencePanel, 600, 248, $('scienceReadout'));
   drawScienceReadout(scienceDisplay.screen, null, 'Science station');
   scienceDisplay.texture.needsUpdate = true;
   const cabinLights = [];
   cabin.traverse(item => {
     if (item.isPointLight) cabinLights.push({ item, intensity: item.intensity, distance: item.distance });
   });
-  let scienceRecord, lastBodyHelm;
+  let previewOpenedDrawer = false;
+  function showScienceRecord(record, location = $('flightLayer').textContent) {
+    drawScienceReadout(scienceDisplay.screen, record, location);
+    scienceDisplay.texture.needsUpdate = true;
+    scienceDisplay.screen.hidden = !record || !$('objectInfo').hidden;
+    $('scienceEmpty').hidden = Boolean(record) || !$('objectInfo').hidden;
+  }
   const sciencePoint = V(), scienceCorner = V();
   function scaleCabinLights(scale) {
     for (const { item, intensity, distance } of cabinLights) {
@@ -247,13 +276,12 @@ async function start() {
           if (bodyActive && bodyMode) {
             const { clientX, clientY } = event;
             hover = setTimeout(() => {
-              if (!bodyActive || $('flightDrawer').open) return;
+              if (!bodyActive || displays.some(display => display !== scienceDrawer && display.open)) return;
               const hit = hitDashboard({ clientX, clientY });
               aimAtPointer({ clientX, clientY });
               const specimen = !hit && bodyMode.pick(boardingRay);
               if (specimen) {
                 if (inspector.preview(specimen.detail, specimen.point, 'body')) {
-                  scienceRecord = specimen.detail;
                   hoveredPoint = { x: clientX, y: clientY, approach: specimen.approach };
                 }
                 canvas.style.cursor = 'pointer';
@@ -284,7 +312,7 @@ async function start() {
     canvas.addEventListener('pointerleave', event => {
       clearTimeout(hover);
       hoveredPoint = null;
-      if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest('#objectInfo')))
+      if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest('#scienceDrawer')))
         inspector.dismissPreview();
     });
     $('objectInfo').addEventListener('pointerleave', event => {
@@ -296,13 +324,15 @@ async function start() {
         if (bodyActive) {
           if (hoveredPoint && Math.hypot(event.clientX - hoveredPoint.x, event.clientY - hoveredPoint.y) < 12 &&
               inspector.pinPreview()) {
+            previewOpenedDrawer = false;
             hoveredPoint.approach?.();
             endPointer(event);
             return;
           }
           const hit = hitDashboard(event);
           const control = hit?.userData.dashboardAction;
-          if (hit === helmDisplays.navigation && bodyMode?.navigation?.orbit) openOrbitHelm.click();
+          if (hit === helmDisplays.navigation) openDisplay(navigationDrawer);
+          else if (hit === helmDisplays.flight) openDisplay(flightDrawer);
           else if (control === 'blastoff') $('start').click();
           else if (control === 'raiseThrust' || control === 'lowerThrust') {
             const power = $('power');
@@ -310,7 +340,7 @@ async function start() {
             if (control === 'raiseThrust') bodyMode?.pilot();
             updateThrottleReadout();
           } else if (control === 'brake') bodyMode?.brake();
-          else if (control === 'return' || control === 'openHelm') $('flightDrawer').open = true;
+          else if (control === 'return' || control === 'openHelm') openDisplay(flightDrawer);
           else inspectAt(event);
           endPointer(event);
           return;
@@ -323,14 +353,8 @@ async function start() {
         const hit = hitDashboard(event);
         const action = dashboardActions[hit?.userData.dashboardAction];
         if (action?.enabled()) action.run();
-        if (hit === helmDisplays.navigation && medium === 'water' && diveNavigation && miniMap) {
-          if (!miniMap.visible) $('miniMapToggle').click();
-        } else if (hit === helmDisplays.flight || hit === helmDisplays.navigation) {
-          $('flightDrawer').open = true;
-          const navigation = hit === helmDisplays.navigation;
-          if (navigation) $('courseControls').open = true;
-          requestAnimationFrame(() => $(navigation ? 'travelType' : 'power').focus());
-        } else if (!hit) inspectAt(event);
+        if (hit === helmDisplays.navigation) openDisplay(navigationDrawer);
+        else if (hit === helmDisplays.flight) openDisplay(flightDrawer); else if (!hit) inspectAt(event);
       }
       endPointer(event);
     });
@@ -347,7 +371,6 @@ async function start() {
       const box = canvas.getBoundingClientRect();
       inspectAt({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, inspectLens: true });
     });
-    window.addEventListener('keydown', event => { if (event.code === 'Escape') inspector.dismiss(); });
     window.addEventListener('blur', releaseYoke);
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseYoke(); });
     canvas.addEventListener('wheel', event => {
@@ -364,6 +387,31 @@ async function start() {
   }
   const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createAluminumSaucer({ animateBoarding: true });
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
+  const flightDisplay = $('flightDisplay');
+  const flightInk = flightDisplay.getContext('2d');
+  const flightImage = flightInk.createImageData(flightDisplay.width, flightDisplay.height);
+  const flightPixels = new Uint8Array(flightImage.data.length);
+  const displayGamma = Uint8Array.from({ length: 256 }, (_, byte) => {
+    const linear = byte / 255;
+    return Math.round(255 * (linear <= .0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - .055));
+  });
+  function drawWebFlightFeed() {
+    if (projectionMode || !flightDrawer.open) return;
+    const { width, height } = flightDisplay;
+    renderer.readRenderTargetPixels(fpv.target, 0, 0, width, height, flightPixels);
+    const row = width * 4;
+    for (let y = 0; y < height; y++) {
+      const source = (height - 1 - y) * row;
+      const target = y * row;
+      for (let x = 0; x < row; x += 4) {
+        flightImage.data[target + x] = displayGamma[flightPixels[source + x]];
+        flightImage.data[target + x + 1] = displayGamma[flightPixels[source + x + 1]];
+        flightImage.data[target + x + 2] = displayGamma[flightPixels[source + x + 2]];
+        flightImage.data[target + x + 3] = 255;
+      }
+    }
+    flightInk.putImageData(flightImage, 0, 0);
+  }
   helmDisplays.flight.material.map = fpv.target.texture;
   helmDisplays.flight.material.color.set(0xffffff);
   const fpvVelocity = V();
@@ -374,9 +422,21 @@ async function start() {
   const inspector = createInspector({
     panel: $('objectInfo'), title: $('objectName'), type: $('objectType'), facts: $('objectFacts'),
     sources: $('objectSources'), close: $('objectClose'), plot: $('objectPlot'), nearby: $('objectNearby'),
-    nearbyList: $('objectNearbyList'), marker: $('objectMarker'), zoom: $('objectZoom'), onPlot(target) {
+    nearbyList: $('objectNearbyList'), marker: $('objectMarker'), zoom: $('objectZoom'),
+    onOpen(record, preview) {
+      if (!scienceDrawer.open) previewOpenedDrawer = preview;
+      showScienceRecord(record);
+      openDisplay(scienceDrawer);
+    },
+    onDismiss() {
+      if (previewOpenedDrawer) scienceDrawer.open = false;
+      previewOpenedDrawer = false;
+      showScienceRecord();
+    },
+    onPlot(target) {
       configureCourse(target);
-      $('flightDrawer').open = $('courseControls').open = true;
+      openDisplay(navigationDrawer);
+      $('courseControls').open = true;
       $('plottedCourse').scrollIntoView({ block: 'nearest' });
     }
   });
@@ -1246,6 +1306,7 @@ async function start() {
     $('instruments').textContent = bodyMode?.instruments ?? '';
     $('start').textContent = bodyMode?.action ?? 'Loading…';
     $('start').disabled = !bodyMode || bodyMode.pending;
+    syncWarpDisplay();
     updateThrottleReadout();
     if (!projectionMode) updateTouchPilot();
   }
@@ -1258,7 +1319,6 @@ async function start() {
       endLandmarkInspection();
       inspector.dismiss();
       resetTouchInput?.();
-      if (miniMap?.visible) $('miniMapToggle').click();
       $('power').value = 70;
       bodyActive = true;
       $('world').classList.add('body-mode');
@@ -1274,13 +1334,13 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=37');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=38');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
           change: syncBody, dismiss: () => inspector.dismiss(),
-          measure: info => { scienceRecord = info; },
-          inspect: (detail, point) => { scienceRecord = detail; inspector.open(detail, point, 'body'); }
+          measure: info => showScienceRecord(info),
+          inspect: (detail, point) => inspector.open(detail, point, 'body')
         });
       }
       $('bodyControls').hidden = false;
@@ -1305,7 +1365,7 @@ async function start() {
     resetTouchInput?.();
     inspector.dismiss();
     $('world').classList.remove('body-mode', 'body-overview', 'matter-closeup');
-    $('bodyToggle').textContent = 'Body';
+    $('bodyToggle').textContent = 'Body Atlas';
     $('bodyControls').hidden = $('scienceView').hidden = true;
     $('power').value = previousBodyPower;
     $('start').disabled = false;
@@ -1325,15 +1385,39 @@ async function start() {
     chooseCamera('cockpit');
     scienceView = show;
     $('scienceView').textContent = show ? 'Return to helm' : 'Science station';
-    if (show) $('flightDrawer').open = false;
+    if (show) scienceDrawer.open = false;
   };
   $('bodyToggle').onclick = () => bodyActive ? closeBody() : openBody();
-  $('followVoyager').onclick = () => {
-    $('flightDrawer').open = false;
-    openBody('voyager', 'launch');
-  };
+  $('followVoyager').onclick = () => openBody('voyager', 'launch');
   $('timeTravel').onclick = () => openBody('earthTime');
   $('originsFlight').onclick = () => openBody('origins');
+  $('warpPresent').onclick = closeBody;
+  $('warpOrbitLaunch').onclick = () => $('orbitLaunch').click();
+  $('warpTimeAction').onclick = () => bodyMode?.toggle();
+  $('warpEngage').onclick = () => { if (!bodyActive && domain === 'space') $('start').click(); };
+
+  function syncWarpDisplay() {
+    const inSpace = !bodyActive && domain === 'space';
+    const timeJourney = bodyActive && ['Earth timeline', 'Origins', 'Spacecraft'].includes(bodyMode?.region);
+    const rewind = timeJourney && bodyMode.region === 'Earth timeline';
+    const route = $('bodyRoute');
+    const slot = $(timeJourney ? 'warpRouteSlot' : 'bodyRouteSlot');
+    if (route.parentElement !== slot) slot.append(route);
+    $('warpDrive').hidden = bodyActive;
+    $('warpTimeline').hidden = !timeJourney;
+    $('rewindRateLabel').hidden = !rewind;
+    $('warpEngage').hidden = !inSpace;
+    $('warpEngage').disabled = $('warpSpeed').disabled = !inSpace;
+    $('warpOrbitLaunch').hidden = inSpace || $('orbitLaunch').hidden;
+    $('warpEngage').textContent = running ? 'Stop warp' : 'Engage warp';
+    $('warpStatus').textContent = inSpace ? (running ? 'Warp engaged' : 'Warp standby') :
+      orbitAscent ? 'Ascending to orbit…' : medium === 'water' ? 'Surface before launching to orbit.' : 'Launch to orbit to engage warp.';
+    if (timeJourney) {
+      $('warpAge').textContent = [bodyMode.status, bodyMode.instruments].filter(Boolean).join(' · ');
+      $('warpTimeAction').textContent = bodyMode.action;
+      $('warpTimeAction').disabled = bodyMode.pending;
+    }
+  }
 
   function sync() {
     if (bodyActive) return syncBody();
@@ -1368,6 +1452,7 @@ async function start() {
       ? (driving ? 'Driving' : afloat ? 'Afloat' : isFlying ? (medium === 'water' ? 'Submerged' : 'Earth flight') :
         $('drive').disabled ? 'Ready at selected coordinates' : 'Landed · Ready to drive')
       : { solar: 'Solar system flight', galaxy: 'Galactic free flight', universe: 'Intergalactic flight' }[layer];
+    syncWarpDisplay();
     updateCourseDisplay();
     updateWaterControls();
   }
@@ -1924,9 +2009,17 @@ async function start() {
       setAction(button.dataset.flight, true);
     };
     button.onlostpointercapture = () => setAction(button.dataset.flight, false);
+    const keyboardSteer = (event, active) => {
+      if (event.code !== 'Space' && event.code !== 'Enter') return;
+      event.preventDefault();
+      setAction(button.dataset.flight, active);
+    };
+    button.onkeydown = event => keyboardSteer(event, true);
+    button.onkeyup = event => keyboardSteer(event, false);
+    button.onblur = () => setAction(button.dataset.flight, false);
   }
   window.addEventListener('keydown', event => {
-    if (event.target.matches('input, select, textarea, [contenteditable]')) return;
+    if (event.defaultPrevented || event.target.matches('input, select, textarea, [contenteditable]')) return;
     if (bodyActive && event.code === 'Space' && !event.repeat && !event.target.closest('button, a, summary')) {
       event.preventDefault();
       bodyMode?.toggle();
@@ -2296,21 +2389,18 @@ async function start() {
     }
     aimAtPointer(event, trenchExteriorCamera ?? camera);
     const ray = boardingRay;
+    if (cabin.visible && ray.intersectObject(sciencePanel).length) {
+      openDisplay(scienceDrawer);
+      return;
+    }
     if (bodyActive) {
-      if (cabin.visible && ray.intersectObject(sciencePanel).length) {
-        if (scienceRecord) return inspector.open(scienceRecord, sciencePanel.getWorldPosition(sciencePoint), 'body');
-        $('flightDrawer').open = true;
-        return;
-      }
       if (cabin.visible && ray.intersectObject(helmDisplays.navigation).length) {
-        if (bodyMode?.navigation?.orbit) openOrbitHelm.click();
-        else $('flightDrawer').open = true;
+        openDisplay(navigationDrawer);
         return;
       }
       const hit = bodyMode?.pick(ray);
       if (!hit) return inspector.dismiss();
       hit.approach?.();
-      scienceRecord = hit.detail;
       inspector.open(hit.detail, hit.point, 'body');
       return;
     }
@@ -2515,6 +2605,7 @@ async function start() {
         desiredSpeed = mix(desiredSpeed, Math.max(desiredSpeed, courseLength / 35 * power), Math.min(departure, arrival));
       }
     }
+    desiredSpeed *= Number($('warpSpeed').value);
     let planetLimit = Infinity;
     if (running && layer === 'solar') {
       solarCoordinates(galactic, solarApproach);
@@ -2741,6 +2832,12 @@ async function start() {
     const maneuver = {
       left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1]
     }[action];
+    if (action === 'map' || action === 'hideMap') {
+      if (action === 'map') openDisplay(navigationDrawer);
+      else navigationDrawer.open = false;
+      cues.play('accept');
+      return action === 'map' ? 'Map opened.' : 'Map closed.';
+    }
     const controls = {
       launch: ['start', domain === 'earth' && !isFlying, 'Blastoff.'],
       drive: ['drive', !driving, 'Drive mode.'],
@@ -2748,9 +2845,7 @@ async function start() {
       warp: ['start', domain === 'space' && !running, 'Warp engaged.'],
       stopWarp: ['start', domain === 'space' && running, 'Warp stopped.'],
       engageCourse: ['followCourse', !following, 'Following the course.'],
-      cancelCourse: ['followCourse', following, 'Course hold cancelled.'],
-      map: ['miniMapToggle', !miniMap.visible, 'Map opened.'],
-      hideMap: ['miniMapToggle', miniMap.visible, 'Map closed.']
+      cancelCourse: ['followCourse', following, 'Course hold cancelled.']
     };
     const control = controls[action];
     let reply;
@@ -2846,7 +2941,7 @@ async function start() {
         power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
         updateThrottleReadout();
       }
-      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now);
+      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now, Number($('rewindRate').value));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       boarding.update(dt);
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
@@ -2888,17 +2983,16 @@ async function start() {
         camera.quaternion.multiply(lookRotation.setFromEuler(lookAngles));
         camera.updateMatrixWorld();
       }
-      if (dashboardVisible) {
-        scaleCabinLights(cabin.scale.y);
-        const helmKey = bodyMode.status + bodyMode.instruments + (scienceRecord?.title ?? '');
-        if (now >= nextFlightFeed || helmKey !== lastBodyHelm) {
-          const pullFeed = now >= nextFlightFeed;
-          lastBodyHelm = helmKey;
-          if (pullFeed) nextFlightFeed = now + 130;
+      if (dashboardVisible) scaleCabinLights(cabin.scale.y);
+      if (now >= nextFlightFeed) {
+        nextFlightFeed = now + 130;
+        if (!projectionMode && navigationDrawer.open) {
+          drawBodyMap(webMap, navigation, bodyMode.status, bodyMode.instruments);
+          $('miniMapCaption').textContent = navigation?.telemetry || bodyMode.status;
+        }
+        if (dashboardVisible) {
           drawBodyMap(navigationDisplay.screen, navigation, bodyMode.status, bodyMode.instruments);
           navigationDisplay.texture.needsUpdate = true;
-          drawScienceReadout(scienceDisplay.screen, scienceRecord, bodyMode.status);
-          scienceDisplay.texture.needsUpdate = true;
           bridgeInk.fillStyle = '#0a1a2b';
           bridgeInk.fillRect(0, 0, 768, 112);
           bridgeInk.fillStyle = '#b5edff';
@@ -2906,11 +3000,12 @@ async function start() {
           bridgeInk.fillText(bodyMode.status.toUpperCase(), 20, 46, 725);
           bridgeInk.fillText(bodyMode.instruments, 20, 93, 725);
           bridgeReadout.texture.needsUpdate = true;
-          if (pullFeed && !scienceView) {
-            fpvVelocity.set(0, 0, 0);
-            fpv.render(scene, now, { velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit,
-              far: camera.far, speedLabel: bodyMode.instruments, headingLabel: '' });
-          }
+        }
+        if ((dashboardVisible && !scienceView) || (!projectionMode && flightDrawer.open)) {
+          fpvVelocity.set(0, 0, 0);
+          fpv.render(scene, now, { velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit,
+            far: camera.far, speedLabel: bodyMode.instruments, headingLabel: '' });
+          drawWebFlightFeed();
         }
       }
       trenchControls.hidden = true;
@@ -3042,9 +3137,11 @@ async function start() {
       boarding.update(dt);
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     }
-    if (!activeTrenchCamera && cameraView === 'cockpit' && now >= nextFlightFeed) {
-      nextFlightFeed = now + 72;
+    const webFlightVisible = !projectionMode && flightDrawer.open;
+    if ((webFlightVisible || !activeTrenchCamera && cameraView === 'cockpit') && now >= nextFlightFeed) {
+      nextFlightFeed = now + (webFlightVisible ? 130 : 72);
       renderFlightMonitor(now);
+      drawWebFlightFeed();
     }
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
@@ -3071,18 +3168,16 @@ async function start() {
       updateTouchPilot();
       updateWaterControls();
     }
-    if (miniMap?.visible || cabin.visible) {
+    if (navigationDrawer.open || cabin.visible) {
       const mapState = layer === 'earth' ? {
         layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
         heading: Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)),
         earthTarget: course?.type === 'earth' ? course : null, aerialMap: detail?.map
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === 'earth' && medium === 'water' && diveNavigation && { ...mapState, ...diveNavigation };
-      if (miniMap?.visible) {
-        if (dive) {
-          drawDiveMiniMap(dive);
-          $('miniMapCaption').textContent = 'Underwater route · ' + dive.phase;
-        } else miniMap.draw(mapState);
+      if (!projectionMode && navigationDrawer.open) {
+        if (dive) drawDiveMiniMap(dive);
+        $('miniMapCaption').textContent = dive ? 'Underwater route · ' + dive.phase : drawWebMap(mapState);
       }
       if (cabin.visible) {
         if (dive) drawDiveNavigation(dive);

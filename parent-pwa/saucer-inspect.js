@@ -86,12 +86,13 @@ async function nearbyPlaces(latitude, longitude, signal) {
   return result.query?.geosearch ?? [];
 }
 
-export function createInspector({ panel, title, type, facts, sources, close, plot, nearby, nearbyList, marker, onPlot, zoom }) {
+export function createInspector({ panel, title, type, facts, sources, close, plot, nearby, nearbyList, marker, onPlot, zoom, onOpen, onDismiss }) {
   let active, lookup;
   function dismiss() {
     lookup?.abort();
     active = null;
     panel.hidden = marker.hidden = true;
+    onDismiss?.();
   }
   close.addEventListener('click', dismiss);
   plot.addEventListener('click', () => {
@@ -126,6 +127,7 @@ export function createInspector({ panel, title, type, facts, sources, close, plo
     nearby.hidden = true;
     nearbyList.replaceChildren();
     panel.hidden = false;
+    onOpen?.(info, preview);
     if (preview || !info.nearby) return;
     const controller = new AbortController();
     lookup = controller;

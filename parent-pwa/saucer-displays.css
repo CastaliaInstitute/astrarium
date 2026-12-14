@@ -1,0 +1,75 @@
+.ship-display {
+  --edge: max(8px, env(safe-area-inset-left));
+  --panel-width: min(360px, calc(50% - 20px));
+  --slide: -18px;
+  --line: #9cb2c75c;
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: var(--edge);
+  width: max-content;
+  margin: 0;
+}
+.ship-display.starboard {
+  --edge: max(8px, env(safe-area-inset-right));
+  --slide: 18px;
+  inset-inline: auto var(--edge);
+}
+.ship-display.front { top: calc(max(8px, env(safe-area-inset-top)) + 32px); }
+.ship-display.rear { bottom: max(8px, env(safe-area-inset-bottom)); }
+.ship-display > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 11px 13px;
+  user-select: none;
+}
+.ship-display > summary, .display-panel {
+  background: linear-gradient(155deg, rgb(23 29 38 / 70%), rgb(9 14 22 / 76%));
+  -webkit-backdrop-filter: blur(5px) saturate(.78);
+  backdrop-filter: blur(5px) saturate(.78);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: inset 0 1px rgb(237 248 252 / 12%), 0 5px 18px rgb(0 0 0 / 22%);
+  color: #edf8fc;
+}
+.ship-display[open] > summary { border-color: #8fc5dc; color: #c0f2ff; }
+.display-panel {
+  position: fixed;
+  inset-inline-start: var(--edge);
+  box-sizing: border-box;
+  width: var(--panel-width);
+  max-height: calc(50dvh - 88px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  animation: ship-display-enter 180ms ease-out;
+}
+.starboard > .display-panel { inset-inline: auto var(--edge); }
+.front > .display-panel { top: calc(max(8px, env(safe-area-inset-top)) + 82px); }
+.rear > .display-panel { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 50px); }
+.ship-display .display-screen {
+  aspect-ratio: 2 / 1;
+  height: auto;
+  border: 1px solid #426078;
+  border-radius: 5px;
+  box-sizing: border-box;
+  background: #071522;
+  margin-bottom: 8px;
+}
+.display-panel [hidden] { display: none; }
+.display-panel select, .display-panel input { max-width: 100%; }
+.display-panel p:has(> output:empty) { display: none; }
+#warpDrive, #warpTimeline { margin-bottom: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+#warpTimeline p { margin-top: 8px; }
+#warpRouteSlot label { display: flex; align-items: center; gap: 8px; }
+#warpRouteSlot #bodySeek { flex: 1; min-width: 60px; }
+.projected-flight .ship-display { display: none; }
+@keyframes ship-display-enter {
+  from { transform: translateX(var(--slide)); opacity: 0; }
+}
+@media (max-width: 720px), (max-height: 530px) {
+  .ship-display { --panel-width: min(390px, calc(100% - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right)))); }
+  .display-panel { max-height: calc(100dvh - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-panel { animation: none; }
+}
