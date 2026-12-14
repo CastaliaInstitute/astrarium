@@ -18,6 +18,7 @@ output { font-variant-numeric: tabular-nums }
 #queue-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
 #queue-directions { display: flex; flex-wrap: wrap; gap: .32rem; }
 #queue-directions button { min-width: 44px; padding-inline: .67rem; }
+#atlas-legend { color: #dbc8aa; font-size: .9rem; }
 #follow-queue { background: #664224; border-color: #c39057; }
 #dock { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: .55rem; background: #130d16b3; }
 #dock > article { max-height: 100%; overflow: auto; box-sizing: border-box; width: min(100%, 36rem); padding: clamp(.55rem, 2vw, 1.1rem); border-radius: .5rem; border: 1px solid #a77463; background: #291b2b; display: grid; gap: .35rem; }
@@ -62,14 +63,16 @@ output { font-variant-numeric: tabular-nums }
     </div>
     <button type="button" id="follow-queue">Walk to boarding</button>
   </div>
+  <p id="atlas-legend" hidden>Tail to head of the pancreas, then into the duodenum. Gold marks the illustrated duct route.</p>
   <div class="controls">
     <output id="status" role="status">At the queue entrance</output>
-    <div>
+    <button id="atlas-toggle" type="button" aria-pressed="false" hidden>Pancreas view</button>
+    <div id="ride-actions">
       <button id="left" aria-label="Steer left" hidden>←</button>
       <button id="right" aria-label="Steer right" hidden>→</button>
       <button id="launch" disabled hidden>Board the ship</button>
     </div>
   </div>
 </main>
-<script type="module" src="./pirates.js?v=5"></script>
+<script type="module" src="./pirates.js?v=6"></script>
 </html>

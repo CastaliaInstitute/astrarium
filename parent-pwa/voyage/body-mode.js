@@ -2,7 +2,7 @@ import { chromosomeLength, chromosomeSample, readChromosome } from './chromosome
 import { humanDNA } from './human-reference-dna.js';
 import { createInvestigationFlight } from './scale-flight.js?v=2';
 import * as THREE from '../vendor/three.module.js';
-import { bodySites, createBodyAtlas } from './body-atlas.js?v=339';
+import { bodySites, createBodyAtlas } from './body-atlas.js?v=341';
 import { createAortaFlight } from './aorta-flight.js?v=6';
 import { createMicroscope } from './microscope.js?v=7';
 
@@ -27,6 +27,19 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   const seek = el('bodySeek'), sampleButton = el('bodySample'), returnButton = el('bodyReturn');
   const credit = el('bodyCredit'), stomachButton = el('bodyStomachModel');
   const stomachView = el('bodyStomachView'), stomachFrame = el('bodyStomachFrame');
+  const piratesView = el('pancreasRideView'), piratesFrame = el('pancreasRideFrame');
+  const piratesPortal = el('pancreasPortal'), piratesBoard = el('pancreasBoard'), piratesMenu = el('pancreasMenu');
+  piratesBoard.onclick = () => {
+    running = false;
+    dismiss();
+    piratesFrame.src = new URL('./anatomy-park/pirates.html?view=atlas&v=6', import.meta.url).href;
+    piratesView.showModal();
+  };
+  piratesMenu.onclick = () => piratesBoard.click();
+  piratesView.addEventListener('close', () => {
+    piratesFrame.removeAttribute('src');
+    piratesBoard.focus();
+  });
   const dnaPicker = el('dnaReference'), dnaBases = el('dnaBases');
   const dnaStart = el('dnaStart'), dnaLoad = el('dnaLoad'), dnaStatus = el('dnaStatus');
   dnaStart.max = chromosomeLength - 143;
@@ -122,6 +135,8 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   missionRate.onchange = () => { missionTick = null; };
 
   function deactivate() {
+    if (piratesView.open) piratesView.close();
+    piratesPortal.hidden = piratesMenu.hidden = true;
     running = false;
     missionActive = false;
     missionTick = null;
@@ -149,6 +164,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     el('bodyBacteria').hidden = !bacteria?.size;
     exitBacterium.hidden = !bacterialReturn || kind !== 'bacterial';
     stomachButton.hidden = kind !== 'digestive' && kind !== 'stomach';
+    piratesPortal.hidden = piratesMenu.hidden = !current || pending || kind !== 'atlas' || focus.value !== 'pancreas';
     const water = waterAction();
     waterButton.hidden = !water;
     if (water && waterButton.textContent !== water) waterButton.textContent = water;
@@ -347,6 +363,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     }
     resetCamera();
     dismiss();
+    updateControls();
   };
   for (const input of controls) input.onchange = async () => {
     if (!current || !atlas()) return;
@@ -500,11 +517,26 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
     const hit = current?.pick?.(ray);
     if (hit?.detail?.bacterium) hit.detail = withBacteriumAction(hit.detail);
     if (!hit || !atlas()) return flyToPickedSpecimen(hit);
+    if (hit.isPancreas && kind === 'atlas') return { point: hit.point, detail: {
+      title: 'Pancreas', category: 'Anatomy',
+      facts: [['Attraction', 'Follow the illustrated pancreatic duct from the tail to the duodenum.']],
+      links: [['Human Reference Atlas', hraSource]],
+      zoomLabel: focus.value === 'pancreas' ? 'Enter Pirates of the Pancreas' : 'Focus pancreas',
+      zoom: () => {
+        if (focus.value === 'pancreas') piratesBoard.click();
+        else openScale('pancreas');
+      }
+    }};
     const [label, url] = kind === 'limbs' ? ['Z-Anatomy', limbSource] : ['Human Reference Atlas', hraSource];
     return { point: hit.point, detail: { title: hit.title, category: 'Anatomy', facts: [], links: [[label, url]] } };
   }
 
   function openScale(scale) {
+    if (kind === 'atlas' && current && Object.hasOwn(bodySites,scale)) {
+      focus.value = scale;
+      focus.onchange();
+      return;
+    }
     if ((kind === 'origins' || kind === 'earthTime' || kind === 'digestive' || kind === 'voyager') && current) {
       const stage = current.chapters.find(entry => (entry.id ?? entry.title.toLowerCase().replaceAll(' ', '-')) === scale);
       if (stage) jump(stage.progress);

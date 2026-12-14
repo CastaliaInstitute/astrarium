@@ -1,7 +1,8 @@
 import { drawPirateShip } from './pirate-ship.js';
 import { docks } from './pancreas-activities.js';
 import { createPirateQueue } from './pirate-queue.js?v=2';
-import { createPirateCavern } from './pirate-cavern.js';
+import { createPirateCavern } from './pirate-cavern.js?v=2';
+import { pancreasCourseLength } from '../pancreas-route.js';
 import { drawCavern, drawEntrance, loadPirateScenery, paintScenicShip } from './pirate-scenery.js';
 
 const canvas = document.querySelector('#ride-view');
@@ -20,9 +21,13 @@ const dockDisplay = document.querySelector('#dock-display');
 const dockIndicator = document.querySelector('#dock-indicator');
 const dockNext = document.querySelector('#dock-next');
 const dockSkip = document.querySelector('#dock-skip');
-const demo = new URLSearchParams(location.search).has('demo');
+const settings = new URLSearchParams(location.search);
+const demo = settings.has('demo');
+const atlasToggle = document.querySelector('#atlas-toggle');
+const atlasLegend = document.querySelector('#atlas-legend');
+const rideActions = document.querySelector('#ride-actions');
 const isletDock = docks.find(({ kind }) => kind === 'islets');
-const finish = 320;
+const finish = pancreasCourseLength;
 const target = 6;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const cargoLanes = [0, -1, -1, 0, 1, 1, 0, -1, 1, 0];
@@ -43,6 +48,33 @@ const keys = new Set();
 let drag = null, pointerLane = null;
 let nextDock = 0, activity = null, round = 0;
 let queue, inQueue = false, queueDirection;
+let atlas, showingAtlas = false, atlasOrbit = 0, atlasDrag = null;
+
+async function showAtlas() {
+  if (!cavern) return;
+  atlasToggle.disabled = true;
+  try {
+    if (!atlas) {
+      const { loadPirateAtlas } = await import('./pirate-atlas.js');
+      atlas = await loadPirateAtlas();
+    }
+    showingAtlas = !showingAtlas;
+    atlasLegend.hidden = !showingAtlas;
+    objective.hidden = showingAtlas;
+    rideActions.hidden = showingAtlas;
+    queueView.hidden = queueActions.hidden = showingAtlas || !inQueue;
+    canvas.hidden = !showingAtlas && inQueue;
+    dockPanel.hidden = showingAtlas || !activity;
+    atlasToggle.setAttribute('aria-pressed', String(showingAtlas));
+    atlasToggle.textContent = showingAtlas ? (inQueue ? 'Back to queue' : 'Back to ship') : 'Pancreas view';
+  } catch {
+    status.value = 'The reference anatomy could not load.';
+  } finally {
+    atlasToggle.disabled = false;
+  }
+}
+atlasToggle.addEventListener('click', showAtlas);
+atlasToggle.hidden = !cavern;
 
 function atBoarding() {
   inQueue = false;
@@ -365,7 +397,8 @@ function draw(time) {
 function frame(now) {
   const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, .08);
   previous = now;
-  if (inQueue) queue.update(dt, queueDirection);
+  if (showingAtlas) cavern.drawAtlas(atlas,distance,lane,now/1000,atlasOrbit);
+  else if (inQueue) queue.update(dt, queueDirection);
   else {
     if (running) advance(dt);
     draw(now / 1000);
@@ -399,13 +432,22 @@ function steerTo(event) {
   pointerLane = clamp(((event.clientX - area.left) / area.width - .5) * 960 / 152, -1.35, 1.35);
 }
 canvas.addEventListener('pointerdown', event => {
+  if (showingAtlas) {
+    atlasDrag = { id: event.pointerId, x: event.clientX, angle: atlasOrbit };
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
   if (!running || drag !== null || demo) return;
   drag = event.pointerId;
   canvas.setPointerCapture(drag);
   steerTo(event);
 });
-canvas.addEventListener('pointermove', event => { if (event.pointerId === drag) steerTo(event); });
-canvas.addEventListener('lostpointercapture', () => { pointerLane = drag = null; });
+canvas.addEventListener('pointermove', event => {
+  if (event.pointerId === atlasDrag?.id) atlasOrbit = atlasDrag.angle + (event.clientX-atlasDrag.x)*.013;
+  else if (event.pointerId === drag) steerTo(event);
+});
+canvas.addEventListener('lostpointercapture', () => { pointerLane = drag = atlasDrag = null; });
 if (demo) start();
 else openQueue();
 requestAnimationFrame(frame);
+if (settings.get('view') === 'atlas') showAtlas();

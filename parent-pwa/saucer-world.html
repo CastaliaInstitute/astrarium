@@ -127,13 +127,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .body-mode.body-overview :is(#cockpitToggle,.pilot-pad,.pilot-throttle){display:none}
 .body-mode #touchTelemetry{max-width:180px}
 .body-mode .console #start{display:inline-block}
-#bodyStomachView{width:min(880px,calc(100% - 30px));max-width:none;box-sizing:border-box;border:1px solid #64879e;
+#bodyStomachView,#pancreasRideView{width:min(880px,calc(100% - 30px));max-width:none;box-sizing:border-box;border:1px solid #64879e;
   border-radius:10px;background:#081421;color:#edf8fc;padding:12px}
-#bodyStomachView::backdrop{background:#030811db}
-#bodyStomachView header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
-#bodyStomachView h2{margin:0;font-size:1.1rem}
+#bodyStomachView::backdrop,#pancreasRideView::backdrop{background:#030811db}
+#bodyStomachView header,#pancreasRideView header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
+#bodyStomachView h2,#pancreasRideView h2{margin:0;font-size:1.1rem}
 #bodyStomachView p{margin:0 0 8px;color:#d7e9f2;font-size:.88rem}
-#bodyStomachView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
+#bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
 #voyagerMission:not([hidden]){position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
@@ -219,6 +219,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <div class="row">
         <label>Explore <select id="bodyEnvironment"></select></label>
         <label id="bodyFocusLabel">Focus <select id="bodyFocus"></select></label>
+        <button id="pancreasMenu" type="button" aria-haspopup="dialog" hidden>Enter Pirates of the Pancreas</button>
       </div>
       <div id="bodyLayers" hidden>
         <label><input type="checkbox" data-body-layer="skin"> Outline</label>
@@ -454,6 +455,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <button id="trenchSurveyNext" type="button" hidden>Next animal</button>
     </div>
   </div>
+  <div class="landmark-view" id="pancreasPortal" hidden>
+    <button id="pancreasBoard" type="button" aria-haspopup="dialog">Enter Pirates of the Pancreas</button>
+  </div>
+  <dialog id="pancreasRideView" aria-labelledby="pancreasRideTitle">
+    <header><h2 id="pancreasRideTitle">Pirates of the Pancreas</h2>
+      <form method="dialog"><button>Back to Body Atlas</button></form>
+    </header>
+    <iframe id="pancreasRideFrame" title="Pirates of the Pancreas inside the Body Atlas"></iframe>
+  </dialog>
   <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
   <div class="terrain-credit" id="terrainCredits" hidden>
     <div id="trenchCredit" hidden><a href="https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html" target="_blank" rel="noopener">NOAA NCEI · 75 m multibeam bathymetry</a></div>
@@ -480,5 +490,5 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
   </section>
 </main>
-<script type="module" src="./saucer-world.js?v=379"></script>
+<script type="module" src="./saucer-world.js?v=380"></script>
 </body></html>

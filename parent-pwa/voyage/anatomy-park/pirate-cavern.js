@@ -1,9 +1,9 @@
 import * as THREE from '../../vendor/three.module.js';
 import { barrel, beam, bone, box, brass, darkTimber, hemp, iron, lantern, marquee, orb, part, plaque, rock, rockShape, skull, timber } from './pirate-props.js';
 import { createPirateVessel } from './pirate-vessel.js';
+import { pancreaticChannel as channel } from '../pancreas-route.js';
 
 const laneWidth=2.83;
-const channel = d => 5.2*Math.sin(d*.018)+2.6*Math.sin(d*.039);
 const bank = d => 10.8 + 2.1*Math.sin(d*.029+.23) + 1.15*Math.cos(d*.082);
 const hash = n => (Math.sin(n*219.37+4.91)*45318.35%1+1)%1;
 const timberGrain = timber.clone();
@@ -377,5 +377,5 @@ export function createPirateCavern(canvas, course, docks, finish, capture = fals
     renderer.render(scene,camera);
   }
 
-  return {draw};
+  return { draw, drawAtlas(atlas, distance, lane, time, orbit) { atlas.draw(renderer,distance,lane,time,orbit); } };
 }
