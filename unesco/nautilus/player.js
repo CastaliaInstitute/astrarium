@@ -95,6 +95,7 @@ function select(index,seek) {
   const basis = site.dateEvidence ? site.dateEvidence+' · approximate route anchor' : 'Inscribed '+site.inscribed;
   $('stop-dates').textContent = [chapters[site.chapter].name,basis,site.representative].filter(Boolean).join(' · ');
   $('unesco').href = site.unesco;
+  $('inspect-stop').href = 'inspect/?site=' + encodeURIComponent(site.id);
   $('model-source').hidden = !site.detail;
   if (site.detail) $('model-source').href = site.detail.source;
   if (lastButton) lastButton.removeAttribute('aria-current');

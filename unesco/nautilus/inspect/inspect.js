@@ -1,0 +1,305 @@
+import * as THREE from '/lcars/vendor/three.module.js';
+import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('scene');
+const stopList = $('stops');
+const modelList = $('models');
+const phase = $('phase');
+const cameraControls = [...$('camera-controls').querySelectorAll('button')];
+const DEMO = [
+  ['483', 'chichen-itza-temple-aerial.glb'],
+  ['1733', 'knossos-palace-aerial-survey.glb'],
+  ['75', 'grand-canyon-south-rim-1m.glb'],
+];
+const motion = { azimuth: .7, elevation: .42, distance: 3.2 };
+const target = new THREE.Vector3();
+const offset = new THREE.Vector3();
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07111b);
+const camera = new THREE.PerspectiveCamera(37, 1, .005, 40);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x56605c, 2.1));
+const sunlight = new THREE.DirectionalLight(0xffedd2, 2.4);
+sunlight.position.set(4, 6, 3);
+scene.add(sunlight);
+
+let renderer, asset, catalog, previews, stops, modeledStops;
+let loadId = 0;
+let animation = null;
+let demoIndex = -1;
+let pointer = null;
+let needsRender = true;
+
+function status(message) {
+  if (phase.textContent !== message) phase.textContent = message;
+}
+
+function link(id, href) {
+  const anchor = $(id);
+  anchor.hidden = !href;
+  if (href) anchor.href = href;
+  else anchor.removeAttribute('href');
+}
+
+function dispose(root) {
+  if (!root) return;
+  const textures = new Set();
+  const materials = new Set();
+  root.traverse(node => {
+    node.geometry?.dispose();
+    for (const material of [node.material].flat()) {
+      if (material) materials.add(material);
+    }
+  });
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    material.dispose();
+  }
+  for (const texture of textures) {
+    texture.source.data?.close?.();
+    texture.dispose();
+  }
+}
+
+function availableModels(id) {
+  return (catalog.get(id)?.models || []).filter(model => previews[model.filename]);
+}
+
+function stopMotion() {
+  animation = null;
+  demoIndex = -1;
+  $('pause').disabled = true;
+  $('demo').textContent = 'Play inspection demo';
+  if (asset) status('Inspecting the model');
+}
+
+function flyBy() {
+  if (!asset) return;
+  animation = { previous: performance.now(), elapsed: 0 };
+  $('pause').disabled = false;
+}
+
+async function selectStop(id, filename, fly = true) {
+  const requestId = ++loadId;
+  animation = null;
+  if (asset) {
+    scene.remove(asset);
+    dispose(asset);
+    asset = null;
+  }
+  needsRender = true;
+  for (const button of cameraControls) button.disabled = true;
+  stopList.value = id;
+  const site = catalog.get(id);
+  $('property').textContent = site?.name || stops.find(stop => String(stop.id) === id)?.name || '';
+  $('atlas').href = '/unesco/#site-' + encodeURIComponent(id);
+  const options = availableModels(id);
+  modelList.replaceChildren(...options.map(model => new Option(model.name, model.filename)));
+  modelList.disabled = options.length === 0;
+  const model = options.find(candidate => candidate.filename === filename) || options[0];
+  $('credit').textContent = model?.credit || '';
+  $('coverage').textContent = model?.coverage || '';
+  link('source', model?.source);
+  link('license', model?.licenseUrl);
+  link('download', model?.download);
+  if (new URLSearchParams(location.search).get('site') !== id) {
+    const url = new URL(location.href);
+    url.searchParams.set('site', id);
+    history.replaceState(null, '', url);
+  }
+  if (!model) {
+    status(site?.models.length ? 'An interactive model is still being prepared for this stop.' : 'This stop is awaiting a 3D model.');
+    return;
+  }
+  modelList.value = model.filename;
+  status('Loading model…');
+  try {
+    const { scene: original } = await loader.loadAsync(previews[model.filename]);
+    if (requestId !== loadId) {
+      dispose(original);
+      return;
+    }
+    const bounds = new THREE.Box3().setFromObject(original);
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+    if (!Number.isFinite(sphere.radius) || sphere.radius <= 0) {
+      dispose(original);
+      throw new Error('Model has empty bounds');
+    }
+    const normalized = new THREE.Group();
+    normalized.add(original);
+    normalized.scale.setScalar(1 / sphere.radius);
+    normalized.position.copy(sphere.center).multiplyScalar(-1 / sphere.radius);
+    original.traverse(node => {
+      if (node.isPoints) {
+        node.material.size = .006;
+        node.material.sizeAttenuation = true;
+      }
+    });
+    asset = normalized;
+    scene.add(asset);
+    needsRender = true;
+    target.set(0, 0, 0);
+    Object.assign(motion, { azimuth: .7, elevation: .42, distance: 3.2 });
+    for (const button of cameraControls) button.disabled = button.id === 'pause';
+    if (fly) flyBy();
+    else status('Inspecting the model');
+  } catch {
+    if (requestId === loadId) {
+      stopMotion();
+      status('The model could not load. Try this stop again or open the model source.');
+    }
+  }
+}
+
+function demoStop() {
+  const [id, filename] = DEMO[demoIndex];
+  selectStop(id, filename);
+}
+
+function render(now) {
+  if (!animation && !needsRender) return;
+  if (animation) {
+    animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
+    animation.previous = now;
+    const elapsed = animation.elapsed;
+    const unit = THREE.MathUtils.smoothstep;
+    const approach = unit(elapsed, 0, 3.2);
+    const inspect = unit(elapsed, 4.8, 8.8);
+    motion.azimuth = -.72 + 1.75 * approach + .7 * inspect;
+    motion.elevation = .24 + .23 * approach - .17 * inspect;
+    motion.distance = 5 - 2.15 * approach - .73 * inspect;
+    target.set(.15 * inspect, -.10 * inspect, 0);
+    status(elapsed < 3.2 ? 'Approaching the model' : elapsed < 4.8 ? 'Flying past the model' : 'Moving in to inspect details');
+    if (elapsed > 10) {
+      animation = null;
+      if (demoIndex >= 0 && demoIndex + 1 < DEMO.length) {
+        demoIndex++;
+        demoStop();
+      } else stopMotion();
+    }
+  }
+  const radius = motion.distance * Math.cos(motion.elevation);
+  offset.set(radius * Math.sin(motion.azimuth), motion.distance * Math.sin(motion.elevation),
+    radius * Math.cos(motion.azimuth));
+  camera.position.copy(target).add(offset);
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+  needsRender = false;
+}
+
+function zoom(scale) {
+  if (!asset) return;
+  stopMotion();
+  motion.distance = THREE.MathUtils.clamp(motion.distance * scale, .28, 10);
+  needsRender = true;
+}
+
+function orbit(dx, dy) {
+  stopMotion();
+  motion.azimuth -= dx * .009;
+  motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009, -1.45, 1.45);
+  needsRender = true;
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (!asset || pointer || event.button !== 0) return;
+  stopMotion();
+  canvas.setPointerCapture(event.pointerId);
+  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+canvas.addEventListener('pointermove', event => {
+  if (!pointer || pointer.id !== event.pointerId) return;
+  const dx = event.clientX - pointer.x;
+  const dy = event.clientY - pointer.y;
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+  if (event.shiftKey) {
+    const scale = motion.distance * .002;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+    needsRender = true;
+  } else orbit(dx, dy);
+});
+canvas.addEventListener('lostpointercapture', () => { pointer = null; });
+canvas.addEventListener('wheel', event => {
+  if (!asset) return;
+  event.preventDefault();
+  zoom(Math.exp(THREE.MathUtils.clamp(event.deltaY, -200, 200) * .002));
+}, { passive: false });
+canvas.addEventListener('keydown', event => {
+  if (!asset) return;
+  const actions = { ArrowLeft: () => orbit(-16, 0), ArrowRight: () => orbit(16, 0),
+    ArrowUp: () => orbit(0, -16), ArrowDown: () => orbit(0, 16), '+': () => zoom(.8),
+    '=': () => zoom(.8), '-': () => zoom(1.25) };
+  if (Object.hasOwn(actions, event.key)) {
+    event.preventDefault();
+    actions[event.key]();
+  }
+});
+stopList.addEventListener('change', () => { stopMotion(); selectStop(stopList.value); });
+modelList.addEventListener('change', () => { stopMotion(); selectStop(stopList.value, modelList.value, false); });
+$('flyby').addEventListener('click', () => { stopMotion(); flyBy(); });
+$('pause').addEventListener('click', stopMotion);
+$('closer').addEventListener('click', () => zoom(.8));
+$('farther').addEventListener('click', () => zoom(1.25));
+$('next').addEventListener('click', () => {
+  stopMotion();
+  const current = stops.findIndex(stop => String(stop.id) === stopList.value);
+  const next = modeledStops.find(stop => stop.position > current) || modeledStops[0];
+  selectStop(String(next.id));
+});
+$('demo').addEventListener('click', () => {
+  if (demoIndex >= 0) { stopMotion(); return; }
+  demoIndex = 0;
+  $('demo').textContent = 'Stop inspection demo';
+  demoStop();
+});
+
+async function start() {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch {
+    status('This browser could not start the 3D viewer.');
+    return;
+  }
+  const resize = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+    needsRender = true;
+  };
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  renderer.setAnimationLoop(render);
+  status('Loading tour stops…');
+  const loadJson = async url => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
+  };
+  const [properties, library] = await Promise.all([loadJson('../../catalog.json'), loadJson('models.json')]);
+  catalog = new Map(properties.map(site => [String(site.id), site]));
+  previews = library;
+  stops = window.nautilusHeritage.sites;
+  modeledStops = [];
+  stops.forEach((stop, position) => {
+    const id = String(stop.id);
+    const available = availableModels(id).length;
+    if (available) modeledStops.push({ id, position });
+    stopList.add(new Option(stop.stop + ' · ' + stop.name + (available ? '' : ' · model unavailable'), id));
+  });
+  stopList.disabled = false;
+  $('availability').textContent = modeledStops.length.toLocaleString() + ' of ' +
+    stops.length.toLocaleString() + ' tour stops have interactive models.';
+  $('next').disabled = !modeledStops.length;
+  $('demo').disabled = !DEMO.every(([, name]) => previews[name]);
+  const requested = new URLSearchParams(location.search).get('site');
+  const found = [...stopList.options].some(option => option.value === requested);
+  const initial = found ? requested : DEMO[0][0];
+  await selectStop(initial, found ? undefined : DEMO[0][1]);
+}
+start().catch(() => status('The tour catalog could not load. Reload the page to try again.'));

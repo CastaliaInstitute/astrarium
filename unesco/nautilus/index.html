@@ -38,12 +38,12 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:15px;color:v
 <track src="stops.vtt" kind="chapters" label="Tour stops" default>
 </video>
 <p id="film-error" class="muted" role="status" hidden>The video could not load. Use the MP4 download below to watch it offline.</p>
-<div class="links"><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
+<div class="links"><a id="inspect-demo" href="inspect/">Fly by and inspect models</a><a href="inspect/inspection-demo.mp4">Watch the inspection demo</a><a href="https://github.com/CastaliaInstitute/astrarium/releases/download/nautilus-heritage-tour/nautilus-world-in-time.mp4" download>Download original MP4</a><a href="route.csv" download>Stop list and timecodes</a></div>
 </section>
 <section aria-labelledby="map-heading">
 <div class="toolbar"><h2 id="map-heading">Flight plan</h2><label><input id="all-legs" type="checkbox"> Show every leg</label></div>
 <canvas id="map" width="1000" height="500" aria-label="World map of the tour. Use the stop list to navigate by keyboard."></canvas>
-<div id="selection"><p class="kicker" id="stop-number"></p><h3 id="stop-name"></h3><p class="muted" id="stop-dates"></p><div class="links"><a id="unesco" target="_blank" rel="noopener">UNESCO property</a><a id="model-source" hidden target="_blank" rel="noopener">Flyby model source</a></div></div>
+<div id="selection"><p class="kicker" id="stop-number"></p><h3 id="stop-name"></h3><p class="muted" id="stop-dates"></p><div class="links"><a id="inspect-stop" href="inspect/">Inspect this stop</a><a id="unesco" target="_blank" rel="noopener">UNESCO property</a><a id="model-source" hidden target="_blank" rel="noopener">Flyby model source</a></div></div>
 <div class="controls"><input id="search" type="search" placeholder="Find a property or country" aria-label="Find a property or country"><select id="chapter" aria-label="Filter by period"><option value="">All periods</option></select></div>
 <ol id="roster" aria-label="Tour stops"></ol>
 </section>

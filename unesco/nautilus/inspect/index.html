@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nautilus · Model flybys</title>
+  <link rel="stylesheet" href="inspect.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../">Nautilus · A World in Time</a>
+    <h1>Model flybys</h1>
+    <p id="availability"></p>
+  </header>
+  <div class="layout">
+    <section class="viewer" aria-label="3D model">
+      <canvas id="scene" tabindex="0" aria-label="3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
+      <p id="phase" role="status"></p>
+      <div id="camera-controls" class="controls">
+        <button id="flyby" type="button" disabled>Fly by model</button>
+        <button id="pause" type="button" disabled>Pause camera</button>
+        <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
+        <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
+      </div>
+    </section>
+    <aside>
+      <div class="controls">
+        <button id="demo" type="button" disabled>Play inspection demo</button>
+        <button id="next" type="button" disabled>Next modeled stop</button>
+      </div>
+      <label for="stops">Tour stop</label>
+      <select id="stops" disabled></select>
+      <label for="models">Model</label>
+      <select id="models" disabled></select>
+      <h2 id="property"></h2>
+      <p id="coverage"></p>
+      <p id="credit"></p>
+      <div class="links">
+        <a id="source" hidden>Model source</a>
+        <a id="license" hidden>Terms of use</a>
+        <a id="download" hidden>Original GLB</a>
+        <a id="atlas" href="/unesco/">Atlas entry</a>
+      </div>
+      <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The viewer uses web-optimized copies of the surveyed models.</p>
+    </aside>
+  </div>
+</main>
+<script src="../route-data.js"></script>
+<script type="module" src="inspect.js"></script>
+</body>
+</html>
