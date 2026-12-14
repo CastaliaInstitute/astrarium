@@ -3301,6 +3301,27 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://geoportal.gov.cz/php/micka/record/basic/CZ-CUZK-DMPOK?dlang=cze
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Ulpia Traiana Sarmizegetusa · Roman amphitheatre
+- File: `ulpia-traiana-amphitheatre-lip3d.glb`
+- Credit: Dante Abate and Massimiliano Pepe · Lip3D Project
+- Source: https://doi.org/10.5281/zenodo.17233320
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Dante Abate and Massimiliano Pepe · Lip3D Project, DOI 10.5281/zenodo.17233320. Survey raster resampled and converted to GLB by Castalia Institute.
+
+## Ulpia Traiana Sarmizegetusa · Great Temple precinct
+- File: `ulpia-traiana-great-temple-lip3d.glb`
+- Credit: Dante Abate and Massimiliano Pepe · Lip3D Project
+- Source: https://doi.org/10.5281/zenodo.17233320
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Dante Abate and Massimiliano Pepe · Lip3D Project, DOI 10.5281/zenodo.17233320. Survey raster resampled and converted to GLB by Castalia Institute.
+
+## Ulpia Traiana Sarmizegetusa · Roman forum
+- File: `ulpia-traiana-roman-forum-lip3d.glb`
+- Credit: Dante Abate and Massimiliano Pepe · Lip3D Project
+- Source: https://doi.org/10.5281/zenodo.17233320
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Attribution: Dante Abate and Massimiliano Pepe · Lip3D Project, DOI 10.5281/zenodo.17233320. Survey raster resampled and converted to GLB by Castalia Institute.
+
 ## UNAM central campus · 1.5 m elevation surface
 - File: `unam-central-campus-inegi-surface-1p5m.glb`
 - Credit: INEGI · Modelo digital de elevación de tipo superficie, 1.5 m
