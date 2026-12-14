@@ -642,6 +642,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://pnoa.ign.es/pnoa-lidar/productos-a-descarga
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Guanajuato historic centre · 5 m elevation surface
+- File: `guanajuato-historic-centre-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825976316
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelos Digitales de Elevación de Alta Resolución LiDAR, con resolución de 5m. Superficie. GRID. F14C43D4. Edición 2012. Recorte y conversión 3D por Castalia Institute.
+
 ## Historic Centre of Guimarães · Castle of Guimarães
 - File: `guimaraes-castle-scan.glb`
 - Credit: VirtualPhoto3D
@@ -719,6 +726,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: ČÚZK / Land Survey Office, ZABAGED® DMP OK
 - Source: https://geoportal.gov.cz/php/micka/record/basic/CZ-CUZK-DMPOK?dlang=cze
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Hospicio Cabañas and surrounding streets · 5 m elevation surface
+- File: `hospicio-cabanas-precinct-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463508953
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F13D65C4. Edición 2016. Recorte y conversión 3D por Castalia Institute.
 
 ## Hôtel Tassel · 2021 airborne lidar
 - File: `hotel-tassel-brussels-urbis-lidar-2021.glb`
@@ -1543,6 +1557,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: antti.kekki
 - Source: https://sketchfab.com/3d-models/cairn-11-in-sammallahdenmaki-finland-6359d7b346c5445594c4bf2a43eb3c3a
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Historic centre of San Miguel de Allende · 5 m elevation surface
+- File: `san-miguel-protective-town-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825010632
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F14C54C3. Edición 2016. Recorte y conversión 3D por Castalia Institute.
 
 ## Santa Maria de Taüll
 - File: `santa-maria-de-taull-vall-de-boi.glb`
