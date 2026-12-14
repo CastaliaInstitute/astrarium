@@ -1,6 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
+import { createEarthApproach } from './earth-approach.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -24,13 +25,17 @@ scene.add(new THREE.HemisphereLight(0xdcecff, 0x56605c, 2.1));
 const sunlight = new THREE.DirectionalLight(0xffedd2, 2.4);
 sunlight.position.set(4, 6, 3);
 scene.add(sunlight);
+const earth = createEarthApproach(() => { needsRender = true; },
+  ready => { $('local-imagery').hidden = !ready; });
+scene.add(earth.ground);
 
-let renderer, asset, catalog, previews, stops, modeledStops;
+let renderer, asset, catalog, previews, anchors, stops, modeledStops, anchor;
 let loadId = 0;
 let animation = null;
 let playlist = null;
 let pointer = null;
 let needsRender = true;
+let viewingEarth = false;
 
 function status(message) {
   if (phase.textContent !== message) phase.textContent = message;
@@ -70,6 +75,8 @@ function availableModels(id) {
 function stopMotion() {
   animation = null;
   playlist = null;
+  viewingEarth = !asset && Boolean(anchor);
+  needsRender = true;
   $('pause').disabled = true;
   $('demo').textContent = 'Play inspection demo';
   $('tour').textContent = 'Play modeled route';
@@ -78,6 +85,7 @@ function stopMotion() {
 
 function flyBy() {
   if (!asset) return;
+  viewingEarth = false;
   animation = { previous: performance.now(), elapsed: 0 };
   $('pause').disabled = false;
 }
@@ -100,6 +108,18 @@ async function selectStop(id, filename, fly = true) {
   modelList.replaceChildren(...options.map(model => new Option(model.name, model.filename)));
   modelList.disabled = options.length === 0;
   const model = options.find(candidate => candidate.filename === filename) || options[0];
+  const stop = stops.find(candidate => String(candidate.id) === id);
+  anchor = anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
+    { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
+  earth.locate(anchor);
+  viewingEarth = Boolean(anchor);
+  $('view-earth').disabled = !anchor;
+  $('position').hidden = !anchor;
+  if (anchor) {
+    const latitude = Math.abs(anchor.lat).toFixed(4) + '° ' + (anchor.lat < 0 ? 'S' : 'N');
+    const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
+    $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
+  }
   $('credit').textContent = model?.credit || '';
   $('coverage').textContent = model?.coverage || '';
   link('source', model?.source);
@@ -140,6 +160,9 @@ async function selectStop(id, filename, fly = true) {
     });
     asset = normalized;
     scene.add(asset);
+    earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null,
+      (bounds.min.y - sphere.center.y) / sphere.radius - .025);
+    viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
     Object.assign(motion, { azimuth: .7, elevation: .42, distance: 3.2 });
@@ -165,15 +188,22 @@ function render(now) {
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
     animation.previous = now;
     const elapsed = animation.elapsed;
+    const earthDuration = anchor ? 2.8 : 0;
+    if (elapsed < earthDuration) {
+      status('Approaching the site from Earth orbit');
+      earth.draw(renderer, camera.aspect, elapsed / earthDuration);
+      return;
+    }
+    const local = elapsed - earthDuration;
     const unit = THREE.MathUtils.smoothstep;
-    const approach = unit(elapsed, 0, 3.2);
-    const inspect = unit(elapsed, 4.8, 8.8);
+    const approach = unit(local, 0, 3.2);
+    const inspect = unit(local, 4.8, 8.8);
     motion.azimuth = -.72 + 1.75 * approach + .7 * inspect;
     motion.elevation = .24 + .23 * approach - .17 * inspect;
     motion.distance = 5 - 2.15 * approach - .73 * inspect;
     target.set(.15 * inspect, -.10 * inspect, 0);
-    status(elapsed < 3.2 ? 'Approaching the model' : elapsed < 4.8 ? 'Flying past the model' : 'Moving in to inspect details');
-    if (elapsed > 10) {
+    status(local < 3.2 ? 'Approaching the model' : local < 4.8 ? 'Flying past the model' : 'Moving in to inspect details');
+    if (local > 10) {
       animation = null;
       if (playlist && playlist.index + 1 < playlist.items.length) {
         playlist.index++;
@@ -181,12 +211,18 @@ function render(now) {
       } else stopMotion();
     }
   }
+  if (viewingEarth && anchor) {
+    earth.draw(renderer, camera.aspect, 0);
+    needsRender = false;
+    return;
+  }
   const radius = motion.distance * Math.cos(motion.elevation);
   offset.set(radius * Math.sin(motion.azimuth), motion.distance * Math.sin(motion.elevation),
     radius * Math.cos(motion.azimuth));
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
   renderer.render(scene, camera);
+  earth.drawLocator(renderer, canvas);
   needsRender = false;
 }
 
@@ -243,6 +279,12 @@ canvas.addEventListener('keydown', event => {
 stopList.addEventListener('change', () => { stopMotion(); selectStop(stopList.value); });
 modelList.addEventListener('change', () => { stopMotion(); selectStop(stopList.value, modelList.value, false); });
 $('flyby').addEventListener('click', () => { stopMotion(); flyBy(); });
+$('view-earth').addEventListener('click', () => {
+  if (!anchor) return;
+  stopMotion();
+  viewingEarth = true;
+  status('Site location on Earth');
+});
 $('pause').addEventListener('click', stopMotion);
 $('closer').addEventListener('click', () => zoom(.8));
 $('farther').addEventListener('click', () => zoom(1.25));
@@ -286,9 +328,12 @@ async function start() {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   };
-  const [properties, library] = await Promise.all([loadJson('../../catalog.json'), loadJson('models.json')]);
+  const [properties, library, placements] = await Promise.all([
+    loadJson('../../catalog.json'), loadJson('models.json'), loadJson('anchors.json').catch(() => ({})),
+  ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
+  anchors = placements;
   stops = window.nautilusHeritage.sites;
   modeledStops = [];
   stops.forEach((stop, position) => {

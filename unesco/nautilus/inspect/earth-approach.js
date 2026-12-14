@@ -1,0 +1,157 @@
+import * as THREE from '/lcars/vendor/three.module.js';
+
+const radiusMetres = 6371008.8;
+const { degToRad, lerp, smoothstep } = THREE.MathUtils;
+
+function frame({ lat, lon }) {
+  const latitude = degToRad(lat);
+  const longitude = degToRad(lon);
+  const up = new THREE.Vector3(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude),
+    -Math.cos(latitude) * Math.sin(longitude));
+  const east = new THREE.Vector3(-Math.sin(longitude), 0, -Math.cos(longitude));
+  const north = new THREE.Vector3().crossVectors(up, east);
+  return { up, east, north };
+}
+
+export function createEarthApproach(onTextureReady, onLocalImagery) {
+  const space = new THREE.Scene();
+  space.background = new THREE.Color(0x07111b);
+  const distantCamera = new THREE.PerspectiveCamera(38, 1, 0.00001, 12);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48),
+    new THREE.MeshBasicMaterial({ color: 0x365c75 }));
+  const texture = new THREE.TextureLoader().load('../earth.jpg', loaded => {
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    loaded.wrapS = THREE.RepeatWrapping;
+    globe.material.color.set(0xffffff);
+    globe.material.map = loaded;
+    globe.material.needsUpdate = true;
+    onTextureReady();
+  });
+  texture.colorSpace = THREE.SRGBColorSpace;
+  space.add(globe);
+
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffb365, depthTest: false }));
+  pin.renderOrder = 2;
+  space.add(pin);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.68, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffbe82, transparent: true, opacity: 0.7, depthTest: false }));
+  ring.renderOrder = 1;
+  space.add(ring);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ color: 0x243540 }));
+  ground.visible = false;
+
+  let anchor;
+  let axes;
+  let modelMetres = 130;
+  let request = 0;
+
+  function locate(value) {
+    request++;
+    ground.material.map?.dispose();
+    ground.material.map = null;
+    ground.material.color.set(0x243540);
+    ground.material.needsUpdate = true;
+    onLocalImagery(false);
+    anchor = value;
+    axes = value ? frame(value) : null;
+    ground.visible = false;
+    if (!axes) return;
+    pin.position.copy(axes.up).multiplyScalar(1.0002);
+    ring.position.copy(pin.position);
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axes.up);
+  }
+
+  function placeSurface(metresPerUnit, y) {
+    if (!axes) return;
+    modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
+    const bearing = degToRad(anchor.bearing || 0);
+    const { up, east, north } = axes;
+    const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
+    const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
+    const geometry = new THREE.PlaneGeometry(46, 46, 34, 34);
+    geometry.rotateX(-Math.PI / 2);
+    const positions = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
+    const centreU = (anchor.lon + 180) / 360;
+    let west = Infinity, eastBound = -Infinity, south = Infinity, northBound = -Infinity;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i) * modelMetres;
+      const z = positions.getZ(i) * modelMetres;
+      const point = up.clone().multiplyScalar(radiusMetres).addScaledVector(xAxis, x)
+        .addScaledVector(zAxis, z).normalize();
+      const lon = Math.atan2(-point.z, point.x);
+      const u = (lon + Math.PI) / (2 * Math.PI);
+      const longitude = (u + Math.round(centreU - u)) * 360 - 180;
+      const latitude = THREE.MathUtils.radToDeg(Math.asin(point.y));
+      uv.setXY(i, longitude, latitude);
+      west = Math.min(west, longitude);
+      eastBound = Math.max(eastBound, longitude);
+      south = Math.min(south, latitude);
+      northBound = Math.max(northBound, latitude);
+      const curvature = -(x * x + z * z) / (2 * radiusMetres * modelMetres);
+      positions.setY(i, y + curvature);
+    }
+    ground.geometry.dispose();
+    ground.geometry = geometry;
+    ground.visible = true;
+    if (west < -180 || eastBound > 180 || south < -85 || northBound > 85) return;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
+    }
+    const params = new URLSearchParams({
+      SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', SRS: 'EPSG:4326',
+      BBOX: [west, south, eastBound, northBound].map(degrees => degrees.toFixed(7)).join(','),
+      WIDTH: '1024', HEIGHT: '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
+    });
+    const current = request;
+    new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params, imagery => {
+      if (current !== request) {
+        imagery.dispose();
+        return;
+      }
+      imagery.colorSpace = THREE.SRGBColorSpace;
+      ground.material.map = imagery;
+      ground.material.color.set(0xd8dedb);
+      ground.material.needsUpdate = true;
+      onLocalImagery(true);
+      onTextureReady();
+    }, undefined, () => {});
+  }
+
+  function draw(renderer, aspect, phase) {
+    if (!axes) return;
+    const { up, east, north } = axes;
+    const zoom = smoothstep(phase, 0, 1);
+    const arrivalHeight = Math.max(.0013, modelMetres * 14 / radiusMetres);
+    const height = Math.exp(lerp(Math.log(2.15), Math.log(arrivalHeight), zoom));
+    const relativeHeight = height / 2.15;
+    distantCamera.aspect = aspect;
+    distantCamera.up.copy(north);
+    distantCamera.position.copy(up).multiplyScalar(1 + height)
+      .addScaledVector(east, -.42 * relativeHeight).addScaledVector(north, .24 * relativeHeight);
+    distantCamera.lookAt(up.clone().multiplyScalar(smoothstep(phase, 0, .65)));
+    distantCamera.updateProjectionMatrix();
+    pin.scale.setScalar(Math.max(.000025, .016 * relativeHeight));
+    ring.scale.setScalar(Math.max(.00011, .052 * relativeHeight));
+    renderer.render(space, distantCamera);
+  }
+
+  function drawLocator(renderer, canvas) {
+    if (!axes) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const size = Math.round(Math.min(w * .24, h * .29, 138));
+    const x = w - size - 11;
+    renderer.setScissorTest(true);
+    renderer.setViewport(x, 11, size, size);
+    renderer.setScissor(x, 11, size, size);
+    draw(renderer, 1, 0);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+  }
+
+  return { ground, locate, placeSurface, draw, drawLocator };
+}

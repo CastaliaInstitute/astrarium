@@ -15,6 +15,9 @@ canvas:active{cursor:grabbing}
 #phase{position:absolute;top:0;left:12px;right:12px;margin:8px 0;padding:4px 8px;background:#07111be0;color:var(--ink);pointer-events:none}
 .controls,.links{display:flex;flex-wrap:wrap;gap:8px}
 #camera-controls{padding:10px;border-top:1px solid var(--edge)}
+.earth-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 10px 10px}
+#position,#local-imagery{margin:0;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+#local-imagery{flex-basis:100%;font-size:11px}
 aside{min-width:0;padding:14px;border:1px solid var(--edge)}
 button,select{font:inherit;color:inherit;background:#142437;border:1px solid var(--edge);border-radius:3px;padding:6px 9px}
 button:disabled,select:disabled{opacity:.5}

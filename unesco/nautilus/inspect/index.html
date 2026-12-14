@@ -14,14 +14,19 @@
     <p id="availability"></p>
   </header>
   <div class="layout">
-    <section class="viewer" aria-label="3D model">
-      <canvas id="scene" tabindex="0" aria-label="3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
+    <section class="viewer" aria-label="Earth approach and 3D model">
+      <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
       <p id="phase" role="status"></p>
       <div id="camera-controls" class="controls">
         <button id="flyby" type="button" disabled>Fly by model</button>
         <button id="pause" type="button" disabled>Pause camera</button>
         <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
         <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
+      </div>
+      <div class="earth-tools">
+        <button id="view-earth" type="button" disabled>View on Earth</button>
+        <p id="position" hidden></p>
+        <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
       </div>
     </section>
     <aside>
@@ -43,7 +48,7 @@
         <a id="download" hidden>Original GLB</a>
         <a id="atlas" href="/unesco/">Atlas entry</a>
       </div>
-      <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The viewer uses web-optimized copies of the surveyed models.</p>
+      <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom. The globe uses NASA Blue Marble imagery.</p>
     </aside>
   </div>
 </main>
