@@ -1,7 +1,14 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createAluminumSaucer } from '/lcars/models/aluminum-saucer.js';
 
-export function escortPosition(camera, framing, position) {
+function framingDistance(distance) {
+  const scaled = distance * .57;
+  const transition = THREE.MathUtils.clamp(1.26 - scaled, 0, .24);
+  return scaled < 1.02 ? scaled : 1.14 - transition * transition / .48;
+}
+
+export function escortPosition(camera, distance, position) {
+  const framing = framingDistance(distance);
   position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
   return camera.localToWorld(position);
 }
@@ -63,8 +70,8 @@ export function createNautilusEscort(scene) {
   return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward) {
     ship.visible = show;
     if (show) {
-      const framing = Math.min(1.14, distance * .57);
-      ship.position.copy(escortPosition(camera, framing, position));
+      const framing = framingDistance(distance);
+      ship.position.copy(escortPosition(camera, distance, position));
       ship.scale.setScalar(.050 * framing * Math.min(1, camera.aspect));
       if (minimumRadius) {
         const safeRadius = minimumRadius(ship.position) + hullRadius * ship.scale.x;

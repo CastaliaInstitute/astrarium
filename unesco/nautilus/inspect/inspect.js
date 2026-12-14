@@ -407,8 +407,8 @@ function warmNextLeg(now) {
 
 function inspectionPose(local, terrain, cave, pose, aim) {
   const unit = THREE.MathUtils.smoothstep;
-  const approach = unit(local, 0, 4.2);
-  const pass = unit(local, 2.4, 15.5);
+  const approach = THREE.MathUtils.smootherstep(local, 0, 4.2);
+  const pass = unit(local, 2.4, cave ? 15.5 : 17.5);
   const inspect = unit(local, 5.7, 9.5);
   const depart = unit(local, 15, 19);
   pose.azimuth = -.9 + .76 * approach + 1.24 * pass + 1.12 * depart;
@@ -434,7 +434,7 @@ function inspectionTrack(time, terrain, cave, position) {
   inspectionPose(time, terrain, cave, trackingPose, trackingAim);
   placeCamera(trackingCamera, trackingPose, trackingAim);
   trackingCamera.aspect = camera.aspect;
-  return escortPosition(trackingCamera, Math.min(1.14, trackingPose.distance * .57), position);
+  return escortPosition(trackingCamera, trackingPose.distance, position);
 }
 
 function placeCamera(view, { distance, elevation, azimuth }, aim) {
