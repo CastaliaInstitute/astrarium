@@ -149,7 +149,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
   scene.add(earth);
   const coverage = Array.from({ length: 9 }, () => new THREE.Vector4(1, 1, -1, -1));
   const cache = new Map();
-  let active = new Map(), pending = 0, nextUpdate = 0, imageryCount = 0;
+  let active = new Map(), pending = 0, nextUpdate = 0, imageryCount = 0, detailReady = false;
   const raw = document.createElement('canvas');
   const ctx = raw.getContext('2d', { willReadFrequently: true });
 
@@ -229,6 +229,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
     }
     const next = new Map();
     const open = new Set();
+    detailReady = false;
     let splits = 0;
     const maxZoom = sharpen ? imageryZoom : elevationZoom;
     const consider = tile => {
@@ -241,11 +242,14 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
       const width = 2 * Math.PI * radius * Math.cos(lat) / tile.count;
       const du = wrap(u - (tile.x + .5) / tile.count + .5, 1) - .5;
       const dv = v - (tile.y + .5) / tile.count;
+      const containsFlight = Math.floor(wrap(u, 1) * tile.count) === tile.x &&
+        clamp(Math.floor(v * tile.count), 0, tile.count - 1) === tile.y;
       const distance = Math.hypot(
         Math.max(0, Math.abs(du * tile.count) - .46) * width,
         Math.max(0, Math.abs(dv * tile.count) - .46) * width, Math.max(55, flyingHeight));
       const projectedPixels = width * Math.min(900, viewportHeight) / Math.max(distance, 60);
-      if (splits < 20 && tile.z < maxZoom && distance < width * 1.1 && projectedPixels > 240) {
+      const needsRefinement = tile.z < maxZoom && distance < width * 1.1 && projectedPixels > 240;
+      if (splits < 20 && needsRefinement) {
         const children = [[0,0],[1,0],[0,1],[1,1]].map(([x,y]) => address(tile.z+1, tile.x*2+x, tile.y*2+y));
         for (const child of children) {
           open.add(child.key);
@@ -261,6 +265,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
           return;
         }
       }
+      if (containsFlight) detailReady = Boolean(tile.photo) && !needsRefinement;
       next.set(tile.key, tile);
     };
     roots.forEach((tile, i) => {
@@ -304,5 +309,6 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
       !inside(hit.point, reefBounds) && !inside(hit.point, detailBounds));
   }
 
-  return { rebase, update, sample, pick, coverage, get tiles() { return active.size; }, get photos() { return imageryCount; } };
+  return { rebase, update, sample, pick, coverage, get detailReady() { return detailReady; },
+    get tiles() { return active.size; }, get photos() { return imageryCount; } };
 }

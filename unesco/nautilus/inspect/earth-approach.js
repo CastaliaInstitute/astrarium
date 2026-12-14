@@ -307,7 +307,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const { lat, lon } = coordinates(eye.clone().normalize());
       streamedTerrain.update(performance.now(), degToRad(lat), degToRad(lon),
         Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight, true);
-      transferHasTerrain = streamedTerrain.photos > 0 &&
+      transferHasTerrain = streamedTerrain.detailReady &&
         Number.isFinite(streamedTerrain.sample(degToRad(lat), degToRad(lon)));
       streamScene.visible = true;
     }
