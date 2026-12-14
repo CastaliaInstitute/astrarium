@@ -12,8 +12,8 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=333';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=336';
+import { landmarks } from './saucer-landmark-catalog.js?v=364';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
@@ -21,7 +21,7 @@ import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-proje
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=332';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=319';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -882,7 +882,7 @@ async function start() {
     if (!detail) return;
     const x = detail.point.dot(east) * earthRadius, z = detail.point.dot(south) * earthRadius;
     const covered = !detail.woodland && Number.isFinite(streamed.sample(detail.lat, detail.lon));
-    detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000 && !(covered && detail.landmark);
+    detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000 && !(covered && detail.landmark && !detail.aerial);
     for (const tree of detail.group.children.slice(1)) tree.visible = !covered;
     if (!detail.group.visible) return;
     detail.group.position.set(x, detail.elevation - (x * x + z * z) / (2 * earthRadius), z);
@@ -912,7 +912,8 @@ async function start() {
     try {
       const site = { latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) };
       const localTerrain = driveway ? monumentDriveway.terrain : landmark && {
-        dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor
+        dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor,
+        aerial: landmark.aerial && './models/landmarks/' + landmark.aerial
       };
       const next = await loadLandingTerrain(site, request.signal, localTerrain);
       if (request.signal.aborted) {
@@ -970,7 +971,7 @@ async function start() {
       const model = await landmarkScenery.load(landmark);
       chooseCamera('follow');
       domain = 'earth';
-      const approach = Math.max(250, landmark.height * 1.5) / earthRadius / radians;
+      const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
       configureCourse(landmark);
       model.position.copy(landmarkScenery.place(landmark));
@@ -998,7 +999,7 @@ async function start() {
       const landmark = landmarks.find(item => item.id === select.value);
       const credits = $('landmarkCredits');
       credits.href = landmark.source;
-      credits.textContent = 'Model by ' + landmark.credit;
+      credits.textContent = (landmark.route ? 'Mapped route by ' : 'Model by ') + landmark.credit;
       credits.hidden = false;
       return landmark;
     }
@@ -2304,7 +2305,8 @@ async function start() {
       if (hit.landmark) {
         const landmark = hit.landmark;
         inspector.open({ title: landmark.name, category: 'Landmark',
-          facts: [['Coordinates', location], ['Model height', landmark.height + ' m']],
+          facts: [['Coordinates', location], landmark.route ? ['Model', 'Mapped Mutianyu ridge, roughly 2.3 km'] :
+            ['Model height', landmark.height + ' m']],
           links: [[landmark.credit, landmark.source]], target: landmark,
           nearby: { latitude, longitude } }, hit.point, layer);
         return;
@@ -2419,10 +2421,10 @@ async function start() {
       } else setWindowCamera(camera, cabin, cameraView, cameraAim);
     } else if (inspectedLandmark && domain === 'earth') {
       const landmark = inspectedLandmark;
-      const distance = Math.max(landmark.viewDistance ?? 205, landmark.height * 1.85);
+      const distance = Math.max(landmark.viewDistance ?? 205, (landmark.height ?? landmark.viewHeight) * 1.85);
       orbit.set(distance * Math.max(1, .68 / camera.aspect) * cameraZoom,
         clamp(1.23 + cameraPitch, .14, 1.48), .57 + cameraYaw);
-      cameraAim.copy(landmarkScenery.place(landmark)).y += landmark.height * .43;
+      cameraAim.copy(landmarkScenery.place(landmark)).y += landmark.viewHeight ?? landmark.height * .43;
       camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
     } else {
       cameraAim.copy(ship.position);
