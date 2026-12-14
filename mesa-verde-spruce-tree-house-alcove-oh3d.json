@@ -1,0 +1,59 @@
+{
+  "url": "https://raw.githubusercontent.com/CastaliaInstitute/astrarium/f3e6cae11a5abd7b988011ecce9b302bd09fbecf/mesa-verde-spruce-tree-house-alcove-oh3d.glb",
+  "record": {
+    "name": "Spruce Tree House cliff dwelling",
+    "filename": "mesa-verde-spruce-tree-house-alcove-oh3d.glb",
+    "coverage": "Partial property",
+    "credit": "CyArk, Texas Tech University, University of California at Berkeley, INSIGHT · Open Heritage 3D",
+    "source": "https://doi.org/10.26301/5vwp-yh91",
+    "viewer": "https://pointcloud.ucsd.edu/archive_temp/oh3d_store/oh3d-vis/base_potree_template/?doi=5vwp-yh91&vtype=oh3d",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "geometry": {
+      "kind": "potree",
+      "pointLimit": 8000000,
+      "tiles": [
+        {
+          "url": "https://pointcloud.ucsd.edu/archive_temp/oh3d_store/oh3d-vis/datasets/5vwp-yh91/potree/5vwp-yh91_lidar_terrestrial/metadata.json",
+          "bytes": 2231,
+          "sha256": "14ba824149c8064540f396883b11bfcee54e56a1edfc0581614ee28471d1c34d"
+        }
+      ],
+      "crop": {
+        "bounds": [
+          722947.727,
+          4118143.12,
+          723101.431,
+          4118282.753
+        ],
+        "crs": "EPSG:26912"
+      },
+      "localColorCrop": [
+        [
+          0,
+          4.963,
+          -139.633
+        ],
+        [
+          153.704,
+          53.024,
+          0
+        ]
+      ]
+    },
+    "points": 1836333,
+    "notes": "Spruce Tree House alcove and masonry from 1,836,333 colorized terrestrial laser samples. Highest detail included is approximately 2.2 cm nominal spacing. Spotty color and coverage gaps reflect the source scan. Registered to the canyon using a UTM interpretation of the published local coordinates.",
+    "bytes": 7221012,
+    "sha256": "f5d07468d76014fa1062fb107cd7630d81e66a16b7ce9e98e2278666629f5822",
+    "metricScale": true,
+    "inspectionAzimuth": -2.6
+  },
+  "anchor": {
+    "lat": 37.183750769,
+    "lon": -108.487590676,
+    "bearing": 1.52,
+    "basis": "Inferred UTM zone 12N",
+    "elevationMetres": 2106.284
+  },
+  "inspectionStatus": "Staged for review. Photogrammetric masonry detail and integration with the canyon surface still need validation."
+}
