@@ -68,18 +68,23 @@ export function createNautilusEscort(scene) {
     return { lens, light, beam, side: index === 0 ? -1 : 1 };
   });
 
-  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward) {
+  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward, placement) {
     ship.visible = show;
     if (show) {
       const framing = framingDistance(distance);
       ship.position.copy(escortPosition(camera, distance, position));
       ship.scale.setScalar(.050 * framing * Math.min(1, camera.aspect));
+      if (placement) {
+        ship.position.lerp(placement.ship, placement.weight);
+        ship.scale.lerp(placement.scale, placement.weight);
+      }
       if (minimumRadius) {
         const safeRadius = minimumRadius(ship.position) + hullRadius * ship.scale.x;
         if (ship.position.length() < safeRadius) ship.position.setLength(safeRadius);
       }
       if (forward && forward.lengthSq() > 1e-18) direction.copy(forward).normalize();
       else direction.subVectors(target, ship.position).normalize();
+      if (placement) direction.lerp(placement.forward, placement.weight).normalize();
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       side.crossVectors(direction, up).normalize();
       up.crossVectors(side, direction).normalize();

@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=preflight-1';
+import { createEarthApproach } from './earth-approach.js?v=preflight-2';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js';
@@ -510,6 +510,19 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
   view.updateMatrixWorld();
 }
 
+function fadeDrivewayFrame() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const frame = document.createElement('canvas');
+  frame.width = canvas.width;
+  frame.height = canvas.height;
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.getContext('2d').drawImage(canvas, 0, 0);
+  canvas.after(frame);
+  frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out' })
+    .finished.then(() => frame.remove(), () => frame.remove());
+}
+
 function render(now) {
   if (launch) {
     const corridorReady = earth.prepareTransit(renderer, launch.flight, now, 1);
@@ -525,10 +538,12 @@ function render(now) {
     launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
     if (launch.elapsed >= launch.scene.duration) {
       const { from } = launch.scene;
+      const { departure } = launch.flight;
+      fadeDrivewayFrame();
       launch.scene.dispose();
       launch = null;
       preflightStatus('');
-      playStop(from);
+      playStop(from, departure);
     }
     return;
   }
@@ -631,7 +646,7 @@ function render(now) {
 async function prepareDriveway(route, validRoute, shortRoute) {
   preflightStatus('Checking driveway elevation and imagery.');
   try {
-    const { createDrivewayLaunch } = await import('./driveway-launch.js?v=preflight-1');
+    const { createDrivewayLaunch } = await import('./driveway-launch.js?v=preflight-2');
     const scene = await createDrivewayLaunch();
     if (playlist !== route) {
       scene.dispose();
@@ -644,7 +659,8 @@ async function prepareDriveway(route, validRoute, shortRoute) {
     }
     if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
     const arc = flightArc(scene.from, to);
-    launch = { scene, flight: { arc, distance: arc.angle / Math.PI }, elapsed: 0, previous: null };
+    const departure = earth.drivewayPose(scene.from, scene.handoff);
+    launch = { scene, flight: { arc, distance: arc.angle / Math.PI, departure }, elapsed: 0, previous: null };
     flightControls();
   } catch (error) {
     if (playlist !== route) return;

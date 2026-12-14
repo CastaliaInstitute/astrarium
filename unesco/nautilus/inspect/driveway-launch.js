@@ -40,22 +40,31 @@ export async function createDrivewayLaunch() {
   const aim = new THREE.Vector3();
   const from = { lat: monumentDriveway.latitude, lon: monumentDriveway.longitude };
 
+  function positionCamera(aspect, elapsed) {
+    const lift = THREE.MathUtils.smoothstep(elapsed, liftOff, duration);
+    const departure = THREE.MathUtils.smoothstep(elapsed, 4, duration);
+    ship.position.copy(forward).multiplyScalar(58 * departure);
+    ship.position.y = ground + wheelClearance * hullMetresPerUnit + 219 * lift + 14 * departure;
+    setUnderway(elapsed > liftOff);
+    updateLandingGear(elapsed < 3.1);
+    camera.aspect = aspect;
+    camera.position.copy(ship.position).addScaledVector(side, 15 + 15 * departure)
+      .addScaledVector(forward, -15 - 29 * departure);
+    camera.position.y += 21 - 5 * lift;
+    aim.copy(ship.position).addScaledVector(forward, 1.6 + 18 * departure);
+    camera.lookAt(aim);
+    camera.updateProjectionMatrix();
+  }
+
+  positionCamera(1, duration);
+  const handoff = {
+    eye: camera.position.clone(), aim: aim.clone(), ship: ship.position.clone(),
+    forward: forward.clone(), elevation: terrain.elevation, fov: camera.fov, scale: ship.scale.y,
+  };
   return {
-    duration, from, liftOff,
+    duration, from, liftOff, handoff,
     draw(renderer, aspect, elapsed) {
-      const lift = THREE.MathUtils.smoothstep(elapsed, liftOff, 6.2);
-      const departure = THREE.MathUtils.smoothstep(elapsed, 4, duration);
-      ship.position.copy(forward).multiplyScalar(58 * departure);
-      ship.position.y = ground + wheelClearance * hullMetresPerUnit + 31 * lift + 14 * departure;
-      setUnderway(elapsed > liftOff);
-      updateLandingGear(elapsed < 3.1);
-      camera.aspect = aspect;
-      camera.position.copy(ship.position).addScaledVector(side, 15 + 15 * departure)
-        .addScaledVector(forward, -15 - 29 * departure);
-      camera.position.y += 21 - 5 * lift;
-      aim.copy(ship.position).addScaledVector(forward, 1.6 + 18 * departure);
-      camera.lookAt(aim);
-      camera.updateProjectionMatrix();
+      positionCamera(aspect, elapsed);
       renderer.render(scene, camera);
     },
     dispose: () => terrain.dispose(),

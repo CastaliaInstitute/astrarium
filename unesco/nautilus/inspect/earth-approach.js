@@ -1,9 +1,10 @@
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js';
+import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
 import { elevationSampler } from './earth-elevation.js';
 import { localWorldImagery } from './earth-imagery.js';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
 import { flightArc, coordinates } from './navigation-map.js';
+import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
 
 const radiusMetres = 6371008.8;
 const flightCeiling = 40000 * .3048 / radiusMetres;
@@ -55,11 +56,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     space.add(sun);
   }
 
-  function renderSpace(renderer, position, framingDistance, minimumRadius, forward) {
+  function renderSpace(renderer, position, framingDistance, minimumRadius, forward, placement) {
     if (escort) {
       distantCamera.updateMatrixWorld();
       escort(distantCamera, position, framingDistance ??
-        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false, 7, minimumRadius, forward);
+        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false, 7, minimumRadius, forward, placement);
     }
     renderer.render(space, distantCamera);
   }
@@ -247,6 +248,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function draw(renderer, aspect, phase, startHeight = 2.15) {
     if (!axes) return;
+    distantCamera.fov = 38;
     streamScene.visible = false;
     const { up, east, north } = axes;
     const zoom = smoothstep(phase, 0, 1);
@@ -285,6 +287,16 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return { eye: transform(eye, true), aim: transform(aim, false) };
   }
 
+  function drivewayPose(location, pose) {
+    const { up, east, north } = frame(location);
+    const point = local => up.clone().multiplyScalar(1 + (pose.elevation + local.y) / radiusMetres)
+      .addScaledVector(east, local.x / radiusMetres).addScaledVector(north, -local.z / radiusMetres);
+    return {
+      eye: point(pose.eye), aim: point(pose.aim), ship: point(pose.ship), fov: pose.fov,
+      scale: new THREE.Vector3(hullLengthScale, 1, 1).multiplyScalar(pose.scale / radiusMetres),
+      forward: east.multiplyScalar(pose.forward.x).addScaledVector(north, -pose.forward.z).normalize(),
+    };
+  }
   function transitPose(flight, phase) {
     const { arc, distance, departure, arrival } = flight;
     const progress = smoothstep(phase, 0, 1);
@@ -365,6 +377,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
     const clearance = 160 / radiusMetres;
     const terrainRadius = groundRadius(eye);
+    const departure = flight.departure;
+    const weight = departure?.ship ? 1 - smoothstep(phase, 0, .12) : 0;
     // Start climbing while a ridge is still ahead and ease down after passing it.
     const routeStep = .0008 / (1.5 * flight.arc.angle + .002);
     const height = eye.length();
@@ -373,7 +387,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const fraction = sample / 8;
       const ahead = transitPose(flight, Math.min(1, phase + routeStep * fraction)).eye;
       const shortfall = groundRadius(ahead) + clearance - ahead.length();
-      lift = Math.max(lift, shortfall * (1 - smoothstep(fraction, 0, 1)));
+      lift = Math.max(lift, shortfall * (1 - weight) * (1 - smoothstep(fraction, 0, 1)));
     }
     const now = performance.now();
     const previous = flight.clearanceLift;
@@ -384,6 +398,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     flight.clearanceLift = { value: lift, phase, time: now };
     eye.setLength(Math.min(1 + flightCeiling, height + lift));
     distantCamera.aspect = aspect;
+    distantCamera.fov = weight ? lerp(38, departure.fov, weight) : 38;
     distantCamera.position.copy(eye);
     distantCamera.up.copy(position);
     distantCamera.lookAt(aim);
@@ -392,7 +407,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const forward = transitPose(flight, Math.min(1, phase + .0002)).eye
       .sub(transitPose(flight, Math.max(0, phase - .0002)).eye);
     renderSpace(renderer, aim, (eye.length() - terrainRadius) * .85,
-      point => groundRadius(point) + clearance / 3, forward);
+      point => groundRadius(point) + clearance / 3, forward, weight ? { ...departure, weight } : null);
     pin.visible = ring.visible = true;
     return progress;
   }
@@ -411,5 +426,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, advanceTransit, prepareTransit };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
 }
