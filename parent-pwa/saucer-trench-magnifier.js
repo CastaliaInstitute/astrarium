@@ -10,15 +10,18 @@ export function createTrenchMagnifier(scene, ship) {
   hardware.visible = false;
   scene.add(hardware);
 
-  const brass = new THREE.MeshStandardMaterial({ color: 0xecac51, metalness: .57, roughness: .32,
-    emissive: 0x7d4922, emissiveIntensity: .35 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0xa4b5b9, metalness: .60, roughness: .32,
-    emissive: 0x405765, emissiveIntensity: .48 });
-  const gasket = new THREE.MeshStandardMaterial({ color: 0x293644, roughness: .83 });
-  const glow = new THREE.MeshBasicMaterial({ color: 0xa9f5ff });
-  const lensGlass = new THREE.MeshBasicMaterial({ color: 0x6dd5e2, opacity: .19, transparent: true,
-    depthWrite: false, side: THREE.DoubleSide });
-  const jointGeometry = new THREE.SphereGeometry(1, 16, 10);
+  const blue = new THREE.MeshStandardMaterial({color:0x337ed0, metalness:.27, roughness:.33,
+    emissive:0x194987, emissiveIntensity:.65});
+  const yellow = new THREE.MeshStandardMaterial({color:0xffd94c, metalness:.19, roughness:.34,
+    emissive:0x8d6514, emissiveIntensity:.62});
+  const green = new THREE.MeshStandardMaterial({color:0x4bc95d, metalness:.20, roughness:.34,
+    emissive:0x185e26, emissiveIntensity:.64});
+  const lime = new THREE.MeshStandardMaterial({color:0x9ee95e, metalness:.13, roughness:.31,
+    emissive:0x4d911d, emissiveIntensity:.35});
+  const dark = new THREE.MeshStandardMaterial({color:0x18383a, roughness:.68});
+  const glassTint = new THREE.MeshBasicMaterial({color:0x6ef1d3, opacity:.27, transparent:true,
+    depthWrite:false, side:THREE.DoubleSide});
+  const jointGeometry = new THREE.SphereGeometry(1, 20, 12);
 
   function mesh(parent, geometry, material) {
     const part = new THREE.Mesh(geometry, material);
@@ -26,26 +29,41 @@ export function createTrenchMagnifier(scene, ship) {
     return part;
   }
 
-  const base = mesh(hardware, jointGeometry, gasket);
-  base.scale.setScalar(.54);
-  const elbow = mesh(hardware, jointGeometry, brass);
-  elbow.scale.setScalar(.32);
-  const barrels = [
-    mesh(hardware, new THREE.CylinderGeometry(.30, .36, 1, 16), brass),
-    mesh(hardware, new THREE.CylinderGeometry(.19, .25, 1, 16), steel),
-    mesh(hardware, new THREE.CylinderGeometry(.11, .15, 1, 16), steel)
-  ];
+  function joint(radius) {
+    const part = mesh(hardware,jointGeometry,yellow);
+    part.scale.setScalar(radius);
+    return part;
+  }
+
+  function rod(top, bottom) {
+    return mesh(hardware,new THREE.CylinderGeometry(top,bottom,1,16),blue);
+  }
+
+  function profile(points) {
+    return new THREE.LatheGeometry(points.map(([r,z]) => new THREE.Vector2(r,z)),40).rotateX(Math.PI/2);
+  }
+
+  const base = joint(.49), elbow = joint(.46), wrist = joint(.38), scopeJoint = joint(.24);
+  const firstLink = rod(.23,.28), secondLink = rod(.18,.23), lensLink = rod(.14,.17), scopeLink = rod(.13,.15);
+
   const head = new THREE.Group();
   hardware.add(head);
-  mesh(head, new THREE.TorusGeometry(.79,.109,12,40), brass);
-  mesh(head, new THREE.TorusGeometry(.666,.048,9,36), gasket);
-  mesh(head, new THREE.CircleGeometry(.645, 40), lensGlass);
-  for (let i = 0; i < 4; i++) {
-    const angle = Math.PI * i / 2 + .35;
-    const light = mesh(head, jointGeometry, glow);
-    light.position.set(.79*Math.cos(angle),.79*Math.sin(angle),.105);
-    light.scale.setScalar(.055);
-  }
+  mesh(head,profile([[0,-.56],[.25,-.54],[.49,-.45],[.79,-.30],[1.01,-.08],[1.16,.16],
+    [1.16,.25],[1.06,.31],[1.01,.24],[.94,.09],[.73,-.14],[.41,-.29],[0,-.33]]),green);
+  mesh(head,new THREE.TorusGeometry(1.10,.067,10,48),lime).position.z=.257;
+  mesh(head,new THREE.CircleGeometry(.91,48),glassTint).position.z=.245;
+  mesh(head,new THREE.TorusGeometry(.285,.055,10,32),yellow).position.z=.288;
+  mesh(head,profile([[0,-.18],[.22,-.18],[.29,.04],[.23,.37],[.16,.46],[0,.46]]),blue);
+  mesh(head,new THREE.CircleGeometry(.154,28),glassTint).position.z=.468;
+
+  const finder = new THREE.Group();
+  hardware.add(finder);
+  mesh(finder,profile([[0,-1.15],[.31,-1.15],[.40,-1],[.46,-.83],[.46,-.30],[.41,-.21],
+    [.41,.11],[.34,.23],[.30,.61],[.25,.87],[.22,.93],[.17,.93],[.17,.83],[0,.83]]),green);
+  mesh(finder,new THREE.TorusGeometry(.407,.055,10,36),lime).position.z=-.26;
+  mesh(finder,new THREE.TorusGeometry(.224,.043,10,28),lime).position.z=.88;
+  mesh(finder,new THREE.CircleGeometry(.176,28),dark).position.z=.892;
+  mesh(finder,new THREE.CircleGeometry(.14,28),glassTint).position.z=.898;
 
   const target = new THREE.WebGLRenderTarget(512, 512, { minFilter: THREE.LinearFilter });
   const overlay = new THREE.Scene();
@@ -54,19 +72,19 @@ export function createTrenchMagnifier(scene, ship) {
   const surround = new THREE.Group();
   overlay.add(surround);
   const rim = mesh(surround, new THREE.RingGeometry(.955,1.03,64),
-    new THREE.MeshBasicMaterial({ color: 0xc89449, transparent: true, depthTest: false }));
+    new THREE.MeshBasicMaterial({ color: 0x71bc43, transparent: true, depthTest: false }));
   const trim = mesh(surround, new THREE.RingGeometry(.922,.96,64),
-    new THREE.MeshBasicMaterial({ color: 0x15282d, transparent: true, depthTest: false }));
+    new THREE.MeshBasicMaterial({ color: 0x254a38, transparent: true, depthTest: false }));
   const glass = mesh(surround, new THREE.CircleGeometry(.93,64),
     new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, depthTest: false, toneMapped: false }));
 
   const surveyCamera = new THREE.PerspectiveCamera(51, 1, .16, 420);
   const anchor = point(), mountTip = point(), tip = point(), bend = point(), join = point(), direction = point();
   const targetPosition = point(), wantedPosition = point(), overviewAim = point(), overviewEye = point();
-  const sourceAim = point(), lensNormal = point(), lensFacing = point();
+  const sourceAim = point(), lensNormal = point(), lensFacing = point(), finderTip = point();
   let extension = 0, cropOpacity = 0, ready = false, grabAt = -Infinity;
 
-  function sleeve(part, from, to) {
+  function setLink(part, from, to) {
     direction.subVectors(to, from);
     part.scale.y = Math.max(.01,direction.length());
     part.position.addVectors(from,to).multiplyScalar(.5);
@@ -83,8 +101,8 @@ export function createTrenchMagnifier(scene, ship) {
       return flightCamera;
     }
 
-    ship.localToWorld(anchor.set(1.66,-.31,.64));
-    ship.localToWorld(mountTip.set(1.94,-.37,.83));
+    ship.localToWorld(anchor.set(1.38,-.39,.56));
+    ship.localToWorld(mountTip.set(1.66,-.44,.62));
     if (macroCamera) {
       // The observer at the lens sits just ahead of the glass.
       macroCamera.getWorldDirection(tip);
@@ -97,16 +115,25 @@ export function createTrenchMagnifier(scene, ship) {
     }
     const reach = smoothstep(extension, 0, 1);
     tip.copy(mountTip).lerp(targetPosition, reach);
-    bend.copy(anchor).lerp(tip,.42);
-    bend.y += 1.42*reach;
-    join.copy(bend).lerp(tip,.58);
+    bend.copy(anchor).lerp(tip,.40);
+    bend.y -= .44*reach;
+    join.copy(bend).lerp(tip,.55);
+    join.y -= .42*reach;
+    finderTip.copy(join).lerp(tip,.14);
+    finderTip.y += .18 + 2.31*reach;
+
     base.position.copy(anchor);
     elbow.position.copy(bend);
-    sleeve(barrels[0],anchor,bend);
-    sleeve(barrels[1],bend,join);
-    sleeve(barrels[2],join,tip);
+    wrist.position.copy(join);
+    scopeJoint.position.copy(finderTip);
+    setLink(firstLink,anchor,bend);
+    setLink(secondLink,bend,join);
+    setLink(lensLink,join,tip);
+    setLink(scopeLink,join,finderTip);
     head.position.copy(tip);
-    head.scale.setScalar(.44+.56*reach);
+    head.scale.setScalar(.38+.82*reach);
+    finder.position.copy(finderTip);
+    finder.scale.setScalar(.18+.97*reach);
 
     // Pull out to an external angle for the survey and restore the previous view on stow.
     const narrow = flightCamera.aspect < .9;
@@ -116,6 +143,9 @@ export function createTrenchMagnifier(scene, ship) {
     overviewEye.set(-31, 17, -13).multiplyScalar(narrow ? 1.72 : 1.24).add(overviewAim);
     lensFacing.subVectors(overviewEye,tip).normalize().lerp(lensNormal,.32).add(tip);
     head.lookAt(lensFacing);
+    finder.quaternion.copy(head.quaternion);
+    finder.rotateY(.98);
+    finder.rotateX(-.19);
     flightCamera.getWorldDirection(sourceAim).multiplyScalar(24).add(flightCamera.position);
     surveyCamera.aspect = flightCamera.aspect;
     surveyCamera.position.copy(flightCamera.position).lerp(overviewEye,blend);
@@ -136,10 +166,17 @@ export function createTrenchMagnifier(scene, ship) {
     if (!camera || cropOpacity < .005) return;
     if (now - grabAt >= 34) {
       const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      renderer.render(scene,camera);
-      renderer.setRenderTarget(previous);
-      grabAt = now;
+      const visible = hardware.visible;
+      // The macro feed starts at the sensor. Render the housing in the exterior view only.
+      hardware.visible = false;
+      try {
+        renderer.setRenderTarget(target);
+        renderer.render(scene,camera);
+        grabAt = now;
+      } finally {
+        renderer.setRenderTarget(previous);
+        hardware.visible = visible;
+      }
     }
     const { width,height } = renderer.domElement;
     const { x,y,size } = layout(width,height);
