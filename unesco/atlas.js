@@ -180,8 +180,8 @@ function showProperty(site) {
       }
       if (model.viewer) actions.append(' · ', link('Open original viewer', model.viewer));
     } else {
-      actions.append(link('Open interactive 3D view', model.viewer), ' · ',
-        link('Download ' + formatName + ' (' + size + ' MiB)', model.download), ' · ',
+      if (model.viewer) actions.append(link('Open interactive 3D view', model.viewer), ' · ');
+      actions.append(link('Download ' + formatName + ' (' + size + ' MiB)', model.download), ' · ',
         link('Model source', model.source));
     }
     if (model.licenseUrl) actions.append(' · ', link('Terms of use', model.licenseUrl));
