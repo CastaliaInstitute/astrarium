@@ -45,7 +45,7 @@ export async function createDrivewayLaunch() {
       camera.aspect = aspect;
       camera.position.copy(ship.position).addScaledVector(side, 15 + 15 * departure)
         .addScaledVector(forward, -15 - 29 * departure);
-      camera.position.y += 4 + 16 * lift;
+      camera.position.y += 21 - 5 * lift;
       aim.copy(ship.position).addScaledVector(forward, 1.6 + 18 * departure);
       camera.lookAt(aim);
       camera.updateProjectionMatrix();
