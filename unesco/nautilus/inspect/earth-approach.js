@@ -81,6 +81,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let axes;
   let modelMetres = 130;
   let surfaceY = 0;
+  let transferHasTerrain = false;
   let request = 0;
 
   function locate(value) {
@@ -159,12 +160,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           const height = sample(lon, lat);
           if (height === null) continue;
           let strength = 1;
-          if (survey) {
+          if (survey?.terrain) {
             const x = positions.getX(i), z = positions.getZ(i);
             const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
             strength = smoothstep(margin, 0, 1.65);
           }
-          positions.setY(i, positions.getY(i) + (height - centre) * strength / modelMetres);
+          const elevationOffset = Number.isFinite(anchor.elevationMetres)
+            ? (height - anchor.elevationMetres) / modelMetres - y
+            : (height - centre) / modelMetres;
+          positions.setY(i, positions.getY(i) + elevationOffset * strength);
         }
         positions.needsUpdate = true;
         geometry.computeVertexNormals();
@@ -182,8 +186,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       imagery.colorSpace = THREE.SRGBColorSpace;
       ground.material.map = imagery;
       ground.material.color.set(0xd8dedb);
-      if (survey) {
-        const { root, min, max, flat } = survey;
+      if (survey?.drape) {
+        const { root, min, max } = survey;
         const extentLon = eastBound - west, extentLat = northBound - south;
         const lonScale = THREE.MathUtils.radToDeg(modelMetres / (radiusMetres * Math.cos(degToRad(anchor.lat))));
         const latScale = THREE.MathUtils.radToDeg(modelMetres / radiusMetres);
@@ -203,12 +207,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {
               surveyProjection: { value: scale }, surveyCentre: { value: centre },
-              surveyEdge: { value: edge }, surveyFloor: { value: flat },
+              surveyEdge: { value: edge },
             });
             shader.vertexShader = `
               uniform vec4 surveyProjection, surveyEdge;
               uniform vec2 surveyCentre;
-              uniform float surveyFloor;
               varying float surveyOpacity;
             ` + shader.vertexShader.replace('#include <uv_vertex>', `
               #include <uv_vertex>
@@ -222,8 +225,6 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
               float edgeBlend = smoothstep(0., .24,
                 min(min(edgeDistance.x, edgeDistance.y), min(edgeDistance.z, edgeDistance.w)));
               surveyOpacity = edgeBlend;
-              float worldY = mix(surveyFloor, localSurvey.y, edgeBlend);
-              transformed.y += (worldY - localSurvey.y) / modelMatrix[1][1];
             `);
             shader.fragmentShader = 'varying float surveyOpacity;\n' + shader.fragmentShader
               .replace('#include <alphatest_fragment>', 'diffuseColor.a *= surveyOpacity;\n#include <alphatest_fragment>');
@@ -274,7 +275,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const bearing = degToRad(anchor.bearing || 0);
     const metre = modelMetres / radiusMetres;
     function transform(point, cameraPoint) {
-      const height = THREE.MathUtils.clamp((point.y - surfaceY) * metre, cameraPoint ? .00002 : 0, flightCeiling);
+      const metres = Number.isFinite(anchor.elevationMetres)
+        ? anchor.elevationMetres + point.y * modelMetres : (point.y - surfaceY) * modelMetres;
+      const height = THREE.MathUtils.clamp(metres / radiusMetres, cameraPoint ? .00002 : 0, flightCeiling);
       return up.clone().multiplyScalar(1 + height)
         .addScaledVector(east, (point.x * Math.cos(bearing) - point.z * Math.sin(bearing)) * metre)
         .addScaledVector(north, (-point.x * Math.sin(bearing) - point.z * Math.cos(bearing)) * metre);
@@ -303,7 +306,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (streamedTerrain) {
       const { lat, lon } = coordinates(eye.clone().normalize());
       streamedTerrain.update(performance.now(), degToRad(lat), degToRad(lon),
-        Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight);
+        Math.max(.00002, eye.length() - 1) * radiusMetres, renderer.domElement.clientHeight, true);
+      transferHasTerrain = streamedTerrain.photos > 0 &&
+        Number.isFinite(streamedTerrain.sample(degToRad(lat), degToRad(lon)));
       streamScene.visible = true;
     }
     function groundRadius(point) {
@@ -341,5 +346,6 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose,
+    transitTerrainReady: () => !streamedTerrain || transferHasTerrain };
 }

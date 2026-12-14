@@ -233,6 +233,14 @@ async function selectStop(id, filename, fly = true) {
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
   $('credit').textContent = model?.credit || '';
+  const placement = $('model-placement');
+  if (placement) {
+    placement.hidden = !model;
+    placement.textContent = model?.specimen ? 'Specimen view' :
+      anchor?.basis === 'Survey grid' && Number.isFinite(anchor.elevationMetres)
+        ? 'Survey scale and elevation' : anchor?.basis === 'Survey grid'
+          ? 'Survey scale · approximate elevation' : 'Approximate landscape placement';
+  }
   const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
   const specimen = Boolean(model?.specimen);
   scene.background.set(specimen ? 0x1b252d : 0x07111b);
@@ -289,14 +297,15 @@ async function selectStop(id, filename, fly = true) {
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     const floor = min.y - .025;
+    const surveyed = anchor?.basis === 'Survey grid';
     if (caveCeiling) {
       const room = altamiraChamber(min, max);
       room.scale.setScalar(sphere.radius);
       room.position.copy(sphere.center);
       normalized.add(room);
     } else if (!specimen) {
-      earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null, floor,
-        bareSurvey ? { root: normalized, min, max, flat: floor + .002 } : null);
+      earth.placeSurface(surveyed ? sphere.radius : null, floor,
+        surveyed ? { terrain: Boolean(terrain), drape: bareSurvey, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
@@ -348,7 +357,7 @@ async function playStop(from, departure = null) {
   if (from && to && (from.lat !== to.lat || from.lon !== to.lon)) {
     const arc = flightArc(from, to);
     const distance = arc.angle / Math.PI;
-    const flight = { arc, distance, departure, elapsed: 0, previous: null, duration: 7 + 16 * Math.sqrt(distance) };
+    const flight = { arc, distance, departure, elapsed: 0, previous: null, terrainWait: 0, duration: 7 + 16 * Math.sqrt(distance) };
     transit = flight;
     navigation?.depart(from, to, stops.find(stop => String(stop.id) === id).name);
     const load = selectStop(id, filename, false);
@@ -397,7 +406,10 @@ function render(now) {
   if (transit) {
     if (transit.previous !== null) {
       const limit = (transit.ready ? 1 : .78) * transit.duration;
-      transit.elapsed = Math.min(limit, transit.elapsed + Math.min(.3, (now - transit.previous) / 1000));
+      const elapsed = Math.min(.3, (now - transit.previous) / 1000);
+      const slow = !earth.transitTerrainReady() && transit.terrainWait < 10;
+      if (slow) transit.terrainWait += elapsed;
+      transit.elapsed = Math.min(limit, transit.elapsed + elapsed * (slow ? .18 : 1));
     }
     transit.previous = now;
     const progress = transit.elapsed / transit.duration;
