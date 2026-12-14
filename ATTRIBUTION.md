@@ -8,6 +8,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.geoportale.piemonte.it/geonetwork/srv/api/records/r_piemon:224de2ac-023e-441c-9ae0-ea493b217a8e
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Aachen Cathedral and old town precinct
+- File: `aachen-cathedral-lidar-1m.glb`
+- Credit: Geobasis NRW, DOM1
+- Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
+- Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
 ## Innap Nuua · coastal hunting landscape
 - File: `aasivissuit-innap-nuua-arcticdem-strip-surface-2m.glb`
 - Credit: Polar Geospatial Center, University of Minnesota · ArcticDEM Strips v4.1
@@ -56,6 +62,19 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.052026.25833.1
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Altamira painted ceiling, scan of the Deutsches Museum replica
+- File: `altamira-ceiling-replica-deutsches-museum.glb`
+- Credit: Claus Henkensiefken, Deutsches Museum
+- Source: https://doi.org/10.22000/729
+- Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
+## Altenmünster of Lorsch, 1 m surface
+- File: `altenmunster-of-lorsch-hlbg-1m.glb`
+- Credit: Hessisches Landesamt für Bodenmanagement und Geoinformation (data modified)
+- Source: https://www.govdata.de/suche/daten/oberflachenmodell-dom-1
+- Terms: Data Licence Germany – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
 ## Amiens Cathedral precinct
 - File: `amiens-cathedral-lidar-05m.glb`
 - Credit: IGN LiDAR HD
@@ -67,6 +86,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Rijkswaterstaat / Actueel Hoogtebestand Nederland
 - Source: https://service.pdok.nl/rws/actueel-hoogtebestand-nederland/atom/dsm_05m.xml
 - Terms: CC0 1.0 
+
+## Anticosti fossil shoreline near the mouth of the Chicotte River
+- File: `anticosti-chicotte-river-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
 
 ## Aoraki / Mount Cook summit and upper slopes
 - File: `aoraki-mount-cook-terrain-1m.glb`
@@ -194,6 +220,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Castelgrande and Bellinzona old town
+- File: `bellinzona-castelgrande-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
 ## Bent Pyramid temple remains at Dahshur textured mesh
 - File: `bent-pyramid-temple-photogrammetry.glb`
 - Credit: Arqueomodel3D
@@ -205,6 +237,18 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Kartverket, Norwegian Mapping Authority, National Detailed Elevation Model
 - Source: https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.052026.25833.1
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Bergpark Wilhelmshöhe, 1 m surface
+- File: `bergpark-wilhelmshohe-hlbg-1m.glb`
+- Credit: Hessisches Landesamt für Bodenmanagement und Geoinformation (data modified)
+- Source: https://www.govdata.de/suche/daten/oberflachenmodell-dom-1
+- Terms: Data Licence Germany – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
+## Bern old town around the Zytglogge
+- File: `bern-old-town-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
 ## Bethlehem Moravian settlement terrain
 - File: `bethlehem-moravian-settlement-usgs-terrain-1m.glb`
@@ -277,6 +321,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Contains Irish Public Sector Data (Geological Survey Ireland & Discovery Programme)
 - Source: https://data.gov.ie/dataset/open-topographic-lidar-data
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Augustusburg Palace at Brühl
+- File: `bruhl-augustusburg-palace-lidar-1m.glb`
+- Credit: Geobasis NRW, DOM1
+- Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
+- Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
 
 ## Burgos Cathedral and surrounding streets
 - File: `burgos-cathedral-scayle-color-lidar.glb`
@@ -436,11 +486,29 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/coimbra-4175f64513a44546b65a119af5aacdff
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Cologne Cathedral and immediate surroundings
+- File: `cologne-cathedral-lidar-1m.glb`
+- Credit: Geobasis NRW, DOM1
+- Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
+- Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
 ## Cordouan Lighthouse, 50 cm surface
 - File: `cordouan-lighthouse-ign-hd-0p5m.glb`
 - Credit: IGN LiDAR HD, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Le Corbusier’s Villa Le Lac at Corseaux
+- File: `corseaux-villa-le-lac-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
+## Corvey Abbey precinct
+- File: `corvey-abbey-lidar-1m.glb`
+- Credit: Geobasis NRW, DOM1
+- Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
+- Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
 
 ## Cuenca historic center and its gorges
 - File: `cuenca-historic-town-pnoa-surface.glb`
@@ -478,6 +546,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.48677/f402eb97-124a-41f5-817a-a19f07fad647
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Dawson City historic riverfront
+- File: `dawson-city-historic-riverfront-hrdem-surface-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## Delloye pit and mining history centre, 50 cm surface
 - File: `delloye-pit-and-mining-history-centre-ign-hd-0p5m.glb`
 - Credit: IGN LiDAR HD, Licence Ouverte 2.0
@@ -495,6 +570,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Natural Resources Wales / Welsh Government National Lidar Survey via OpenTopography
 - Source: https://doi.org/10.5069/G9FB515Z
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Dinosaur Provincial Park badlands
+- File: `dinosaur-provincial-park-badlands-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
 
 ## Doñana marshes and adjoining terrain
 - File: `donana-marshes-pnoa-5m.glb`
@@ -732,6 +814,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://datastore.brussels/web/data/dataset/ff1124e1-424e-11ee-b156-00090ffe0001
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Grand Pré historic landscape and dykelands
+- File: `grand-pre-dykelands-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## Green Island coastal terrain
 - File: `great-barrier-reef-green-island-qld-lidar-1m.glb`
 - Credit: State of Queensland · Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development
@@ -811,6 +900,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.sciencebase.gov/catalog/item/698df010b66b01f8cb40ee12
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
 
+## Cardo V Superiore at Herculaneum
+- File: `herculaneum-cardo-v-superiore.glb`
+- Credit: fredpalmer101
+- Source: https://zenodo.org/records/10305565
+- Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
+
 ## Hierapolis theatre textured mesh
 - File: `hierapolis-theatre-photogrammetry.glb`
 - Credit: Arqueomodel3D
@@ -822,6 +918,18 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: © GeoBasis-DE / LGLN · bDOM20 · 2025-03-20
 - Source: https://bdom.stac.lgln.niedersachsen.de/collections/BDOM
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Himeji Castle main keep and nearby structures
+- File: `himeji-jo-plateau.glb`
+- Credit: Himeji City / MLIT Project PLATEAU
+- Source: https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/28201-bldg-lod2-texture-latest/tileset.json
+- Terms: Public Data License 1.0 https://www.mlit.go.jp/plateau/site-policy/
+
+## Genbaku Dome exterior
+- File: `hiroshima-genbaku-dome-plateau.glb`
+- Credit: Hiroshima City / MLIT Project PLATEAU
+- Source: https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/34101-bldg-lod2-texture-latest/tileset.json
+- Terms: Public Data License 1.0 https://www.mlit.go.jp/plateau/site-policy/
 
 ## Hirta and Village Bay, St Kilda, 0.5 m surface
 - File: `hirta-and-village-bay-st-kilda-scottish-lidar.glb`
@@ -1082,6 +1190,19 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
+## Joggins Fossil Cliffs and shore
+- File: `joggins-fossil-cliffs-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
+## Jungfrau-Aletsch landscape near Jungfraujoch
+- File: `jungfrau-aletsch-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
 ## Lyme Regis to West Bay
 - File: `jurassic-coast-west-bay-terrain-1m.glb`
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
@@ -1117,6 +1238,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN MNS Correl, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-correl
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Kernavė, Lizdeikos Kalnas, textured lidar terrain
+- File: `kernave-lizdeikos-kalnas-hillforts-eu.glb`
+- Credit: Hillforts.eu, adapted from Lithuania Geoportal airborne lidar
+- Source: https://opendata.hillforts.eu/3D_models_of_hillforts/Lithuania/Aukstaitija/Lizdeikos_kalnas/ThreeJs/
+- Terms: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+- The adapted GLB is distributed under CC BY-SA 4.0. Conversion to GLB and web optimization may simplify geometry or resize textures.
 
 ## Kew Gardens around the Palm House
 - File: `kew-palm-house-surface-1m.glb`
@@ -1184,6 +1312,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.pgc.umn.edu/data/arcticdem/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Sinclair Canyon · Kootenay National Park
+- File: `kootenay-sinclair-canyon-nrcan-1m.glb`
+- Credit: Natural Resources Canada · CanElevation
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## Pleasure Garden
 - File: `kromeriz-pleasure-garden-surface-05m.glb`
 - Credit: ČÚZK / Land Survey Office, ZABAGED® DMP OK
@@ -1214,6 +1349,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/elevation-model-2-m
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## La Chaux-de-Fonds historic centre
+- File: `la-chaux-de-fonds-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
 ## Historic monastery doorway in La Laguna
 - File: `la-laguna-monastery-doorway-1.glb`
 - Credit: J. Víctor Febles
@@ -1232,6 +1373,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
+## Landwasser Viaduct and its ravine
+- File: `landwasser-viaduct-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
 ## Laponian Area mountain landscape at the UNESCO reference location
 - File: `laponian-area-reference-arcticdem-surface-2m.glb`
 - Credit: Polar Geospatial Center, University of Minnesota · ArcticDEM v4.1
@@ -1243,6 +1390,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: © Instituto Geográfico Nacional de España · PNOA
 - Source: https://datos.gob.es/es/catalogo/e00125901-spaignmdt
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Lavaux vineyard terraces near Dézaley
+- File: `lavaux-dezaley-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
 ## Le Havre around Saint Joseph’s Church
 - File: `le-havre-saint-joseph-lidar-05m.glb`
@@ -1384,6 +1537,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/matera-tore-metellana-0a48e1fbd3be4da480e92eace38ff53f
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Mathildenhöhe 1904 exhibition grounds, 1 m surface
+- File: `mathildenhohe-1904-exhibition-grounds-hlbg-1m.glb`
+- Credit: Hessisches Landesamt für Bodenmanagement und Geoinformation (data modified)
+- Source: https://www.govdata.de/suche/daten/oberflachenmodell-dom-1
+- Terms: Data Licence Germany – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
 ## Lower Hilsenbeuertal pond · 1 m aerial surface
 - File: `maulbronn-lower-hilsenbeuertal-pond-lgl-bw-dom1.glb`
 - Credit: © Landesamt für Geoinformation und Landentwicklung Baden-Württemberg · DOM1
@@ -1414,17 +1573,37 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.sciencebase.gov/catalog/item/60c834e3d34e86b9389c7a3c
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
 
+## Messel Pit Fossil Site, 1 m surface
+- File: `messel-pit-fossil-site-hlbg-1m.glb`
+- Credit: Hessisches Landesamt für Bodenmanagement und Geoinformation (data modified)
+- Source: https://www.govdata.de/suche/daten/oberflachenmodell-dom-1
+- Terms: Data Licence Germany – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
 ## Meteora · Rock pillars and monastery landscape
 - File: `meteora-rock-landscape-scan.glb`
 - Credit: Fotis Giagkas
 - Source: https://sketchfab.com/3d-models/meteora-greece-816105d6666843369c1af8e5427e56cf
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Miguasha fossil cliffs and shore
+- File: `miguasha-fossil-cliffs-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## Mission San José terrain
 - File: `mission-san-jose-usgs-terrain-1m.glb`
 - Credit: U.S. Geological Survey 3D Elevation Program
 - Source: https://www.sciencebase.gov/catalog/item/5eacfabd82cefae35a25035e
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+## Mistaken Point fossil-bearing coastal landscape
+- File: `mistaken-point-coast-hrdem-terrain-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
 
 ## Monarch Butterfly Biosphere Reserve reference landscape · 5 m elevation surface
 - File: `monarch-butterfly-reserve-reference-landscape-inegi-surface-5m.glb`
@@ -1444,6 +1623,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## Monte San Giorgio summit
+- File: `monte-san-giorgio-summit-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
 ## Monticello terrain
 - File: `monticello-usgs-terrain-1m.glb`
@@ -1475,6 +1660,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: © GeoBasis-DE/LGB, dl-de/by-2-0 (data modified)
 - Source: https://geobroker.geobasis-bb.de/gbss.php?MODE=GetProductInformation&PRODUCTID=41cc9969-8b70-4152-8c6f-812d457bcfe2
 - Terms: Data Licence Germany – Attribution 2.0 https://www.govdata.de/dl-de/by-2-0
+
+## Benedictine Convent of St John at Müstair
+- File: `mustair-convent-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
 ## Mycenae archaeological site exterior
 - File: `mycenae-arqueomodel-mesh.glb`
@@ -1530,6 +1721,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Nijō Castle selected central buildings
+- File: `nijo-castle-plateau.glb`
+- Credit: Kyoto City / MLIT Project PLATEAU
+- Source: https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/26104-bldg-lod3-texture-latest/tileset.json
+- Terms: Public Data License 1.0 https://www.mlit.go.jp/plateau/site-policy/
+
 ## Maison Carrée and surrounding Nîmes streets
 - File: `nimes-maison-carree-lidar-05m.glb`
 - Credit: IGN LiDAR HD
@@ -1566,11 +1763,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
 
+## Citadelle of Québec and nearby fortifications
+- File: `old-quebec-citadelle-hrdem-surface-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## Old Rauma historic town terrain
 - File: `old-rauma-town-terrain-nls-terrain-2m.glb`
 - Credit: National Land Survey of Finland, Elevation model 2 m via Paituli
 - Source: https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/elevation-model-2-m
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Old Town Lunenburg and the historic waterfront
+- File: `old-town-lunenburg-hrdem-surface-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
 
 ## Old Town of Cáceres, PNOA aerial mesh
 - File: `old-town-of-caceres-pnoa-2025.glb`
@@ -1724,6 +1935,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.5069/G9FB515Z
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
+## Popocatépetl monasteries reference area · 5 m elevation surface
+- File: `popocatepetl-monasteries-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463101666
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E14B51C1. Edición 2013. Recorte y conversión 3D por Castalia Institute.
+
 ## Portovenere · Promontory terrain
 - File: `portovenere-cnr-terrain-5m.glb`
 - Credit: Mario Panza, Marina Muto, Mauro Rossi, Massimiliano Alvioli, Giulio Iovine and Ivan Marchesini · GEO-CNR
@@ -1821,6 +2039,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN LiDAR HD
 - Source: https://www.data.gouv.fr/datasets/mns-lidar-hd
 - Terms: Licence Ouverte 2.0 
+
+## Rideau Canal Ottawa Locks precinct
+- File: `rideau-ottawa-locks-hrdem-surface-1m.glb`
+- Credit: Natural Resources Canada, CanElevation HRDEM
+- Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
 
 ## Rietveld Schröder House and surroundings
 - File: `rietveld-schroder-house-lidar-05m.glb`
@@ -1943,6 +2168,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://pnoa.ign.es/pnoa-lidar/productos-a-descarga
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Swiss Tectonic Arena Sardona near the Martinsloch
+- File: `sardona-martinsloch-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
 ## Sarnath · sandstone Buddha
 - File: `sarnath-sandstone-buddha-photogrammetry.glb`
 - Credit: artfletch
@@ -2003,6 +2234,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://open.scayle.es/es/dataset/lidar-pnoa
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Sierra de San Francisco rock paintings landscape · 5 m elevation surface
+- File: `sierra-de-san-francisco-rock-paintings-landscape-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463685906
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. G12A23c4. Edición 2018. Recorte y conversión 3D por Castalia Institute.
+
 ## Cultural Landscape of Sintra · National Palace fountain
 - File: `sintra-national-palace-fountain-scan.glb`
 - Credit: carlos faustino
@@ -2056,6 +2294,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Nick G. Gizelis (https://sketchfab.com/aumakua)
 - Source: https://sketchfab.com/3d-models/spis-castle-slovakia-d9e60f780ade4d158b6c5fedae0a81ae
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## St Gall Abbey precinct
+- File: `st-gall-abbey-lidar-05m.glb`
+- Credit: ©swisstopo
+- Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
+- Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
 ## Stevns Klint at Højerup · airborne lidar
 - File: `stevns-klint-hojerup-dhm-lidar.glb`
@@ -2421,6 +2665,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.laiv-mv.de/Geoinformation/Geobasisdaten/gebaeude%E2%80%93modelle/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Wood Buffalo National Park · Salt Plains escarpment and flats
+- File: `wood-buffalo-salt-plains-arcticdem-2m.glb`
+- Credit: Natural Resources Canada · CanElevation ArcticDEM
+- Source: https://datacube.services.geo.ca/stac/api/collections/hrdem-arcticdem
+- Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
+- Attribution: Contains information licensed under the Open Government Licence – Canada.
+
 ## D.F. Wouda Steam Pumping Station
 - File: `wouda-steam-pumping-station-lidar-05m.glb`
 - Credit: Rijkswaterstaat / Actueel Hoogtebestand Nederland
@@ -2445,6 +2696,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551168042
 - Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
 - Attribution: Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A59D3. Edición 2026. Recorte y conversión 3D por Castalia Institute.
+
+## Yagul and Mitla reference area · 5 m elevation surface
+- File: `yagul-and-mitla-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463543329
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E14D58C1. Edición 2017. Recorte y conversión 3D por Castalia Institute.
 
 ## Old Faithful and Upper Geyser Basin
 - File: `yellowstone-old-faithful-1m.glb`
@@ -2488,3 +2746,9 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: ČÚZK / Land Survey Office, ZABAGED® DMP OK
 - Source: https://geoportal.gov.cz/php/micka/record/basic/CZ-CUZK-DMPOK?dlang=cze
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Zollverein coal mine central complex
+- File: `zollverein-coal-mine-lidar-1m.glb`
+- Credit: Geobasis NRW, DOM1
+- Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
+- Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
