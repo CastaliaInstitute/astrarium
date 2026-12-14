@@ -2367,6 +2367,20 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://researchdata.edu.au/shark-bay-satellite-acquisition-20210029c/3431241
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Sian Ka’an · Boca Paila inlet · 5 m elevation surface
+- File: `sian-kaan-boca-paila-inlet-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551101629
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F16C88e4. Edición 2024. Recorte y conversión 3D por Castalia Institute.
+
+## Sian Ka’an · Chunyaxché Lagoon · 5 m elevation surface
+- File: `sian-kaan-chunyaxche-lagoon-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551139721
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F16C88D4. Edición 2025. Recorte y conversión 3D por Castalia Institute.
+
 ## Siega Verde rock-art site and Águeda riverbank
 - File: `siega-verde-scayle-color-lidar.glb`
 - Credit: PNOA LiDAR · CNIG, Junta de Castilla y León and ITACyL · distributed by SCAYLE
