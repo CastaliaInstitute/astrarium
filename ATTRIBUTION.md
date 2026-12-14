@@ -148,6 +148,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dom20
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Auschwitz II–Birkenau memorial grounds, 0.5 m surface
+- File: `auschwitz-iibirkenau-memorial-grounds-gugik-0p5m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2024
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Avebury and Associated Monuments
 - File: `avebury-landscape-terrain-1m.glb`
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
@@ -184,6 +190,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Balandra Zone of Ecological Conservation and Community Interest · 5 m elevation surface
+- File: `balandra-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463689850
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. G12D73d3. Edición 2018. Recorte y conversión 3D por Castalia Institute.
+
 ## Bamberg Cathedral and old town surroundings
 - File: `bamberg-historic-centre-surface-02m.glb`
 - Credit: Bayerische Vermessungsverwaltung, DOM20
@@ -213,6 +226,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Rijkswaterstaat / Actueel Hoogtebestand Nederland
 - Source: https://service.pdok.nl/rws/actueel-hoogtebestand-nederland/atom/dsm_05m.xml
 - Terms: CC0 1.0 
+
+## Béguinage de Bruges (Brugge)
+- File: `beguinage-855-012-lidar-1m.glb`
+- Credit: Digitaal Vlaanderen, DHMV II
+- Source: https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dsm-raster-1-m
+- Terms: Flanders open data reuse terms https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie
 
 ## Beffroi de l’Hôtel de Ville d’Arras
 - File: `belfry-943-045-lidar-05m.glb`
@@ -255,6 +274,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: U.S. Geological Survey 3D Elevation Program
 - Source: https://www.sciencebase.gov/catalog/item/627209a9d34e76103cd58e86
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+## Białowieża Forest canopy and terrain on the Polish side, 1 m surface
+- File: `bialowieza-forest-canopy-and-terrain-western-window-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2025
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
 
 ## Bilbao Cathedral of Santiago, 2017 color lidar
 - File: `bilbao-cathedral-of-santiago-color-lidar.glb`
@@ -322,6 +347,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://data.gov.ie/dataset/open-topographic-lidar-data
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Bruges historic centre around the Markt
+- File: `bruges-historic-centre-lidar-1m.glb`
+- Credit: Digitaal Vlaanderen, DHMV II
+- Source: https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dsm-raster-1-m
+- Terms: Flanders open data reuse terms https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie
+
 ## Augustusburg Palace at Brühl
 - File: `bruhl-augustusburg-palace-lidar-1m.glb`
 - Credit: Geobasis NRW, DOM1
@@ -339,6 +370,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: v124entkl
 - Source: https://sketchfab.com/3d-models/byblos-tower-ba2d2f7fc9e24f39aec338a8f3bc00e5
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Cabo Pulmo · 5 m elevation surface
+- File: `cabo-pulmo-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551100660
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F12B35c1. Edición 2024. Recorte y conversión 3D por Castalia Institute.
 
 ## Caernarfon Castle and Town Walls
 - File: `caernarfon-castle-surface-1m.glb`
@@ -456,6 +494,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/chunakhola-mosque-city-of-bagerhat-dc8563573b084dae90b03a9cffbcd34c
 - Terms: CC BY 4.0 
 
+## Church of Peace at Jawor, 0.5 m surface
+- File: `church-of-peace-at-jawor-gugik-0p5m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2024
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Church of St. Wiperti, 1 m surface
 - File: `church-of-st-wiperti-lvermgeo-st-1m.glb`
 - Credit: © GeoBasis-DE / LVermGeo ST, dl-de/by-2-0 (data modified)
@@ -473,6 +517,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Isla Clarion · 5 m elevation surface
+- File: `clarion-island-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463100027
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E11B77F1. Edición 2015. Recorte y conversión 3D por Castalia Institute.
 
 ## Clos de Vougeot and surrounding vineyards
 - File: `clos-de-vougeot-lidar-05m.glb`
@@ -754,6 +805,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://datos.gob.es/es/catalogo/e00125901-spaignmdt
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Selected streets and buildings in Gdynia’s modernist centre
+- File: `gdynia-modernist-centre-gugik-textured.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK)
+- Source: https://www.geoportal.gov.pl/en/data/3d-mesh-models/
+- Terms: Polish Geoportal open data https://www.gov.pl/web/gugik-en/data
+
 ## Geiranger village and the head of the fjord
 - File: `geirangerfjord-village-terrain-1m.glb`
 - Credit: Kartverket, Norwegian Mapping Authority, National Detailed Elevation Model
@@ -955,6 +1012,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www502.regione.toscana.it/geoscopio/geometa/html/r_toscan_c5c907bf-50cc-4a76-8787-abc547509c8d.htm
 - Terms: Creative Commons Attribution https://creativecommons.org/licenses/by/4.0/
 
+## Historic Silver Mine surface precinct, 0.5 m surface
+- File: `historic-silver-mine-surface-precinct-gugik-0p5m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2024
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Historical Graveyard Dessau, 1 m surface
 - File: `historical-graveyard-dessau-lvermgeo-st-1m.glb`
 - Credit: © GeoBasis-DE / LVermGeo ST, dl-de/by-2-0 (data modified)
@@ -1027,6 +1090,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Environment Agency, 2022 Lidar Composite via OpenTopography
 - Source: https://doi.org/10.5069/G99K48GP
 - Terms: Open Government Licence v3.0 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+## Islas Marietas · 5 m elevation surface
+- File: `islas-marietas-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463682929
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F13C68a2. Edición 2018. Recorte y conversión 3D por Castalia Institute.
 
 ## Jægersborg Dyrehave around the Hermitage · airborne lidar
 - File: `jaegersborg-dyrehave-hermitage-dhm-lidar.glb`
@@ -1221,6 +1291,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://doi.org/10.48677/a6fdc77b-5bd8-4432-bd6a-1e5fe19b909a
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Kalwaria Zebrzydowska sanctuary and landscape, 1 m surface
+- File: `kalwaria-zebrzydowska-sanctuary-and-landscape-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2023
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Karlskrona · historic cannon at Lindholmen
 - File: `karlskrona-lindholmen-cannon-photogrammetry.glb`
 - Credit: audiola
@@ -1318,6 +1394,18 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
 - Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
 - Attribution: Contains information licensed under the Open Government Licence – Canada.
+
+## Korycizna prehistoric mining landscape, 1 m surface
+- File: `korycizna-prehistoric-mining-landscape-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2023
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
+## Kraków Main Market Square and nearby buildings
+- File: `krakow-market-gugik-textured.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK)
+- Source: https://www.geoportal.gov.pl/en/data/3d-mesh-models/
+- Terms: Polish Geoportal open data https://www.gov.pl/web/gugik-en/data
 
 ## Pleasure Garden
 - File: `kromeriz-pleasure-garden-surface-05m.glb`
@@ -1489,6 +1577,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/basilica-mafra-fcb506b29f8e4e99961738ff480ff82e
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Malbork Castle around the High Castle
+- File: `malbork-gugik-textured.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK)
+- Source: https://www.geoportal.gov.pl/en/data/3d-mesh-models/
+- Terms: Polish Geoportal open data https://www.gov.pl/web/gugik-en/data
+
 ## Malia · Above-roof survey sector 1
 - File: `malia-above-roof-sector-1.glb`
 - Credit: Xenophon Zabulis, Theodoros Evdemon, and Nikolaos Partarakis · FORTH-ICS / Craeft
@@ -1560,6 +1654,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: City of Melbourne · 3D Textured Mesh (Photomesh) 2020
 - Source: https://data.melbourne.vic.gov.au/explore/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Menin Gate memorial and environs
+- File: `menin-gate-lidar-1m.glb`
+- Credit: Digitaal Vlaanderen, DHMV II
+- Source: https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dsm-raster-1-m
+- Terms: Flanders open data reuse terms https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie
 
 ## Prehistoric village of Trepucó and surrounding terrain
 - File: `menorca-trepo-archaeology-pnoa-surface.glb`
@@ -1661,6 +1761,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://geobroker.geobasis-bb.de/gbss.php?MODE=GetProductInformation&PRODUCTID=41cc9969-8b70-4152-8c6f-812d457bcfe2
 - Terms: Data Licence Germany – Attribution 2.0 https://www.govdata.de/dl-de/by-2-0
 
+## Muskauer Park eastern landscape, 1 m surface
+- File: `muskauer-park-eastern-landscape-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2021
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Benedictine Convent of St John at Müstair
 - File: `mustair-convent-lidar-05m.glb`
 - Credit: ©swisstopo
@@ -1756,6 +1862,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: U.S. Geological Survey 3D Elevation Program
 - Source: https://www.usgs.gov/3d-elevation-program/about-3dep-products-services
 - Terms: Public domain 
+
+## Old City of Zamość, 0.5 m surface
+- File: `old-city-of-zamosc-gugik-0p5m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2025
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
 
 ## Old Lyon and the Saône riverfront
 - File: `old-lyon-riverfront-lidar-05m.glb`
@@ -1910,6 +2022,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: IGN MNS Correl, Licence Ouverte 2.0
 - Source: https://www.data.gouv.fr/datasets/mns-correl
 - Terms: Etalab Open Licence 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+## Plantin-Moretus Museum and Vrijdagmarkt
+- File: `plantin-moretus-lidar-1m.glb`
+- Credit: Digitaal Vlaanderen, DHMV II
+- Source: https://www.vlaanderen.be/datavindplaats/catalogus/digitaal-hoogtemodel-vlaanderen-ii-dsm-raster-1-m
+- Terms: Flanders open data reuse terms https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie
 
 ## Poblet Monastery, ICGC color lidar
 - File: `poblet-monastery-icgc-color-lidar.glb`
@@ -2137,11 +2255,25 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://sketchfab.com/3d-models/cairn-11-in-sammallahdenmaki-finland-6359d7b346c5445594c4bf2a43eb3c3a
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Laguna San Ignacio · 5 m elevation surface
+- File: `san-ignacio-lagoon-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463552024
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. G12A53B2. Edición 2017. Recorte y conversión 3D por Castalia Institute.
+
 ## La Fortaleza and San Juan NHS terrain
 - File: `san-juan-la-fortaleza-usgs-terrain-1m.glb`
 - Credit: U.S. Geological Survey 3D Elevation Program
 - Source: https://www.sciencebase.gov/catalog/item/5eb379f682ce25b5135878ea
 - Terms: Public domain https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+## San Juan Raya · 5 m elevation surface
+- File: `san-juan-raya-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825005501
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E14B75D4. Edición 2014. Recorte y conversión 3D por Castalia Institute.
 
 ## Historic centre of San Miguel de Allende · 5 m elevation surface
 - File: `san-miguel-protective-town-inegi-surface-5m.glb`
@@ -2161,6 +2293,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Giravolt
 - Source: https://sketchfab.com/3d-models/santa-maria-de-taull-vall-de-boi-77ef482ece5e4a6f8f8513dfcc846341
 - Terms: CC BY 4.0 
+
+## Santiago de Jalpan · 5 m elevation surface
+- File: `santiago-de-jalpan-mission-precinct-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463785101
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F14C48b2. Edición 2019. Recorte y conversión 3D por Castalia Institute.
 
 ## Santiago de Compostela Cathedral and Old Town
 - File: `santiago-old-town-pnoa-surface.glb`
@@ -2259,6 +2398,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.gov.si/novice/2026-06-03-lidarski-podatki-za-celotno-slovenijo-dostopni-v-pregledovalniku-3d-podatkov/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Isla Socorro · 5 m elevation surface
+- File: `socorro-island-reference-area-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463100089
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. E12B51D3. Edición 2015. Recorte y conversión 3D por Castalia Institute.
+
 ## Solovetsky Island landscape
 - File: `solovetsky-island-surface-arcticdem-surface-2m.glb`
 - Credit: Polar Geospatial Center, University of Minnesota · ArcticDEM v4.1
@@ -2301,6 +2447,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.swisstopo.admin.ch/en/height-model-swisssurface3d-raster
 - Terms: swisstopo open geodata terms https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 
+## St Leonard’s Church at Lipnica Murowana, 1 m surface
+- File: `st-leonards-church-at-lipnica-murowana-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2023
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Stevns Klint at Højerup · airborne lidar
 - File: `stevns-klint-hojerup-dhm-lidar.glb`
 - Credit: Klimadatastyrelsen · Danmarks Højdemodel (DHM/Punktsky), 2018–2022 · COPC distribution by Flai
@@ -2342,6 +2494,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Commonwealth of Australia · Geoscience Australia
 - Source: https://ecat.ga.gov.au/geonetwork/srv/api/records/22be4b55-2466-4320-e053-10a3070a5236
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Tallinn Old Town around the Viru Gate
+- File: `tallinn-viru-gate-maaruum-surface-1m.glb`
+- Credit: Elevation data 2021–2024, Republic of Estonia Land and Spatial Development Board
+- Source: https://geoportaal.maaruum.ee/eng/Spatial-Data/Elevation-data-p308.html
+- Terms: Estonian Land and Spatial Development Board Open Data Licence https://geoportaal.maaruum.ee/opendata-licence
 
 ## Tanum 11:1
 - File: `tanum-vitlycke-11-1.glb`
@@ -2430,6 +2588,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Toruń Old Town around the market square
+- File: `torun-gugik-textured.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK)
+- Source: https://www.geoportal.gov.pl/en/data/3d-mesh-models/
+- Terms: Polish Geoportal open data https://www.gov.pl/web/gugik-en/data
+
 ## Notre-Dame Cathedral in Tournai · airborne lidar
 - File: `tournai-notre-dame-cathedral-spw-lidar-2021-2022.glb`
 - Credit: Service public de Wallonie (SPW) · Nuage de points LIDAR 2021–2022 · COPC distribution by Flai
@@ -2478,6 +2642,13 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Kartverket, Norwegian Mapping Authority, National Detailed Elevation Model
 - Source: https://portal.opentopography.org/datasetMetadata?otCollectionID=OT.052026.25833.1
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+## Uxmal · 5 m elevation surface
+- File: `uxmal-archaeological-zone-inegi-surface-5m.glb`
+- Credit: INEGI · Modelo digital de elevación de tipo superficie, 5 m
+- Source: https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551164808
+- Terms: INEGI Terms of Free Use https://www.inegi.org.mx/inegi/terminos.html
+- Attribution: Fuente: INEGI, Modelo digital de elevación tipo superficie con 5m de resolución derivado de datos de sensores remotos satelitales y aerotransportados. F16C71F1. Edición 2026. Recorte y conversión 3D por Castalia Institute.
 
 ## Val d’Orcia at the UNESCO reference point, 1 m surface
 - File: `val-dorcia-at-the-unesco-reference-point-toscana-dsm-1m.glb`
@@ -2605,6 +2776,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://bdom.stac.lgln.niedersachsen.de/collections/BDOM
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Warsaw Old Town, 0.5 m surface
+- File: `warsaw-old-town-gugik-0p5m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2025
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
+
 ## Wartburg Castle · LoD2 building model
 - File: `wartburg-castle-bkg-lod2.glb`
 - Credit: © GeoBasis-DE / BKG (2026) · modified
@@ -2653,6 +2830,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://www.pgc.umn.edu/data/arcticdem/
 - Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+## Wieliczka Saltworks Castle precinct
+- File: `wieliczka-saltworks-castle-gugik-textured.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK)
+- Source: https://www.geoportal.gov.pl/en/data/3d-mesh-models/
+- Terms: Polish Geoportal open data https://www.gov.pl/web/gugik-en/data
+
 ## Pilgrimage Church of Wies
 - File: `wies-pilgrimage-church-surface-02m.glb`
 - Credit: Bayerische Vermessungsverwaltung, DOM20
@@ -2671,6 +2854,12 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Source: https://datacube.services.geo.ca/stac/api/collections/hrdem-arcticdem
 - Terms: Open Government Licence – Canada https://open.canada.ca/en/open-government-licence-canada
 - Attribution: Contains information licensed under the Open Government Licence – Canada.
+
+## Wooden Tserkva at Powroźnik, 1 m surface
+- File: `wooden-tserkva-at-powroznik-gugik-1m.glb`
+- Credit: Główny Urząd Geodezji i Kartografii (GUGiK), NMPT 2023
+- Source: https://www.geoportal.gov.pl/en/data/digital-surface-model-dsm/
+- Terms: GUGiK open data https://www.gov.pl/web/gugik-en/data
 
 ## D.F. Wouda Steam Pumping Station
 - File: `wouda-steam-pumping-station-lidar-05m.glb`
