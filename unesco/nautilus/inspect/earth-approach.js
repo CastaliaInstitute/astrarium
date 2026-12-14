@@ -1,4 +1,5 @@
 import * as THREE from '/lcars/vendor/three.module.js';
+import { createNautilusEscort } from './nautilus-escort.js';
 
 const radiusMetres = 6371008.8;
 const { degToRad, lerp, smoothstep } = THREE.MathUtils;
@@ -29,6 +30,22 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   });
   texture.colorSpace = THREE.SRGBColorSpace;
   space.add(globe);
+  const simulator = document.body.classList.contains('simulator');
+  const escort = simulator ? createNautilusEscort(space) : null;
+  if (escort) {
+    space.add(new THREE.HemisphereLight(0xe5f5ff, 0x54697c, 2));
+    const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
+    sun.position.set(3, 5, 4);
+    space.add(sun);
+  }
+
+  function renderSpace(renderer, position) {
+    if (escort) {
+      distantCamera.updateMatrixWorld();
+      escort(distantCamera, position, Math.max(.0003, distantCamera.position.distanceTo(position)), true, false);
+    }
+    renderer.render(space, distantCamera);
+  }
 
   const pin = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8),
     new THREE.MeshBasicMaterial({ color: 0xffb365, depthTest: false }));
@@ -137,8 +154,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     pin.scale.setScalar(Math.max(.000025, .016 * relativeHeight));
     ring.scale.setScalar(Math.max(.00011, .052 * relativeHeight));
     const visible = pin.visible;
-    if (document.body.classList.contains('simulator')) pin.visible = ring.visible = false;
-    renderer.render(space, distantCamera);
+    if (simulator) pin.visible = ring.visible = false;
+    renderSpace(renderer, up);
     pin.visible = ring.visible = visible;
   }
 
@@ -158,7 +175,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     distantCamera.lookAt(position.clone().multiplyScalar(.98));
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
-    renderer.render(space, distantCamera);
+    renderSpace(renderer, position);
     pin.visible = ring.visible = true;
   }
 

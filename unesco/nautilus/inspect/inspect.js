@@ -86,7 +86,7 @@ function flightControls() {
 
 function stopMotion() {
   if (playlist?.control === 'simulator') {
-    paused = { ...playlist, transit, holdUntil, animation, loadId };
+    paused = { ...playlist, transit, holdUntil, animation, loadId, time: performance.now() };
   }
   transit = null;
   holdUntil = 0;
@@ -251,6 +251,12 @@ function render(now) {
     advanceRoute();
     return;
   }
+  if (paused?.transit && paused.loadId === loadId && !asset) {
+    const flight = paused.transit;
+    earth.drawTransit(renderer, camera.aspect, flight.from, flight.to,
+      Math.min((paused.time - flight.started) / flight.duration, 1), flight.distance / 180);
+    return;
+  }
   if (!animation && !needsRender && !holdUntil) return;
   if (animation) {
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
@@ -382,7 +388,11 @@ $('resume').addEventListener('click', () => {
   paused = null;
   playlist = { control: saved.control, items: saved.items, index: saved.index };
   flightControls();
-  if (saved.loadId === loadId && saved.animation && asset) {
+  if (saved.loadId === loadId && saved.transit) {
+    transit = { ...saved.transit, started: saved.transit.started + performance.now() - saved.time };
+  } else if (saved.loadId === loadId && saved.holdUntil) {
+    holdUntil = saved.holdUntil + performance.now() - saved.time;
+  } else if (saved.loadId === loadId && saved.animation && asset) {
     const elapsed = saved.animation.elapsed;
     animation = { ...saved.animation, previous: performance.now(),
       elapsed: elapsed < 2.8 ? elapsed : Math.max(2.8, elapsed - 1) };
