@@ -120,6 +120,17 @@ function showProperty(site) {
       if (['objArchive', 'blenderObjArchive'].includes(model.geometry.kind) && model.geometry.tiles.length === 1) {
         actions.append(' · ', link('Source OBJ archive', model.geometry.tiles[0].url));
       }
+      if (model.geometry.kind === 'blenderObj') {
+        tileDetails = document.createElement('details');
+        tileDetails.append(element('summary', 'Source mesh and textures'));
+        const list = document.createElement('ul');
+        for (const asset of model.geometry.tiles) {
+          const item = document.createElement('li');
+          item.append(link(asset.sourceName, asset.url));
+          list.append(item);
+        }
+        tileDetails.append(list);
+      }
       if (model.geometry.kind === 'fbxArchive') {
         actions.append(' · ', link('Source FBX archive', model.geometry.tiles[0].url));
       }
