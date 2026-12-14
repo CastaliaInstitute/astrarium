@@ -65,3 +65,8 @@ html:has(.simulator), .simulator { width:100%; height:100%; overflow:hidden; mar
 
 #map-overview { fill:none; stroke:#b0e0e7; stroke-width:.58; opacity:.75; }
 #route-overview { margin-top:6px; }
+
+#site-significance { margin:12px 0; border-top:1px solid var(--edge); padding-top:9px; }
+#site-significance h3 { margin:0 0 6px; font-size:1rem; }
+#site-criteria { padding-inline-start:1.25em; color:var(--soft); }
+#site-feature { color:var(--gold); }

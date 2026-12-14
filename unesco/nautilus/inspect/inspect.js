@@ -11,6 +11,18 @@ const simulator = document.body.classList.contains('simulator');
 const navigation = simulator ? createNavigationMap($('navigationDrawer')) : null;
 let constructionDates = {};
 let siteDescriptions = {};
+const worldHeritageCriteria = {
+  i: 'Creative achievement', ii: 'Exchange of ideas and influences', iii: 'Evidence of a cultural tradition',
+  iv: 'Architecture, technology, or landscape in history', v: 'Traditional settlement or land use',
+  vi: 'Association with events, ideas, or traditions', vii: 'Natural beauty or exceptional phenomena',
+  viii: 'Earth history, fossils, or geology', ix: 'Ecological and biological processes', x: 'Biodiversity and habitats',
+};
+const inspectionFeatures = {
+  '310': 'Look for the painted animals overhead in the ceiling replica.',
+  '1497': 'Choose the E surface scan to see the fossil impressions up close.',
+  '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
+};
+
 const stopList = $('stops');
 const modelList = $('models');
 const phase = $('phase');
@@ -183,7 +195,22 @@ async function selectStop(id, filename, fly = true) {
   $('property').textContent = site?.name || stop?.name || '';
   const description = $('site-description');
   if (description) {
-    description.textContent = siteDescriptions[id] || '';
+    const science = siteDescriptions[id];
+    description.textContent = typeof science === 'string' ? science : science?.description || '';
+    const evidence = science?.why === description.textContent ? '' : science?.why || '';
+    $('site-why').textContent = evidence;
+    $('site-why').hidden = !evidence;
+    const criteria = science?.criteria || [];
+    $('site-criteria').replaceChildren(...criteria.map(criterion => {
+      const item = document.createElement('li');
+      item.textContent = '(' + criterion + ') ' + worldHeritageCriteria[criterion];
+      return item;
+    }));
+    $('site-criteria').hidden = !criteria.length;
+    const feature = inspectionFeatures[id];
+    $('site-feature').textContent = feature || '';
+    $('site-feature').hidden = !feature;
+    $('site-significance').hidden = !(evidence || criteria.length || feature);
     description.hidden = !description.textContent;
     $('site-description-source').hidden = !stop?.unesco;
     if (stop?.unesco) $('site-unesco').href = stop.unesco;

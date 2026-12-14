@@ -177,7 +177,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         imagery.dispose();
         return;
       }
-      ground.material.map?.dispose();
+      const previousImagery = ground.material.map;
       ground.userData.imagery = provider;
       imagery.colorSpace = THREE.SRGBColorSpace;
       ground.material.map = imagery;
@@ -193,7 +193,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         const centre = new THREE.Vector2((anchor.lon - west) / extentLon, (anchor.lat - south) / extentLat);
         const edge = new THREE.Vector4(min.x, max.x, min.z, max.z);
         root.traverse(node => {
-          if (!node.isMesh || Array.isArray(node.material) || node.material.map) return;
+          if (!node.isMesh || Array.isArray(node.material) ||
+            (node.material.map && node.material.map !== previousImagery)) return;
           const material = node.material;
           material.map = imagery;
           material.transparent = true;
@@ -230,13 +231,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           material.needsUpdate = true;
         });
       }
+      previousImagery?.dispose();
       ground.material.needsUpdate = true;
       onLocalImagery(true, provider);
       onTextureReady();
     }
     new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
       imagery => useImagery(imagery, 'eox'), undefined, () => {});
-    if (simulator && geographic) {
+    if (simulator && (geographic || survey)) {
       localWorldImagery(west, south, eastBound, northBound)
         .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});
     }
