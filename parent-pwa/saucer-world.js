@@ -20,7 +20,7 @@ import * as THREE from './vendor/three.module.js';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=332';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=333';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
@@ -360,7 +360,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint } = createAluminumSaucer();
+  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull } = createAluminumSaucer();
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   helmDisplays.flight.material.map = fpv.target.texture;
   helmDisplays.flight.material.color.set(0xffffff);
@@ -1254,7 +1254,7 @@ async function start() {
     }
     try {
       if (!bodyMode) {
-        const { createBodyMode } = await import('./voyage/body-mode.js?v=30');
+        const { createBodyMode } = await import('./voyage/body-mode.js?v=31');
         if (request !== bodyRequest) return;
         bodyMode = createBodyMode(ship, cabin, {
           resetCamera: () => { cameraYaw = cameraPitch = 0; cameraZoom = 1; },
@@ -2403,7 +2403,8 @@ async function start() {
 
   function drawCabinCamera() {
     cabin.visible = cameraView !== 'follow';
-    ship.visible = !cabin.visible;
+    ship.visible = true;
+    setCockpitHull(cabin.visible);
     camera.up.set(0, 1, 0);
     if (cabin.visible) {
       cabin.position.copy(ship.position);
@@ -2814,6 +2815,9 @@ async function start() {
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
+      const fittedHull = bodyMode.digestive && dashboardVisible && ship.parent === scene;
+      setCockpitHull(fittedHull);
+      if (fittedHull) ship.visible = true;
       const navigation = bodyMode.navigation;
       const orbitVisible = Boolean(navigation?.orbit);
       if (openOrbitHelm.hidden === orbitVisible) openOrbitHelm.hidden = !orbitVisible;
