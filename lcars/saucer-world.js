@@ -2,7 +2,7 @@ import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=3';
 import { trenchSpecies } from './saucer-trench-wildlife.js?v=2';
-import { createTrenchMagnifier } from './saucer-trench-magnifier.js';
+import { createTrenchMagnifier } from './saucer-trench-magnifier.js?v=2';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
