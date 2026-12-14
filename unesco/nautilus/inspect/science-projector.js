@@ -57,19 +57,19 @@ export function projectorSurface(root, feature) {
 
 export function createScienceProjector(scene, ship) {
   const lens = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8),
-    new THREE.MeshBasicMaterial({ color: 0x83ffbe }));
+    new THREE.MeshBasicMaterial({ color: 0x36c7ff }));
   lens.position.set(1.18, 1.18, 0);
   lens.visible = false;
   ship.add(lens);
 
-  const lineMaterial = new THREE.LineBasicMaterial({ color: 0x83ffbe, transparent: true, opacity: .95 });
+  const lineMaterial = new THREE.LineBasicMaterial({ color: 0x36c7ff, transparent: true, opacity: .95 });
   const outline = new THREE.LineLoop(new THREE.BufferGeometry(), lineMaterial);
   outline.name = 'Projected model footprint';
   const reticle = new THREE.Mesh(new THREE.RingGeometry(.025, .033, 32),
-    new THREE.MeshBasicMaterial({ color: 0xb8ffbd, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: 0xbceeff, side: THREE.DoubleSide }));
   reticle.name = 'Projected science feature';
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.0025, .008, 1, 8),
-    new THREE.MeshBasicMaterial({ color: 0x63ff99, transparent: true, opacity: .29,
+    new THREE.MeshBasicMaterial({ color: 0x63caff, transparent: true, opacity: .29,
       depthWrite: false, blending: THREE.AdditiveBlending }));
   beam.name = 'Nautilus projector beam';
   const start = new THREE.Vector3(), end = new THREE.Vector3(), direction = new THREE.Vector3();

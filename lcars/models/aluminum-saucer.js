@@ -601,14 +601,18 @@ export function createAluminumSaucer({ animateBoarding = false } = {}) {
       exposedHull.visible = viewInside;
     },
     setPaint(preset) {
-      if (!Object.hasOwn(saucerPaintPresets, preset)) return;
-      const paint = saucerPaintPresets[preset];
+      const paint = typeof preset === 'string' ? saucerPaintPresets[preset] : preset;
+      if (!paint || !Number.isInteger(paint.hull)) return;
       yellowBrass.color.setHex(paint.hull);
       yellowBrass.metalness = paint.metalness;
       yellowBrass.roughness = paint.roughness;
       darkIron.color.setHex(paint.underside);
       brass.color.setHex(paint.trim);
       copper.color.setHex(paint.fittings);
+      glass.color.setHex(paint.glass ?? 0x128f96);
+      glass.emissive.setHex(paint.glassGlow ?? 0x104449);
+      lamp.color.setHex(paint.lamp ?? 0xffcd75);
+      lamp.emissive.setHex(paint.lampGlow ?? 0xffa334);
     },
     setUnderway(underway) {
       turbine.emissiveIntensity = underway ? 1.7 : .2;

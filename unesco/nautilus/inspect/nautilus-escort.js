@@ -1,4 +1,5 @@
 import * as THREE from '/lcars/vendor/three.module.js';
+import { unescoLivery } from './unesco-livery.js';
 import { createAluminumSaucer } from '/lcars/models/aluminum-saucer.js';
 
 function framingDistance(distance) {
@@ -16,7 +17,7 @@ export function escortPosition(camera, distance, position) {
 export function createNautilusEscort(scene) {
   const { ship, headlights, setUnderway, setPaint, updateLandingGear } = createAluminumSaucer();
   ship.name = 'Nautilus';
-  setPaint('nautilus');
+  setPaint(unescoLivery);
   setUnderway(true);
   updateLandingGear(false);
   scene.add(ship);

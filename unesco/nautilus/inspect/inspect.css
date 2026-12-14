@@ -70,3 +70,52 @@ html:has(.simulator), .simulator { width:100%; height:100%; overflow:hidden; mar
 #site-significance h3 { margin:0 0 6px; font-size:1rem; }
 #site-criteria { padding-inline-start:1.25em; color:var(--soft); }
 #site-feature { color:var(--gold); }
+
+/* The UNESCO simulator uses the UN flag's blue with white instrument panels. */
+.simulator {
+  color-scheme: light;
+  --un-blue: #009edb;
+  --un-deep: #07577e;
+  --un-rule: #c3deeb;
+  --bg: #e8f6fd;
+  --ink: #0e3551;
+  --soft: #3d6075;
+  --gold: var(--un-deep);
+  accent-color: var(--un-deep);
+}
+
+.simulator .viewer { background: var(--bg); }
+.simulator .ship-display { --line: var(--un-rule); }
+.simulator .display-panel {
+  background: rgb(255 255 255 / 96%);
+  color: var(--ink);
+  box-shadow: inset 0 2px var(--un-blue), 0 8px 26px rgb(6 58 92 / 17%);
+}
+.simulator .ship-display > .display-handle {
+  background: #f7fcff;
+  color: var(--un-deep);
+  border-color: var(--un-rule);
+  box-shadow: 0 4px 18px rgb(6 58 92 / 17%);
+}
+.simulator .ship-display[open] > .display-handle {
+  background: var(--un-deep);
+  border-color: var(--un-blue);
+  color: #fff;
+}
+.simulator .display-panel h2 { color: var(--un-deep); }
+.simulator .display-panel :is(button, select) {
+  background: #f1f9fe;
+  border-color: #a8cbdc;
+  color: var(--ink);
+}
+.simulator .display-panel button:enabled:hover { background: #dff2fc; }
+.simulator :is(.display-handle, .display-panel :is(button, select, a, input)):focus-visible {
+  outline: 2px solid #007ab0;
+  outline-offset: 2px;
+}
+.simulator .ship-display[open] > .display-handle:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.simulator :is(#site-significance, .world-map) { border-color: var(--un-rule); }
+.simulator #map-leg { stroke: #005d8c; }
+.simulator #map-marker { fill: #fff; stroke: #006895; }
+.simulator #map-destination { fill: #009edb; stroke: #003d5c; }
+.simulator #map-overview { stroke: #fff; }

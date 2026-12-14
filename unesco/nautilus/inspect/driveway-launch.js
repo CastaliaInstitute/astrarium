@@ -3,6 +3,7 @@ import {
   createAluminumSaucer, hullLengthScale, hullMetresPerUnit, wheelClearance,
 } from '/lcars/models/aluminum-saucer.js';
 import { loadLandingTerrain, monumentDriveway } from '/lcars/saucer-terrain.js';
+import { unescoLivery } from './unesco-livery.js';
 
 const duration = 8;
 const base = new URL('/lcars/', location.origin);
@@ -21,7 +22,7 @@ export async function createDrivewayLaunch() {
   sun.position.set(-24, 46, 26);
   scene.add(sun);
   const { ship, setPaint, setUnderway, updateLandingGear } = createAluminumSaucer();
-  setPaint('nautilus');
+  setPaint(unescoLivery);
   ship.scale.set(hullMetresPerUnit * hullLengthScale, hullMetresPerUnit, hullMetresPerUnit);
   const bearing = THREE.MathUtils.degToRad(monumentDriveway.bearing);
   const forward = new THREE.Vector3(Math.sin(bearing), 0, -Math.cos(bearing));
