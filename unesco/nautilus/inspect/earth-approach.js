@@ -313,14 +313,17 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function transitBuffer(renderer, flight, phase, now) {
     if (!streamedTerrain) return { safe: 1, horizon: 1 };
-    const arcRate = 1.5 * flight.arc.angle + .002;
-    const horizon = Math.min(1, phase + .0018 / arcRate);
+    const progress = smoothstep(phase, 0, 1);
+    const nextProgress = Math.min(1, progress + .0018 / Math.max(flight.arc.angle, .0018));
+    const phaseAt = value => .5 - Math.sin(Math.asin(1 - 2 * value) / 3);
+    const horizon = nextProgress === 1 ? 1 : phaseAt(nextProgress);
     const start = terrainPosition(transitPose(flight, phase).eye);
     const viewportHeight = renderer.domElement.clientHeight;
     let safe = phase;
     let focus = start;
     for (let checkpoint = 0; checkpoint <= 40; checkpoint++) {
-      const candidate = lerp(phase, horizon, checkpoint / 40);
+      const candidate = checkpoint === 0 ? phase : checkpoint === 40 ? horizon :
+        phaseAt(lerp(progress, nextProgress, checkpoint / 40));
       const point = terrainPosition(transitPose(flight, candidate).eye);
       focus = point;
       if (!streamedTerrain.readyAt(...point, viewportHeight)) break;
@@ -343,9 +346,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return Math.min(limit, phase + step);
   }
 
-  function prepareTransit(renderer, flight, now) {
+  function prepareTransit(renderer, flight, now, coverage = .75) {
     const { safe, horizon } = transitBuffer(renderer, flight, 0, now);
-    return safe >= horizon * .75;
+    return safe >= horizon * coverage;
   }
 
   function drawTransit(renderer, aspect, flight, phase) {

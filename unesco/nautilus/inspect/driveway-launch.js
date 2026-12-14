@@ -6,6 +6,7 @@ import { loadLandingTerrain, monumentDriveway } from '/lcars/saucer-terrain.js';
 import { unescoLivery } from './unesco-livery.js';
 
 const duration = 8;
+const liftOff = 2.2;
 const base = new URL('/lcars/', location.origin);
 
 export async function createDrivewayLaunch() {
@@ -14,6 +15,14 @@ export async function createDrivewayLaunch() {
   assets.dem = new URL('./driveway/dem.tif', import.meta.url).href;
   assets.aerial = new URL('./driveway/aerial.jpg', import.meta.url).href;
   const terrain = await loadLandingTerrain(monumentDriveway, AbortSignal.timeout(45000), assets);
+  const bearing = THREE.MathUtils.degToRad(monumentDriveway.bearing);
+  const forward = new THREE.Vector3(Math.sin(bearing), 0, -Math.cos(bearing));
+  const ground = terrain.ground(0, 0);
+  if (!terrain.aerial || ![0, 15, 30, 45, 58].every(metres =>
+    Number.isFinite(terrain.ground(forward.x * metres, forward.z * metres)))) {
+    terrain.dispose();
+    throw new Error('Driveway imagery or elevation is missing from the takeoff path.');
+  }
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bd0ef);
   scene.fog = new THREE.FogExp2(0xb6d7eb, .00075);
@@ -24,24 +33,21 @@ export async function createDrivewayLaunch() {
   const { ship, setPaint, setUnderway, updateLandingGear } = createAluminumSaucer();
   setPaint(unescoLivery);
   ship.scale.set(hullMetresPerUnit * hullLengthScale, hullMetresPerUnit, hullMetresPerUnit);
-  const bearing = THREE.MathUtils.degToRad(monumentDriveway.bearing);
-  const forward = new THREE.Vector3(Math.sin(bearing), 0, -Math.cos(bearing));
   const side = new THREE.Vector3(-forward.z, 0, forward.x);
   ship.rotation.y = Math.atan2(-forward.z, forward.x);
   scene.add(ship);
   const camera = new THREE.PerspectiveCamera(47, 1, .1, 2600);
   const aim = new THREE.Vector3();
-  const ground = terrain.ground(0, 0);
   const from = { lat: monumentDriveway.latitude, lon: monumentDriveway.longitude };
 
   return {
-    duration, from,
+    duration, from, liftOff,
     draw(renderer, aspect, elapsed) {
-      const lift = THREE.MathUtils.smoothstep(elapsed, 2.2, 6.2);
+      const lift = THREE.MathUtils.smoothstep(elapsed, liftOff, 6.2);
       const departure = THREE.MathUtils.smoothstep(elapsed, 4, duration);
       ship.position.copy(forward).multiplyScalar(58 * departure);
       ship.position.y = ground + wheelClearance * hullMetresPerUnit + 31 * lift + 14 * departure;
-      setUnderway(elapsed > 2.2);
+      setUnderway(elapsed > liftOff);
       updateLandingGear(elapsed < 3.1);
       camera.aspect = aspect;
       camera.position.copy(ship.position).addScaledVector(side, 15 + 15 * departure)

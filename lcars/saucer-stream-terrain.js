@@ -149,6 +149,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
   scene.add(earth);
   const coverage = Array.from({ length: 9 }, () => new THREE.Vector4(1, 1, -1, -1));
   const cache = new Map();
+  const cacheLimit = requireImagery ? 256 : 108;
   let active = new Map(), pending = 0, nextUpdate = 0, imageryCount = 0, detailReady = false;
   const raw = document.createElement('canvas');
   const ctx = raw.getContext('2d', { willReadFrequently: true });
@@ -289,10 +290,10 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     for (const tile of next.values()) tile.mesh.visible = !requireImagery || Boolean(tile.photo);
     active = next;
     imageryCount = [...active.values()].filter(tile => tile.photo).length;
-    if (cache.size > 108) {
+    if (cache.size > cacheLimit) {
       const stale = [...cache.values()].filter(tile => !tile.loading && !open.has(tile.key))
         .sort((a,b) => (a.lastUsed ?? 0) - (b.lastUsed ?? 0));
-      for (const tile of stale.slice(0, cache.size - 108)) {
+      for (const tile of stale.slice(0, cache.size - cacheLimit)) {
         tile.mesh?.removeFromParent();
         tile.mesh?.geometry.dispose();
         tile.mesh?.material.map?.dispose();
@@ -303,12 +304,22 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     }
   }
 
-  function tileAt(latitude, longitude) {
+  function tileAt(latitude, longitude, tiles = active) {
     const u = wrap(longitude / (2 * Math.PI) + .5, 1), v = mercatorY(latitude);
     for (let z = imageryZoom; z >= rootZoom; z--) {
       const count = 2 ** z, x = Math.floor(u * count), y = Math.floor(v * count);
-      const tile = active.get(tileKey(z, x, y));
-      if (tile) return { tile, u: u * count - x, v: v * count - y };
+      const tile = tiles.get(tileKey(z, x, y));
+      if (!tile?.mesh || (tiles === cache && !tile.photo)) continue;
+      if (tiles === cache && z > rootZoom) {
+        const siblingX = x - x % 2, siblingY = y - y % 2;
+        const siblings = [[siblingX, siblingY], [siblingX + 1, siblingY],
+          [siblingX, siblingY + 1], [siblingX + 1, siblingY + 1]];
+        const family = siblings.map(([col, row]) => cache.get(tileKey(z, col, row)));
+        if (!family.every(sibling => sibling?.photo)) continue;
+        const now = performance.now();
+        for (const sibling of family) sibling.lastUsed = now;
+      }
+      return { tile, u: u * count - x, v: v * count - y };
     }
   }
 
@@ -318,7 +329,8 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
   }
 
   function readyAt(latitude, longitude, flyingHeight, viewportHeight) {
-    const hit = tileAt(latitude, longitude);
+    // A prefetched patch remains ready as the render focus moves down the flight corridor.
+    const hit = tileAt(latitude, longitude, cache);
     if (!hit?.tile.photo) return false;
     const width = 2 * Math.PI * radius * Math.cos(latitude) / hit.tile.count;
     const distance = Math.hypot(Math.max(0, Math.abs(hit.u - .5) - .46) * width,

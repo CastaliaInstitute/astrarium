@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js';
+import { createEarthApproach } from './earth-approach.js?v=preflight-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js';
@@ -97,6 +97,15 @@ let viewingEarth = false;
 
 function status(message) {
   if (phase.textContent !== message) phase.textContent = message;
+}
+
+function preflightStatus(message, retry = false) {
+  status(message);
+  const panel = $('preflight');
+  if (!panel) return;
+  panel.hidden = !message;
+  if ($('preflight-status').textContent !== message) $('preflight-status').textContent = message;
+  $('preflight-retry').hidden = !retry;
 }
 
 function link(id, href) {
@@ -503,6 +512,14 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
 
 function render(now) {
   if (launch) {
+    const corridorReady = earth.prepareTransit(renderer, launch.flight, now, 1);
+    if (launch.elapsed < launch.scene.liftOff && !corridorReady) {
+      launch.previous = null;
+      preflightStatus('Driveway terrain ready. Loading the textured departure corridor.');
+      launch.scene.draw(renderer, camera.aspect, launch.elapsed);
+      return;
+    }
+    if (launch.elapsed < launch.scene.liftOff) preflightStatus('Preflight complete. Departure terrain is ready.');
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
     launch.previous = now;
     launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
@@ -510,6 +527,7 @@ function render(now) {
       const { from } = launch.scene;
       launch.scene.dispose();
       launch = null;
+      preflightStatus('');
       playStop(from);
     }
     return;
@@ -608,6 +626,34 @@ function render(now) {
   renderer.render(scene, camera);
   if (!simulator) earth.drawLocator(renderer, canvas);
   needsRender = false;
+}
+
+async function prepareDriveway(route, validRoute, shortRoute) {
+  preflightStatus('Checking driveway elevation and imagery.');
+  try {
+    const { createDrivewayLaunch } = await import('./driveway-launch.js?v=preflight-1');
+    const scene = await createDrivewayLaunch();
+    if (playlist !== route) {
+      scene.dispose();
+      return;
+    }
+    const to = destination(...route.items[route.index]);
+    if (!to) {
+      scene.dispose();
+      throw new Error('The first destination has no terrain coordinates.');
+    }
+    if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
+    const arc = flightArc(scene.from, to);
+    launch = { scene, flight: { arc, distance: arc.angle / Math.PI }, elapsed: 0, previous: null };
+    flightControls();
+  } catch (error) {
+    if (playlist !== route) return;
+    console.warn('Preflight terrain check failed.', error);
+    preflightStatus('Takeoff on hold. Driveway or route terrain is unavailable.', true);
+    if ($('flightDrawer')) $('flightDrawer').open = true;
+    const retry = $('preflight-retry');
+    if (retry) retry.onclick = () => prepareDriveway(route, validRoute, shortRoute);
+  }
 }
 
 function zoom(scale) {
@@ -780,22 +826,8 @@ async function start() {
     });
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
     if (!found) {
-      const route = playlist;
-      try {
-        const { createDrivewayLaunch } = await import('./driveway-launch.js');
-        const scene = await createDrivewayLaunch();
-        if (playlist !== route) {
-          scene.dispose();
-          return;
-        }
-        if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
-        launch = { scene, elapsed: 0, previous: null };
-        status('Departing from the driveway');
-        flightControls();
-        return;
-      } catch (error) {
-        console.warn('Driveway scenery could not load.', error);
-      }
+      await prepareDriveway(playlist, validRoute, shortRoute);
+      return;
     }
     if (validRoute) {
       import('/lcars/saucer-terrain.js').then(({ monumentDriveway }) => {
