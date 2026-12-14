@@ -35,6 +35,21 @@ function place(marker, coordinate) {
   }
 }
 
+function routePath(arcs) {
+  let data = '';
+  let previous;
+  for (const arc of arcs) {
+    const samples = Math.max(2, Math.ceil(degrees(arc.angle) / 1.5));
+    for (let i = 0; i <= samples; i++) {
+      const [x, y] = project(coordinates(arc.start.clone().applyAxisAngle(arc.axis, arc.angle * i / samples)));
+      data += (previous === undefined || Math.abs(x - previous) > 180 ? 'M' : 'L') +
+        x.toFixed(2) + ' ' + y.toFixed(2);
+      previous = x;
+    }
+  }
+  return data;
+}
+
 export function createNavigationMap(panel) {
   const marker = panel.querySelector('#map-marker');
   const destination = panel.querySelector('#map-destination');
@@ -42,9 +57,28 @@ export function createNavigationMap(panel) {
   const status = panel.querySelector('#map-status');
   const label = panel.querySelector('#site-date-label');
   const date = panel.querySelector('#site-date');
-  let arc, point;
+  const overview = panel.querySelector('#map-overview');
+  const toggle = panel.querySelector('#show-route');
+  const distance = panel.querySelector('#route-distance');
+  let arc, point, route;
+  function drawOverview() {
+    if (!route || !toggle.checked) return;
+    overview.setAttribute('d', routePath(route.slice(1).map((stop, i) => flightArc(route[i], stop))));
+  }
+  toggle.addEventListener('change', () => {
+    if (toggle.checked) drawOverview();
+    overview.toggleAttribute('hidden', !toggle.checked);
+  });
 
   return {
+    setRoute(points, kilometres) {
+      route = points;
+      distance.textContent = 'Home departure · ' + (points.length - 1).toLocaleString() +
+        ' stops · ' + kilometres.toLocaleString() + ' km';
+      distance.hidden = false;
+      toggle.closest('label').hidden = false;
+      drawOverview();
+    },
     atStop(stop, location, construction) {
       if (construction) {
         label.textContent = construction.label;
@@ -57,15 +91,7 @@ export function createNavigationMap(panel) {
     },
     depart(from, to, name) {
       arc = flightArc(from, to);
-      let previous;
-      let data = '';
-      for (let i = 0; i <= 60; i++) {
-        const [x, y] = project(coordinates(arc.start.clone().applyAxisAngle(arc.axis, arc.angle * i / 60)));
-        data += (previous === undefined || Math.abs(x - previous) > 180 ? 'M' : 'L') +
-          x.toFixed(2) + ' ' + y.toFixed(2);
-        previous = x;
-      }
-      leg.setAttribute('d', data);
+      leg.setAttribute('d', routePath([arc]));
       leg.removeAttribute('hidden');
       place(destination, to);
       place(marker, from);

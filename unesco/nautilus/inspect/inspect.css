@@ -62,3 +62,6 @@ html:has(.simulator), .simulator { width:100%; height:100%; overflow:hidden; mar
 #map-destination { fill:#f7c07f; stroke:#241d14; stroke-width:1.4; }
 .site-date { margin:8px 0; color:var(--soft); }
 .site-date strong { color:var(--ink); margin-inline-start:.4em; }
+
+#map-overview { fill:none; stroke:#b0e0e7; stroke-width:.58; opacity:.75; }
+#route-overview { margin-top:6px; }

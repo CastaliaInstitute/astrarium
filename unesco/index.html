@@ -58,6 +58,7 @@
           <div class="world-map" aria-hidden="true">
             <img src="../earth.jpg" alt="" width="2048" height="1024">
             <svg viewBox="0 0 360 180" focusable="false">
+              <path id="map-overview" hidden></path>
               <path id="map-leg" hidden></path>
               <circle id="map-marker" hidden r="3.7"></circle>
               <circle id="map-destination" hidden r="3.7"></circle>
@@ -68,6 +69,8 @@
           <p id="position" hidden></p>
           <p class="site-date"><span id="site-date-label">Site date</span> <strong id="site-date"></strong></p>
           <p id="map-status" class="hint" hidden></p>
+          <p id="route-distance" class="hint" hidden></p>
+          <label id="route-overview" hidden><input id="show-route" type="checkbox"> Show whole route</label>
           <button id="view-earth" type="button" disabled>View on Earth</button>
           <div class="links">
             <a href="/unesco/tour/">Watch the film</a>

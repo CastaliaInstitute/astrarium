@@ -199,9 +199,11 @@ async function selectStop(id, filename, fly = true) {
   }
   $('credit').textContent = model?.credit || '';
   const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
+  const specimen = Boolean(model?.specimen);
+  scene.background.set(specimen ? 0x1b252d : 0x07111b);
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : model?.coverage || '';
+    : specimen ? model.notes : model?.coverage || '';
   ambient.intensity = caveCeiling ? 1.25 : 2.1;
   sunlight.intensity = caveCeiling ? .3 : 2.4;
   link('source', model?.source);
@@ -245,6 +247,7 @@ async function selectStop(id, filename, fly = true) {
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
     normalized.userData.caveCeiling = caveCeiling;
+    normalized.userData.specimen = specimen;
     normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
@@ -256,7 +259,7 @@ async function selectStop(id, filename, fly = true) {
       room.scale.setScalar(sphere.radius);
       room.position.copy(sphere.center);
       normalized.add(room);
-    } else {
+    } else if (!specimen) {
       earth.placeSurface(anchor?.basis === 'Survey grid' ? sphere.radius : null, floor,
         bareSurvey ? { root: normalized, min, max, flat: floor + .002 } : null);
     }
@@ -295,7 +298,7 @@ function beginInspection(arrival = false) {
 }
 
 function approachPose() {
-  if (!asset || asset.userData.caveCeiling) return null;
+  if (!asset || asset.userData.caveCeiling || asset.userData.specimen) return null;
   const aim = new THREE.Vector3(-.28, .08, .22);
   const horizontal = 5.4 * Math.cos(.59);
   const eye = aim.clone().add(new THREE.Vector3(horizontal * Math.sin(-.9), 5.4 * Math.sin(.59),
@@ -331,7 +334,7 @@ function advanceRoute() {
   if (playlist && playlist.index + 1 < playlist.items.length) {
     playlist.index++;
     const from = playlist.control === 'simulator' ? anchor : null;
-    const departure = from && !asset?.userData.caveCeiling ? earth.worldPose(camera.position, target) : null;
+    const departure = from && !asset?.userData.caveCeiling && !asset?.userData.specimen ? earth.worldPose(camera.position, target) : null;
     playStop(from, departure);
   } else {
     playlist = null;
@@ -434,7 +437,8 @@ function render(now) {
   camera.position.copy(target).add(offset);
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil), Boolean(asset) && headlights.checked,
+  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil) && !asset?.userData.specimen,
+    Boolean(asset) && headlights.checked,
     asset?.userData.headlightPower);
   renderer.render(scene, camera);
   if (!simulator) earth.drawLocator(renderer, canvas);
@@ -570,21 +574,26 @@ async function start() {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   };
-  const [properties, library, placements, built] = await Promise.all([
+  const [properties, library, placements, built, shortRoute] = await Promise.all([
     loadJson('../../catalog.json'), loadJson('models.json'), loadJson('anchors.json').catch(() => ({})),
     simulator ? loadJson('construction-dates.json').catch(() => ({})) : {},
+    simulator ? loadJson('shortest-route.json').catch(() => null) : null,
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   anchors = placements;
   constructionDates = built;
   stops = window.nautilusHeritage.sites;
+  const byId = new Map(stops.map(stop => [String(stop.id), stop]));
+  const validRoute = shortRoute?.siteOrder?.length === stops.length &&
+    new Set(shortRoute.siteOrder).size === stops.length && shortRoute.siteOrder.every(id => byId.has(id));
+  if (validRoute) stops = shortRoute.siteOrder.map(id => byId.get(id));
   modeledStops = [];
   stops.forEach((stop, position) => {
     const id = String(stop.id);
     const available = availableModels(id).length;
     if (available) modeledStops.push({ id, position });
-    stopList.add(new Option(stop.stop + ' · ' + stop.name + (available ? '' : ' · model unavailable'), id));
+    stopList.add(new Option((position + 1) + ' · ' + stop.name + (available ? '' : ' · model unavailable'), id));
   });
   stopList.disabled = false;
   $('availability').textContent = modeledStops.length.toLocaleString() + ' of ' +
@@ -596,7 +605,11 @@ async function start() {
   const found = [...stopList.options].some(option => option.value === requested);
   const initial = found ? requested : DEMO[0][0];
   if (simulator) {
-    const items = stops.map(stop => [String(stop.id)]);
+    const items = stops.flatMap(stop => {
+      const id = String(stop.id);
+      const specimens = availableModels(id).slice(1).filter(model => model.specimen);
+      return [[id], ...specimens.map(model => [id, model.filename])];
+    });
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
     if (!found) {
       const route = playlist;
@@ -607,6 +620,7 @@ async function start() {
           scene.dispose();
           return;
         }
+        if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
         launch = { scene, elapsed: 0, previous: null };
         status('Departing from the driveway');
         flightControls();
@@ -614,6 +628,12 @@ async function start() {
       } catch (error) {
         console.warn('Driveway scenery could not load.', error);
       }
+    }
+    if (validRoute) {
+      import('/lcars/saucer-terrain.js').then(({ monumentDriveway }) => {
+        navigation.setRoute([{ lat: monumentDriveway.latitude, lon: monumentDriveway.longitude },
+          ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
+      }).catch(() => {});
     }
     flightControls();
     await playStop();
