@@ -428,7 +428,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   let visualTime = 0;
   const atlasFlights = new WeakMap();
   const mapOrigin = new THREE.Vector3();
-  function step(dt, power, turn, climb, now) {
+  function step(dt, power, turn, climb, now, rewindRate = 1) {
     visualTime += dt;
     if (!current || atlas()) return;
     if (lens()?.active) {
@@ -449,7 +449,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         missionTick = now;
         progress = current.advanceTimeline(progress, elapsed, missionRate.value);
       } else if (kind === 'earthTime') {
-        progress = current.advanceTimeline(progress, dt * power);
+        progress = current.advanceTimeline(progress, dt * rewindRate);
       } else {
         progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : 13));
       }

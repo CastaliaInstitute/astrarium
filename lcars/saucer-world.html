@@ -3,18 +3,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
+<link rel="stylesheet" href="./saucer-displays.css?v=2">
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
 a{color:#ffd298}button,input,select{font:inherit}
 button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
 button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
-.flight-drawer{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);margin:0;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
-.flight-drawer[open]{z-index:1}
-.flight-drawer > summary{width:max-content;min-height:40px;box-sizing:border-box;margin-inline-start:auto;padding:9px 12px}
-.flight-drawer > summary,.console{pointer-events:auto;background:#081421f5;border:1px solid #41516c;border-radius:8px}
-.console{--pilot-background:#081421;--pilot-directions:4;box-sizing:border-box;width:100%;max-height:65vh;max-height:65dvh;overflow:auto;margin-top:8px;padding:8px 10px}
-.flight-drawer button,.flight-drawer > summary{user-select:none;-webkit-user-select:none}
 .row,form{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:4px 0}
 .readout{margin:0 0 7px;color:#b6ecf6;font-size:.90rem;font-variant-numeric:tabular-nums}
 details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{width:6.8em}
@@ -29,17 +24,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #flightLayer { color:#b6ecf6; font-weight:700; }
 #travelCoordinates[hidden], #missionCoordinates[hidden], label:has(#travelQuery[hidden]), label:has(#missionQuery[hidden]) { display:none; }
 #view{touch-action:none}
-.object-info{
-  position:absolute;z-index:2;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px);
-  right:max(8px,env(safe-area-inset-right));width:min(350px,calc(100% - 16px));
-  max-height:50dvh;overflow:auto;box-sizing:border-box;padding:13px;
-  background:#0a1a2bf7;border:1px solid #507681;border-radius:8px;color:#f1ffff;
-  transform:translateX(0);opacity:1;transition:transform .2s ease,opacity .18s ease,display .2s allow-discrete
-}
-.object-info[hidden]{display:none;transform:translateX(22px);opacity:0;pointer-events:none}
-@starting-style{.object-info:not([hidden]){transform:translateX(22px);opacity:0}}
-@media (any-pointer:coarse){.object-info{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 155px);max-height:48dvh}}
-@media (prefers-reduced-motion:reduce){.object-info{transition:none}}
 .object-info header{display:flex;align-items:start;justify-content:space-between;gap:8px}
 .object-info h2{font-size:1.06rem;margin:.14rem 0 0}
 .object-info header p,.object-info dt{color:#a7cdd3;font-size:.78rem;margin:0}
@@ -54,14 +38,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   pointer-events:none;border:1px solid #ffe3a0;border-radius:50%;box-shadow:0 0 0 1px #152236}
 
 @media (any-pointer:coarse){
-  .flight-drawer > summary{min-height:44px}
   .pilot-actions button{min-height:44px}
 }
-.mini-map{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));box-sizing:border-box;width:min(240px,calc(100% - 16px));background:#081421f5;border:1px solid #41516c;border-radius:8px;padding:6px}
-.mini-map div{display:flex;align-items:center;justify-content:space-between;gap:5px}
-.mini-map canvas{height:auto;aspect-ratio:8/5;border-radius:4px;margin-top:4px}
-.mini-map button{min-width:44px;min-height:44px}
-.mini-map output{font-size:.78rem;color:#d6eafa}
 .touch-flight{display:none}
 @media (any-pointer:coarse){
   .touch-flight:not([hidden]){
@@ -85,9 +63,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     background:#091827d9;color:#ebf7ff;font-size:.75rem;font-variant-numeric:tabular-nums
   }
   .touch-telemetry output:first-child{font-weight:700}
-  .flight-drawer > summary{margin-inline:auto}
-  .flight-drawer[open] ~ .touch-flight{display:none}
-  .console .pilot-pad,.console #drive,.console #start{display:none}
+  #flightDrawer[open] ~ .touch-flight{display:none}
 }
 .landmark-view:not([hidden]){
   position:absolute;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);left:50%;transform:translateX(-50%);
@@ -95,9 +71,9 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 }
 .landmark-view span{background:#091827e6;border-radius:6px;padding:6px 10px;text-align:center}
 .landmark-view button{pointer-events:auto;min-height:44px}
-.flight-drawer[open] ~ .landmark-view{display:none}
+#flightDrawer[open] ~ .landmark-view{display:none}
 #trenchWildlifeControls:not([hidden]){
-  top:calc(max(8px,env(safe-area-inset-top)) + 34px);right:max(8px,env(safe-area-inset-right));
+  top:calc(max(8px,env(safe-area-inset-top)) + 82px);right:max(8px,env(safe-area-inset-right));
   bottom:auto;left:auto;transform:none;justify-items:end
 }
 .terrain-credit{
@@ -109,11 +85,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:max-content;max-width:90%;
   border-radius:6px;background:#081421e8;font-weight:700;padding:8px 12px;color:#eaf5ff;text-align:center;pointer-events:none
 }
-.flight-drawer[open] ~ .terrain-tour-title{display:none}
+#flightDrawer[open] ~ .terrain-tour-title{display:none}
 .projected-flight .flight-drawer{display:none}
-.body-mode :is(#drive,#orbitLaunch,#waterTransition,#followCourse,#explorePlanet,#hold,#roadBrake,#miniMapToggle,#timeLabel,
+.body-mode :is(#drive,#orbitLaunch,#waterTransition,#followCourse,#explorePlanet,#hold,#roadBrake,#timeLabel,
   #rocketTheme,#crewControls,#voiceControls,#terrainTourControls,#landmarkControls,#missionControls,#courseControls,#earthControls,#spaceControls,#worldWeather,#worldDaylight,
-  #plottedCourse,#terrainCredits,#terrainTourTitle,#touchWaterTransition){display:none}
+  #terrainCredits,#terrainTourTitle,#touchWaterTransition){display:none}
 #bodyControls{border-top:1px solid #354559;margin-top:12px;padding-top:10px}
 #bodyControls label{display:inline-flex;align-items:center;gap:6px}
 #bodyRoute:not([hidden]),#bodyLayers:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -136,7 +112,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
-#voyagerMission:not([hidden]){position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+#voyagerMission:not([hidden]){position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 82px);left:50%;transform:translateX(-50%);
   display:grid;gap:4px;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:8px 10px;
   background:#081421ed;border:1px solid #41516c;border-radius:8px}
 #voyagerMission output{font-variant-numeric:tabular-nums;font-size:.87rem}
@@ -177,24 +153,18 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </label>
     </div>
   </section>
-  <details id="flightDrawer" class="flight-drawer">
+  <details id="flightDrawer" class="ship-display front port">
     <summary>Flight controls</summary>
-  <section class="console" aria-label="Nautilus controls">
+  <section class="display-panel console" aria-label="Nautilus controls">
+    <canvas id="flightDisplay" class="display-screen" width="480" height="240" aria-label="Forward camera with flight-path gates"></canvas>
     <div class="pilot-helm">
       <div class="row pilot-actions">
         <output id="flightLayer" aria-label="Flight region">Earth</output>
         <button id="start">Blastoff</button>
-        <button id="scienceView" type="button" hidden>Science station</button>
-        <button id="bodyToggle" type="button">Body</button>
-        <button id="followVoyager" type="button">Follow Voyager 1</button>
-        <button id="timeTravel" type="button">Earth through time</button>
-        <button id="originsFlight" type="button">From stars to life</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
         <button id="waterTransition" type="button" hidden>Dive</button>
         <button id="orbitLaunch">Launch to orbit</button>
-        <button id="followCourse" hidden>Follow course</button>
-        <button id="explorePlanet" hidden>Explore planet</button>
         <button id="hold" aria-pressed="true">Level hold</button>
       </div>
       <p id="status" role="status">Loading global terrain…</p>
@@ -208,60 +178,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="roadBrake" aria-label="Brake" hidden><span aria-hidden="true">■</span><span class="pilot-action-label">Brake</span></button>
       </div>
     </div>
-    <p><output id="plottedCourse"></output></p>
     <div class="row">
       <label>Camera <select id="cameraView"></select></label>
-      <button id="miniMapToggle" type="button" aria-controls="miniMap" aria-expanded="false">Show mini map</button>
       <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
-      <label id="timeLabel">Time <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
     </div>
-    <section id="bodyControls" aria-label="Body exploration" hidden>
-      <div class="row">
-        <label>Explore <select id="bodyEnvironment"></select></label>
-        <label id="bodyFocusLabel">Focus <select id="bodyFocus"></select></label>
-        <button id="pancreasMenu" type="button" aria-haspopup="dialog" hidden>Enter Pirates of the Pancreas</button>
-      </div>
-      <div id="bodyLayers" hidden>
-        <label><input type="checkbox" data-body-layer="skin"> Outline</label>
-        <label><input type="checkbox" data-body-layer="organs"> Organs</label>
-        <label><input type="checkbox" data-body-layer="vessels"> Vessels</label>
-        <label><input type="checkbox" data-body-layer="skeleton"> Skeleton</label>
-      </div>
-      <div id="bodyRoute" hidden>
-        <label>Stop <select id="bodyChapters"></select></label>
-        <label id="bodyValveLabel" hidden>Landmark <select id="bodyValve"></select></label>
-        <label><span id="bodySeekLabel">Progress</span> <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
-        <button id="openOrbitHelm" type="button" aria-haspopup="dialog" hidden>Enlarge orbit map</button>
-      </div>
-      <button id="bodySample" type="button" hidden></button>
-      <div id="bodyBacteria" class="row" hidden>
-        <label>Bacterium <select id="bodySpecimen"></select></label>
-        <button id="bodyInspectSpecimen" type="button">Inspect</button>
-      </div>
-      <button id="bodyExitBacterium" type="button" hidden>Exit bacterium</button>
-      <button id="bodyWater" type="button" hidden>Dive</button>
-      <div id="bodyMatter" hidden>
-        <output id="matterPath" aria-label="Scale path"></output>
-        <div class="row">
-          <label>Focus <select id="matterTarget"></select></label>
-          <button id="matterZoom" type="button">Zoom in</button>
-          <button id="matterBack" type="button" hidden>Zoom out</button>
-        </div>
-        <div id="dnaViewer" hidden>
-          <label>Reference DNA <select id="dnaReference"></select></label>
-          <div id="dnaPosition" hidden>
-            <label>Chromosome 21 start <input id="dnaStart" type="number" min="1" step="1" value="20000001"></label>
-            <button id="dnaLoad" type="button">Read sequence</button>
-            <small id="dnaStatus" role="status"></small>
-          </div>
-          <small id="dnaInterval"></small>
-          <output id="dnaBases" aria-label="Forward DNA sequence"></output>
-        </div>
-      </div>
-      <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
-      <small><a id="bodyCredit" target="_blank" rel="noopener"></a></small>
-      <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect digestive tract</button>
-    </section>
     <section id="rocketTheme" aria-label="Red rocket theme" hidden>
       <button id="rocketThemeToggle" type="button" aria-controls="rocketThemePlayer" aria-expanded="false">Play Little Einsteins theme</button>
       <div id="rocketThemePlayer" hidden>
@@ -287,129 +207,249 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <output id="pilotVoiceStatus" role="status">Tap Listen and say one command.</output>
       <p>Try “Blastoff,” “Turn left,” “Throttle fifty percent,” or “Plot course for Eiffel Tower.”</p>
     </details>
-    <details id="terrainTourControls">
-      <summary>Terrain tour</summary>
+    </section>
+  </details>
+  <details id="navigationDrawer" class="ship-display front starboard">
+    <summary>Navigation</summary>
+    <section class="display-panel" aria-label="Navigation">
+      <canvas id="miniMapCanvas" class="display-screen" width="512" height="248" aria-label="Navigation map"></canvas>
+      <output id="miniMapCaption" class="readout">Earth</output>
+      <p><output id="plottedCourse"></output></p>
       <div class="row">
-        <label>Flyover <select id="terrainTourChoice"></select></label>
-        <button type="button" id="terrainTourStart" disabled>Start flyover</button>
+        <button id="followCourse" hidden>Follow course</button>
+        <button id="explorePlanet" hidden>Explore planet</button>
       </div>
-    </details>
-    <details id="landmarkControls">
-      <summary>Landmarks</summary>
-      <div class="row">
-        <label>Landmark <select id="landmarkChoice"></select></label>
-        <button id="visitLandmark" type="button" disabled>Explore in 3D</button>
-        <button id="plotLandmark" type="button" disabled>Plot course</button>
-      </div>
-      <div class="row">
-        <output id="landmarkStatus" role="status"></output>
-        <a id="landmarkCredits" target="_blank" rel="noopener" hidden></a>
-        <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Elevation data credits</a>
-      </div>
-    </details>
-    <details id="missionControls">
-      <summary>Missions</summary>
-      <div class="row">
-        <label>Mission <select id="missionChoice"></select></label>
-        <button id="loadMission" type="button">Load mission</button>
-      </div>
-      <div class="row">
-        <span id="missionPreview"></span>
-        <a id="missionEpisode" target="_blank" rel="noopener" hidden>Episode guide</a>
-        <a id="missionTrackSource" target="_blank" rel="noopener" hidden>Music source</a>
-      </div>
-      <output id="missionStatus" role="status"></output>
-      <div class="row">
-        <audio id="missionAudio" controls hidden></audio>
-        <button id="stopMissionMusic" type="button" hidden>Stop music</button>
-        <output id="missionMusicStatus" role="status"></output>
-      </div>
-      <details id="missionEditor">
-        <summary>New mission</summary>
-        <form id="missionForm">
-          <label>Mission name <input id="missionName" required maxlength="80"></label>
-          <label>Region <select id="missionRegion">
+      <button id="openOrbitHelm" type="button" aria-haspopup="dialog" hidden>Enlarge orbit map</button>
+      <section id="bodyControls" aria-label="Body exploration" hidden>
+        <div id="bodyRouteSlot"></div>
+        <div class="row">
+          <label>Explore <select id="bodyEnvironment"></select></label>
+          <label id="bodyFocusLabel">Focus <select id="bodyFocus"></select></label>
+          <button id="pancreasMenu" type="button" aria-haspopup="dialog" hidden>Enter Pirates of the Pancreas</button>
+        </div>
+        <div id="bodyLayers" hidden>
+          <label><input type="checkbox" data-body-layer="skin"> Outline</label>
+          <label><input type="checkbox" data-body-layer="organs"> Organs</label>
+          <label><input type="checkbox" data-body-layer="vessels"> Vessels</label>
+          <label><input type="checkbox" data-body-layer="skeleton"> Skeleton</label>
+        </div>
+        <button id="bodySample" type="button" hidden></button>
+        <div id="bodyBacteria" class="row" hidden>
+          <label>Bacterium <select id="bodySpecimen"></select></label>
+          <button id="bodyInspectSpecimen" type="button">Inspect</button>
+        </div>
+        <button id="bodyExitBacterium" type="button" hidden>Exit bacterium</button>
+        <button id="bodyWater" type="button" hidden>Dive</button>
+        <div id="bodyMatter" hidden>
+          <output id="matterPath" aria-label="Scale path"></output>
+          <div class="row">
+            <label>Focus <select id="matterTarget"></select></label>
+            <button id="matterZoom" type="button">Zoom in</button>
+            <button id="matterBack" type="button" hidden>Zoom out</button>
+          </div>
+          <div id="dnaViewer" hidden>
+            <label>Reference DNA <select id="dnaReference"></select></label>
+            <div id="dnaPosition" hidden>
+              <label>Chromosome 21 start <input id="dnaStart" type="number" min="1" step="1" value="20000001"></label>
+              <button id="dnaLoad" type="button">Read sequence</button>
+              <small id="dnaStatus" role="status"></small>
+            </div>
+            <small id="dnaInterval"></small>
+            <output id="dnaBases" aria-label="Forward DNA sequence"></output>
+          </div>
+        </div>
+        <button id="bodyReturn" type="button" hidden>Return to digestive journey</button>
+        <small><a id="bodyCredit" target="_blank" rel="noopener"></a></small>
+        <button id="bodyStomachModel" type="button" aria-haspopup="dialog" hidden>Inspect digestive tract</button>
+      </section>
+      <details id="terrainTourControls">
+        <summary>Terrain tour</summary>
+        <div class="row">
+          <label>Flyover <select id="terrainTourChoice"></select></label>
+          <button type="button" id="terrainTourStart" disabled>Start flyover</button>
+        </div>
+      </details>
+      <details id="landmarkControls">
+        <summary>Landmarks</summary>
+        <div class="row">
+          <label>Landmark <select id="landmarkChoice"></select></label>
+          <button id="visitLandmark" type="button" disabled>Explore in 3D</button>
+          <button id="plotLandmark" type="button" disabled>Plot course</button>
+        </div>
+        <div class="row">
+          <output id="landmarkStatus" role="status"></output>
+          <a id="landmarkCredits" target="_blank" rel="noopener" hidden></a>
+          <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Elevation data credits</a>
+        </div>
+      </details>
+      <details id="missionControls">
+        <summary>Missions</summary>
+        <div class="row">
+          <label>Mission <select id="missionChoice"></select></label>
+          <button id="loadMission" type="button">Load mission</button>
+        </div>
+        <div class="row">
+          <span id="missionPreview"></span>
+          <a id="missionEpisode" target="_blank" rel="noopener" hidden>Episode guide</a>
+          <a id="missionTrackSource" target="_blank" rel="noopener" hidden>Music source</a>
+        </div>
+        <output id="missionStatus" role="status"></output>
+        <div class="row">
+          <audio id="missionAudio" controls hidden></audio>
+          <button id="stopMissionMusic" type="button" hidden>Stop music</button>
+          <output id="missionMusicStatus" role="status"></output>
+        </div>
+        <details id="missionEditor">
+          <summary>New mission</summary>
+          <form id="missionForm">
+            <label>Mission name <input id="missionName" required maxlength="80"></label>
+            <label>Region <select id="missionRegion">
+              <option value="earth">Earth</option><option value="solar">Solar system</option>
+              <option value="exoplanet">Exoplanet</option><option value="galaxy">Other galaxy</option>
+            </select></label>
+            <label>Search <input id="missionQuery" type="search" hidden disabled></label>
+            <label>Destination <select id="missionDestination" required></select></label>
+            <div id="missionCoordinates" hidden>
+              <label>Latitude <input id="missionLatitude" type="number" min="-90" max="90" step="any"></label>
+              <label>Longitude <input id="missionLongitude" type="number" min="-180" max="180" step="any"></label>
+            </div>
+            <label>Soundtrack <select id="missionMusicSource">
+              <option value="none">No music</option>
+              <option value="mountain-king">In the Hall of the Mountain King</option>
+              <option value="hungarian-dance">Hungarian Dance No. 5 (online)</option>
+              <option value="new-world-largo">New World Symphony · Largo</option>
+              <option value="fur-elise">Für Elise</option>
+              <option value="file">Upload audio or MIDI</option>
+              <option value="url">Audio or MIDI file link</option>
+            </select></label>
+            <label hidden>File <input id="missionMusicFile" type="file" accept="audio/*,.mid,.midi" disabled></label>
+            <label hidden>HTTPS file link <input id="missionMusicUrl" type="url" disabled></label>
+            <button id="saveMission" disabled>Save mission</button>
+            <output id="missionSaveStatus" role="status"></output>
+          </form>
+        </details>
+      </details>
+      <details id="courseControls">
+        <summary>Plot course</summary>
+        <form id="travelCourse">
+          <label>Region <select id="travelType">
             <option value="earth">Earth</option><option value="solar">Solar system</option>
             <option value="exoplanet">Exoplanet</option><option value="galaxy">Other galaxy</option>
           </select></label>
-          <label>Search <input id="missionQuery" type="search" hidden disabled></label>
-          <label>Destination <select id="missionDestination" required></select></label>
-          <div id="missionCoordinates" hidden>
-            <label>Latitude <input id="missionLatitude" type="number" min="-90" max="90" step="any"></label>
-            <label>Longitude <input id="missionLongitude" type="number" min="-180" max="180" step="any"></label>
+          <label>Search <input id="travelQuery" type="search" hidden disabled></label>
+          <label>Destination <select id="travelDestination" required></select></label>
+          <div id="travelCoordinates" hidden>
+            <label>Latitude <input id="travelLatitude" type="number" min="-90" max="90" step="any"></label>
+            <label>Longitude <input id="travelLongitude" type="number" min="-180" max="180" step="any"></label>
           </div>
-          <label>Soundtrack <select id="missionMusicSource">
-            <option value="none">No music</option>
-            <option value="mountain-king">In the Hall of the Mountain King</option>
-            <option value="hungarian-dance">Hungarian Dance No. 5 (online)</option>
-            <option value="new-world-largo">New World Symphony · Largo</option>
-            <option value="fur-elise">Für Elise</option>
-            <option value="file">Upload audio or MIDI</option>
-            <option value="url">Audio or MIDI file link</option>
-          </select></label>
-          <label hidden>File <input id="missionMusicFile" type="file" accept="audio/*,.mid,.midi" disabled></label>
-          <label hidden>HTTPS file link <input id="missionMusicUrl" type="url" disabled></label>
-          <button id="saveMission" disabled>Save mission</button>
-          <output id="missionSaveStatus" role="status"></output>
+          <button>Set course</button>
         </form>
+        <output id="travelStatus" role="status"></output>
       </details>
-    </details>
-    <details id="courseControls">
-      <summary>Plot course</summary>
-      <form id="travelCourse">
-        <label>Region <select id="travelType">
-          <option value="earth">Earth</option><option value="solar">Solar system</option>
-          <option value="exoplanet">Exoplanet</option><option value="galaxy">Other galaxy</option>
-        </select></label>
-        <label>Search <input id="travelQuery" type="search" hidden disabled></label>
-        <label>Destination <select id="travelDestination" required></select></label>
-        <div id="travelCoordinates" hidden>
-          <label>Latitude <input id="travelLatitude" type="number" min="-90" max="90" step="any"></label>
-          <label>Longitude <input id="travelLongitude" type="number" min="-180" max="180" step="any"></label>
+      <details id="earthControls">
+        <summary>Choose launch site</summary>
+        <form id="earthForm">
+          <label>Latitude <input id="latitude" type="number" step="any" min="-90" max="90" value="40.3356" required></label>
+          <label>Longitude <input id="longitude" type="number" step="any" min="-180" max="180" value="-105.585" required></label>
+          <button>Set location</button><button id="currentLocation" type="button">Use my current location</button><button id="parkNearby" type="button">Find nearby parking</button><button id="ocean" type="button">Start at Pacific dive site</button>
+          <button id="hanaumaDive" type="button">Dive Hanauma Bay</button>
+          <button id="challengerDive" type="button">Dive Challenger Deep</button>
+          <button id="rossSeaDive" type="button">Explore Ross Sea squid habitat</button>
+          <button id="pacificTransit" type="button">Dive from Hanauma Bay to Challenger Deep</button>
+          <button id="rossSeaTransit" type="button">Dive from Challenger Deep to the Ross Sea</button>
+        </form>
+        <output id="locationStatus" role="status"></output>
+        <p><a href="https://tiles.openstreetmap.us/" target="_blank" rel="noopener">Tiles by OSM US</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
+        <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
+      </details>
+        <details id="worldWeather">
+          <summary>Live weather</summary>
+          <label><input id="worldWeatherEnabled" type="checkbox" autocomplete="off"> Enable live weather</label>
+          <p id="worldWeatherStatus" role="status">Weather off</p>
+          <a id="worldWeatherSource" target="_blank" rel="noopener" hidden></a>
+        </details>
+        <details id="worldDaylight">
+          <summary>Daylight</summary>
+          <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
+          <button id="daylightLive">Use live time</button>
+          <p id="daylightStatus"></p>
+        </details>
+      <details id="spaceControls" hidden>
+        <summary>Choose galactic destination</summary>
+        <form id="spaceForm">
+          <label>X <input id="gx" type="number" step="any" value="26000" required></label>
+          <label>Y <input id="gy" type="number" step="any" value="0" required></label>
+          <label>Z <input id="gz" type="number" step="any" value="0" required></label>
+          <button>Set coordinates</button>
+        </form>
+        <p>Coordinates are in light-years from the galactic center. Orbits, galactic scenery, and warp speeds are schematic. <a href="https://maps.jpl.nasa.gov/tmaps/" target="_blank" rel="noopener">NASA/JPL planetary imagery</a>. <a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/" target="_blank" rel="noopener">NASA Milky Way scale</a></p>
+      </details>
+    </section>
+  </details>
+  <details id="warpDrawer" class="ship-display rear port">
+    <summary>Warp travel</summary>
+    <section class="display-panel" aria-label="Warp travel">
+      <section id="warpDrive" aria-label="Space warp drive">
+        <output id="warpStatus" class="readout"></output>
+        <div class="row">
+          <label>Warp speed <select id="warpSpeed">
+            <option value="0.25">¼×</option><option value="0.5">½×</option>
+            <option value="1" selected>1×</option><option value="2">2×</option>
+            <option value="5">5×</option><option value="10">10×</option>
+          </select></label>
+          <button id="warpEngage" type="button" disabled>Engage warp</button>
+          <button id="warpOrbitLaunch" type="button" hidden>Launch to orbit</button>
         </div>
-        <button>Set course</button>
-      </form>
-      <output id="travelStatus" role="status"></output>
-    </details>
-    <details id="earthControls">
-      <summary>Choose launch site</summary>
-      <form id="earthForm">
-        <label>Latitude <input id="latitude" type="number" step="any" min="-90" max="90" value="40.3356" required></label>
-        <label>Longitude <input id="longitude" type="number" step="any" min="-180" max="180" value="-105.585" required></label>
-        <button>Set location</button><button id="currentLocation" type="button">Use my current location</button><button id="parkNearby" type="button">Find nearby parking</button><button id="ocean" type="button">Start at Pacific dive site</button>
-        <button id="hanaumaDive" type="button">Dive Hanauma Bay</button>
-        <button id="challengerDive" type="button">Dive Challenger Deep</button>
-        <button id="rossSeaDive" type="button">Explore Ross Sea squid habitat</button>
-        <button id="pacificTransit" type="button">Dive from Hanauma Bay to Challenger Deep</button>
-        <button id="rossSeaTransit" type="button">Dive from Challenger Deep to the Ross Sea</button>
-      </form>
-      <output id="locationStatus" role="status"></output>
-      <p><a href="https://tiles.openstreetmap.us/" target="_blank" rel="noopener">Tiles by OSM US</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
-      <p>Global relief uses a 0.25° grid. Coastlines and shallow hazards are approximate. Negative altitude is depth below mean sea level. <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA global relief</a></p>
-    </details>
-      <details id="worldWeather">
-        <summary>Live weather</summary>
-        <label><input id="worldWeatherEnabled" type="checkbox" autocomplete="off"> Enable live weather</label>
-        <p id="worldWeatherStatus" role="status">Weather off</p>
-        <a id="worldWeatherSource" target="_blank" rel="noopener" hidden></a>
-      </details>
-      <details id="worldDaylight">
-        <summary>Daylight</summary>
-        <label>Preview time (UTC) <input type="datetime-local" id="daylightTime"></label>
-        <button id="daylightLive">Use live time</button>
-        <p id="daylightStatus"></p>
-      </details>
-    <details id="spaceControls" hidden>
-      <summary>Choose galactic destination</summary>
-      <form id="spaceForm">
-        <label>X <input id="gx" type="number" step="any" value="26000" required></label>
-        <label>Y <input id="gy" type="number" step="any" value="0" required></label>
-        <label>Z <input id="gz" type="number" step="any" value="0" required></label>
-        <button>Set coordinates</button>
-      </form>
-      <p>Coordinates are in light-years from the galactic center. Orbits, galactic scenery, and warp speeds are schematic. <a href="https://maps.jpl.nasa.gov/tmaps/" target="_blank" rel="noopener">NASA/JPL planetary imagery</a>. <a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/" target="_blank" rel="noopener">NASA Milky Way scale</a></p>
-    </details>
-  </section>
+        <label id="timeLabel">Simulation rate <select id="time"><option value="1">1×</option><option value="8">8×</option><option value="30">30×</option></select></label>
+      </section>
+      <section aria-label="Time travel">
+        <div class="row">
+          <button id="timeTravel" type="button">Earth through time</button>
+          <button id="originsFlight" type="button">From stars to life</button>
+          <button id="followVoyager" type="button">Follow Voyager 1</button>
+        </div>
+        <div id="warpTimeline" hidden>
+          <p id="warpAge" class="readout"></p>
+          <div id="warpRouteSlot">
+            <div id="bodyRoute" hidden>
+              <label>Stop <select id="bodyChapters"></select></label>
+              <label id="bodyValveLabel" hidden>Landmark <select id="bodyValve"></select></label>
+              <label><span id="bodySeekLabel">Progress</span> <input id="bodySeek" type="range" min="0" max="1" step="any" value="0"></label>
+            </div>
+          </div>
+          <div class="row">
+            <label id="rewindRateLabel">Timeline speed <select id="rewindRate">
+              <option value="0.5">½×</option><option value="1" selected>1×</option>
+              <option value="2">2×</option><option value="5">5×</option>
+            </select></label>
+            <button id="warpTimeAction" type="button">Rewind</button>
+            <button id="warpPresent" type="button">Return to flight</button>
+          </div>
+        </div>
+      </section>
+      </section>
+  </details>
+  <details id="scienceDrawer" class="ship-display rear starboard">
+    <summary>Science</summary>
+    <section class="display-panel" aria-label="Science station">
+      <div class="row">
+        <button id="bodyToggle" type="button">Body Atlas</button>
+        <button id="scienceView" type="button" hidden>Science station</button>
+      </div>
+      <p id="scienceEmpty" class="readout">Select an object in the scene to inspect it.</p>
+      <canvas id="scienceReadout" class="display-screen" width="600" height="248" aria-label="Cockpit science readout" hidden></canvas>
+      <aside id="objectInfo" class="object-info" aria-labelledby="objectName" hidden>
+        <header>
+          <div><h2 id="objectName" aria-live="polite"></h2><p id="objectType"></p></div>
+          <button id="objectClose" type="button" aria-label="Clear object information">Clear</button>
+        </header>
+        <dl id="objectFacts"></dl>
+        <nav id="objectSources" aria-label="Object sources" hidden></nav>
+        <details id="objectNearby" hidden><summary>Nearby places</summary><ul id="objectNearbyList"></ul></details>
+        <button id="objectZoom" type="button" hidden>Zoom into object</button>
+        <button id="objectPlot" type="button" hidden>Plot course</button>
+      </aside>
+      </section>
   </details>
   <dialog id="orbitHelmView" aria-labelledby="orbitHelmTitle">
     <header>
@@ -474,21 +514,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </div>
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
-  <aside id="objectInfo" class="object-info" aria-labelledby="objectName" hidden>
-    <header>
-      <div><p class="science-display-heading">Science</p><h2 id="objectName" aria-live="polite"></h2><p id="objectType"></p></div>
-      <button id="objectClose" type="button" aria-label="Close object information">×</button>
-    </header>
-    <dl id="objectFacts"></dl>
-    <nav id="objectSources" aria-label="Object sources" hidden></nav>
-    <details id="objectNearby" hidden><summary>Nearby places</summary><ul id="objectNearbyList"></ul></details>
-    <button id="objectZoom" type="button" hidden>Zoom into object</button>
-    <button id="objectPlot" type="button" hidden>Plot course</button>
-  </aside>
-  <section id="miniMap" class="mini-map" aria-label="Mini map" hidden>
-    <div><output id="miniMapCaption">Earth</output><button id="miniMapClose" type="button" aria-label="Close mini map">×</button></div>
-    <canvas id="miniMapCanvas" width="480" height="300" aria-label="Map of ship position and plotted destination"></canvas>
-  </section>
 </main>
-<script type="module" src="./saucer-world.js?v=386"></script>
+<script type="module" src="./saucer-world.js?v=390"></script>
 </body></html>
