@@ -278,8 +278,23 @@ export function createAortaFlight(stations, ship, cabin, reference) {
   const entryEye = path.getPointAt(Math.max(0, start - .011) / length);
   const entryTarget = path.getPointAt((start + .004) / length).lerp(entryShip,.45);
   const entryDirection = path.getTangentAt(start / length);
-  const entryUp = frames.normals[Math.round(start / length * rings)];
+  const entryFrame = Math.round(start / length * rings);
+  // The tube's default frame can put the mouth on its side. Use the atlas's
+  // vertical axis for boarding, then ease into the transported frame deeper in.
+  const entryRoll = digestive ? Math.atan2(frames.binormals[entryFrame].y, frames.normals[entryFrame].y) : 0;
+  const entryUp = frames.normals[entryFrame].clone().applyAxisAngle(frames.tangents[entryFrame], entryRoll);
   const approach = new THREE.Vector3(), turnBack = new THREE.Vector3();
+  const straightEntry = .24;
+  const lineup = entryShip.clone().addScaledVector(entryDirection, -straightEntry);
+  const approachStart = entryShip.clone().add(new THREE.Vector3(-.32, -.48, .94));
+  const mouthApproach = new THREE.CubicBezierCurve3(
+    approachStart,
+    approachStart.clone().add(new THREE.Vector3(.16, .32, -.23)),
+    lineup.clone().addScaledVector(entryDirection, -.24),
+    lineup
+  );
+  const approachLength = mouthApproach.getLength();
+  const chaseEye = new THREE.Vector3();
   const route = fraction => digestive ? THREE.MathUtils.clamp((fraction - ENTRY) / (EXIT - ENTRY), 0, 1) : fraction;
   const positionFor = meters => {
     const ratio = THREE.MathUtils.clamp((meters - start) / (end - start), 0, 1);
@@ -329,16 +344,28 @@ export function createAortaFlight(stations, ship, cabin, reference) {
         ship.scale.set(scale * hullLengthScale, scale, scale);
         if (nearMouth) {
           const wide = 1-u;
-          approach.set(-.38 * wide, -.61 * wide, .93 * wide);
-          ship.position.copy(entryShip).add(approach);
+          const distance = u * (approachLength + straightEntry);
+          if (distance < approachLength) {
+            const leg = distance / approachLength;
+            mouthApproach.getPointAt(leg, ship.position);
+            mouthApproach.getTangentAt(leg, forward);
+          } else {
+            ship.position.copy(lineup).addScaledVector(entryDirection, distance - approachLength);
+            forward.copy(entryDirection);
+          }
           ship.scale.multiplyScalar(1 + wide * 47);
-          forward.copy(entryDirection).lerp(approach.negate().normalize(), wide).normalize();
-          up.set(0,1,0).lerp(entryUp, THREE.MathUtils.smoothstep(u,.67,1)).normalize();
+          up.set(0,1,0).lerp(entryUp, THREE.MathUtils.smoothstep(u,.50,.83)).normalize();
           side.crossVectors(forward,up).normalize();
+          up.crossVectors(side,forward).normalize();
           ship.quaternion.setFromRotationMatrix(frame.makeBasis(forward,up,side));
+          chaseEye.copy(ship.position).addScaledVector(forward, -.011 - .82 * wide)
+            .addScaledVector(up, .0016 + .075 * wide);
+          chaseEye.lerp(approach.copy(entryEye).addScaledVector(entryUp, .0016),
+            THREE.MathUtils.smoothstep(u,.96,1));
           camera.position.copy(entryEye).addScaledVector(entryUp,.0016)
-            .add(turnBack.set(.22 * wide,-.35 * wide,1.90 * wide));
-          target.copy(atlas.userData.center).lerp(entryTarget, THREE.MathUtils.smoothstep(u,.12,.99));
+            .add(turnBack.set(.22 * wide,-.35 * wide,1.90 * wide))
+            .lerp(chaseEye, THREE.MathUtils.smoothstep(u,.17,.77));
+          target.copy(atlas.userData.center).lerp(entryTarget, THREE.MathUtils.smoothstep(u,.08,.64));
         } else {
           const spread = THREE.MathUtils.smoothstep(u, 0, .90);
           ship.position.copy(opening).add(approach.set(-.25 * spread, -.31 * spread, -.20 * spread));
@@ -365,10 +392,12 @@ export function createAortaFlight(stations, ship, cabin, reference) {
     features?.altitude(at, ship.position);
     path.getTangentAt(at, forward);
     const frameIndex = Math.round(at * rings);
-    up.copy(frames.normals[frameIndex]);
+    up.copy(frames.normals[frameIndex]).applyAxisAngle(frames.tangents[frameIndex],
+      entryRoll * (1 - THREE.MathUtils.smoothstep(meters, .09, .24)));
     side.crossVectors(forward, up).normalize();
+    up.crossVectors(side,forward).normalize();
     if (digestive && view === 'follow') {
-      const drift = .0009 * Math.sin(at * 173);
+      const drift = .0009 * Math.sin(at * 173) * THREE.MathUtils.smoothstep(meters, .045, .105);
       ship.position.addScaledVector(side, drift).addScaledVector(up, drift * .46);
     }
     ship.position.addScaledVector(side, lateralTrim).addScaledVector(up, verticalTrim);
