@@ -4,7 +4,7 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
 import { canyonWater } from './canyon-water.js';
 import { createJurassicLandscape, floodplainBounds, floodplainHeight, floodplainPalette } from './jurassic-landscape.js';
-import { beltStudy, chicxulubStudy, createChicxulub } from './chicxulub.js?v=2';
+import { beltStudy, chicxulubStudy, createChicxulub, impactSiteReference } from './chicxulub.js?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = THREE.MathUtils.smoothstep;
@@ -15,13 +15,17 @@ const riggsTrail = 'https://museumsofwesternco.org/dinosaur-trail-hikes/';
 // Public Riggs Hill locality near Grand Junction, Colorado (39.076° N, 108.648° W).
 // USGS 3DEP and USGS Imagery Only, 9 km square in local metres. Historic terrain is illustrative.
 const riggsArrival = .54, riggsRewind = .61, riggsWidth = 9000, riggsPoints = 385;
+const impactApproach = .85, impactRewind = .88, beltStart = .935;
+const approachProgress = progress => (progress - impactApproach) / (impactRewind - impactApproach);
+const rewindProgress = progress => (progress - impactRewind) / (beltStart - impactRewind);
 const chapterList = [
   { id: 'present', title: 'Grand Canyon today', progress: 0 },
   { id: 'incision', title: 'Colorado River incision', progress: .215 },
   { id: 'plateau', title: 'Before the modern canyon', progress: .51 },
   { id: 'riggs-hill', title: 'Riggs Hill fossil site', progress: riggsArrival },
   { id: 'jurassic', title: 'Riggs Hill · Late Jurassic', progress: .69 },
-  { id: 'impact', title: 'Chicxulub impact rewind', progress: .85 },
+  { id: 'impact-approach', title: 'Flight to Chicxulub', progress: impactApproach },
+  { id: 'impact', title: 'Chicxulub impact rewind', progress: impactRewind },
   { id: 'belt', title: 'Follow to the outer asteroid belt', progress: .935 }
 ];
 const width = 18000, points = 769;
@@ -183,6 +187,7 @@ export async function createEarthTime(ship, cabin) {
   // Put the measured modern terrain at the same local origin as its Jurassic reconstruction.
   const riggs = makeLandscape(riggsHeights, riggsAerial, riggsPoints, riggsWidth, fieldSite.y - 2);
   const scene = new THREE.Scene();
+  const encounterSky = new THREE.Color(0x6f9ab8);
   const day = new THREE.Color(0x9dbad0), ancient = new THREE.Color(0xa9bdc7);
   scene.background = day.clone();
   scene.fog = new THREE.FogExp2(day, .000065);
@@ -328,7 +333,8 @@ export async function createEarthTime(ship, cabin) {
 
   function show(camera, progress, view, look) {
     time = progress;
-    const impactAge = progress >= .85;
+    const impactAge = progress >= impactApproach;
+    const approaching = impactAge && progress < impactRewind;
     const belt = progress >= .935;
     impact.group.visible = impactAge && !belt;
     impact.starField.visible = impactAge;
@@ -336,17 +342,22 @@ export async function createEarthTime(ship, cabin) {
     if (impactAge) {
       terrain.group.visible = riggs.group.visible = floodplain.group.visible = false;
       scene.background.setHex(0x030711);
+      const daylight = belt ? 0 : approaching ? smooth(approachProgress(progress), .22, .87)
+        : 1 - smooth(rewindProgress(progress), .02, .35);
+      scene.background.lerp(encounterSky, daylight);
+      impact.starField.material.opacity = 1 - daylight;
       scene.fog.color.copy(scene.background);
       scene.fog.density = 0;
       sun.castShadow = false;
-      sun.position.copy(fieldSite).add(V(17, 21, -45));
+      sun.position.copy(fieldSite).add(V(17, 21, -45).lerp(V(-12, 22, 45), daylight));
       sun.intensity = 2.75;
       skyLight.intensity = 1.4;
       cabin.visible = false;
       if (ship.parent !== scene) scene.add(ship);
       ship.visible = true;
       if (belt) impact.showBelt(camera, ship, (progress - .935) / .065, look);
-      else impact.show(camera, ship, (progress - .85) / .085, look);
+      else if (approaching) impact.showApproach(camera, ship, approachProgress(progress), look);
+      else impact.show(camera, ship, rewindProgress(progress), look);
       useCockpit(camera, view, belt);
       return;
     }
@@ -394,12 +405,19 @@ export async function createEarthTime(ship, cabin) {
         ['Evidence', 'Outer-belt origins inferred statistically · Nesvorný et al.']],
       links: [['Nesvorný et al. · Icarus', beltStudy], ['Collins et al. · Nature Communications', chicxulubStudy]]
     } };
-    if (time >= .85) return { point: impact.asteroid.position.clone(), detail: {
+    if (time >= impactApproach && time < impactRewind) return { point: impact.groundZero.clone(), detail: {
+      title: 'Chicxulub impact site', category: 'Yucatán · 66 million years ago',
+      facts: [['Approach', 'Illustrative Nautilus flight toward the crater center'],
+        ['Geography', 'Present-day Esri World Imagery for orientation'],
+        ['Time before impact', impact.approachSeconds(approachProgress(time)).toFixed(1) + ' seconds']],
+      links: [['Impact Earth · Crater location', impactSiteReference], ['Collins et al. · Impact trajectory', chicxulubStudy]]
+    } };
+    if (time >= impactRewind) return { point: impact.asteroid.position.clone(), detail: {
       title: 'Chicxulub asteroid', category: 'Backward orbital reconstruction',
       facts: [['Impact', 'Yucatán · 66 million years ago'],
         ['Impact geometry', '60° above the horizontal from the northeast · Collins et al. (2020)'],
         ['Model', '20 km/s assumed at impact · rotating Earth · Earth-only gravity'],
-        ['Seconds before impact', impact.seconds((time - .85) / .085).toFixed(1)]],
+        ['Seconds before impact', impact.seconds(rewindProgress(time)).toFixed(1)]],
       links: [['Collins et al. · Nature Communications', chicxulubStudy]]
     } };
     const dinosaurAge = time >= fieldApproach;
@@ -428,9 +446,18 @@ export async function createEarthTime(ship, cabin) {
       links: [['National Park Service · Grand Canyon geology', geology]] } };
   }
   return { scene, chapters: chapterList, atProgress, show, pick, advance(dt) { clock += dt; },
+    advanceTimeline(progress, elapsed) {
+      let delta = elapsed / 16;
+      if (progress < impactApproach && progress + delta >= impactApproach) return impactApproach;
+      if (progress >= impactApproach && progress < impactRewind) {
+        delta = elapsed * (impactRewind - impactApproach) / 4.8;
+      }
+      return Math.min(1, progress + delta);
+    },
     navigation(progress) {
       if (progress >= .935) return impact.navigation((progress - .935) / .065, true);
-      if (progress >= .85) return impact.navigation((progress - .85) / .085, false);
+      if (progress >= impactRewind) return impact.navigation(rewindProgress(progress), false);
+      if (progress >= impactApproach) return impact.approachNavigation(approachProgress(progress));
       if (progress >= riggsArrival) {
         const { x, z } = canyonFlight(progress).shipPosition;
         return { path: [[-925, 870], [0, 0]], position: [x, z] };
@@ -441,9 +468,13 @@ export async function createEarthTime(ship, cabin) {
       const { eye } = canyonCamera(progress);
       return [eye.x, eye.z];
     },
-    age(progress) { return progress >= .935
-      ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · ${impact.rewindDays((progress - .935) / .065).toFixed(1)} days back` : progress >= .85
-      ? `66 million years ago · ${impact.seconds((progress - .85) / .085).toFixed(0)} s before impact` : progress >= riggsRewind ? 'Riggs Hill · Late Jurassic reconstruction' :
+    age(progress) {
+      if (progress >= impactApproach && progress < impactRewind) {
+        return `Chicxulub · ${impact.approachSeconds(approachProgress(progress)).toFixed(1)} s before impact`;
+      }
+      return progress >= .935
+      ? `${impact.distance((progress - .935) / .065).toFixed(2)} AU · ${impact.rewindDays((progress - .935) / .065).toFixed(1)} days back` : progress >= impactRewind
+      ? `66 million years ago · ${impact.seconds(rewindProgress(progress)).toFixed(0)} s before impact` : progress >= riggsRewind ? 'Riggs Hill · Late Jurassic reconstruction' :
       progress >= riggsArrival ? 'Grand Junction, Colorado · USGS terrain' :
       progress <= .205 ? 'Present day · USGS elevation and imagery' :
       `About ${mix(0, 6, smooth(progress, .205, .53)).toFixed(1)} million years ago · Illustrative rewind`; }

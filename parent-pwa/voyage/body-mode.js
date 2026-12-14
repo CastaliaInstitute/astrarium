@@ -211,7 +211,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
       });
     }
     if (name === 'voyager') return import('./voyager-flight.js?v=4').then(({ createVoyagerFlight }) => createVoyagerFlight(ship, cabin));
-    if (name === 'earthTime') return import('./earth-time.js?v=6').then(({ createEarthTime }) => createEarthTime(ship, cabin));
+    if (name === 'earthTime') return import('./earth-time.js?v=8').then(({ createEarthTime }) => createEarthTime(ship, cabin));
     if (name === 'origins') return import('./origins.js?v=4').then(({ createOriginsFlight }) => createOriginsFlight(ship, cabin));
     if (name === 'aorta') return fetch(new URL('./assets/aorta.json?v=338', import.meta.url)).then(response => {
       if (!response.ok) throw new Error('Aortic passage unavailable.');
@@ -431,8 +431,10 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
         const elapsed = missionTick === null ? 0 : (now - missionTick) / 1000;
         missionTick = now;
         progress = current.advanceTimeline(progress, elapsed, missionRate.value);
+      } else if (kind === 'earthTime') {
+        progress = current.advanceTimeline(progress, dt * power);
       } else {
-        progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : kind === 'earthTime' ? 16 : 13));
+        progress = Math.min(1, progress + dt * power / (kind === 'digestive' ? 50 : kind === 'origins' ? 37 : 13));
       }
       if (progress === 1) running = false;
     } else current.advance(dt, running ? power : 0, running ? turn : 0, running ? climb : 0);
