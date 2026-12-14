@@ -1,9 +1,13 @@
 import { drawPirateShip } from './pirate-ship.js';
 import { docks } from './pancreas-activities.js';
+import { createPirateQueue } from './pirate-queue.js';
 import { drawCavern, drawEntrance, loadPirateScenery, paintScenicShip } from './pirate-scenery.js';
 
 const scenery = await loadPirateScenery();
-const canvas = document.querySelector('canvas');
+const canvas = document.querySelector('#ride-view');
+const queueView = document.querySelector('#queue-view');
+const queueActions = document.querySelector('#queue-actions');
+const objective = document.querySelector('#objective');
 const ink = canvas.getContext('2d');
 const cargo = document.querySelector('#cargo');
 const status = document.querySelector('#status');
@@ -31,6 +35,45 @@ let distance = 0, lane = 0, score = 0, previous, running = false, flash = 0;
 const keys = new Set();
 let drag = null, pointerLane = null;
 let nextDock = 0, activity = null, round = 0;
+let queue, inQueue = false, queueDirection;
+
+function atBoarding() {
+  inQueue = false;
+  queueDirection = undefined;
+  queueView.hidden = queueActions.hidden = true;
+  canvas.hidden = launch.hidden = launch.disabled = false;
+  status.value = 'Ready to board';
+  objective.textContent = 'Board your ship at the cavern entrance.';
+  launch.focus();
+}
+
+function openQueue() {
+  queue = createPirateQueue(queueView, scenery.entrance, atBoarding);
+  if (!queue) {
+    atBoarding();
+    return;
+  }
+  inQueue = true;
+  canvas.hidden = true;
+  queueView.hidden = queueActions.hidden = false;
+  queueView.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    queueDirection = event.key;
+    queue.next(event.key);
+  });
+  queueView.addEventListener('blur', () => { queueDirection = undefined; });
+  window.addEventListener('keyup', event => {
+    if (event.key === queueDirection) queueDirection = undefined;
+  });
+  for (const direction of queueActions.querySelectorAll('[data-direction]')) {
+    direction.addEventListener('click', () => queue.next(direction.dataset.direction));
+  }
+  document.querySelector('#follow-queue').addEventListener('click', () => {
+    status.value = 'Walking to the boarding dock';
+    queue.follow();
+  });
+}
 
 function returnToShip() {
   dockPanel.hidden = true;
@@ -121,9 +164,11 @@ function start() {
   dockPanel.hidden = true;
   previous = undefined;
   for (const item of course) item.passed = false;
-  document.querySelector('#objective').textContent = 'Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.';
+  objective.textContent = 'Steer around rocks, collect six enzyme crates, and visit the docks on your way to the duodenum.';
   status.value = demo ? 'Demo pilot at the helm' : 'Underway';
+  cargo.hidden = false;
   cargo.value = 'Cargo 0 / 6';
+  for (const id of ['left', 'right']) document.querySelector('#' + id).hidden = demo;
   launch.hidden = true;
   running = true;
   if (!demo) canvas.focus();
@@ -159,7 +204,7 @@ function advance(dt) {
   const success = score >= target && Math.abs(lane) < .48;
   status.value = success ? `Docked · ${score} crates delivered`
     : score < target ? 'Too little cargo. Collect six crates and try again.' : 'Missed the dock. Line up with the center channel.';
-  document.querySelector('#objective').textContent = 'The pancreatic duct carries digestive enzymes to the duodenum.';
+  objective.textContent = 'The pancreatic duct carries digestive enzymes to the duodenum.';
   launch.hidden = false;
   launch.textContent = 'Replay';
   if (demo && parent !== window) parent.postMessage({ type: 'pirates-demo-finished' }, location.origin);
@@ -307,15 +352,18 @@ function draw(time) {
 }
 
 function frame(now) {
-  if (running && previous !== undefined) advance(Math.min((now - previous) / 1000, .08));
+  const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, .08);
   previous = now;
-  draw(now / 1000);
+  if (inQueue) queue.update(dt, queueDirection);
+  else {
+    if (running) advance(dt);
+    draw(now / 1000);
+  }
   if (demo) canvas.dataset.distance = String(distance);
   requestAnimationFrame(frame);
 }
 
 launch.addEventListener('click', start);
-launch.disabled = false;
 for (const key of ['ArrowLeft', 'ArrowRight']) {
   const button = document.querySelector(key === 'ArrowLeft' ? '#left' : '#right');
   if (demo) button.hidden = true;
@@ -348,4 +396,5 @@ canvas.addEventListener('pointerdown', event => {
 canvas.addEventListener('pointermove', event => { if (event.pointerId === drag) steerTo(event); });
 canvas.addEventListener('lostpointercapture', () => { pointerLane = drag = null; });
 if (demo) start();
+else openQueue();
 requestAnimationFrame(frame);
