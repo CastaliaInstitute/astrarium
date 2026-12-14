@@ -1,6 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js';
 import { elevationSampler } from './earth-elevation.js';
+import { localWorldImagery } from './earth-imagery.js';
 
 const radiusMetres = 6371008.8;
 const flightCeiling = 40000 * .3048 / radiusMetres;
@@ -78,6 +79,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     axes = value ? frame(value) : null;
     ground.visible = false;
     ground.userData.hasElevation = false;
+    ground.userData.imagery = null;
     if (!axes) return;
     pin.position.copy(axes.up).multiplyScalar(1.0002);
     ring.position.copy(pin.position);
@@ -152,11 +154,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       }).catch(() => {});
     }
-    new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params, imagery => {
-      if (current !== request) {
+    function useImagery(imagery, provider) {
+      if (current !== request || (ground.userData.imagery === 'esri' && provider === 'eox')) {
         imagery.dispose();
         return;
       }
+      ground.material.map?.dispose();
+      ground.userData.imagery = provider;
       imagery.colorSpace = THREE.SRGBColorSpace;
       ground.material.map = imagery;
       ground.material.color.set(0xd8dedb);
@@ -209,9 +213,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         });
       }
       ground.material.needsUpdate = true;
-      onLocalImagery(true);
+      onLocalImagery(true, provider);
       onTextureReady();
-    }, undefined, () => {});
+    }
+    new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
+      imagery => useImagery(imagery, 'eox'), undefined, () => {});
+    if (simulator && geographic) {
+      localWorldImagery(west, south, eastBound, northBound)
+        .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});
+    }
   }
 
   function draw(renderer, aspect, phase, startHeight = 2.15) {

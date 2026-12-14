@@ -27,8 +27,18 @@ scene.add(ambient);
 const sunlight = new THREE.DirectionalLight(0xffedd2, 2.4);
 sunlight.position.set(4, 6, 3);
 scene.add(sunlight);
-const earth = createEarthApproach(() => { needsRender = true; },
-  ready => { $('local-imagery').hidden = !ready; });
+const imageryCredit = $('local-imagery');
+const earth = createEarthApproach(() => { needsRender = true; }, (ready, provider) => {
+  imageryCredit.hidden = !ready;
+  if (!ready) return;
+  const source = document.createElement('a');
+  const esri = provider === 'esri';
+  source.href = esri ? 'https://goto.arcgisonline.com/maps/World_Imagery' : 'https://cloudless.eox.at/';
+  source.textContent = esri ? 'World Imagery' : 'EOxCloudless';
+  imageryCredit.replaceChildren(source, esri ?
+    ' by Esri, Vantor, Earthstar Geographics, and the GIS User Community' :
+    ' by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016');
+});
 scene.add(earth.ground);
 const positionNautilus = createNautilusEscort(scene);
 const headlights = $('headlights');
@@ -286,7 +296,7 @@ async function playStop(from, arrival = false) {
     flyBy();
     animation.arrival = arrival;
   } else {
-    holdUntil = performance.now() + 3200;
+    holdUntil = performance.now() + (simulator ? 6500 : 3200);
     if (simulator && anchor) earth.placeSurface(340, 0, null, true);
   }
 }
@@ -377,7 +387,7 @@ function render(now) {
   }
   if (viewingEarth && anchor) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
-      motion.azimuth = .6 + .16 * (1 - (holdUntil - now) / 3200);
+      motion.azimuth = .6 + .16 * (1 - (holdUntil - now) / 6500);
       motion.elevation = .67;
       motion.distance = 6.2;
       target.set(0, 0, 0);
