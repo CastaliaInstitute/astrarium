@@ -1,6 +1,11 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createAluminumSaucer } from '/lcars/models/aluminum-saucer.js';
 
+export function escortPosition(camera, framing, position) {
+  position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
+  return camera.localToWorld(position);
+}
+
 export function createNautilusEscort(scene) {
   const { ship, headlights, setUnderway, setPaint, updateLandingGear } = createAluminumSaucer();
   ship.name = 'Nautilus';
@@ -55,18 +60,18 @@ export function createNautilusEscort(scene) {
     return { lens, light, beam, side: index === 0 ? -1 : 1 };
   });
 
-  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius) {
+  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward) {
     ship.visible = show;
     if (show) {
       const framing = Math.min(1.14, distance * .57);
-      position.set(-.29 * framing * Math.min(1, camera.aspect * .75), -.12 * framing, -framing);
-      ship.position.copy(camera.localToWorld(position));
+      ship.position.copy(escortPosition(camera, framing, position));
       ship.scale.setScalar(.050 * framing * Math.min(1, camera.aspect));
       if (minimumRadius) {
         const safeRadius = minimumRadius(ship.position) + hullRadius * ship.scale.x;
         if (ship.position.length() < safeRadius) ship.position.setLength(safeRadius);
       }
-      direction.subVectors(target, ship.position).normalize();
+      if (forward && forward.lengthSq() > 1e-18) direction.copy(forward).normalize();
+      else direction.subVectors(target, ship.position).normalize();
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       side.crossVectors(direction, up).normalize();
       up.crossVectors(side, direction).normalize();

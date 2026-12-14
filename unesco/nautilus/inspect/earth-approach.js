@@ -55,11 +55,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     space.add(sun);
   }
 
-  function renderSpace(renderer, position, framingDistance, minimumRadius) {
+  function renderSpace(renderer, position, framingDistance, minimumRadius, forward) {
     if (escort) {
       distantCamera.updateMatrixWorld();
       escort(distantCamera, position, framingDistance ??
-        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false, 7, minimumRadius);
+        Math.max(.0003, distantCamera.position.distanceTo(position)), true, false, 7, minimumRadius, forward);
     }
     renderer.render(space, distantCamera);
   }
@@ -369,8 +369,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     distantCamera.lookAt(aim);
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;
+    const forward = transitPose(flight, Math.min(1, phase + .0002)).eye
+      .sub(transitPose(flight, Math.max(0, phase - .0002)).eye);
     renderSpace(renderer, aim, (eye.length() - terrainRadius) * .85,
-      point => groundRadius(point) + clearance / 3);
+      point => groundRadius(point) + clearance / 3, forward);
     pin.visible = ring.visible = true;
     return progress;
   }

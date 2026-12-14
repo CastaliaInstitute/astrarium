@@ -2,7 +2,7 @@ import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js';
-import { createNautilusEscort } from './nautilus-escort.js';
+import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 
 const $ = id => document.getElementById(id);
@@ -405,6 +405,46 @@ function warmNextLeg(now) {
   return ready;
 }
 
+function inspectionPose(local, terrain, cave, pose, aim) {
+  const unit = THREE.MathUtils.smoothstep;
+  const approach = unit(local, 0, 4.2);
+  const pass = unit(local, 2.4, 15.5);
+  const inspect = unit(local, 5.7, 9.5);
+  const depart = unit(local, 15, 19);
+  pose.azimuth = -.9 + .76 * approach + 1.24 * pass + 1.12 * depart;
+  pose.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
+  // Keep the camera outside the normalized model bounds while passing close enough for detail.
+  pose.distance = 5.4 - 2.5 * approach - (terrain ? 1.02 : 1.38) * inspect + 2.35 * depart;
+  aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+  if (cave) {
+    pose.azimuth = -.65 + 1.35 * pass;
+    pose.elevation = -.50 - .19 * inspect;
+    pose.distance = 1.78 - .54 * approach;
+    aim.set(.18 * pass, .095, .13 - .31 * pass);
+  }
+}
+
+const trackingCamera = new THREE.PerspectiveCamera();
+const trackingPose = {};
+const trackingAim = new THREE.Vector3();
+const previousShip = new THREE.Vector3();
+const nextShip = new THREE.Vector3();
+
+function inspectionTrack(time, terrain, cave, position) {
+  inspectionPose(time, terrain, cave, trackingPose, trackingAim);
+  placeCamera(trackingCamera, trackingPose, trackingAim);
+  trackingCamera.aspect = camera.aspect;
+  return escortPosition(trackingCamera, Math.min(1.14, trackingPose.distance * .57), position);
+}
+
+function placeCamera(view, { distance, elevation, azimuth }, aim) {
+  const radius = distance * Math.cos(elevation);
+  offset.set(radius * Math.sin(azimuth), distance * Math.sin(elevation), radius * Math.cos(azimuth));
+  view.position.copy(aim).add(offset);
+  view.lookAt(aim);
+  view.updateMatrixWorld();
+}
+
 function render(now) {
   if (launch) {
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
@@ -461,6 +501,7 @@ function render(now) {
     return;
   }
   if (!animation && !needsRender && !holdUntil) return;
+  let forward;
   if (animation) {
     const inspecting = animation.elapsed <= 15;
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
@@ -474,23 +515,13 @@ function render(now) {
       return;
     }
     const local = elapsed - earthDuration;
-    const unit = THREE.MathUtils.smoothstep;
-    const approach = unit(local, 0, 4.2);
-    const pass = unit(local, 2.4, 14);
-    const inspect = unit(local, 5.7, 9.5);
-    const depart = unit(local, 15, 19);
     const terrain = asset?.userData.terrain;
-    motion.azimuth = -.9 + .76 * approach + 1.24 * pass + .35 * depart;
-    motion.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
-    // Keep the camera outside the normalized model bounds while passing close enough for detail.
-    motion.distance = 5.4 - 2.5 * approach - (terrain ? 1.02 : 1.38) * inspect + 2.35 * depart;
-    target.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
-    if (asset?.userData.caveCeiling) {
-      motion.azimuth = -.65 + 1.35 * pass;
-      motion.elevation = -.50 - .19 * inspect;
-      motion.distance = 1.78 - .54 * approach;
-      target.set(.18 * pass, .095, .13 - .31 * pass);
-    }
+    const cave = asset?.userData.caveCeiling;
+    inspectionPose(local, terrain, cave, motion, target);
+    const headingTime = Math.min(cave ? 15.5 : 19, local);
+    inspectionTrack(Math.max(0, headingTime - .035), terrain, cave, previousShip);
+    inspectionTrack(Math.min(cave ? 15.5 : 19, headingTime + .035), terrain, cave, nextShip);
+    forward = nextShip.sub(previousShip);
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 15 ? 'Inspecting details' : 'Leaving the site');
     if (local > 19) {
@@ -511,15 +542,10 @@ function render(now) {
       return;
     }
   }
-  const radius = motion.distance * Math.cos(motion.elevation);
-  offset.set(radius * Math.sin(motion.azimuth), motion.distance * Math.sin(motion.elevation),
-    radius * Math.cos(motion.azimuth));
-  camera.position.copy(target).add(offset);
-  camera.lookAt(target);
-  camera.updateMatrixWorld();
+  placeCamera(camera, motion, target);
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil) && !asset?.userData.specimen,
     Boolean(asset) && headlights.checked,
-    asset?.userData.headlightPower);
+    asset?.userData.headlightPower, undefined, forward);
   renderer.render(scene, camera);
   if (!simulator) earth.drawLocator(renderer, canvas);
   needsRender = false;
