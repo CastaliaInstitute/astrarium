@@ -10,6 +10,7 @@ const canvas = $('scene');
 const simulator = document.body.classList.contains('simulator');
 const navigation = simulator ? createNavigationMap($('navigationDrawer')) : null;
 let constructionDates = {};
+let siteDescriptions = {};
 const stopList = $('stops');
 const modelList = $('models');
 const phase = $('phase');
@@ -178,13 +179,20 @@ async function selectStop(id, filename, fly = true) {
   for (const button of cameraControls) button.disabled = true;
   stopList.value = id;
   const site = catalog.get(id);
-  $('property').textContent = site?.name || stops.find(stop => String(stop.id) === id)?.name || '';
+  const stop = stops.find(candidate => String(candidate.id) === id);
+  $('property').textContent = site?.name || stop?.name || '';
+  const description = $('site-description');
+  if (description) {
+    description.textContent = siteDescriptions[id] || '';
+    description.hidden = !description.textContent;
+    $('site-description-source').hidden = !stop?.unesco;
+    if (stop?.unesco) $('site-unesco').href = stop.unesco;
+  }
   $('atlas').href = '/unesco/atlas.html#site-' + encodeURIComponent(id);
   const options = availableModels(id);
   modelList.replaceChildren(...options.map(model => new Option(model.name, model.filename)));
   modelList.disabled = options.length === 0;
   const model = options.find(candidate => candidate.filename === filename) || options[0];
-  const stop = stops.find(candidate => String(candidate.id) === id);
   anchor = anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
     { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
   earth.locate(anchor);
@@ -574,15 +582,17 @@ async function start() {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   };
-  const [properties, library, placements, built, shortRoute] = await Promise.all([
+  const [properties, library, placements, built, shortRoute, descriptions] = await Promise.all([
     loadJson('../../catalog.json'), loadJson('models.json'), loadJson('anchors.json').catch(() => ({})),
     simulator ? loadJson('construction-dates.json').catch(() => ({})) : {},
     simulator ? loadJson('shortest-route.json').catch(() => null) : null,
+    simulator ? loadJson('site-descriptions.json').catch(() => ({})) : {},
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   anchors = placements;
   constructionDates = built;
+  siteDescriptions = descriptions;
   stops = window.nautilusHeritage.sites;
   const byId = new Map(stops.map(stop => [String(stop.id), stop]));
   const validRoute = shortRoute?.siteOrder?.length === stops.length &&
