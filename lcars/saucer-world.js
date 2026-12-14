@@ -1,6 +1,7 @@
 import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
-import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js';
+import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=2';
+import { trenchSpecies } from './saucer-trench-wildlife.js';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
@@ -385,15 +386,15 @@ async function start() {
     return boardingRay.intersectObject(ship, true)[0]?.object.parent === stairs;
   }
 
-  function aimAtPointer(event) {
+  function aimAtPointer(event, view = camera) {
     const rect = canvas.getBoundingClientRect();
     rayPoint.set((event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2);
-    boardingRay.setFromCamera(rayPoint, camera);
+    boardingRay.setFromCamera(rayPoint, view);
   }
 
   function hitDashboard(event) {
-    if (cameraView === 'follow' || bodyActive && (!cabin.visible || bodyMode?.overview)) return null;
+    if (activeTrenchCamera || cameraView === 'follow' || bodyActive && (!cabin.visible || bodyMode?.overview)) return null;
     aimAtPointer(event);
     const hit = boardingRay.intersectObject(cabin, true).find(({ object }) => object.material?.visible)?.object;
     const control = hit?.userData.dashboardAction ? hit : hit?.parent;
@@ -555,7 +556,23 @@ async function start() {
   const reefBounds = new THREE.Vector4(1, 1, -1, -1);
   const reefPoint = globePoint(hanaumaBay.latitude * radians, hanaumaBay.longitude * radians);
   let reef, reefLoading, reefRetryAt = 0;
-  let trench, trenchLoading, trenchGuide;
+  let trench, trenchLoading, trenchGuide, activeTrenchCamera, trenchSelection = -1;
+  const trenchControls = $('trenchWildlifeControls');
+  const trenchToggle = $('trenchSurveyToggle');
+  const trenchNext = $('trenchSurveyNext');
+  const trenchSpeciesName = $('trenchSpeciesName');
+
+  function selectTrenchWildlife(selection) {
+    trenchSelection = selection;
+    const active = selection >= 0;
+    trenchToggle.textContent = active ? 'Back to ship' : 'Seafloor wildlife';
+    trenchNext.hidden = trenchSpeciesName.hidden = !active;
+    if (active) trenchSpeciesName.textContent = trenchSpecies[selection].title;
+    else activeTrenchCamera = null;
+    inspector.dismiss();
+  }
+  trenchToggle.onclick = () => selectTrenchWildlife(trenchSelection < 0 ? 0 : -1);
+  trenchNext.onclick = () => selectTrenchWildlife((trenchSelection + 1) % trenchSpecies.length);
   const squidSite = globePoint(rossSeaSquid.latitude * radians, rossSeaSquid.longitude * radians);
   let rossSquid, diveTransit, rossApproach = false;
   let diveNavigation;
@@ -1511,6 +1528,7 @@ async function start() {
 
   function finishChallengerStart(atBottom) {
     applyChallengerDive(atBottom ? 1 : 0);
+    if (atBottom && route.get('wildlife') === '1') selectTrenchWildlife(0);
     updateViewScene();
     sync();
     return true;
@@ -2261,8 +2279,12 @@ async function start() {
   }
 
   function inspectAt(event) {
-    aimAtPointer(event);
+    aimAtPointer(event, activeTrenchCamera ?? camera);
     const ray = boardingRay;
+    if (activeTrenchCamera) {
+      const hit = trench.wildlife.pick(ray);
+      return hit ? inspector.open(hit.detail, hit.point, layer) : inspector.dismiss();
+    }
     if (bodyActive) {
       if (cabin.visible && ray.intersectObject(sciencePanel).length) {
         if (scienceRecord) return inspector.open(scienceRecord, sciencePanel.getWorldPosition(sciencePoint), 'body');
@@ -2876,6 +2898,8 @@ async function start() {
           }
         }
       }
+      trenchControls.hidden = true;
+      if (trenchSelection >= 0) selectTrenchWildlife(-1);
       inspector.update(camera, 'body');
       renderer.render(scene, camera);
       if (now >= nextDisplay) {
@@ -2946,6 +2970,17 @@ async function start() {
       reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;
       waterClock.value = now / 1000;
       const atTrench = medium === 'water' && trench?.group.visible;
+      const nearSurvey = atTrench && altitude < -10000 &&
+        altitude - trench.elevation(latitude, longitude) < 45 &&
+        outward.distanceTo(trenchPoint) * earthRadius < 90;
+      trenchControls.hidden = !nearSurvey || projectionMode;
+      if (!nearSurvey && trenchSelection >= 0) selectTrenchWildlife(-1);
+      if (trench) {
+        trench.wildlife.group.visible = Boolean(nearSurvey);
+        trench.wildlife.update(now / 1000, trenchSelection);
+        activeTrenchCamera = trenchSelection >= 0 && nearSurvey ?
+          trench.wildlife.view(trenchSelection, camera.aspect) : null;
+      }
       const atRossSea = updateRossSquid(now);
       const dark = atTrench || atRossSea || diveTransit ? smooth(waterDepth, 10, 940) : 0;
       if (dark) {
@@ -2977,19 +3012,22 @@ async function start() {
       $('terrainCredits').hidden = !atReef && !atTrench && streamed.tiles === 0;
       $('worldWeather').hidden = false;
     } else {
+      trenchControls.hidden = true;
+      if (trenchSelection >= 0) selectTrenchWildlife(-1);
       $('terrainDataCredit').hidden = $('terrainImageryCredit').hidden = true;
       $('worldWeather').hidden = $('terrainCredits').hidden = $('reefCredit').hidden = $('trenchCredit').hidden = true;
       if (weatherSite) clearWeather();
       updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
     }
-    if (cameraView === 'cockpit' && now >= nextFlightFeed) {
+    if (!activeTrenchCamera && cameraView === 'cockpit' && now >= nextFlightFeed) {
       nextFlightFeed = now + 72;
       renderFlightMonitor(now);
     }
     camera.updateMatrixWorld();
-    inspector.update(camera, layer);
-    renderer.render(viewScene, camera);
+    const displayCamera = activeTrenchCamera ?? camera;
+    inspector.update(displayCamera, layer);
+    renderer.render(viewScene, displayCamera);
     if (now < nextDisplay) return;
     nextDisplay = now + 100;
     if (!projectionMode) {
