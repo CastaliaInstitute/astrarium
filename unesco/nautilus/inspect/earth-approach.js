@@ -311,22 +311,41 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return [degToRad(lat), degToRad(lon), Math.max(.00002, eye.length() - 1) * radiusMetres];
   }
 
-  function advanceTransit(renderer, flight, phase, requestedPhase, now) {
-    if (!streamedTerrain) return requestedPhase;
-    // Bound each step to about two kilometres so frame drops cannot jump across unloaded tiles.
-    const next = Math.min(requestedPhase, phase + .0003 / (1.5 * flight.arc.angle + .002));
+  function transitBuffer(renderer, flight, phase, now) {
+    if (!streamedTerrain) return { safe: 1, horizon: 1 };
+    const arcRate = 1.5 * flight.arc.angle + .002;
+    const horizon = Math.min(1, phase + .0018 / arcRate);
     const start = terrainPosition(transitPose(flight, phase).eye);
-    const ahead = terrainPosition(transitPose(flight, next).eye);
     const viewportHeight = renderer.domElement.clientHeight;
-    streamedTerrain.update(now, ...ahead, viewportHeight, true, start);
     let safe = phase;
-    for (let checkpoint = 0; checkpoint <= 8; checkpoint++) {
-      const candidate = lerp(phase, next, checkpoint / 8);
+    let focus = start;
+    for (let checkpoint = 0; checkpoint <= 40; checkpoint++) {
+      const candidate = lerp(phase, horizon, checkpoint / 40);
       const point = terrainPosition(transitPose(flight, candidate).eye);
+      focus = point;
       if (!streamedTerrain.readyAt(...point, viewportHeight)) break;
       safe = candidate;
     }
-    return safe;
+    streamedTerrain.update(now, ...focus, viewportHeight, true, start);
+    return { safe, horizon };
+  }
+
+  function advanceTransit(renderer, flight, phase, limit, elapsed, now) {
+    if (!streamedTerrain) return Math.min(limit, phase + elapsed / flight.duration);
+    const cruise = Math.min(1 / flight.duration, .00075 / (1.5 * flight.arc.angle + .002));
+    const { safe } = transitBuffer(renderer, flight, phase, now);
+    const buffer = Math.max(0, Math.min(safe, limit) - phase);
+    // Brake with the remaining buffer, then ease back to cruise as it refills.
+    const goal = safe >= limit && limit === 1 ? cruise : Math.min(cruise, buffer / 1.1);
+    const speed = lerp(flight.terrainSpeed ?? 0, goal, 1 - Math.exp(-elapsed / .65));
+    const step = Math.min(buffer, speed * elapsed);
+    flight.terrainSpeed = elapsed > 0 ? step / elapsed : speed;
+    return Math.min(limit, phase + step);
+  }
+
+  function prepareTransit(renderer, flight, now) {
+    const { safe, horizon } = transitBuffer(renderer, flight, 0, now);
+    return safe >= horizon * .75;
   }
 
   function drawTransit(renderer, aspect, flight, phase) {
@@ -370,5 +389,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, advanceTransit };
+  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, advanceTransit, prepareTransit };
 }

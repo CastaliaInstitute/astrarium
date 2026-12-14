@@ -389,6 +389,22 @@ function advanceRoute() {
   }
 }
 
+function warmNextLeg(now) {
+  if (playlist?.control !== 'simulator' || !anchor) return true;
+  const next = playlist.items[playlist.index + 1];
+  if (!next) return true;
+  const to = destination(...next);
+  if (!to || (anchor.lat === to.lat && anchor.lon === to.lon)) return true;
+  const cached = playlist.terrainBuffer;
+  if (cached?.index === playlist.index && now < cached.nextCheck) return cached.ready;
+  const arc = flightArc(anchor, to);
+  const departure = asset && !asset.userData.caveCeiling && !asset.userData.specimen
+    ? earth.worldPose(camera.position, target) : null;
+  const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now);
+  playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, ready };
+  return ready;
+}
+
 function render(now) {
   if (launch) {
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
@@ -410,9 +426,9 @@ function render(now) {
     if (transit.previous !== null) {
       const elapsed = Math.min(.3, (now - transit.previous) / 1000);
       const phase = transit.elapsed / transit.duration;
-      const requested = Math.min(transit.ready ? 1 : .78, phase + elapsed / transit.duration);
-      const next = earth.advanceTransit(renderer, transit, phase, requested, now);
-      const holding = next === phase && requested > phase;
+      const limit = transit.ready ? 1 : .78;
+      const next = earth.advanceTransit(renderer, transit, phase, limit, elapsed, now);
+      const holding = next === phase && limit > phase;
       if (holding !== transit.holding) {
         transit.holding = holding;
         status(holding ? 'Holding for textured terrain' : 'In flight to ' + transit.destination);
@@ -428,10 +444,16 @@ function render(now) {
     }
     return;
   }
-  if (holdUntil && now >= holdUntil) {
-    holdUntil = 0;
-    advanceRoute();
-    return;
+  if (holdUntil) {
+    const nextLegReady = warmNextLeg(now);
+    if (now >= holdUntil) {
+      if (nextLegReady) {
+        holdUntil = 0;
+        advanceRoute();
+        return;
+      }
+      holdUntil = now + 170;
+    }
   }
   if (paused?.transit && paused.loadId === loadId && !asset) {
     const flight = paused.transit;
@@ -440,8 +462,10 @@ function render(now) {
   }
   if (!animation && !needsRender && !holdUntil) return;
   if (animation) {
+    const inspecting = animation.elapsed <= 15;
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
     animation.previous = now;
+    if (inspecting && !warmNextLeg(now)) animation.elapsed = Math.min(animation.elapsed, 15);
     const elapsed = animation.elapsed;
     const earthDuration = anchor && !simulator ? 2.8 : 0;
     if (elapsed < earthDuration) {
