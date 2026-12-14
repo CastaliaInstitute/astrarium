@@ -20,6 +20,7 @@ const worldHeritageCriteria = {
 };
 const inspectionFeatures = {
   '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
+  '492': 'Look for the adobe room blocks on either side of Red Willow Creek. Switch between North House and South House to compare their layouts.',
   '310': 'Look for the painted animals overhead in the ceiling replica.',
   '1497': 'Choose the E surface scan to see the fossil impressions up close.',
   '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
@@ -272,7 +273,8 @@ async function selectStop(id, filename, fly = true) {
     placement.textContent = model?.specimen ? 'Specimen view' :
       anchor?.basis === 'Survey grid' && Number.isFinite(anchor.elevationMetres)
         ? 'Survey scale and elevation' : anchor?.basis === 'Survey grid'
-          ? 'Survey scale · approximate elevation' : 'Approximate landscape placement';
+          ? 'Survey scale · approximate elevation' : model?.metricScale
+            ? 'Metre scale · approximate registration' : 'Approximate landscape placement';
   }
   const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
   const specimen = Boolean(model?.specimen);
@@ -314,12 +316,19 @@ async function selectStop(id, filename, fly = true) {
     normalized.position.copy(sphere.center).multiplyScalar(-1 / sphere.radius);
     original.traverse(node => {
       if (node.isPoints) {
-        node.material.size = .006;
+        node.material.size = model.metricScale ? .009 : .006;
         node.material.sizeAttenuation = true;
+        if (model.metricScale) {
+          node.material.onBeforeCompile = shader => {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+              '#include <clipping_planes_fragment>\nif (length(gl_PointCoord - vec2(.5)) > .5) discard;');
+          };
+        }
       }
     });
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
+    normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
@@ -347,14 +356,15 @@ async function selectStop(id, filename, fly = true) {
       room.position.copy(sphere.center);
       normalized.add(room);
     } else if (!specimen) {
-      earth.placeSurface(surveyed ? sphere.radius : null, floor,
-        surveyed ? { terrain: Boolean(terrain), drape: bareSurvey, root: normalized, min, max } : null);
+      const metric = surveyed || model.metricScale;
+      earth.placeSurface(metric ? sphere.radius : null, floor,
+        metric ? { terrain: Boolean(terrain), drape: bareSurvey, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
     Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.54, distance: 1.45 } :
-      { azimuth: .7, elevation: .42, distance: 3.2 });
+      { azimuth: .7 + normalized.userData.inspectionAzimuth, elevation: .42, distance: 3.2 });
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
     else status('Inspecting the model');
@@ -391,8 +401,9 @@ function approachPose() {
   if (!asset || asset.userData.caveCeiling || asset.userData.specimen) return null;
   const aim = new THREE.Vector3(-.28, .08, .22);
   const horizontal = 5.4 * Math.cos(.59);
-  const eye = aim.clone().add(new THREE.Vector3(horizontal * Math.sin(-.9), 5.4 * Math.sin(.59),
-    horizontal * Math.cos(-.9)));
+  const azimuth = -.9 + asset.userData.inspectionAzimuth;
+  const eye = aim.clone().add(new THREE.Vector3(horizontal * Math.sin(azimuth), 5.4 * Math.sin(.59),
+    horizontal * Math.cos(azimuth)));
   return earth.worldPose(eye, aim);
 }
 
@@ -456,6 +467,7 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   const inspect = unit(local, 5.7, 9.5);
   const depart = unit(local, 15, 19);
   pose.azimuth = -.9 + .76 * approach + 1.24 * pass + 1.12 * depart;
+  pose.azimuth += asset?.userData.inspectionAzimuth || 0;
   pose.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
   // Keep the camera outside the normalized model bounds while passing close enough for detail.
   pose.distance = 5.4 - 2.5 * approach - (terrain ? 1.02 : 1.38) * inspect + 2.35 * depart;
@@ -763,8 +775,8 @@ async function start() {
   if (simulator) {
     const items = stops.flatMap(stop => {
       const id = String(stop.id);
-      const specimens = availableModels(id).slice(1).filter(model => model.specimen);
-      return [[id], ...specimens.map(model => [id, model.filename])];
+      const details = availableModels(id).slice(1).filter(model => model.specimen || model.tourDetail);
+      return [[id], ...details.map(model => [id, model.filename])];
     });
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
     if (!found) {

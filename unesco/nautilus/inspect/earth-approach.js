@@ -362,7 +362,24 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
     const clearance = 160 / radiusMetres;
     const terrainRadius = groundRadius(eye);
-    if (eye.length() < terrainRadius + clearance) eye.setLength(terrainRadius + clearance);
+    // Start climbing while a ridge is still ahead and ease down after passing it.
+    const routeStep = .0008 / (1.5 * flight.arc.angle + .002);
+    const height = eye.length();
+    let lift = Math.max(0, terrainRadius + clearance - height);
+    for (let sample = 1; sample <= 8; sample++) {
+      const fraction = sample / 8;
+      const ahead = transitPose(flight, Math.min(1, phase + routeStep * fraction)).eye;
+      const shortfall = groundRadius(ahead) + clearance - ahead.length();
+      lift = Math.max(lift, shortfall * (1 - smoothstep(fraction, 0, 1)));
+    }
+    const now = performance.now();
+    const previous = flight.clearanceLift;
+    if (previous && phase >= previous.phase) {
+      const elapsed = Math.min(.3, Math.max(0, now - previous.time) / 1000);
+      lift = Math.max(lift, previous.value - elapsed * 160 / radiusMetres);
+    }
+    flight.clearanceLift = { value: lift, phase, time: now };
+    eye.setLength(Math.min(1 + flightCeiling, height + lift));
     distantCamera.aspect = aspect;
     distantCamera.position.copy(eye);
     distantCamera.up.copy(position);
