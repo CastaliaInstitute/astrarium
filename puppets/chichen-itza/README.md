@@ -25,7 +25,7 @@ These are invitations for live play. The digital costumes attach to the existing
 
 ## Controls for adults
 
-Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Use H for a clear projection with attribution provided alongside the installation.
+Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Map credits appear at the end and in manual map views. Press H to show or hide them during playback.
 
 | Key | Camera |
 | --- | --- |
