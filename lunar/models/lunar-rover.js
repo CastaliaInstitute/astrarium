@@ -1,34 +1,35 @@
 import * as T from '../vendor/three.module.js'
 import {createAluminumSaucer,hullLengthScale} from './aluminum-saucer.js?v=337'
 
-// Conform the identification band to both sides of the lunar canopy.
+// Paint the name directly onto the two sides of the upper hull, above the seam.
 function markings(ship) {
   const label=document.createElement('canvas')
   label.width=1024
   label.height=184
   const ctx=label.getContext('2d')
-  ctx.fillStyle='#f8fbff'
-  ctx.fillRect(0,0,1024,184)
-  ctx.fillStyle='#c82028'
-  ctx.fillRect(0,166,1024,18)
   ctx.fillStyle='#10233a'
-  ctx.font='bold 144px Arial'
+  ctx.font='bold 170px Arial'
   ctx.textAlign='center'
-  ctx.fillText('NAUTILUS',512,135,950)
+  ctx.fillText('NAUTILUS',512,151,998)
   const map=new T.CanvasTexture(label)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
-  const paint=new T.MeshStandardMaterial({map,roughness:.55})
-  for (const side of [-1,1]) {
-    const band=new T.PlaneGeometry(1,1,48,8)
-    const p=band.attributes.position
-    for(let i=0;i<p.count;i++){
-      const x=p.getX(i)*side*1.88-.16,y=.79+p.getY(i)*.36
-      const z=1.16*Math.sqrt(1-((x+.04)/1.68)**2-((y-.22)/1.28)**2)
-      p.setXYZ(i,x,y,side*(z+.024))
-    }
-    band.computeVertexNormals()
-    ship.add(new T.Mesh(band,paint))
+  const hull=ship.getObjectByName('Upper hull')
+  const paint=hull.material
+  const stripe=paint.onBeforeCompile.bind(paint)
+  paint.onBeforeCompile=shader=>{
+    stripe(shader)
+    shader.uniforms.hullName={value:map}
+    shader.fragmentShader='uniform sampler2D hullName;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',`
+        vec2 labelUV=vec2(.5+sign(hullPosition.z)*(hullPosition.x-.45)/.54,
+                          .5+(hullPosition.y+.015)/.20);
+        if(all(greaterThanEqual(labelUV,vec2(0.))) && all(lessThanEqual(labelUV,vec2(1.)))) {
+          vec4 ink=texture2D(hullName,labelUV);
+          diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb,ink.a);
+        }
+        #include <roughnessmap_fragment>
+      `)
   }
 }
 
