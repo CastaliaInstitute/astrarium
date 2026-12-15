@@ -1,5 +1,5 @@
 import {equipment} from './locations.js'
-import {fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
+import {arrivalAltitude,fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
 import {elevationSource} from './regolith.js'
 import {grids} from './site-grids.js'
 import {isApollo} from './apollo-trails.js'
@@ -124,10 +124,11 @@ function leg(from,to) {
   orbit=0
   inspection=null
   const initial=from===null
-  const airborne=initial ? 0 : surface.altitude()
+  const airborne=initial ? arrivalAltitude(stage.clientWidth/stage.clientHeight) : surface.altitude()
   menu.selectedIndex=to
   length=surface.route(from,to)
   trip=fastFlight(planTrip(length,initial,airborne,surface.elevation))
+  trip.opening=initial
   duration=trip.total
   elapsed=0
   complete=false
@@ -166,7 +167,8 @@ function pause() {
 let frame
 function tick(now) {
   if(!driving) return
-  const dt=Math.max(0,(now-lastTime)/1000)
+  // Keep shader compilation and slow first paints from skipping the lunar disk.
+  const dt=Math.min(elapsed<4 && trip.opening ? .2 : Infinity,Math.max(0,(now-lastTime)/1000))
   lastTime=now
   if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,trip.duration,duration)
   else if(!paused) elapsed+=dt
@@ -192,7 +194,7 @@ function tick(now) {
   const eta=Math.max(0,Math.ceil(duration-elapsed))
   const clock=eta>=60 ? Math.floor(eta/60)+'m '+eta%60+'s' : eta+'s'
   get('telemetry').textContent=inspection?'Drag to orbit · Scroll or use + / − to zoom':flight ?
-    formatDistance(flight.height)+' up · '+formatDistance(remaining)+' to site · '+clock :
+    formatDistance(flight.height)+' up · '+(flight.height>160000?'':formatDistance(remaining)+' to site · ')+clock :
     air>.12 ? air.toFixed(2)+' m clearance · lunar gravity' :
     formatDistance(remaining)+' to site · '+(arrived?'Parked':(paused&&!directionHeld?'Paused':driveSpeed+' m/s'))
   get('track').value=trip.end>0?distance/trip.end:1

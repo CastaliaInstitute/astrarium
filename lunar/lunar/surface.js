@@ -276,8 +276,11 @@ export function surfaceScene(maps,sites,refresh) {
   scene.add(ground,ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
   const points = []
   for (let i=0;i<1400;i++) points.push(...new T.Vector3().randomDirection().multiplyScalar(4100000))
-  scene.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),
-    new T.PointsMaterial({color:0x9097a7,size:1,sizeAttenuation:false})))
+  const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),
+    new T.PointsMaterial({color:0x9097a7,size:1,sizeAttenuation:false}))
+  stars.material.depthWrite=false
+  stars.renderOrder=-10
+  scene.add(stars)
   const basalt=new T.DodecahedronGeometry(1,1)
   const pointsRock=basalt.attributes.position
   for(let i=0;i<pointsRock.count;i++){
@@ -345,7 +348,7 @@ export function surfaceScene(maps,sites,refresh) {
     airHeight=altitude
     const extension=flight?.extension ?? 1
     const up=leg.point(distance)
-    photos.update(leg.point(distance+2.9*altitude),altitude)
+    photos.update(leg.point(distance+2.9*altitude),altitude>160000?0:altitude)
     const along=new T.Vector3().crossVectors(leg.axis,up)
     basis.setFromMatrix4(new T.Matrix4().makeBasis(along,up,leg.axis.clone().negate()))
     const remaining=leg.length-distance
@@ -365,8 +368,10 @@ export function surfaceScene(maps,sites,refresh) {
     local=!flight
     const grains=dust.update(state,flight?0:speed,flight?0:dt)
     const odometer=distance
-    ship.rotation.set((flight?.roll??0)+(flight?0:state.roll),0,(flight?.pitch??0)+(flight?0:state.pitch),'ZXY')
-    ship.setThrust(flight)
+    const deep=T.MathUtils.smoothstep(Math.log1p(altitude),Math.log(60000),Math.log(1800000))
+    const tilt=deep*Math.PI/2
+    ship.rotation.set((flight?.roll??0)+(flight?0:state.roll),0,(flight?.pitch??0)+(flight?0:state.pitch)-tilt,'ZXY')
+    ship.setThrust(deep?{...flight,vector:flight.vector+tilt}:flight)
     const groundLevel=nearby>=0 ? state.y : maps.survey.height(up.x,up.y,up.z,[])-grid.shader.datum.value
     ship.position.y=1.595+(flight?flight.elevation-grid.shader.datum.value:groundLevel)
     ship.setDrive(extension,odometer,(x,z)=>flight?0:T.MathUtils.clamp(
@@ -393,6 +398,8 @@ export function surfaceScene(maps,sites,refresh) {
       })
       rocks.instanceMatrix.needsUpdate=true
     }
+    camera.near=.08+deep*3
+    camera.far=Math.max(4500000,altitude+4000000)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
     const high=T.MathUtils.smoothstep(Math.log1p(altitude),2,11)
@@ -447,6 +454,17 @@ export function surfaceScene(maps,sites,refresh) {
       range=T.MathUtils.lerp(range,17/Math.min(1,1.6*camera.aspect),lock)
     }
     camera.position.copy(focus).addScaledVector(back,range)
+    // Rotate the chase view through nadir without a pole flip.
+    if(deep){
+      range*=1+.15*deep
+      const down=T.MathUtils.lerp(Math.atan(.32),.14,deep)
+      const boom=new T.Vector3(-Math.cos(down),Math.sin(down),0).applyQuaternion(ship.quaternion)
+      const vertical=new T.Vector3(Math.sin(down),Math.cos(down),0).applyQuaternion(ship.quaternion)
+      focus.addScaledVector(vertical,deep*range*.135)
+      camera.position.copy(focus).addScaledVector(boom,range)
+      camera.up.copy(vertical)
+    }else camera.up.set(0,1,0)
+    stars.position.copy(camera.position)
     camera.lookAt(focus)
     if(inspection) {
       const bounds=exhibit.userData.bounds

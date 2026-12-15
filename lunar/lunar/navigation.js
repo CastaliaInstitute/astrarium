@@ -3,6 +3,11 @@ import * as T from '../vendor/three.module.js'
 // Mean Earth / polar axis frame, east positive. All distances are metres.
 // LROC coordinates: https://lroc.im-ldi.com/data/support/downloads/2016_LROC_Coordinates_of_Human_Features.pdf
 export const R=1737400
+// Fit the apparent lunar radius inside both edges with room for the HUD.
+export function arrivalAltitude(aspect){
+  const halfAngle=Math.atan(Math.tan(Math.PI*48/360)*Math.min(.39,.73*aspect))
+  return R/Math.sin(halfAngle)-R
+}
 export const parking=12
 export const driveSpeed=5.5
 export const direction=([,,lat,lon])=>new T.Vector3().setFromSphericalCoords(
@@ -37,7 +42,7 @@ export function planTrip(length,initial=false,airborne=0,elevation=()=>0) {
   const fly=initial || length>2500 || airborne>0
   const flightDistance=fly?Math.max(0,end-55):0
   const walk=end-flightDistance
-  const start=elevation(0)+(initial?38:airborne)
+  const start=elevation(0)+(initial?Math.max(38,airborne):airborne)
   const finish=elevation(flightDistance)
   const top=Math.max(start,finish,initial?start:Math.max(elevation(0),finish)+Math.min(45000,flightDistance*.16))
   // Rest-to-rest vertical burns with a coast at the top. Limit downward
