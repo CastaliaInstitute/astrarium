@@ -4,7 +4,13 @@
 
 The route leaves the simulator’s Colorado origin (40.3356, −105.585), flies a great-circle arc to the [former MM74 airport](https://ourairports.com/airports/MM74/runways.html) (20.689730, −88.566817), and descends to its approximate historical location. The runway direction follows a present-day corridor. Its visible 800 × 28 m strip and connections to the entrance are illustrative. Modern structures across that strip are omitted. This blends historical and present-day geography for storytelling and is unsuitable for navigation.
 
-The 250-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
+The 250-second story clock slows for about nine extra seconds of real time during seating. The sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
+
+## Boarding and seating
+
+[Watch Pip, Mimo and Bruno take their seats](https://astrarium.castalia.institute/puppets/chichen-itza/demo/?view=seats&silent). This view holds the seated pose. Tap to continue. [Board for the narrated tour](https://astrarium.castalia.institute/puppets/chichen-itza/demo/) to see the continuous move from the entrance to the row and pilot position.
+
+The painted and shadow performances arrange three scaled passenger chairs behind the pilot. The digital knee hinges fold as each puppet settles. The felt and STL comparisons use their earlier cabin layout. Physical workshop and print files retain their original seats.
 
 ## Cockpit flight
 
