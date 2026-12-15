@@ -274,6 +274,16 @@ const landmarks = {
   '715': [-27.12583, -109.27694, 'Ahu Tongariki', 320], // en.wikipedia.org/wiki/Ahu_Tongariki
   '38': [35.29639, 10.70694, 'Amphitheatre of El Jem', 380],
 };
+// Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
+// The approach bearing points from the centre towards the incoming camera.
+const townCentres = {
+  810: [43.516962,16.2512,'Trg Ivana Pavla II · Trogir',.24,'Follow the waterfront into the tight streets around the cathedral square.'],
+  809: [45.228544,13.593554,'Euphrasian Basilica precinct · Poreč',-2.7,'Trace the edge of the peninsula and the linked courtyards around the basilica.'],
+  493: [36.444799,28.227323,'Museum Square · Rhodes',1.35,'Look west along the Street of the Knights from Museum Square.'],
+  978: [39.62443,19.923782,'Liston · Corfu',1.23,'Follow the edge of the open esplanade to the narrow streets behind the Liston.'],
+  902: [46.219963,24.792584,'Piața Cetății · Sighişoara',-.16,'Follow the rising ground into the citadel and look for the opening of the central square.'],
+  865: [49.8419,24.0316,'Rynok Square · Lviv',-.2,'Trace the four sides of the market square around the central town hall.']
+};
 const detailPlacements = new Map();
 
 function sitePlacement(id, model, stop) {
@@ -282,7 +292,9 @@ function sitePlacement(id, model, stop) {
   const object = !model && simulator && catalog.get(id)?.models.find(item =>
     objectViews[item.filename] && previews[item.filename]);
   const focus = simulator && !model && landmarks[id];
-  const placement = simulator && !model && landforms[id] || (focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
+  const town = simulator && !model && townCentres[id];
+  const placement = town && {lat:town[0],lon:town[1],basis:town[2],course:town[3],note:town[4],
+    blocks:id,span:475,terrainScale:145,surveyGround:true} || simulator && !model && landforms[id] || (focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
     anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename]);
   const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
     Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -605,7 +617,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -625,12 +637,12 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || '';
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || (anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
-  link('source', model?.source);
-  link('license', model?.licenseUrl);
+  link('source', model?.source || (anchor?.note && 'https://www.openstreetmap.org/#map=18/' + anchor.lat + '/' + anchor.lon));
+  link('license', model?.licenseUrl || (anchor?.note && 'https://www.openstreetmap.org/copyright'));
   link('download', model?.download);
   if (!simulator && new URLSearchParams(location.search).get('site') !== id) {
     const url = new URL(location.href);
@@ -997,10 +1009,22 @@ function beginInspection(arrival = false) {
 }
 
 function terrainDuration() {
-  return Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
+  return anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
 }
 
 function terrainInspection(pose, aim, progress) {
+  if (Number.isFinite(anchor?.course)) {
+    const t = THREE.MathUtils.smoothstep(progress, 0, 1);
+    const scale = anchor.terrainScale;
+    const forward = (110 * t - 10) / scale;
+    const range = (255 - 160 * t) / scale;
+    const height = (190 - 55 * t - 93 * Math.sin(Math.PI * t) ** 2) / scale;
+    pose.azimuth = anchor.course;
+    pose.elevation = Math.atan2(height, range);
+    pose.distance = Math.hypot(height, range);
+    aim.set(-forward*Math.sin(pose.azimuth), 8/scale, -forward*Math.cos(pose.azimuth));
+    return;
+  }
   if (Number.isFinite(anchor?.viewAngle)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const close = Math.sin(Math.PI * t) ** 2;
