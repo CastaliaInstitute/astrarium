@@ -282,6 +282,14 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  124: [-20.385414,-43.503625,'Ouro Preto · Praça Tiradentes',0,'Follow the long square along the ridge. Watch how the streets bend away from its edges to descend the steep slopes of the mining town.'],
+  189: [-8.013827,-34.849104,'Olinda · Alto da Sé',1.57,'Approach the cathedral from the east. Compare the broad hilltop church precinct with the narrow house lots descending the hill.'],
+  821: [-2.529471,-44.305913,'São Luís · Mercado das Tulhas',-1.57,'Look for the broad market roof spanning much of a block. Trace the regular street grid inland from the waterfront.'],
+  993: [-15.934308,-50.14051,'Goiás · Igreja Matriz',0,'Follow the low rooflines around the church and palace. The streets curve with the valley on their way down to the river.'],
+  566: [-19.0479,-65.25952,'Sucre · Plaza 25 de Mayo',2.36,'Look for the square of trees framed by straight streets. Compare this public space with the smaller courtyards enclosed within the blocks.'],
+  747: [-34.471424,-57.850953,'Colonia del Sacramento · Plaza de Armas',.46,'Pass from Plaza Mayor to Plaza de Armas. Trace the angled lanes between the squares and the shoreline of the peninsula.'],
+  959: [-33.038283,-71.628326,'Valparaíso · Plaza Sotomayor',2.55,'Follow the port axis inland across the plaza. See where the tight waterfront grid meets the winding streets climbing the hills.'],
+  995: [-31.418284,-64.187135,'Córdoba · Jesuit Block',0,'Trace the courtyards within the Jesuit Block. The connected ranges brought teaching, worship and residence together in the city centre.'],
   231: [28.65588,77.238736,'Delhi · Lahori Gate',-1.57,'Follow the entry axis from Lahori Gate across the covered market to the drum house and public audience hall. The private pavilions lie along the river side of the fort.'],
   251: [27.178976,78.022541,'Agra Fort · Diwan-i-Aam',0,'Look for the red courtyard of the Jahangiri Mahal near the river wall. The white arcades of the public audience hall stand to its north.'],
   255: [27.094174,77.662879,'Fatehpur Sikri · Buland Darwaza',0,'Climb the southern stairs to the monumental gateway. The mosque stands on the west side of the open court. The smaller pale dome marks the tomb of Salim Chishti.'],
@@ -1243,7 +1251,9 @@ function terrainInspection(pose, aim, progress) {
     pose.azimuth = anchor.course;
     pose.elevation = Math.atan2(height, range);
     pose.distance = Math.hypot(height, range);
-    aim.set(-forward*Math.sin(pose.azimuth), 8/scale, -forward*Math.cos(pose.azimuth));
+    // Keep the exit above the rising hillside behind Plaza Sotomayor.
+    const rise = anchor.blocks==='959' ? 32*THREE.MathUtils.smootherstep(t,.4,1) : 0;
+    aim.set(-forward*Math.sin(pose.azimuth), (8+rise)/scale, -forward*Math.cos(pose.azimuth));
     return;
   }
   if (Number.isFinite(anchor?.viewAngle)) {
@@ -2054,7 +2064,7 @@ function render(now) {
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
   }
-  const separation=holdUntil && ['231','232','251','252','255'].includes(anchor?.blocks)
+  const separation=holdUntil && ['231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
     ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
