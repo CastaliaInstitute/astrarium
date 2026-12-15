@@ -1,0 +1,27 @@
+NAUTILUS   /   Front-left perch for Lula
+Adult-operated tabletop display prototype. Use with the cabin and passengers in
+https://astrarium.castalia.institute/puppets/nautilus/Nautilus.zip
+
+Print Lula-perch.stl in millimetres at 100% in the supplied orientation.
+The T-shaped end sits flat on the bed. The part measures 32 x 32 x 32 mm.
+The 4.8 mm slot fits the 4 mm backrest with 0.4 mm nominal clearance per side.
+Check on an empty chair first. Stop if it binds or rocks.
+
+Facing the bow from the stern
+
+        Lula             Mimo
+        Bruno            Pip
+
+1. Fit the dogs first, pied on the left and sand on the right. Leave the
+   original stern perch empty. Mar stays on the ground to greet the crew.
+2. Seat Bruno and Pip, then Mimo. Keep their arms and legs in the print pose.
+3. Slip the fork down over the middle of the front-left chair back. The flat
+   square platform faces up. Centre it with 17 mm of backrest on each side.
+4. Lower Lula flat, head forward, wings open as printed. Centre her body along
+   the platform, with her nose about 44 mm ahead of the platform centre and
+   her tail about 75 mm behind it. Check both wings are free before letting go.
+5. Lift Lula off first for removal. This loose perch supports a stationary
+   display only. Remove loose parts before moving the ship or operating rods.
+
+Fit checked in CAD with the original unpainted STLs. Physical tolerances,
+balance with paint, and movement on the bench remain untested.
