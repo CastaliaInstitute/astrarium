@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="/unesco/nautilus/inspect/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nautilus · Model flybys</title>
+  <link rel="stylesheet" href="inspect.css?v=unesco-blue">
+  <link rel="stylesheet" href="/lcars/saucer-displays.css?v=3">
+  <link rel="stylesheet" href="../music/tour.css">
+</head>
+<body class="simulator">
+<main id="world">
+  <header>
+    <a href="../">Nautilus · A World in Time</a>
+    <h1>Nautilus · World Heritage Tour</h1>
+    <p id="availability"></p>
+  </header>
+  <div class="layout">
+    <section class="viewer" aria-label="Earth approach and 3D model">
+      <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
+      <p id="phase" role="status"></p>
+    </section>
+    <button id="music-toggle" type="button" aria-pressed="false" aria-label="Tour music" hidden>♫ Music off</button>
+    <div class="monitor-drawers" aria-label="Nautilus monitors">
+      <details id="warpDrawer" class="ship-display rear port" name="nautilus-monitor">
+        <summary class="display-handle" aria-label="Warp" title="Warp">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><path d="M12 9v6m-3-3h6"/></svg>
+    </summary>
+        <div class="display-panel">
+          <button id="next" type="button" disabled>Jump to next modeled stop</button>
+          <button id="demo" type="button" disabled>Play inspection demo</button>
+          <button id="tour" type="button" disabled>Play modeled route</button>
+        </div>
+      </details>
+      <details id="flightDrawer" class="ship-display front port" name="nautilus-monitor">
+        <summary class="display-handle" aria-label="Control" title="Control">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2 4 4-8 2 4h4"/><path d="M4 5v3m0-3h3m13 0h-3m3 0v3M4 19v-3m0 3h3m13 0h-3m3 0v-3"/></svg>
+    </summary>
+        <div class="display-panel">
+          <section id="preflight" hidden aria-label="Preflight checks">
+            <strong>Preflight checks</strong>
+            <p id="preflight-status" role="status"></p>
+            <button id="preflight-retry" type="button" hidden>Retry terrain checks</button>
+          </section>
+          <div id="camera-controls" class="controls">
+            <button id="flyby" type="button" disabled>Fly by model</button>
+            <button id="pause" type="button" disabled>Pause camera</button>
+            <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
+            <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
+          </div>
+          <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
+          <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom.</p>
+        </div>
+      </details>
+      <details id="navigationDrawer" class="ship-display front starboard" name="nautilus-monitor">
+        <summary class="display-handle" aria-label="Navigation" title="Navigation">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>
+    </summary>
+        <div class="display-panel">
+          <div class="controls">
+            <button id="manual" type="button" disabled>Manual override</button>
+            <button id="resume" type="button" disabled>Resume tour</button>
+          </div>
+          <div class="world-map" aria-hidden="true">
+            <img src="../earth.jpg" alt="" width="2048" height="1024">
+            <svg viewBox="0 0 360 180" focusable="false">
+              <path id="map-overview" hidden></path>
+              <path id="map-leg" hidden></path>
+              <circle id="map-marker" hidden r="3.7"></circle>
+              <circle id="map-destination" hidden r="3.7"></circle>
+            </svg>
+          </div>
+          <div id="tour-music" class="inline"></div>
+          <label for="stops">Tour stop</label>
+          <select id="stops" disabled></select>
+          <p id="position" hidden></p>
+          <p class="site-date"><span id="site-date-label">Site date</span> <strong id="site-date"></strong></p>
+          <p id="map-status" class="hint" hidden></p>
+          <p id="route-distance" class="hint" hidden></p>
+          <label id="route-overview" hidden><input id="show-route" type="checkbox"> Show whole route</label>
+          <button id="view-earth" type="button" disabled>View on Earth</button>
+          <div class="links">
+            <a href="/unesco/tour/">Watch the film</a>
+            <a href="/unesco/atlas.html">Browse the atlas</a>
+          </div>
+        </div>
+      </details>
+      <details id="scienceDrawer" class="ship-display rear starboard" name="nautilus-monitor">
+        <summary class="display-handle" aria-label="Science" title="Science">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6m-5 0v6l-5 7.5a1.5 1.5 0 0 0 1.3 2.5h11.4a1.5 1.5 0 0 0 1.3-2.5L14 10V4M8 14h8"/></svg>
+    </summary>
+        <div class="display-panel">
+          <h2 id="property"></h2>
+          <label for="laser-projector">Laser projector</label>
+          <select id="laser-projector" disabled>
+            <option value="off">Off</option>
+            <option value="outline">Model footprint</option>
+          </select>
+          <p id="projector-detail" class="hint" hidden></p>
+          <p id="site-description" hidden></p>
+          <section id="site-significance" hidden>
+            <h3>Why it’s listed</h3>
+            <p id="site-why"></p>
+            <ul id="site-criteria"></ul>
+            <p id="site-feature" hidden></p>
+          </section>
+          <p id="site-description-source" class="hint" hidden>
+            <a id="site-unesco">UNESCO site profile</a> ·
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+          </p>
+          <label for="models">Model</label>
+          <select id="models" disabled></select>
+          <p id="model-placement" class="hint" hidden></p>
+          <p id="coverage"></p>
+          <p id="credit"></p>
+          <p id="local-imagery" hidden><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Modified Copernicus Sentinel data 2016</p>
+          <div class="links">
+            <a id="source" hidden>Model source</a>
+            <a id="license" hidden>Terms of use</a>
+            <a id="download" hidden>Original GLB</a>
+            <a id="atlas" href="/unesco/atlas.html">Atlas entry</a>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+<script>
+  const monitors = [...document.querySelectorAll('.monitor-drawers > details')];
+  const compactMonitors = matchMedia('(max-width: 720px), (max-height: 530px)');
+  let lastOpened;
+  for (const monitor of monitors) {
+    monitor.querySelector('summary').addEventListener('click', () => {
+      if (!monitor.open) lastOpened = monitor;
+    });
+  }
+  function arrangeMonitors() {
+    if (!compactMonitors.matches) {
+      for (const monitor of monitors) monitor.removeAttribute('name');
+      return;
+    }
+    const keep = lastOpened?.open ? lastOpened : monitors.find(monitor => monitor.open);
+    for (const monitor of monitors) {
+      if (monitor !== keep) monitor.open = false;
+      monitor.setAttribute('name', 'nautilus-monitor');
+    }
+  }
+  compactMonitors.addEventListener('change', arrangeMonitors);
+  arrangeMonitors();
+</script>
+<script src="../route-data.js"></script>
+<script type="module" src="inspect.js?v=preflight-2"></script>
+<script src="../music/tour-data.js"></script><script src="../music/tour.js"></script>
+</body>
+</html>
