@@ -193,6 +193,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function clearRegionalBuffer() {
     nextRegional?.controller.abort();
+    releaseBlocks(nextRegional?.district);
     nextRegional = null;
   }
 
@@ -442,11 +443,24 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       // Never hand off a partially elevated mesh if navigation interrupts the work.
       buffer.surface = grid;
     }
+    // Fit the next district to its own elevated grid while imagery is in flight.
+    // A reroute or early arrival invalidates the build before it can be published.
+    if (buffer.surface && buffer.blocks) {
+      const valid = () => buffer === nextRegional && !signal.aborted;
+      const sample = (x, z) => gridHeight(grid.geometry, floor, x, z);
+      buffer.districtReady = buffer.blocks.then(async data => {
+        if (!data || !valid()) return;
+        const group = await buildBlocks(data, metres, sample, valid);
+        if (!valid()) return releaseBlocks(group);
+        buffer.district = group;
+      }).catch(() => {}); // Arrival can still rebuild from the downloaded footprints.
+    }
     buffer.canvas = await buffer.image;
     const area = approachExtent(grid, buffer.anchor);
     if (area && !signal.aborted && buffer === nextRegional) {
       buffer.approach = await approachImage(area, signal).catch(() => null);
     }
+    await buffer.districtReady;
   }
 
   function landscapeBuffered(to) {
@@ -540,6 +554,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (buffered) nextRegional = null;
     const matched = sameLayout(buffered?.layout, modelMetres, y, survey, geographic);
     const prepared = matched ? buffered.surface : null;
+    if (!prepared) releaseBlocks(buffered?.district);
     const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
     const { geometry, west, eastBound, south, northBound } = grid;
     if (anchor.contactMap) {
@@ -578,9 +593,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     async function placeBlocks() {
       if (!city) return;
       try {
-        const data = await blocks;
-        if (!valid() || !data) return;
-        const group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid);
+        let group = prepared && buffered.district;
+        if (!group) {
+          const data = await blocks;
+          if (!valid() || !data) return;
+          group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid);
+        }
         if (!valid() || !group) return releaseBlocks(group);
         // Roof positions are in local metres, with +z pointing south. Reuse the
         // terrain mosaics, preserving the procedural tiles outside their bounds.
@@ -1065,14 +1083,18 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function inspectionGroundHeight(x, z) {
     if (!axes) return -Infinity;
-    const { width, height, widthSegments, heightSegments } = ground.geometry.parameters;
+    return gridHeight(ground.geometry, surfaceY, x, z);
+  }
+
+  function gridHeight(geometry, floor, x, z) {
+    const { width, height, widthSegments, heightSegments } = geometry.parameters;
     const column = (x / width + .5) * widthSegments;
     const row = (z / height + .5) * heightSegments;
-    if (column < 0 || row < 0 || column >= widthSegments || row >= heightSegments) return surfaceY;
+    if (column < 0 || row < 0 || column >= widthSegments || row >= heightSegments) return floor;
     const left = Math.floor(column), top = Math.floor(row);
     const stride = widthSegments + 1;
     const index = top * stride + left;
-    const positions = ground.geometry.attributes.position;
+    const positions = geometry.attributes.position;
     const u = column - left, v = row - top;
     // Follow the actual PlaneGeometry diagonal on steep slopes.
     const right = positions.getY(index + 1), bottom = positions.getY(index + stride);
