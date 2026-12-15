@@ -915,18 +915,19 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.multiplyScalar(1 - close);
   }
   if (asset?.userData.scanSurface && !sector) {
-    // Keep the scan and nearby streets in frame throughout the low pass.
+    // Keep more of the adobe terraces visible through the pass.
     const close = approach * (1 - depart);
-    pose.elevation += .23 * close;
-    aim.multiplyScalar(1 - .8 * close);
+    pose.elevation = THREE.MathUtils.lerp(pose.elevation, .57, close);
+    pose.distance = THREE.MathUtils.lerp(pose.distance, 1.95 * Math.max(1, .72 / camera.aspect), close);
+    aim.multiplyScalar(1 - close);
   }
   if (sector) {
-    // Swing along the open face of the alcove and keep the aim on the scan.
+    // Follow the open face and keep the masonry above the cockpit.
     pose.azimuth = sector.azimuth + sector.sweep * (pass - .5);
     const close = approach * (1 - depart);
     pose.elevation = .48 - .40 * close;
-    pose.distance = 3.4 - 2.68 * close;
-    aim.set(0, -.12 * close, .48 * (pass - .5));
+    pose.distance = THREE.MathUtils.lerp(3.4, .61 * Math.max(1, .55 / camera.aspect), close);
+    aim.set(0, -.071 * close, .72 * (pass - .5));
   }
   if (asset?.userData.fossilBedding) {
     const close = inspect * (1 - depart);
