@@ -1,9 +1,9 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=asia-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=west-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
-import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
+import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=void-1';
 import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=precision-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
 import { flightArc, coordinates } from './navigation-map.js';

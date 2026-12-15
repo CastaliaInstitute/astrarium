@@ -18,6 +18,17 @@ function pattern(roof, style) {
   if (style && roof) {
     // Fine plaster grain under the projected aerial image.
     for (let i=0;i<2048;i++) rect('#d9d3cb',(i*71)%128,(i*i*17+(i>>7)*29)%128,1,1);
+  } else if (style==='tower') {
+    rect('#dfc9ae',0,4,128,3);
+    rect('#b39b86',44,31,40,58);
+    rect('#392c26',48,35,32,50);
+    rect('#ba9773',62,35,4,50);
+    rect('#ba9773',48,57,32,4);
+    rect('#ede2d0',42,85,44,4);
+  } else if (style==='modern') {
+    rect('#cecac6',0,91,128,7);
+    rect('#52646c',0,33,128,42);
+    for(let x=0;x<128;x+=32) rect('#efeae0',x,32,4,44);
   } else if (style) {
     const trim = style==='blue' ? '#1869b4' : '#786855';
     rect('#e1d7c8',0,0,128,4);
@@ -68,14 +79,17 @@ export function releaseBlocks(group) {
 export async function buildBlocks(data, metres, sample, valid, site) {
   const walls=[], roofs=[];
   // Illustrative finishes only. Positions and outlines come from the survey.
-  const style = [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
+  const style = +site===192 ? 'tower' : +site===1096 ? 'modern' :
+    [1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
-  const plaster=+site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
+  const plaster=+site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
+    [1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
+    +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
     style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=+site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  const tiles=+site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
@@ -94,7 +108,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const a=ring[k], b=ring[(k+1)%ring.length];
         const [x,z,h]=points[a], [X,Z]=points[b];
         const length=Math.hypot(X-x,Z-z);
-        const n=length<1.85 ? .06 : Math.round(length/3.25);
+        const n=id===205174843 || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
           const y=high ? h+grade : base[i]-1.5;
           put(walls,points[i][0],y,points[i][1],i===a?0:n,(y-grade)*floors/h,high?1:.52);

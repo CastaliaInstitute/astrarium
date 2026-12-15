@@ -10,7 +10,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=summits-1';
+import { createEarthApproach } from './earth-approach.js?v=west-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -281,6 +281,14 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  192: [15.92668,48.6261,'Shibam · walled city',0.4,'Compare the tightly clustered mud-brick towers with the low wall around them. Tower heights are estimated at five to eight storeys.'],
+  1437: [36.1912,44.0094,'Erbil · citadel',-0.23,'Trace the oval edge of the raised citadel and the irregular lanes inside the perimeter.'],
+  1346: [38.08,46.293,'Tabriz · bazaar district',0.6,'Follow the long roof lines of the bazaar and look for the open trading courtyards between covered passages.'],
+  689: [32.04,35.727,'As-Salt · hillside quarter',-0.47,'Trace the winding streets between the stepped rows of houses on the hillside.'],
+  1042: [32.9215,35.069,'Acre · old city',0.76,'Follow the lanes towards the harbour and compare the large courts with the small roofs around them.'],
+  1096: [32.079,34.775,'Tel Aviv · White City',0.36,'Compare the gaps between individual buildings with the continuous lines of trees along the streets.'],
+  1361: [21.485,39.187,'Jeddah · Al-Balad',-0.61,'Look for tall houses along the market streets. The façade patterns suggest the wooden window screens of the historic quarter.'],
+  973: [49.293,21.276,'Bardejov · market square',0.21,'Trace the long narrow plots behind the houses lining the open square.'],
   948: [15.8775,108.328,'Hội An · riverside quarter',2.83,'Follow the narrow houses back from the river and look for open courtyards between roof sections.'],
   1223: [5.4163,100.3377,'George Town · shophouses',-0.51,'Compare the narrow street fronts with the long roofs stretching back into each block.'],
   479: [19.8924,102.138,'Luang Prabang · peninsula',0.62,'Look for the long streets running along the peninsula between the rivers.'],
@@ -1789,7 +1797,7 @@ function render(now) {
   const projecting = projectorMode !== 'off' && asset?.visible;
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
-    asset?.userData.headlightPower, undefined, forward, undefined, !asset || anchor?.earthwork || anchor?.park ? .27 : 1);
+    anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, undefined, !asset || anchor?.earthwork || anchor?.park ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {

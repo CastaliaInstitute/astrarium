@@ -10,6 +10,12 @@ function coordinates(lon, lat, count) {
   return [x, y];
 }
 
+// Transparent pixels and the Terrarium zero code (-32768 m) denote gaps.
+// Permit below-sea-level terrain and deep water, but reject impossible relief.
+function usable(bytes, i) {
+  return bytes[i+3] === 255 && bytes[i] >= 81 && bytes[i] < 166;
+}
+
 function readTile(x, y, zoom, count) {
   const wrappedX = ((x % count) + count) % count;
   const key = `${zoom}/${wrappedX}/${y}`;
@@ -23,7 +29,11 @@ function readTile(x, y, zoom, count) {
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(bitmap, 0, 0);
-        return context.getImageData(0, 0, canvas.width, canvas.height);
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        for (let i=0; i<image.data.length; i+=4) {
+          if (!usable(image.data,i)) return { image, partial:true };
+        }
+        return { image, partial:false };
       } finally { bitmap.close(); }
     })().catch(() => {
       tiles.delete(key);
@@ -34,14 +44,17 @@ function readTile(x, y, zoom, count) {
 }
 
 async function availableTile(x, y, zoom) {
-  for (let level = zoom; level >= Math.max(0, zoom - 2); level--) {
+  const layers = [];
+  for (let level = zoom; level >= Math.max(0, zoom - 5); level--) {
     const scale = 2 ** (zoom - level);
     const column = Math.floor(x / scale);
     const row = Math.floor(y / scale);
-    const image = await readTile(column, row, level, 2 ** level);
-    if (image) return { image, scale, column, row };
+    const tile = await readTile(column, row, level, 2 ** level);
+    if (!tile) continue;
+    layers.push({ image:tile.image, scale, column, row });
+    if (!tile.partial) break;
   }
-  return null;
+  return layers;
 }
 
 export async function elevationSampler(west, south, east, north) {
@@ -63,14 +76,17 @@ export async function elevationSampler(west, south, east, north) {
   const cache = new Map(await Promise.all(pending));
   return (lon, lat) => {
     const [x, y] = coordinates(lon, lat, count);
-    const tile = cache.get(`${Math.floor(x)}/${Math.floor(y)}`);
-    if (!tile) return null;
-    const { image, scale } = tile;
-    const column = clamp(Math.floor((x / scale - tile.column) * image.width), 0, image.width - 1);
-    const row = clamp(Math.floor((y / scale - tile.row) * image.height), 0, image.height - 1);
-    const offset = (row * image.width + column) * 4;
-    const [red, green, blue] = image.data.subarray(offset, offset + 3);
-    return red * 256 + green + blue / 256 - 32768;
+    const layers = cache.get(`${Math.floor(x)}/${Math.floor(y)}`);
+    if (!layers) return null;
+    for (const tile of layers) {
+      const { image, scale } = tile;
+      const column = clamp(Math.floor((x / scale - tile.column) * image.width), 0, image.width - 1);
+      const row = clamp(Math.floor((y / scale - tile.row) * image.height), 0, image.height - 1);
+      const offset = (row * image.width + column) * 4;
+      const bytes = image.data;
+      if (usable(bytes, offset)) return bytes[offset]*256 + bytes[offset+1] + bytes[offset+2]/256 - 32768;
+    }
+    return null;
   };
 }
 
