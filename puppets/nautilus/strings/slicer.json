@@ -1,0 +1,155 @@
+{
+  "pip": {
+    "estimated_g": 24.91,
+    "estimated_minutes": 54.9,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "mimo": {
+    "estimated_g": 23.47,
+    "estimated_minutes": 51.3,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "bruno": {
+    "estimated_g": 26.66,
+    "estimated_minutes": 56.3,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "lula": {
+    "estimated_g": 17.31,
+    "estimated_minutes": 39.8,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "mar": {
+    "estimated_g": 24.57,
+    "estimated_minutes": 53.2,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "sand": {
+    "estimated_g": 15.93,
+    "estimated_minutes": 36.2,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "pied": {
+    "estimated_g": 16.26,
+    "estimated_minutes": 36.8,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "handle": {
+    "estimated_g": 10.98,
+    "estimated_minutes": 21.2,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  },
+  "cord-test": {
+    "estimated_g": 2.64,
+    "estimated_minutes": 7.0,
+    "layer_mm": 0.2,
+    "wall_loops": 2,
+    "infill_percent": 15.0,
+    "outer_wall_layers_checked_mm": [
+      0.8,
+      1.0,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>First Flights · Four-line marionettes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f2e7;color:#173d3a;font:16px/1.48 system-ui}
+header{background:#183e39;color:#fff8e8}main,header>div{max-width:940px;margin:auto;padding:clamp(16px,4vw,38px)}
+small{letter-spacing:.16em;font-weight:bold}h1,h2{font:normal 2rem Georgia;margin:10px 0}h1{font-size:clamp(2rem,6vw,3.5rem)}
+a{color:inherit;text-underline-offset:4px}nav,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,select,input,textarea,.kit{font:inherit;padding:10px;border-radius:7px;border:1px solid #97a69c;background:white;color:inherit;max-width:100%}
+button,.kit{cursor:pointer;background:#ffcf82;border:0;color:#203832;font-weight:600;text-decoration:none}
+button:disabled{opacity:.5}section{display:grid;grid-template-columns:3fr 2fr;gap:20px}img{width:100%;height:250px;object-fit:contain}
+fieldset{border:0;border-top:1px solid #b2b19e;padding:18px 0;margin:18px 0}
+legend{font:1.55rem Georgia;padding-right:15px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+input,textarea,label select{width:100%;display:block;margin-top:4px}output{font-weight:600}
+#undo{background:transparent;text-decoration:underline}#miss{background:#f3d6ca}
+@media(max-width:650px){section{display:block}img{height:180px}.fields{grid-template-columns:1fr 1fr}}
+</style>
+<header><div><small>ASTRARIUM &nbsp; / &nbsp; ADULT WORKSHOP</small>
+<h1>Four-line marionettes</h1>
+<p>Seven characters for the string stage. Start with the cord gauge and one puppet. Keep loose parts and strings away from children.</p>
+<nav><a class=kit href="first-flights.zip">Download print kit</a><a href="START-HERE.html">Assembly guide</a><a href="../boarding.html">Tabletop ship</a></nav></div></header>
+<main>
+<section><div>
+<label>Choose a character<select id=actor></select></label>
+<h2 id=title></h2><p id=cue></p>
+<nav><a id=watch>Rehearse motion</a><a id=mat>Print layout</a><a id=plate>Plate STL</a></nav>
+</div><img id=rig alt="Joint and controller routes"></section>
+<p>Use the four-line parts in this kit. The tabletop cabin and full-size rod puppets use different joints. Rehearsals show intended movement. Physical performance is unverified.</p>
+<label>Build record<select id=trial><option value=first>First adult build</option><option value=second>Second adult · without coaching</option></select></label>
+<form id=record>
+<fieldset><legend>At the bench</legend>
+<p>Time assembly after printing. Aim for a working rig in 30 minutes using four lines. Enter actual measurements.</p>
+<div class=fields id=measure></div></fieldset>
+<fieldset><legend>Movement and repair</legend>
+<p>Fit the costume. Perform the gesture once, release the controls and watch the puppet settle. Record each attempt separately.</p>
+<div class=row><button type=button id=ok>Clean return</button><button type=button id=miss>Missed gesture</button><button type=button id=undo>Undo last</button></div>
+<p><output id=count aria-live=polite></output></p>
+<div class=fields id=checks></div>
+<p><label>Tools, trimming, reprints, crossed lines and changes to try<textarea rows=3 name=notes placeholder="Describe the build without personal details."></textarea></label></p>
+</fieldset></form>
+<div class=row><button id=save>Export all records</button><output id=status></output></div>
+<p>Entries stay in this browser. Export before clearing site data or changing devices. The file includes only the fields above and attempt history.</p>
+</main><script>
+const el=id=>document.getElementById(id)
+const actors={
+pip:['Pip','Raise one ear, tip the head toward Lula and release.'],
+mimo:['Mimo','Reach with both hands and tilt toward the satchel.'],
+bruno:['Bruno','Lift both paws slowly and settle without tipping.'],
+lula:['Lula','Hover, bank, land and spread all four wings.'],
+mar:['Mar','Wave, pause, point and lower the arm.'],
+sand:['Sandy','Offer one front paw and lower it without rolling.'],
+pied:['Pied dog','Dip the nose, wag and settle with all four legs loose.']}
+for(const [key,[name]] of Object.entries(actors))el('actor').add(new Option(name,key))
+for(const [name,text] of Object.entries({minutes:'Assembly minutes',print:'Print minutes',mass:'Filament grams',lines:'Working lines',reprints:'Reprints'})){
+const label=document.createElement('label');label.textContent=text
+const input=document.createElement('input');input.name=name;input.type='number';input.min=0;input.step=['lines','reprints'].includes(name)?1:'any'
+label.append(input);el('measure').append(label)}
+for(const [name,text] of Object.entries({balance:'Neutral balance',gravity:'Gravity return',cloth:'Costume clears joints',repair:'Line replaced with body intact'})){
+const label=document.createElement('label');label.textContent=text
+const select=document.createElement('select');select.name=name
+for(const value of ['Untested','Yes','No'])select.add(new Option(value,value))
+label.append(select);el('checks').append(label)}
+const key='astrarium.four-line.v1'
+let data={},attempts=[],id
+try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch{el('status').textContent='Storage unavailable. Export before leaving.'}
+function show(){
+ const misses=attempts.filter(x=>!x).length
+ el('count').textContent=attempts.length+' of 20 attempts · '+misses+' missed'
+ el('ok').disabled=el('miss').disabled=attempts.length>=20
+ el('undo').disabled=!attempts.length
+}
+function store(){
+ data[id]={...Object.fromEntries(new FormData(el('record'))),attempts:[...attempts]}
+ try{localStorage.setItem(key,JSON.stringify(data));el('status').textContent='Saved in this browser'}catch{el('status').textContent='Export before leaving. Local save unavailable.'}
+ show()
+}
+function choose(){
+ const a=el('actor').value;id=a+'-'+el('trial').value
+ el('title').textContent=actors[a][0];el('cue').textContent=actors[a][1]
+ el('rig').src=a+'-rig.svg';el('mat').href=a+'-mat.html';el('watch').href='rehearse.html#'+a;el('plate').href='plates/'+a+'.stl'
+ el('record').reset()
+ for(const item of el('record').elements)if(item.name && data[id]?.[item.name]!=null)item.value=data[id][item.name]
+ attempts=[...(data[id]?.attempts||[])];show()
+}
+el('record').onsubmit=e=>e.preventDefault()
+el('record').oninput=store
+el('actor').onchange=el('trial').onchange=choose
+for(const b of ['ok','miss','undo'])el(b).onclick=()=>{if(b==='undo')attempts.pop();else if(attempts.length<20)attempts.push(b==='ok');store()}
+el('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ a.download='first-flights-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+choose()
+</script></html>

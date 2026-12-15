@@ -1,0 +1,77 @@
+{
+  "pip": {
+    "components": 9,
+    "holes": 23,
+    "width_mm": 152.0,
+    "height_mm": 146.0,
+    "joints": 8,
+    "controls": 4,
+    "unused": 1
+  },
+  "mimo": {
+    "components": 8,
+    "holes": 20,
+    "width_mm": 136.5,
+    "height_mm": 137.0,
+    "joints": 7,
+    "controls": 4,
+    "unused": 0
+  },
+  "bruno": {
+    "components": 8,
+    "holes": 20,
+    "width_mm": 138.0,
+    "height_mm": 133.0,
+    "joints": 7,
+    "controls": 4,
+    "unused": 0
+  },
+  "lula": {
+    "components": 5,
+    "holes": 22,
+    "width_mm": 158.0,
+    "height_mm": 119.0,
+    "joints": 8,
+    "controls": 4,
+    "unused": 0
+  },
+  "mar": {
+    "components": 8,
+    "holes": 20,
+    "width_mm": 142.0,
+    "height_mm": 137.0,
+    "joints": 7,
+    "controls": 4,
+    "unused": 0
+  },
+  "sand": {
+    "components": 7,
+    "holes": 17,
+    "width_mm": 144.5,
+    "height_mm": 91.5,
+    "joints": 6,
+    "controls": 4,
+    "unused": 0
+  },
+  "pied": {
+    "components": 7,
+    "holes": 17,
+    "width_mm": 144.5,
+    "height_mm": 102.0,
+    "joints": 6,
+    "controls": 4,
+    "unused": 0
+  },
+  "handle": {
+    "components": 1,
+    "holes": 4,
+    "width_mm": 144.0,
+    "height_mm": 74.0
+  },
+  "cord-test": {
+    "components": 1,
+    "holes": 5,
+    "width_mm": 56.0,
+    "height_mm": 16.0
+  }
+}
