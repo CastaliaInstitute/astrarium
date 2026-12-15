@@ -1,14 +1,26 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 
 export async function streetData(id, signal) {
-  const [response,temple]=await Promise.all([
+  const [response,temple,lattice]=await Promise.all([
     fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'}),
-    String(id)==='668' ? import('./angkor.js?v=1') : null
+    String(id)==='668' ? import('./angkor.js?v=1') : ['232','252'].includes(String(id)) ? import('./mughal.js?v=1') : null,
+    String(id)==='232' ? loadLattice().catch(()=>null) : null
   ]);
   if (!response.ok) throw new Error('Missing surrounding buildings');
   const data=await response.json();
-  if(temple)data.build=temple.angkor;
+  if(lattice)data.lattice=lattice;
+  if(temple)data.build=temple.angkor || temple.gardenTomb;
   return data;
+}
+
+async function loadLattice(){
+  const plate=new Image(1024,1724);
+  plate.src='specimens/jali.svg';
+  await plate.decode();
+  const c=document.createElement('canvas');
+  c.width=1024;c.height=1724;
+  c.getContext('2d').drawImage(plate,0,0,c.width,c.height);
+  return c;
 }
 
 function pattern(roof, style) {
@@ -136,7 +148,7 @@ export function releaseBlocks(group) {
 // Coordinates are local metres east and south. Split work across frames and
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
-  if(data.site==='Angkor Wat')return data.build(data,metres,sample);
+  if(data.build)return data.build(data,metres,sample);
   if(data.hall==='Karnak')return karnak(data,metres,sample);
   if(data.peaks)return forest(data.peaks,metres,sample,site);
   const trees=data.trees;

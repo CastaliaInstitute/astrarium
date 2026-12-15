@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=angkor-1';
+import { createEarthApproach } from './earth-approach.js?v=mogul-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -273,7 +273,6 @@ const landmarks = {
   '309': [-12.973124, -38.509905, 'Terreiro de Jesus, Salvador', 380], // way 1219372707
   '863': [-2.897411, -79.00447, 'Parque Calderón and the cathedrals, Cuenca', 370], // way 302980838
   '64': [17.221944, -89.622778, 'Temple I and the Great Plaza', 420], // en.wikipedia.org/wiki/Tikal_Temple_I
-  '252': [27.1751, 78.0421, 'Taj Mahal mausoleum', 410], // Agra Metro Heritage Impact Assessment, p. 31
   '274': [-13.16333, -72.54556, 'Machu Picchu citadel', 670], // en.wikipedia.org/wiki/Machu_Picchu
   '326': [30.32208, 35.45154, 'Al-Khazneh and the Siq', 380], // en.wikipedia.org/wiki/Al-Khazneh
   '668': [13.4125, 103.86667, 'Angkor Wat', 1100], // en.wikipedia.org/wiki/Angkor_Wat
@@ -283,6 +282,8 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  252: [27.175025,78.042089,'Taj Mahal · riverfront terrace',0,'Follow the garden axis to the marble tomb. Four minarets frame the platform. The red sandstone mosque to the west is balanced by the matching building to the east.'],
+  232: [28.593289,77.250648,'Humayun’s Tomb · garden mausoleum',0,'Look for the white double dome above the red sandstone arches. The crossing paths divide the garden into four sections and align with the entrances.'],
   668: [13.412452,103.866935,'Angkor Wat · Bakan',-1.57,'Follow the western approach past the libraries to the five towers. The central sanctuary rises above four corner towers. The enclosing galleries preserve scenes from Hindu epics.'],
   87: [25.718578,32.657928,'Karnak · Great Hypostyle Hall',-2.029,'Look along the twelve open papyrus capitals. The 122 shorter columns have closed buds. Together they supported a high central roof with windows above the lower aisles.'],
   192: [15.92668,48.6261,'Shibam · walled city',0.4,'Compare the tightly clustered mud-brick towers with the low wall around them. Tower heights are estimated at five to eight storeys.'],
@@ -762,7 +763,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (['232','252'].includes(anchor?.blocks) ? anchor.note+' The exterior follows mapped footprints and published dimensions. Arches, dome profiles and materials are illustrative.' : anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1171,10 +1172,26 @@ function terrainDuration() {
   return anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
 }
 
+// Keep the escort clear of the corner towers while maintaining its apparent
+// size. Match the normal tracking distance at both transit boundaries.
+function gardenSeparation(distance,progress){
+  const t=THREE.MathUtils.smoothstep(progress,0,1);
+  return distance*(1-.54*THREE.MathUtils.smootherstep(t,.05,.38)*(1-THREE.MathUtils.smootherstep(t,.73,1)));
+}
+
 function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='252'||anchor.blocks==='232'){
+      const agra=anchor.blocks==='252';
+      const close=Math.sin(Math.PI*t);
+      pose.azimuth=-.13+1.78*THREE.MathUtils.smootherstep(t,.02,.98);
+      pose.elevation=.42-.25*close+.76*t*t+(agra?.19*Math.sin(Math.PI*t)**4:0);
+      pose.distance=(agra?265:202)*(1-.44*close-.14*t)/scale*Math.max(1,.86/camera.aspect);
+      aim.set(0,(agra?34:19)/scale,(1-t)*9/scale);
+      return;
+    }
     if(anchor.blocks==='668'){
       const close=Math.sin(Math.PI*t);
       const sweep=THREE.MathUtils.smootherstep(t,.02,.97);
@@ -2012,7 +2029,9 @@ function render(now) {
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
   }
-  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
+  const separation=holdUntil && (anchor?.blocks==='252'||anchor?.blocks==='232')
+    ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
+  positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
     anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, passage, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);

@@ -1,5 +1,5 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=angkor-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=mogul-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -426,9 +426,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     // The surface DEM includes temple roofs. Use the perimeter ground for
     // the platform and blend back to the DEM beyond the enclosures.
     const terrace=anchor.blocks==='668';
-    const apron=terrace ? [[-126,-61],[-126,61],[104,65],[104,-65],[0,-105],[0,105]]
-      .map(([x,z])=>sample(anchor.lon+x/(111195*Math.cos(degToRad(anchor.lat))),anchor.lat-z/111195))
-      .filter(Number.isFinite).sort((a,b)=>a-b) : [];
+    const tomb=anchor.blocks==='252'||anchor.blocks==='232';
+    const controls=terrace ? [[-126,-61],[-126,61],[104,65],[104,-65],[0,-105],[0,105]]
+      : anchor.blocks==='252' ? [[-88,46],[88,46],[-87,-31],[87,-31],[0,73],[52,72],[-52,72]]
+      : tomb ? [[-56,45],[56,45],[-56,-45],[56,-45],[0,57],[0,-56]] : [];
+    const apron=controls.map(([x,z])=>sample(anchor.lon+x/(111195*Math.cos(degToRad(anchor.lat))),anchor.lat-z/111195))
+      .filter(Number.isFinite).sort((a,b)=>a-b);
     const sampledCentre = apron.length ? apron[Math.floor(apron.length/2)] : anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
     if (!Number.isFinite(sampledCentre)) return false;
     // Anchor narrow peaks to the mapped spot height. Taper only the local
@@ -463,6 +466,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
+      if(tomb){
+        const x=Math.abs(positions.getX(i)*modelMetres),z=Math.abs(positions.getZ(i)*modelMetres);
+        const edge=anchor.blocks==='252' ? Math.max(x-160,z-58) : Math.max(x,z)-52;
+        relief*=smoothstep(edge,0,anchor.blocks==='252'?36:29);
+      }
       if(terrace){
         const x=positions.getX(i)*modelMetres,z=positions.getZ(i)*modelMetres;
         const margin=Math.min(Math.max(Math.abs(x+13)-122,Math.abs(z)-100),Math.max(Math.abs(x+138)-24,Math.abs(z)-24));
