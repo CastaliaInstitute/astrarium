@@ -1140,6 +1140,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (['persepolis','susa'].includes(asset?.userData.monument)) {
+    const close = inspect * (1 - depart);
+    pose.azimuth = Math.PI + .78 - 1.63 * pass;
+    pose.distance = THREE.MathUtils.lerp(3.75, 1.28, close) * Math.max(1, .73 / camera.aspect);
+    pose.elevation = 1.03 - .69 * close;
+    aim.set(.24 * (pass - .5), .015, -.36 * close);
   } else if (asset?.userData.monument === 'ishtar') {
     const close = inspect * (1 - depart);
     pose.azimuth = Math.PI + .72 - 1.49 * pass;
@@ -1806,6 +1812,10 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['114','persepolis','Apadana at Persepolis',29.935216,52.88963,95531802,'https://www.iranicaonline.org/articles/persepolis/',
+        'Open-roof reconstruction. Follow the north and east stairs to a 60 m square audience hall. Thirty-six columns stood inside, with twelve more in each of three porticoes. Walls and towers are cut low for visibility. Capitals, finishes and stairs are simplified. See Science for the original stair relief.'],
+      ['1455','susa','Apadana at Susa',32.19275,48.24934,378357186,'https://www.iranicaonline.org/articles/susa-iii-the-achaemenid-period/',
+        'Open-roof reconstruction of the audience hall north of the palace courts. The 58 m central square sits within a 109 m plan. Look for three porticoes and corner chambers. The southern plan is uncertain. Walls are cut low and capitals, beams and colours are interpretive.'],
       ['278','ishtar','Ishtar Gate of Babylon',32.543643,44.422480,1229757668,'https://history.babyloniantwins.com/records-site/records/ishtar_gatehouses',
         'Historical exterior aligned to the Processional Way. Look through the smaller gate towards the taller inner gate across the open court. The tower widths and projections follow excavation records. Heights, colours and animal motifs are interpretive. The lion in Science comes from the wider ceremonial setting.'],
       ['517','olympia','Temple of Zeus at Olympia',37.637928,21.63031,146770889,'https://www.fhw.gr/olympics/ancient/en/topo_templeofzeus.html',
@@ -1826,6 +1836,8 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'persepolis') placements[filename].bearing = -18.5;
+      if (slug === 'susa') Object.assign(placements[filename], {bearing:19, basis:'Approximate alignment to visible column bases north of the palace courts'});
       if (slug === 'ishtar') placements[filename].bearing = -14;
       if (slug === 'olympia') placements[filename].bearing = -7.3;
       // The southern stairs move the bounds centre 2.44 m from the tower.
