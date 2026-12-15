@@ -389,7 +389,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
     if (simulator && to.regionalImagery?.tiled) {
-      buffer.focus = buffer.ortho.then(image => image && inspectionImagery(to.regionalImagery, signal)).catch(() => null);
+      // null means the provider has no finer level. Only undefined needs a retry.
+      buffer.focus = buffer.ortho.then(image => image ? inspectionImagery(to.regionalImagery, signal) : undefined)
+        .catch(() => undefined);
     }
     nextRegional = buffer;
     const landscape = (geographic || prediction) && simulator && !to.elevationGrid?.compactTerrain
@@ -523,8 +525,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       };
       if (simulator && detail.tiled) {
         ground.userData.focusPending = true;
-        const focus = buffered?.focus ?? inspectionImagery(detail,
-          AbortSignal.any([imageSignal, AbortSignal.timeout(5000)]));
+        const focus = Promise.resolve(buffered?.focus).then(result => {
+          if (current !== request || imageSignal.aborted || result !== undefined) return result;
+          return inspectionImagery(detail, AbortSignal.any([imageSignal, AbortSignal.timeout(5000)]));
+        });
         focus.then(result => {
           if (!result || current !== request) return;
           const {area, image, level} = result;
