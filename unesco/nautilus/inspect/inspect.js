@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=chi-1';
+import { districts } from './surfaces/districts.js?v=wi-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=chi-1';
+import { createEarthApproach } from './earth-approach.js?v=wi-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1325,6 +1325,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='14963'||anchor.precinct==='14964'){
+      const house=anchor.precinct==='14963';
+      pose.azimuth=house ? 1.36-.96*pass : 1.93-.82*pass;
+      pose.elevation=.94-(house?.68:.46)*close;
+      pose.distance=THREE.MathUtils.lerp(.75,house?.095:.327,close)*Math.max(1,.92/camera.aspect);
+      aim.set(...(house?[.025,-.007,.256]:[-.038,.013,.034]));
+      return;
+    }
     if(anchor.chicago){
       const robie=anchor.precinct==='14961';
       pose.azimuth=robie ? -.92+.66*pass : 2.52+.94*(pass-.5);
@@ -1704,7 +1712,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
@@ -2775,7 +2783,9 @@ async function start() {
   if(simulator){
     for(const [key,slug,title,note] of [
       ['14961','robie-house','Frederick C. Robie House','Look for the long roof projecting beyond the walls and the horizontal bands of windows and masonry.'],
-      ['14962','unity-temple','Unity Temple','Compare the high sanctuary with the lower Unity House behind it. Look for windows set high beneath the concrete roof.']
+      ['14962','unity-temple','Unity Temple','Compare the high sanctuary with the lower Unity House behind it. Look for windows set high beneath the concrete roof.'],
+      ['14963','herbert-jacobs-house','Herbert and Katherine Jacobs House','Follow the two low wings around the garden. The street side is sheltered while the garden side opens through bands of glass.'],
+      ['14964','taliesin','Taliesin','Trace the connected roofs around the courtyard and see how the wings follow the hillside. The roof surface uses airborne lidar with interpolated gaps.']
     ]){
       const file=slug+'-usgs-terrain-1m.glb',grid=districts[key];
       const model=catalog.get('1496')?.models.find(m=>m.filename===file);
@@ -2783,7 +2793,7 @@ async function start() {
       model.regionalGround=model.tourDetail=true;
       model.name=title;
       model.coverage=note+' Mapped footprints on one-metre USGS terrain. Roof heights estimated from airborne lidar. Architectural details and finishes are illustrative.';
-      model.credit+=' · OpenStreetMap contributors, ODbL · USGS Cook County lidar';
+      model.credit+=' · OpenStreetMap contributors, ODbL · USGS '+(+key>=14963?'Wisconsin':'Cook County')+' lidar';
       Object.assign(placements[file],{precinct:key,blocks:key,chicago:true,rimGrid:true,surveyGround:true,note,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat,grid.lon,null,275)});

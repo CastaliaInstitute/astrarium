@@ -15,7 +15,21 @@ function pattern(roof, style) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fffdf8',0,0,128,128);
-  if(style==='sandstone'){
+  if(style==='taliesin' && !roof){
+    // Illustrative limestone base and timber-framed ribbon windows.
+    for(let row=0;row<16;row++){
+      for(let x=-(row%2)*12;x<128;x+=24)
+        rect(['#dfd3be','#fff4d8','#ece3d4'][(row+Math.floor((x+12)/24))%3],x,row*8,23,7);
+    }
+    rect('#694d3d',0,16,128,71);
+    for(let x=0;x<128;x+=32){
+      rect('#343e46',x+2,20,28,62);
+      rect('#556468',x+3,21,26,15);
+      rect('#785d42',x,36,32,2);
+    }
+    rect('#764a35',0,0,128,9);
+    rect('#876348',0,86,128,4);
+  }else if(style==='sandstone'){
     rect('#bbad97',0,0,128,128);
     let seed=353;
     for(let row=0;row<16;row++){
@@ -90,6 +104,9 @@ export function releaseBlocks(group) {
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
   if(data.peaks)return forest(data.peaks,metres,sample,site);
+  const trees=data.trees;
+  const estate=Boolean(data.estate);
+  if(estate || data.blocks)data=data.estate || data.blocks;
   const walls=[], roofs=[];
   let towerGrade, chapelGrade, classical;
   const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
@@ -120,9 +137,9 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     if(id===335689529 || id===82291009) towerGrade=grade;
     if(id===chapel)chapelGrade=grade;
     if(parts)classical={parts,grade};
-    const gradeAt=i=>ruin && id!==182794442 ? base[i] : grade;
+    const gradeAt=i=>estate ? 0 : ruin && id!==182794442 ? base[i] : grade;
     const floors=Math.max(1,levels);
-    color.set(parts ? 0xb76c50 : id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
+    color.set(estate ? 0xc49a68 : parts ? 0xb76c50 : id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
       for (let k=0;k<ring.length;k++) {
         const a=ring[k], b=ring[(k+1)%ring.length];
@@ -130,12 +147,12 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const length=Math.hypot(X-x,Z-z);
         const n=ruin ? length/2.8 : id===chapel || id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
-          const y=high ? h+gradeAt(i) : base[i]-1.5;
-          put(walls,points[i][0],y,points[i][1],i===a?0:n,ruin ? y/2.3 : (y-grade)*floors/h,high?1:.52);
+          const y=high ? (estate ? points[i][2] : h)+gradeAt(i) : base[i]-1.5;
+          put(walls,points[i][0],y,points[i][1],estate ? (points[i][0]+points[i][1])/3 : i===a?0:n,estate ? y/3 : ruin ? y/2.3 : (y-grade)*floors/h,high?1:.52);
         }
       }
     }
-    color.set(tiles[id%tiles.length]);
+    color.set(estate ? 0x716153 : tiles[id%tiles.length]);
     for (const i of tris) {
       const [x,z,h]=points[i];
       put(roofs,x,h+gradeAt(i),z,x/3,z/3,1);
@@ -154,10 +171,16 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     }
     geometry.computeVertexNormals();
     group.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({
-      map:pattern(values===roofs,style),side:THREE.DoubleSide,vertexColors:true
+      map:pattern(values===roofs,estate && values===walls ? "taliesin" : style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
-  if(+site===14961 || +site===14962)group.add(chicagoWright(+site===14961,sample(0,0)*metres));
+  if(trees){
+    const woods=forest(trees,metres,sample,site);
+    group.userData.canopy=trees.length;
+    group.add(...woods.children);
+  }
+  if(+site===14963)group.add(wrightHouse(false,sample(7/metres,103/metres)*metres,true));
+  if(+site===14961 || +site===14962)group.add(wrightHouse(+site===14961,sample(0,0)*metres));
   if(classical)group.add(virginia(classical,+site===4421,(x,z)=>sample(x/metres,z/metres)*metres));
   if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
   if(chapelGrade!==undefined)group.add(mission(chapelGrade,+site));
@@ -468,7 +491,7 @@ function forest(peaks,metres,sample,site){
   // Each branch tier has a hanging, irregular lower margin.
   for(let layer=0;layer<9;layer++){
     const t=layer/9;
-    const profile=+site===150 ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
+    const profile=[150,14963,14964].includes(+site) ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
     const w=profile*(.91+.17*random());
     const start=vertices.length/3;
     for(let j=0;j<=12;j++){
@@ -709,7 +732,7 @@ function bearRun(ground){
 
 // OSM ways 125667497 and 25885395. Roof bands measured relative to local
 // ground in the USGS Cook County first returns. Details are interpretive.
-function chicagoWright(robie,grade){
+function wrightHouse(robie,grade,jacobs=false){
   const values=[],vertex=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
   const brick=0x974934,stone=0xe8d8b1,glass=0x334346,bronze=0x583728;
   const cement=0xc8bda6, shadow=0x746855, roof=0x594338;
@@ -726,7 +749,7 @@ function chicagoWright(robie,grade){
       const masonry=tint===brick;
       const u=masonry?(vertex.x+vertex.z)/3:.01;
       const v=masonry?vertex.y/1.3:.01;
-      vertex.applyAxisAngle(axis,robie?.019:.008);
+      vertex.applyAxisAngle(axis,jacobs ? 0 : robie?.019:.008);
       values.push(vertex.x,vertex.y+grade,vertex.z,u,v,c.r,c.g,c.b);
     }
     shape.dispose();
@@ -750,7 +773,24 @@ function chicagoWright(robie,grade){
     block(x,y-.28,z,w-.17,.09,d-.17,stone);
     block(x,y+rise/2,z,w,rise,d,roof,1);
   }
-  if(robie){
+  if(jacobs){
+    // Garden-facing glazing and flat eaves within the L of OSM way 411719928.
+    const cedar=0x9c5731;
+    for(const [x,z,w,d,h] of [[6.5,105,9.9,19,3.25],[11.85,97.1,25.1,4.5,2.8],[15.6,100.9,8.4,3.2,2.8]]){
+      block(x,-1,z,w,2.4,d,brick);
+      block(x,h*.5,z,w,h,d,cedar);
+      block(x,h,z,w+1.8,.3,d+1.9,bronze);
+      block(x,h+.16,z,w+1.65,.09,d+1.75,roof);
+      for(let y=.26;y<h;y+=.25)block(x,y,z,w+.06,.034,d+.06,bronze);
+    }
+    strip(11.5,1.48,108.45,.19,11.55,2.64,1.12);
+    strip(15.66,1.34,102.55,8.1,.18,2.34,1.12);
+    strip(6.5,1.47,114.55,9.2,.18,2.62,1.12);
+    strip(11.9,2.23,94.82,24.5,.18,.54,1.1);
+    block(7.1,2.2,100,3.2,4.5,1.8,brick);
+    block(7.1,4.48,100,3.35,.12,1.95,bronze);
+    block(1.5,1.5,101,1.3,3.3,8,brick);
+  }else if(robie){
     block(-1,0,2.2,30,4.7,8.4,brick);
     strip(-1,1.64,2.25,29,8.5,.97,1.15);
     block(-1,2.45,2.35,31,.31,9.4,stone);

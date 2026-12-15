@@ -212,5 +212,37 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/IL_4_County_QL1_LiDAR_2016_B16/TIFF/USGS_1M_16_x43y464_IL_4_County_QL1_LiDAR_2016_B16.tif"
     ]
+  },
+  "14963": {
+    "lon": -89.4417138,
+    "lat": 43.0595292,
+    "url": "surfaces/district-14963.f32",
+    "west": -89.44909895177794,
+    "south": 43.054133277817655,
+    "lonStep": 1.2308586296567295e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_5County_B24/TIFF/USGS_1M_16_x30y478_WI_5County_B24.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_5County_B24/TIFF/USGS_1M_16_x30y477_WI_5County_B24.tif"
+    ]
+  },
+  "14964": {
+    "lon": -90.0701934,
+    "lat": 43.1410865,
+    "url": "surfaces/district-14964.f32",
+    "west": -90.07758839572092,
+    "south": 43.135690577817655,
+    "lonStep": 1.2324992868226463e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_12County_B22/TIFF/USGS_1M_16_x25y479_WI_12County_B22.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_12County_B22/TIFF/USGS_1M_16_x24y479_WI_12County_B22.tif"
+    ]
   }
 };
