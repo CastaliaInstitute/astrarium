@@ -119,11 +119,15 @@ The embedded map uses reprojected and color-adjusted [EOXCloudless 2016](https:/
 
 Elevation data produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
-## Printed cast
+## Digital rod puppets
 
-The show uses the print-in-place STL meshes by default. Add `?style=felt` to compare the earlier cast, or append `&style=felt` to a URL with a view selected. Painted details, blinking, stage sizing and turns toward the audience are theatrical choices. The hinge animation does not predict string tension or printed joint friction.
+The default cast uses original artwork inspired by the silhouettes, jointed rods and pierced detail of Southern Thai Nang Talung. The characters and story are original to Astrarium. This is a theatrical interpretation, not a reconstruction of a traditional performance.
 
-After changing the print files, run `uv run scripts/pack_puppet_stls.py`, then `node scripts/build_nautilus_puppets.cjs --check`, `node scripts/build_chichen_voyage.cjs` and `node scripts/check_chichen_voyage.cjs`. The journey check compares all seven embedded source hashes and triangle counts with the STL files.
+[Painted figures](https://astrarium.castalia.institute/puppets/) · [Backlit figures](https://astrarium.castalia.institute/puppets/?style=shadow) · [Backlit expedition](https://astrarium.castalia.institute/puppets/chichen-itza/?style=shadow) · [Physical performers only](https://astrarium.castalia.institute/puppets/chichen-itza/?stage=1)
+
+Use `?style=stl` to see the previous print-in-place shapes, or `?style=felt` for the earlier felt version. Use `&style=shadow` after another query parameter. The new digital rods and knee hinges are animation controls. The existing STL files and physical kit retain their original construction.
+
+Run `node scripts/build_nautilus_puppets.cjs --check`, `node scripts/build_chichen_voyage.cjs`, `node scripts/check_chichen_voyage.cjs` and `node scripts/check_shadow_stage.cjs`. After changing the physical models, first regenerate the plates with `uv run scripts/pack_puppet_stls.py`. Use `node scripts/check_chichen_voyage.cjs --stl` to verify the embedded source hashes and triangle counts.
 
 ## Physical shadow theatre
 
