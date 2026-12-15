@@ -170,7 +170,7 @@ function tick(now) {
   const u=Math.max(0,(t-driveStart)/(duration-driveStart))
   const frac=approach ? (flight ? .92*(1-(1-t/13)**2) : .92+.08*u) : u*u*(3-2*u)
   odometer+=5.5*(Math.max(t,driveStart)-Math.max(Math.min(before,duration),driveStart))
-  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,altitude,extension,odometer,orbit)
+  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,altitude,extension,odometer,orbit,flight ? t : 13)
   const arrived=elapsed>=duration
   const destination=sites[menu.selectedIndex][0]
   const phase=flight ? (t<8.1?'Approach':t<10.6?'Deploying wheels':'Touchdown') :

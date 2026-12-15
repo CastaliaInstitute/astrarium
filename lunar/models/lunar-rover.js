@@ -6,6 +6,7 @@ export function createLunarRover() {
   body.name = 'Nautilus lunar rover'
   const craft = createAluminumSaucer()
   craft.setPaint('nautilus')
+  craft.setUnderway(true)
   craft.updateLandingGear(false)
   craft.ship.scale.x = hullLengthScale
   body.add(craft.ship)
@@ -27,6 +28,64 @@ export function createLunarRover() {
     const tube = part(chassis,new T.CylinderGeometry(r,r,start.distanceTo(end),12),mat,...mid)
     tube.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize())
   }
+  // The two aft nacelles vector down for landing. Smaller forward jets balance the hull.
+  const jets = []
+  const glow = new T.MeshBasicMaterial({color:0xe2faff})
+  const plume = new T.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+    vertexShader:`
+      varying vec2 v;
+      void main(){
+        v=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      void main(){
+        vec3 c=mix(vec3(.04,.26,1.),vec3(.68,.96,1.),pow(v.y,3.));
+        gl_FragColor=vec4(c,v.y*v.y*.85);
+      }`
+  })
+  function thruster(x,y,z,size,aft) {
+    const nozzle = new T.Group()
+    nozzle.name = aft ? 'Vectoring main thruster' : 'Forward landing thruster'
+    nozzle.position.set(x,y,z)
+    nozzle.scale.setScalar(size)
+    body.add(nozzle)
+    part(nozzle,new T.SphereGeometry(.235,24,16),dark,0,0,0)
+    part(nozzle,new T.CylinderGeometry(.195,.29,.36,32,true),dark,0,-.23,0)
+    part(nozzle,new T.TorusGeometry(.28,.028,8,32),copper,0,-.41,0).rotation.x=Math.PI/2
+    const core = part(nozzle,new T.CircleGeometry(.257,32),glow,0,-.395,0)
+    core.rotation.x=Math.PI/2
+    const flame = new T.Group()
+    flame.position.y=-.405
+    nozzle.add(flame)
+    part(flame,new T.CylinderGeometry(.245,.54,1,32,1,true),plume,0,-.5,0)
+    part(flame,new T.CylinderGeometry(.22,.008,.68,32,1,true),plume,0,-.34,0)
+    jets.push({nozzle,core,flame,aft,size})
+  }
+  for(const side of [-1,1]) {
+    thruster(-2.78*hullLengthScale,.19,side*1.26,1,true)
+    thruster(1.42,-.43,side*.65,.72,false)
+  }
+  const wash = new T.PointLight(0x78cfff,0,6,2)
+  wash.position.set(-1,-1,0)
+  body.add(wash)
+  body.setThrust = (seconds,altitude) => {
+    const landing = T.MathUtils.smoothstep(seconds,3.5,9)
+    const power = 1-T.MathUtils.smoothstep(seconds,12.35,13)
+    for (const {nozzle,core,flame,aft,size} of jets) {
+      nozzle.rotation.z = aft ? -(1-landing)*Math.PI/2 : 0
+      const throttle = power*(aft ? 1-.5*landing : landing)
+      core.visible = flame.visible = throttle>0
+      const pulse = 1+.045*Math.sin(31*seconds+nozzle.position.z)
+      const clearance = (altitude+1.595+nozzle.position.y)/size-.43
+      flame.scale.y = Math.min(clearance,3.6*throttle*pulse)
+      flame.scale.x = flame.scale.z = Math.sqrt(throttle)
+    }
+    wash.intensity=power*landing*4
+  }
+  body.setThrust(13,0)
   const lugGeometry = new T.BoxGeometry(.085,.055,.27)
   const lug = new T.Object3D()
 

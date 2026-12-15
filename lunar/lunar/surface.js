@@ -121,11 +121,12 @@ export function surfaceScene(maps,sites) {
     axis=new T.Vector3().crossVectors(start,finish).normalize()
     return angle*R
   }
-  function draw(renderer,w,h,fraction,altitude,extension,odometer,orbit) {
+  function draw(renderer,w,h,fraction,altitude,extension,odometer,orbit,flightTime) {
     const up=start.clone().applyAxisAngle(axis,angle*fraction)
     const along=new T.Vector3().crossVectors(axis,up)
     basis.setFromMatrix4(new T.Matrix4().makeBasis(along,up,axis.clone().negate()))
     travel.value=odometer
+    ship.setThrust(flightTime,altitude)
     ship.setDrive(extension,odometer)
     ship.position.y=1.595+altitude
     shadow.visible=altitude<6
