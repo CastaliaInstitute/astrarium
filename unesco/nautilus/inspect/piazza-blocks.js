@@ -79,7 +79,8 @@ function pattern(roof, style) {
 export function releaseBlocks(group) {
   group?.removeFromParent();
   for (const mesh of group?.children || []) {
-    mesh.material.map.dispose();
+    if(mesh.isInstancedMesh)mesh.dispose();
+    mesh.material.map?.dispose();
     mesh.material.dispose();
     mesh.geometry.dispose();
   }
@@ -88,6 +89,7 @@ export function releaseBlocks(group) {
 // Coordinates are local metres east and south. Split work across frames and
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
+  if(data.peaks)return forest(data.peaks,metres,sample,site);
   const walls=[], roofs=[];
   let towerGrade, chapelGrade, classical;
   const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
@@ -422,4 +424,93 @@ function virginia({parts,grade},lawn,ground){
   }
   const map=pattern(true,'lime');
   return landmark(values,map);
+}
+
+// Peak positions and heights are derived from first returns. Batch stems and
+// layered foliage separately so thousands of crowns need only two draws.
+function forest(peaks,metres,sample,site){
+  let seed=+site;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const group=new THREE.Group();
+  group.name='Surveyed canopy';
+  group.userData.canopy=peaks.length;
+  group.scale.setScalar(1/metres);
+  const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,1,1,7),
+    new THREE.MeshLambertMaterial({color:0x54392a}),peaks.length);
+  // Use a fixed seed so direct and preloaded passes have identical foliage.
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.lineCap='round';
+  function twig(x,y,angle,length,depth){
+    const dx=Math.sin(angle)*length,dy=Math.cos(angle)*length;
+    const brightness=Math.floor(145+random()*110);
+    ctx.strokeStyle='rgb('+[brightness,brightness,brightness]+')';
+    ctx.lineWidth=depth*1.65+1.2;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+    if(depth)for(let i=0;i<12;i++){
+      const t=(i+.5)/12;
+      twig(x+t*dx,y+t*dy,angle+(i%2?-1:1)*(.45+random()*.67),
+        length*(.18+.23*(1-t)),depth-1);
+    }
+  }
+  ctx.fillStyle='#adadad';
+  ctx.fillRect(0,0,256,119);
+  for(let i=0;i<9;i++)twig(i*32,38,(random()-.5)*.42,134+random()*79,2);
+  const leaves=new THREE.CanvasTexture(canvas);
+  leaves.colorSpace=THREE.SRGBColorSpace;
+  leaves.wrapS=THREE.RepeatWrapping;
+  leaves.anisotropy=4;
+  const vertices=[],colors=[],triangles=[],uv=[];
+  // Each branch tier has a hanging, irregular lower margin.
+  for(let layer=0;layer<9;layer++){
+    const t=layer/9, w=(1-.76*t)*(.91+.17*random());
+    const start=vertices.length/3;
+    for(let j=0;j<=12;j++){
+      const angle=j*Math.PI/6+layer*1.7;
+      for(let level=0;level<2;level++){
+        const radius=w*(level?.14:(j%2?.75:1.16))*(.78+.49*random());
+        uv.push(j/3,level);
+        vertices.push(radius*Math.sin(angle),level?Math.min(1,t+.235):t+.06*(random()-.5),radius*Math.cos(angle));
+        const light=(.5+.5*t)*(.7+.35*random())*(level?1.25:.79);
+        colors.push(light,light,light);
+      }
+      if(j===12){
+        vertices.splice(-6,6,...vertices.slice(start*3,start*3+6));
+        continue;
+      }
+      const a=start+j*2,b=a+2;
+      triangles.push(a,b,a+1,b,b+1,a+1);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(triangles);
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const crowns=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({
+    map:leaves,alphaTest:.36,vertexColors:true,side:THREE.DoubleSide}),peaks.length);
+  const transform=new THREE.Object3D(),color=new THREE.Color();
+  const center=+site===134?-175:0;
+  peaks.forEach(([x,z,height,width],i)=>{
+    const y=sample(x/metres,z/metres)*metres;
+    const fade=1-THREE.MathUtils.smoothstep(Math.hypot(x-center,z),232,315);
+    const h=height*fade,r=width*fade;
+    const trunk=Math.min(2.5,h*.018);
+    transform.position.set(x,y+h*.46-1,z);
+    transform.scale.set(trunk,h*.92+2,trunk);
+    transform.rotation.y=random()*Math.PI*2;
+    transform.updateMatrix();
+    stems.setMatrixAt(i,transform.matrix);
+    const start=.16+.32*random();
+    transform.position.y=y+h*start;
+    transform.scale.set(r,h*(1-start),r*(.8+.37*random()));
+    transform.updateMatrix();
+    crowns.setMatrixAt(i,transform.matrix);
+    color.setHSL(.244+random()*.104,.16+random()*.18,.335+random()*.18,THREE.SRGBColorSpace);
+    crowns.setColorAt(i,color);
+  });
+  group.add(stems,crowns);
+  return group;
 }

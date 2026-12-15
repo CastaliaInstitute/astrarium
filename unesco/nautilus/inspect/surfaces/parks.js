@@ -58,5 +58,35 @@ export const parks = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/KY_CentralEast_A23/TIFF/USGS_1M_16_x57y412_KY_CentralEast_A23.tif"
     ]
+  },
+  "134": {
+    "lon": -124.06015,
+    "lat": 41.40328,
+    "url": "surfaces/park-134.f32",
+    "west": -124.0673438606891,
+    "south": 41.39788407781766,
+    "lonStep": 1.1989767815179367e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_NorthernCA_B22/TIFF/USGS_1M_10_x41y459_CA_NorthernCA_B22.tif"
+    ]
+  },
+  "1341": {
+    "lon": -124.01198,
+    "lat": 41.20961,
+    "url": "surfaces/park-1341.f32",
+    "west": -124.01915252490745,
+    "south": 41.20421407781765,
+    "lonStep": 1.1954208179099559e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_NorthernCA_B22/TIFF/USGS_1M_10_x41y457_CA_NorthernCA_B22.tif"
+    ]
   }
 };

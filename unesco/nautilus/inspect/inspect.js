@@ -1,5 +1,5 @@
 import { districts } from './surfaces/districts.js?v=va-1';
-import { parks } from './surfaces/parks.js';
+import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
 import { elCapitan } from './surfaces/el-capitan.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=va-1';
+import { createEarthApproach } from './earth-approach.js?v=rw-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1295,7 +1295,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     const portrait = Math.max(1,.67/camera.aspect);
     pose.azimuth = -.75 + 1.44*pass;
     pose.elevation = .91 - .28*close;
-    if (anchor.park === '354') {
+    if(anchor.canopy){
+      const fern=anchor.park==='134';
+      pose.azimuth=(fern?-1.85:2.75)+.97*pass;
+      pose.elevation=1.01-(fern?.17:.46)*close;
+      pose.distance=THREE.MathUtils.lerp(1.55,fern?.61:.48,close)*portrait;
+      if(fern)aim.set(-.67+.43*pass,-.067,-.05+.18*pass);
+      else aim.set(-.15+.24*pass,.193,.08-.16*pass);
+    }else if (anchor.park === '354') {
       pose.distance = THREE.MathUtils.lerp(.94,.28,close)*portrait;
       aim.set(0,0,0);
     } else if (anchor.park === '28') {
@@ -2609,6 +2616,25 @@ async function start() {
       Object.assign(placements[file],{rimGrid:true,surveyGround:true,precinct:key,blocks:key,note,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat-south*grid.latStep,grid.lon+east*grid.lonStep,null,310)});
+      delete placements[file].elevationMetres;
+    }
+  }
+  if(simulator){
+    for(const [id,slug,title,note] of [
+      ['134','fern-canyon','Fern Canyon','Look for the narrow gap in the canopy where Home Creek cuts through the forest.'],
+      ['1341','tall-trees-grove','Tall Trees Grove','Compare the tallest crowns on the floodplain with the lower canopy along Redwood Creek.']
+    ]){
+      const file='redwood-'+slug+'-usgs-terrain-1m.glb',grid=parks[id];
+      const model=catalog.get('134')?.models.find(m=>m.filename===file);
+      if(!model || !grid || !placements[file])continue;
+      model.regionalGround=true;
+      model.tourDetail=id==='1341';
+      model.name=title;
+      model.coverage=note+' Heights and crown positions estimated from USGS airborne lidar on one-metre terrain. Individual trunks, branch shapes and colours are illustrative.';
+      model.credit+=' · USGS 3DEP CA NorthernCA 5 B22';
+      Object.assign(placements[file],{park:id,blocks:id,canopy:true,note,rimGrid:true,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat,grid.lon-(id==='134'?175:0)*grid.lonStep,null,520)});
       delete placements[file].elevationMetres;
     }
   }
