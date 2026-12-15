@@ -381,5 +381,157 @@
       "USGS_1M_13_x23y400_CO_CONMGaps_D24.tif"
     ],
     "landmark": "Pueblo Bonito"
+  },
+  "pnoa-tower-1312.glb": {
+    "site": "1312",
+    "step": 2.495109496022623,
+    "width": 192,
+    "height": 192,
+    "elevation": 52.0,
+    "triangles": 72962,
+    "lat": 43.38593845372777,
+    "lon": -8.406478267304651,
+    "bearing": -3.719649461500599,
+    "landmark": "Tower of Hercules",
+    "distance": 1.12,
+    "ortho": {
+      "url": "surfaces/pnoa-tower-1312.jpg",
+      "west": -8.409267316060783,
+      "south": 43.38391153130256,
+      "east": -8.40368921854852,
+      "north": 43.38796537615298
+    },
+    "sources": [
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mds05&format=image%2Ftiff&subset=x%2861818%2C62298%29&subset=y%284817649%2C4818129%29",
+        "sha256": "f8a02457c64d2e313afde3a4512d3f8678d6a66a3c8b50b1638a3c0aee55c0f4"
+      },
+      {
+        "url": "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage&coverageId=Elevacion25830_5&format=image%2Ftiff&subset=x%2861818%2C62298%29&subset=y%284817649%2C4818129%29",
+        "sha256": "d7a45b1a34665be3d3bbfe8fdd7dc2b9b915e47a1509f21bc74b13af2b6b8c2c"
+      },
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mdsn_e025&format=image%2Ftiff&subset=x%2861818%2C62298%29&subset=y%284817649%2C4818129%29",
+        "sha256": "c97a203221112346c4d251968e3e2c8397c4bb057a4aded7b589e105626fd175"
+      },
+      {
+        "url": "https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG%3A25830&bbox=61818%2C4817649%2C62298%2C4818129&width=2048&height=2048&format=image%2Fjpeg",
+        "sha256": "6a94b27392f2bbc54c5ce3513338aafeba751c6a225f9eca736dd8091b626f85"
+      }
+    ]
+  },
+  "pnoa-theatre-664.glb": {
+    "site": "664",
+    "step": 2.4984215244316883,
+    "width": 256,
+    "height": 256,
+    "elevation": 244.5,
+    "triangles": 130050,
+    "lat": 38.91522206959821,
+    "lon": -6.338302893495134,
+    "bearing": -2.098476074330152,
+    "landmark": "Roman Theatre and Amphitheatre",
+    "distance": 1.18,
+    "ortho": {
+      "url": "surfaces/pnoa-theatre-664.jpg",
+      "west": -6.341870943377724,
+      "south": 38.91244585459434,
+      "east": -6.334734843612545,
+      "north": 38.91799828460208
+    },
+    "sources": [
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mds05&format=image%2Ftiff&subset=x%28210231%2C210871%29&subset=y%284312349%2C4312989%29",
+        "sha256": "7fda979446c646b773f170a359b9f4079453177fb551421a8f0539d8f3cefebd"
+      },
+      {
+        "url": "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage&coverageId=Elevacion25830_5&format=image%2Ftiff&subset=x%28210231%2C210871%29&subset=y%284312349%2C4312989%29",
+        "sha256": "f4d3736d16a35813fadb485d1947a085748ddeb506f96925d30c23347dacd9ab"
+      },
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mdsn_e025&format=image%2Ftiff&subset=x%28210231%2C210871%29&subset=y%284312349%2C4312989%29",
+        "sha256": "802026e06ecad5b202f6ce398cd12f56cd4b817aa97605c8793f616d4cb673b3"
+      },
+      {
+        "url": "https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG%3A25830&bbox=210231%2C4312349%2C210871%2C4312989&width=2048&height=2048&format=image%2Fjpeg",
+        "sha256": "65d4eda4e3999c7d607218e01f35204f312797b8195719e357344f9b0d104892"
+      }
+    ]
+  },
+  "pnoa-bridge-664.glb": {
+    "site": "664",
+    "step": 2.498401670386265,
+    "width": 368,
+    "height": 368,
+    "elevation": 225.5,
+    "triangles": 269378,
+    "lat": 38.91433271382432,
+    "lon": -6.351094484487764,
+    "bearing": -2.10648769802612,
+    "landmark": "Roman Bridge over the Guadiana",
+    "distance": 1.78,
+    "ortho": {
+      "url": "surfaces/pnoa-bridge-664.jpg",
+      "west": -6.35622278481838,
+      "south": 38.91034245494196,
+      "east": -6.345966184157149,
+      "north": 38.91832297270668
+    },
+    "sources": [
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mds05&format=image%2Ftiff&subset=x%28208978%2C209898%29&subset=y%284312151%2C4313071%29",
+        "sha256": "6e871e6f40a2d20a1220d25944ea2e4d2d950884532f15115d06164b8b480362"
+      },
+      {
+        "url": "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage&coverageId=Elevacion25830_5&format=image%2Ftiff&subset=x%28208978%2C209898%29&subset=y%284312151%2C4313071%29",
+        "sha256": "04b6c8e8b1ef7b506ee5716e83cfc4146d0b88be72927d38e7a537931a79e063"
+      },
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mdsn_e025&format=image%2Ftiff&subset=x%28208978%2C209898%29&subset=y%284312151%2C4313071%29",
+        "sha256": "39edf9d084f48accf4f8b6664899a8e69d78d2dc9cff69ecd122a83934070b4f"
+      },
+      {
+        "url": "https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG%3A25830&bbox=208978%2C4312151%2C209898%2C4313071&width=2048&height=2048&format=image%2Fjpeg",
+        "sha256": "bb0be9a54f8587d06a0b869d7db382b073f7c2ea690c420fee39633a0c5ffb2e"
+      }
+    ]
+  },
+  "pnoa-aqueduct-664.glb": {
+    "site": "664",
+    "step": 2.498406499494455,
+    "width": 336,
+    "height": 336,
+    "elevation": 224.0,
+    "triangles": 224450,
+    "lat": 38.92428169646044,
+    "lon": -6.348449365463295,
+    "bearing": -2.105274934006934,
+    "landmark": "Los Milagros Aqueduct",
+    "distance": 1.13,
+    "ortho": {
+      "url": "surfaces/pnoa-aqueduct-664.jpg",
+      "west": -6.353132484333145,
+      "south": 38.92063833792233,
+      "east": -6.343766246593445,
+      "north": 38.92792505499855
+    },
+    "sources": [
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mds05&format=image%2Ftiff&subset=x%28209288%2C210128%29&subset=y%284313287%2C4314127%29",
+        "sha256": "a0e7ff1e94f4df43b6cd07dca5564c1055859d61d54f04590ef0ad339d369b87"
+      },
+      {
+        "url": "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage&coverageId=Elevacion25830_5&format=image%2Ftiff&subset=x%28209288%2C210128%29&subset=y%284313287%2C4314127%29",
+        "sha256": "7331b164aebdc5854b6c8f32c71cb7fb801e8b209a60805896e5432bcac45be0"
+      },
+      {
+        "url": "https://wcs-mds.idee.es/mds?service=WCS&version=2.0.1&request=GetCoverage&coverageId=mdsn_e025&format=image%2Ftiff&subset=x%28209288%2C210128%29&subset=y%284313287%2C4314127%29",
+        "sha256": "6328cbbee4db877e5cba317694d1c1455cd9ae9fb4ac10131f632bd108bcd6a9"
+      },
+      {
+        "url": "https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG%3A25830&bbox=209288%2C4313287%2C210128%2C4314127&width=2048&height=2048&format=image%2Fjpeg",
+        "sha256": "320ed5e67cbad850b5e84441398469980c92c3392dbca9d1d39029c52b068236"
+      }
+    ]
   }
 }

@@ -243,7 +243,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   // with one intermediate mosaic. Keep each dimension below five source tiles.
   function approachExtent(grid, location) {
     const detail = location.regionalImagery;
-    if (!simulator || !detail?.tiled || navigator.connection?.saveData ||
+    if (!simulator || !(detail?.tiled || detail?.preloadApproach) || navigator.connection?.saveData ||
         ['slow-2g', '2g'].includes(navigator.connection?.effectiveType)) return null;
     const width = grid.eastBound - grid.west, height = grid.northBound - grid.south;
     const ratio = Math.min(width / (detail.east - detail.west), height / (detail.north - detail.south));

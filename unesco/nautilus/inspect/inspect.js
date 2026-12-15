@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=landscape-4';
+import { createEarthApproach } from './earth-approach.js?v=pnoa-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -58,6 +58,8 @@ const objectViews = {
   'elephanta-main-cave-trimurti-photogrammetry.glb': [0, 1.43, 0],
 };
 const inspectionFeatures = {
+  '1312': 'Follow the path up the headland to the lighthouse. Compare the square footprint of the tower with the round terrace overlooking the Atlantic.',
+  '664': 'Find the semicircular theatre beside the oval amphitheatre. Follow the bridge across the Guadiana and look for the surviving piers of Los Milagros.',
   '1217': 'Look beneath the lattice crossbeam for the suspended ferry. The towers and cables leave the river channel open for shipping.',
   '669': 'Compare the cathedral precincts of Bilbao and Vitoria-Gasteiz with the rural collegiate church of Ziortza and the mountain approaches to San Adrián.',
   '1519': 'After the landscape pass, look for the headdress and chest ornaments on the relief of Aphrodite.',
@@ -353,6 +355,10 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  'pnoa-tower-1312.glb': { name: 'the lighthouse path', point: '43.38549,-8.40638', radius: 50, heading: 345, pitch: 26, fov: 78 },
+  'pnoa-theatre-664.glb': { name: 'the theatre seats', point: '38.91524,-6.33825', radius: 35, heading: 296, pitch: 6, fov: 88 },
+  'pnoa-bridge-664.glb': { name: 'the Roman Bridge', point: '38.91420,-6.34950', radius: 50, heading: 240, pitch: -4, fov: 78 },
+  'pnoa-aqueduct-664.glb': { name: 'the aqueduct park', point: '38.92415,-6.34745', radius: 60, heading: 86, pitch: 14, fov: 80 },
   'mesa-verde-spruce-tree-house-masonry-oh3d.glb': {
     name: 'Spruce Tree House', point: '37.18371,-108.48721', radius: 70, heading: 85, pitch: 3, fov: 66,
   },
@@ -394,6 +400,7 @@ if (simulator && streetButton) {
   const stay = $('street-stay');
   const close = $('street-close');
   function cancelReturn() {
+    panorama.onload = null;
     clearTimeout(autoReturn);
     stay.hidden = true;
   }
@@ -401,9 +408,16 @@ if (simulator && streetButton) {
   startStreetInspection = () => {
     if (!navigator.onLine || !panel.hidden) return;
     streetInspectionActive = true;
+    // Keep the viewing interval independent of frame download time. A stalled
+    // embed must still return control. "Stay here" cancels both timers.
+    autoReturn = setTimeout(() => close.click(), 18000);
+    panorama.onload = () => {
+      panorama.onload = null;
+      clearTimeout(autoReturn);
+      autoReturn = setTimeout(() => close.click(), 24000);
+    };
     streetButton.click();
     stay.hidden = false;
-    autoReturn = setTimeout(() => close.click(), 24000);
   };
   streetButton.addEventListener('click', () => {
     if (!anchor || !navigator.onLine) return;
@@ -1691,6 +1705,23 @@ async function start() {
   // Keep the archive point records intact. Only substitute verified, indexed
   // surface previews in the simulator, with the filtered mesh's height datum.
   for (const [filename, grid] of Object.entries(surfaces)) {
+    // The Spanish flight crops use their own georeferenced orthophotos.
+    if (grid.ortho && simulator) {
+      const property = catalog.get(grid.site);
+      if (!property) continue;
+      const credit = '© Instituto Geográfico Nacional de España · PNOA';
+      property.models.push({
+        filename, name: grid.landmark, credit, license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        source: 'https://pnoa.ign.es/web/portal/pnoa-lidar/productos-a-descarga',
+        coverage: 'Airborne lidar and national aerial photography',
+      });
+      placements[filename] = {
+        basis: 'Survey grid', lat: grid.lat, lon: grid.lon, bearing: grid.bearing,
+        overviewDistance: grid.distance,
+        regionalImagery: { ...grid.ortho, preloadApproach: true, url: new URL(grid.ortho.url, document.baseURI).href },
+      };
+    }
     const model = catalog.get(grid.site)?.models.find(item => item.filename === filename);
     const placement = placements[filename];
     if (!model || !placement || !grid.triangles || !Number.isFinite(grid.elevation)) continue;
@@ -1699,12 +1730,15 @@ async function start() {
     model.surfaceWidth = Math.max(grid.width, grid.height) * grid.step;
     model.terrain = { resolutionMeters: grid.step, window: [0, 0, grid.width, grid.height] };
     model.tourDetail = true;
-    model.credit += ' · Filtered airborne lidar surface · ' + model.license;
+    if (!grid.ortho) model.credit += ' · Filtered airborne lidar surface · ' + model.license;
     model.coverage = 'Partial surface survey at ' + grid.step + ' m grid spacing. Aerial imagery covers the terrain and rooftops. Vertical faces and overhangs are approximate.';
     placement.occludeSurvey = true;
     placement.elevationMetres = grid.elevation;
     // A replacement crop can be centred away from the original atlas grid.
-    if (grid.landmark && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
+    if (grid.ortho) {
+      model.credit += ' · ' + model.license;
+      model.coverage = 'Surface built from 5 m ground and surface elevations and 2.5 m building heights. The aerial photograph shows finer detail. Arches and vertical faces are approximate.';
+    } else if (grid.landmark && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
       Object.assign(placement, { lat: grid.lat, lon: grid.lon, overviewDistance: grid.site === '353' ? 1.36 : 1.9 });
       model.name = grid.landmark;
       model.credit += ' · ' + grid.sources.join(', ');
