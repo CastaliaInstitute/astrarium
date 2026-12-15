@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=landscape-3';
+import { createEarthApproach } from './earth-approach.js?v=landscape-4';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -248,7 +248,16 @@ function sitePlacement(id, model, stop) {
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
   if (!detailPlacements.has(key)) {
-    detailPlacements.set(key, { ...location, regionalImagery: siteImagery(location.lat, location.lon, model, location.span) });
+    // Keep the survey origin fixed. The West Ruin lies east of its grid centre.
+    if (model?.filename === 'aztec-ruins-usgs-terrain-1m.glb') {
+      const east = 207, north = 53;
+      const lat = location.lat + north / 111195;
+      const lon = location.lon + east / (111195 * Math.cos(THREE.MathUtils.degToRad(location.lat)));
+      detailPlacements.set(key, { ...location, ruinFocus: { east, north },
+        regionalImagery: siteImagery(lat, lon, null, 285) });
+    } else {
+      detailPlacements.set(key, { ...location, regionalImagery: siteImagery(location.lat, location.lon, model, location.span) });
+    }
   }
   return detailPlacements.get(key);
 }
@@ -946,7 +955,15 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     return;
   }
   const sector = asset?.userData.inspectionSector;
-  if (asset?.userData.surfaceWidth) {
+  if (anchor?.ruinFocus && asset) {
+    const { east, north } = anchor.ruinFocus;
+    const close = THREE.MathUtils.smootherstep(local, 1, 9.5) * (1 - THREE.MathUtils.smootherstep(local, 14, 19));
+    const focus = new THREE.Vector3(east, 0, -north)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(anchor.bearing || 0));
+    aim.lerp(focus.multiplyScalar(asset.scale.x), close);
+    pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
+    pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (asset?.userData.surfaceWidth) {
     // Roof imagery is most legible from above. Keep enough of the surrounding
     // street grid in frame to orient the visitor at very small building surveys.
     const width = asset.userData.surfaceWidth;

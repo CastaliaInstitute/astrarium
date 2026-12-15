@@ -2,7 +2,7 @@ import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
-import { localWorldImagery } from './earth-imagery.js?v=detail-1';
+import { localWorldImagery } from './earth-imagery.js?v=detail-2';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
@@ -81,12 +81,27 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   ground.renderOrder = -1;
   const alcove = { value: new THREE.Vector4(0, 0, -1, -1) };
   const alcoveHeight = { value: new THREE.Vector2(1, -1) };
+  const approachMap = { value: null };
+  const approachRect = { value: new THREE.Vector4() };
+  const approachEnabled = { value: false };
+  const approachUniforms = { approachMap, approachRect, approachEnabled };
+  const approachDeclarations = `
+    uniform sampler2D approachMap;
+    uniform vec4 approachRect;
+    uniform bool approachEnabled;
+  `;
   const regionalMap = { value: null };
   const regionalRect = { value: new THREE.Vector4() };
   const regionalEnabled = { value: false };
   const aerialFragment = `
         #ifdef USE_MAP
           vec4 aerial = texture2D(map, vMapUv);
+          if (approachEnabled) {
+            vec2 localUv = (vMapUv - approachRect.xy) / approachRect.zw;
+            vec2 edge = min(localUv, 1.0 - localUv);
+            float blend = smoothstep(0.0, 0.28, min(edge.x, edge.y));
+            aerial = mix(aerial, texture2D(approachMap, clamp(localUv, 0.0, 1.0)), blend);
+          }
           if (regionalEnabled) {
             vec2 detailUv = (vMapUv - regionalRect.xy) / regionalRect.zw;
             vec2 edge = min(detailUv, 1.0 - detailUv);
@@ -99,10 +114,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
-    Object.assign(shader.uniforms, { regionalMap, regionalRect, regionalEnabled });
+    Object.assign(shader.uniforms, approachUniforms, { regionalMap, regionalRect, regionalEnabled });
     shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
-    shader.fragmentShader = `
+    shader.fragmentShader = approachDeclarations + `
       varying vec3 terrainPoint;
       uniform vec4 alcove, regionalRect;
       uniform vec2 alcoveHeight;
@@ -164,7 +179,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const u = (lon + Math.PI) / (2 * Math.PI);
       const longitude = (u + Math.round(centreU - u)) * 360 - 180;
       const latitude = THREE.MathUtils.radToDeg(Math.asin(point.y));
-      uv.setXY(i, longitude, latitude);
+      // Store small offsets so float UVs retain centimetre-scale differences.
+      uv.setXY(i, longitude - anchor.lon, latitude - anchor.lat);
       west = Math.min(west, longitude);
       eastBound = Math.max(eastBound, longitude);
       south = Math.min(south, latitude);
@@ -173,7 +189,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       positions.setY(i, y + curvature);
     }
     for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
+      uv.setXY(i, (uv.getX(i) + (anchor.lon - west)) / (eastBound - west), (uv.getY(i) + (anchor.lat - south)) / (northBound - south));
     }
     return { geometry, positions, uv, west, south, eastBound, northBound };
   }
@@ -223,6 +239,27 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       survey.scanSurface === other.scanSurface && survey.min.equals(other.min) && survey.max.equals(other.max);
   }
 
+  // Fill the resolution gap between the full landscape and the close-up
+  // with one intermediate mosaic. Keep each dimension below five source tiles.
+  function approachExtent(grid, location) {
+    const detail = location.regionalImagery;
+    if (!simulator || !detail?.tiled || navigator.connection?.saveData ||
+        ['slow-2g', '2g'].includes(navigator.connection?.effectiveType)) return null;
+    const width = grid.eastBound - grid.west, height = grid.northBound - grid.south;
+    const ratio = Math.min(width / (detail.east - detail.west), height / (detail.north - detail.south));
+    if (ratio < 4) return null;
+    const scale = Math.max(.15625, .5 / Math.sqrt(ratio));
+    const dx = width * scale, dy = height * scale;
+    if (Math.abs(location.lon) + dx > 180 || Math.abs(location.lat) + dy > 85) return null;
+    return { west: location.lon - dx, east: location.lon + dx,
+      south: location.lat - dy, north: location.lat + dy };
+  }
+
+  function approachImage(area, signal) {
+    return localWorldImagery(area.west, area.south, area.east, area.north,
+      { signal, priority: 'low', approach: true });
+  }
+
   // Limit projection and elevation sampling to one batch per frame during inspection.
   async function prepareLandscape(buffer, signal, geographic, prediction) {
     const layout = geographic ? { metres: 340, floor: 0, survey: null } : await prediction;
@@ -249,6 +286,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       buffer.surface = grid;
     }
     buffer.canvas = await buffer.image;
+    const area = approachExtent(grid, buffer.anchor);
+    if (area && !signal.aborted && buffer === nextRegional) {
+      buffer.approach = await approachImage(area, signal).catch(() => null);
+    }
   }
 
   function landscapeBuffered(to) {
@@ -283,6 +324,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ground.material.map = null;
     regionalMap.value?.dispose();
     regionalMap.value = null;
+    approachMap.value?.dispose();
+    approachMap.value = null;
+    approachEnabled.value = false;
+    ground.userData.hasApproachImagery = false;
+    ground.userData.approachPending = false;
     regionalEnabled.value = false;
     ground.userData.hasRegionalImagery = false;
     ground.userData.regionalImageryPending = false;
@@ -445,7 +491,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           material.color.copy(ground.material.color);
           material.customProgramCacheKey = () => survey.bridgeSpan ? 'river-span' : 'draped-survey';
           material.onBeforeCompile = shader => {
-            Object.assign(shader.uniforms, {
+            Object.assign(shader.uniforms, approachUniforms, {
               surveyProjection: { value: scale }, surveyCentre: { value: centre },
               surveyEdge: { value: edge }, regionalMap, regionalRect, regionalEnabled,
             });
@@ -466,7 +512,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
                 min(min(edgeDistance.x, edgeDistance.y), min(edgeDistance.z, edgeDistance.w)));
               surveyOpacity = edgeBlend;
             `);
-            shader.fragmentShader = 'varying float surveyOpacity; uniform vec4 regionalRect; uniform sampler2D regionalMap; uniform bool regionalEnabled;\n' + shader.fragmentShader
+            shader.fragmentShader = approachDeclarations + 'varying float surveyOpacity; uniform vec4 regionalRect; uniform sampler2D regionalMap; uniform bool regionalEnabled;\n' + shader.fragmentShader
               .replace('#include <map_fragment>', aerialFragment)
               .replace('#include <alphatest_fragment>', 'diffuseColor.a *= surveyOpacity;\n#include <alphatest_fragment>');
             if (survey.bridgeSpan) {
@@ -508,6 +554,30 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (simulator) {
       const loadBase = () => localWorldImagery(west, south, eastBound, northBound, { signal: imageSignal });
       const base = matched && buffered.image ? buffered.image.then(canvas => canvas || (current === request && loadBase())) : loadBase();
+      const area = approachExtent(grid, anchor);
+      if (area) {
+        ground.userData.approachPending = true;
+        base.then(() => {
+          if (current !== request) return null;
+          return (matched && buffered.approach) || approachImage(area, imageSignal);
+        }).then(canvas => {
+          if (current !== request || !canvas) return;
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 4;
+          approachMap.value = texture;
+          approachRect.value.set(
+            (area.west - west) / (eastBound - west), (area.south - south) / (northBound - south),
+            (area.east - area.west) / (eastBound - west), (area.north - area.south) / (northBound - south)
+          );
+          approachEnabled.value = true;
+          ground.userData.hasApproachImagery = true;
+        }).catch(() => {}).finally(() => {
+          if (current !== request) return;
+          ground.userData.approachPending = false;
+          onTextureReady();
+        });
+      }
       base.then(canvas => {
         if (current === request && canvas) useImagery(new THREE.CanvasTexture(canvas), 'esri');
       }).catch(() => {});
@@ -723,7 +793,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function localTerrainReady() {
     return !ground.userData.localTerrainExpected || Boolean(ground.visible && ground.material.map &&
-      ground.userData.hasElevation && !ground.userData.regionalImageryPending);
+      ground.userData.hasElevation && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
   }
 
   return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
