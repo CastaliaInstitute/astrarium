@@ -2350,6 +2350,16 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    const paquime='study-paquime.glb';
+    previews[paquime]='specimens/'+paquime;
+    placements[paquime]={lat:30.3671065,lon:-107.9492531,basis:'Casas Grandes culture · comparative museum study'};
+    catalog.get('560')?.models.push({
+      filename:paquime,name:'Paquimé · Jar with Four Faces',specimen:true,sculpture:true,objectView:[0,3.07,0,1.82],
+      notes:'Find the four raised noses around the neck. This 22.1 cm Casas Grandes vessel dates to about 1250–1450 CE. Its findspot is unconfirmed. The profile follows one photograph. Facial relief, repeated decoration and the interior are approximations.',
+      credit:'The Metropolitan Museum of Art · 1979.206.1171 · CC0 photograph · reconstructed form',
+      license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',
+      source:'https://www.metmuseum.org/art/collection/search/313363',download:previews[paquime]
+    });
     const jar='study-banchiang.glb';
     previews[jar]='specimens/'+jar;
     placements[jar]={lat:landmarks[575][0],lon:landmarks[575][1],basis:'Ban Chiang culture · comparative museum study'};
