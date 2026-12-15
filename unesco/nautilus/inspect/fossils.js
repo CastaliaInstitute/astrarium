@@ -10,7 +10,12 @@ export function createFossilViewer() {
   let upcoming = new Map();
   function request(link) {
     const picture = new Image();
-    picture.alt = link.querySelector('img').alt;
+    const source = link.querySelector('img');
+    picture.alt = source.alt;
+    if (source.srcset) {
+      picture.sizes = source.sizes;
+      picture.srcset = source.srcset;
+    }
     picture.fetchPriority = 'low';
     picture.decoding = "async";
     picture.src = link.href;
@@ -82,7 +87,7 @@ export function createFossilViewer() {
     stop();
     const i = (index + 1) % plates.length;
     if (plates[i].ready) show(i, false);
-    else window.open(plates[i].image.src, '_blank', 'noopener');
+    else window.open(plates[i].image.currentSrc || plates[i].image.src, '_blank', 'noopener');
   };
   find('[data-in]').onclick = () => zoom(1.5);
   find('[data-out]').onclick = () => zoom(1 / 1.5);
