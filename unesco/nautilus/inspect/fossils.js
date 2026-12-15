@@ -6,6 +6,16 @@ export function createFossilViewer() {
   const stage = find('.plate-stage'), caption = find('figcaption');
   const next = find('[data-next]'), pause = find('[data-pause]');
   let plates = [], title, index, timer, done, scale, x, y, drag, image, inspected;
+  // Warm only the upcoming stop. Request decoding at site selection.
+  let upcoming = new Map();
+  function request(link) {
+    const picture = new Image();
+    picture.alt = link.querySelector('img').alt;
+    picture.fetchPriority = 'low';
+    picture.decoding = "async";
+    picture.src = link.href;
+    return picture;
+  }
   function stop() {
     clearTimeout(timer);
     timer = null;
@@ -93,21 +103,29 @@ export function createFossilViewer() {
   new ResizeObserver(() => { if (image && dialog.open) transform(); }).observe(stage);
   return {
     get active() { return dialog.open; },
+    preload(id) {
+      if (!id || navigator.connection?.saveData || ['slow-2g', '2g'].includes(navigator.connection?.effectiveType)) return;
+      const group = document.querySelector('[data-specimen-site="' + id + '"]');
+      const next = new Map();
+      for (const link of group?.querySelectorAll('figure > a') || []) {
+        next.set(link.href, upcoming.get(link.href) || request(link));
+      }
+      upcoming = next;
+    },
     prepare(id) {
       inspected = false;
       const group = document.querySelector('[data-specimen-site="' + id + '"]');
       title = group?.querySelector('summary').textContent;
       plates = Array.from(group?.querySelectorAll('figure') || [], (figure, i) => {
         const link = figure.querySelector('a');
-        const picture = new Image();
-        picture.alt = link.querySelector('img').alt;
-        picture.fetchPriority = 'low';
-        picture.src = link.href;
+        const cached = upcoming.get(link.href);
+        const picture = cached && (!cached.complete || cached.naturalWidth) ? cached : request(link);
         const item = { image: picture, caption: figure.querySelector('figcaption'), ready: false };
         picture.decode().then(() => { item.ready = true; }).catch(() => {});
         link.onclick = event => { if (open(i)) event.preventDefault(); };
         return item;
       });
+      upcoming.clear();
     },
     present(filename, onClose) {
       // Multi-location properties visit a separate quarry or pavement after the main survey.

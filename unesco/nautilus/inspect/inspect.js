@@ -1,4 +1,4 @@
-import { createFossilViewer } from './fossils.js';
+import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
@@ -901,6 +901,7 @@ function previewBounds(bytes) {
 }
 
 function bufferStop(item) {
+  if (fossils) fossils.preload(item?.[0]);
   bufferModel(item);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
