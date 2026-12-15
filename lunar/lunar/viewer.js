@@ -118,7 +118,7 @@ function leg(from,to) {
   originIndex=from?.isVector3 ? menu.selectedIndex : from
   menu.selectedIndex=to
   length=surface.route(from,to)
-  duration=originIndex<0 ? 19 : 10+Math.min(13,length/230)
+  duration=originIndex<0 ? touchdown+6 : 10+Math.min(13,length/230)
   elapsed=0
   complete=false
   select(false)
@@ -153,6 +153,35 @@ function pause() {
   paused=true
   play.textContent='Resume'
 }
+// Integrate the thrust ramps in tour time so scrubbing and different frame rates
+// produce the same ground track. The last 22 km are reserved for the rover.
+const touchdown=24
+const ramp=THREE.MathUtils.smoothstep
+function integratedRamp(t,a,b) {
+  if(t>=b) return t-(a+b)/2
+  const u=Math.max(0,(t-a)/(b-a))
+  return (b-a)*u**3*(1-u/2)
+}
+function groundTrack(t) {
+  return .65*t+.35*integratedRamp(t,0,4)-.84*integratedRamp(t,7,13)-.16*integratedRamp(t,14,17)
+}
+function approachState(t) {
+  const braking=ramp(t,6,9)-ramp(t,11,14)
+  const flare=ramp(t,13,15)-ramp(t,16,18)
+  const bank=ramp(t,0,3)-ramp(t,4,8)
+  const height=155*(1-ramp(t,0,11))+14*(1-ramp(t,7,14))+
+    3.2*(1-ramp(t,20,touchdown))
+  return {
+    t,height,progress:t>=17?1:groundTrack(t)/groundTrack(17),
+    pitch:-.12*bank+.21*braking+.26*flare,
+    roll:-.34*bank+.12*braking,
+    vector:-1.47*(1-ramp(t,4,9))+.58*braking+.49*flare,
+    lift:ramp(t,3,9), power:(1-.43*ramp(t,16,18))*(1-ramp(t,23.55,touchdown)),
+    extension:ramp(t,16.8,19),
+    phase:t<6?'Powered approach':t<11?'Braking burn':t<14?'Low pass':
+      t<17?'Final flare':t<20?'Hover · Gear down':'Soft landing'
+  }
+}
 let frame
 function tick(now) {
   if(!driving) return
@@ -160,27 +189,26 @@ function tick(now) {
   lastTime=now
   const approach=originIndex<0
   const before=elapsed
-  if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,approach?13:0,duration)
+  if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,approach?touchdown:0,duration)
   else if(!paused) elapsed+=dt
   const t=Math.min(duration,elapsed)
-  const altitude=approach ? 4300*Math.pow(Math.max(0,1-t/13),4) : 0
-  const extension=approach ? THREE.MathUtils.smoothstep(t,8.1,10.6) : 1
-  const flight=approach && t<13
-  const driveStart=approach ? 13 : 0
+  const flight=approach && t<touchdown ? approachState(t) : null
+  const driveStart=approach ? touchdown : 0
   const u=Math.max(0,(t-driveStart)/(duration-driveStart))
-  const frac=approach ? (flight ? .92*(1-(1-t/13)**2) : .92+.08*u) : u*u*(3-2*u)
+  const landingFraction=approach ? 1-22/length : 0
+  const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*u*u*(3-2*u)
   odometer+=5.5*(Math.max(t,driveStart)-Math.max(Math.min(before,duration),driveStart))
-  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,altitude,extension,odometer,orbit,flight ? t : 13)
+  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight)
   const arrived=elapsed>=duration
   const destination=sites[menu.selectedIndex][0]
-  const phase=flight ? (t<8.1?'Approach':t<10.6?'Deploying wheels':'Touchdown') :
+  const phase=flight ? flight.phase :
     arrived ? 'On site' : 'Driving'
   get('phase').textContent=phase+' · '+destination
-  get('telemetry').textContent=flight ? formatDistance(altitude)+' above surface' :
+  get('telemetry').textContent=flight ? formatDistance(flight.height)+' altitude'+(flight.progress<1 ? ' · '+formatDistance(length*(1-frac)-22)+' downrange' : ' · Over landing zone') :
     arrived ? 'Stop '+(menu.selectedIndex+1)+' of '+sites.length : formatDistance(length*(1-frac))+' remaining'
   get('track').value=frac
   get('position').textContent=y.toFixed(2)+'° / '+x.toFixed(2)+'°'
-  get('backward').disabled=get('forward').disabled=flight
+  get('backward').disabled=get('forward').disabled=Boolean(flight)
   if(elapsed>=duration+8 && !paused) {
     if(menu.selectedIndex===sites.length-1) {
       complete=true
@@ -225,7 +253,7 @@ window.addEventListener('blur',release)
 function step(direction) {
   const i=menu.selectedIndex
   const next=(i+direction+sites.length)%sites.length
-  if(driving) return start(originIndex<0 && elapsed<13 ? -1 : surface.position(),next)
+  if(driving) return start(originIndex<0 && elapsed<touchdown ? -1 : surface.position(),next)
   menu.selectedIndex=next
   select()
 }
@@ -248,7 +276,7 @@ function select(center=true) {
 }
 menu.selectedIndex = 0
 select(false)
-menu.onchange = () => driving ? start(originIndex<0 && elapsed<13 ? -1 : surface.position(),menu.selectedIndex) : select()
+menu.onchange = () => driving ? start(originIndex<0 && elapsed<touchdown ? -1 : surface.position(),menu.selectedIndex) : select()
 get('focus').onclick = get('globe').onclick = () => select()
 get('sun').oninput = get('pins').onchange = draw
 function overview(longitude) {

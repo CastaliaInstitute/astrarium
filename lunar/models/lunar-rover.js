@@ -71,11 +71,11 @@ export function createLunarRover() {
   const wash = new T.PointLight(0x78cfff,0,6,2)
   wash.position.set(-1,-1,0)
   body.add(wash)
-  body.setThrust = (seconds,altitude) => {
-    const landing = T.MathUtils.smoothstep(seconds,3.5,9)
-    const power = 1-T.MathUtils.smoothstep(seconds,12.35,13)
+  body.setThrust = flight => {
+    const {t:seconds,height:altitude,lift:landing,power,vector} = flight ??
+      {t:0,height:0,lift:0,power:0,vector:0}
     for (const {nozzle,core,flame,aft,size} of jets) {
-      nozzle.rotation.z = aft ? -(1-landing)*Math.PI/2 : 0
+      nozzle.rotation.z = aft ? vector : Math.max(0,vector)
       const throttle = power*(aft ? 1-.5*landing : landing)
       core.visible = flame.visible = throttle>0
       const pulse = 1+.045*Math.sin(31*seconds+nozzle.position.z)
@@ -85,7 +85,7 @@ export function createLunarRover() {
     }
     wash.intensity=power*landing*4
   }
-  body.setThrust(13,0)
+  body.setThrust(null)
   const lugGeometry = new T.BoxGeometry(.085,.055,.27)
   const lug = new T.Object3D()
 

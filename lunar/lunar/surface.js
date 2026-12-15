@@ -116,17 +116,26 @@ export function surfaceScene(maps,sites) {
   let start,axis,angle,finish
   function route(from,to) {
     finish=direction(sites[to])
-    start=from?.isVector3 ? from : from<0 ? finish.clone().applyAxisAngle(new T.Vector3(0,1,0),-.16) : direction(sites[from])
+    // A fixed angular arc keeps polar approaches as long as equatorial ones.
+    const east=new T.Vector3().crossVectors(new T.Vector3(0,1,0),finish).normalize()
+    start=from?.isVector3 ? from : from<0
+      ? finish.clone().multiplyScalar(Math.cos(1.05)).addScaledVector(east,-Math.sin(1.05))
+      : direction(sites[from])
     angle=start.angleTo(finish)
     axis=new T.Vector3().crossVectors(start,finish).normalize()
     return angle*R
   }
-  function draw(renderer,w,h,fraction,altitude,extension,odometer,orbit,flightTime) {
+  function draw(renderer,w,h,fraction,odometer,orbit,flight) {
+    const altitude=flight?.height ?? 0
+    const extension=flight?.extension ?? 1
     const up=start.clone().applyAxisAngle(axis,angle*fraction)
     const along=new T.Vector3().crossVectors(axis,up)
     basis.setFromMatrix4(new T.Matrix4().makeBasis(along,up,axis.clone().negate()))
-    travel.value=odometer
-    ship.setThrust(flightTime,altitude)
+    // Maintain surface parallax through the flare and stop during hover.
+    const groundMotion=flight ? (flight.progress-1)*(angle*R-22) : odometer
+    travel.value=groundMotion
+    ship.rotation.set(flight?.roll ?? 0,0,flight?.pitch ?? 0,'ZXY')
+    ship.setThrust(flight)
     ship.setDrive(extension,odometer)
     ship.position.y=1.595+altitude
     shadow.visible=altitude<6
@@ -137,7 +146,7 @@ export function surfaceScene(maps,sites) {
     rocks.visible=altitude<50
     if(rocks.visible) {
       field.forEach(([seed,z,size],i)=>{
-        const x=T.MathUtils.euclideanModulo(seed-odometer,56)-17
+        const x=T.MathUtils.euclideanModulo(seed-groundMotion,56)-17
         const r=size*T.MathUtils.smoothstep(Math.abs(z),2,3)*(1-T.MathUtils.smoothstep(Math.hypot(x,z),6,15))
         pebble.position.set(x,0,z)
         pebble.scale.set(r,r*.71,r*.95)
@@ -149,12 +158,16 @@ export function surfaceScene(maps,sites) {
     }
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    const high=T.MathUtils.smoothstep(Math.log1p(altitude),1,7.7)
-    const range=(13.4+8*high)/Math.min(1,camera.aspect)
-    const az=orbit+.84*(1-high)
-    const pitch=.28+1.19*high
+    // A side chase tracks the horizon, then swings aft for the drive.
+    const time=flight?.t ?? 24
+    const high=T.MathUtils.smoothstep(altitude,5,180)
+    const sweep=T.MathUtils.smoothstep(time,0,7)-T.MathUtils.smoothstep(time,8,14)
+    const landing=T.MathUtils.smoothstep(time,16,24)
+    const range=(16+4*high-2.6*landing)/Math.min(1,camera.aspect)
+    const az=orbit+1.17-.7*sweep+.27*T.MathUtils.smoothstep(time,12,16)-.6*landing
+    const pitch=.18+.36*high+.1*landing
     camera.position.set(-range*Math.cos(az)*Math.cos(pitch),ship.position.y+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
-    camera.lookAt(1.5-high*1.45,ship.position.y+.66-high*6,-high*.2)
+    camera.lookAt(2.25-.75*landing-1.05*high,ship.position.y+.66-.85*high,0)
     renderer.render(scene,camera)
     return [Math.asin(up.y)*180/Math.PI,Math.atan2(up.x,up.z)*180/Math.PI]
   }
