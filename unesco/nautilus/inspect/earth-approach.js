@@ -174,7 +174,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       WIDTH: survey || geographic ? '2048' : '1024', HEIGHT: survey || geographic ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
     const current = request;
-    if (simulator && (geographic || survey)) {
+    if (simulator) {
       elevationSampler(west, south, eastBound, northBound).then(sample => {
         if (current !== request) return;
         const centre = sample(anchor.lon, anchor.lat);
@@ -268,7 +268,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
         imagery => useImagery(imagery, 'eox'), undefined, () => {});
     }
-    if (simulator && (geographic || survey)) {
+    if (simulator) {
       localWorldImagery(west, south, eastBound, northBound)
         .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});
     }
