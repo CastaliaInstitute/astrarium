@@ -1184,6 +1184,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'kohker') {
+    const close = approach * (1 - depart);
+    const climb = unit(local, 5, 14);
+    pose.azimuth = .77 + 1.56 * pass;
+    pose.elevation = .84 + close * (.23 + .54 * climb - .84);
+    pose.distance = THREE.MathUtils.lerp(3.35, 1.77 - .75 * climb, close) * Math.max(1, .79 / camera.aspect);
+    aim.set(.35 * (1 - climb) * close - .05, (.39 * climb - .10) * close, 0);
   } else if (asset?.userData.monument === 'tikal') {
     const close = approach * (1 - depart);
     const across = unit(local, 5, 14);
@@ -1884,6 +1891,8 @@ async function start() {
         'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
         'From the west, follow the gaps between towers along the ridge. They let observers track where the Sun rose throughout the year. The reconstruction uses estimated dimensions within published ranges. Stair details, masonry and positions are approximate. The 30 m terrain grid smooths the crest.'],
+      ['1667','kohker','Koh Ker · Prasat Prang',13.783159,104.537352,'995200574 and 378425773','https://whc.unesco.org/document/190173#page=34',
+        'Follow the broken eastern stair up the seven tiers. The long approach links the pyramid to Prasat Thom. The 64 m square base and 35 m rise follow the management plan. Terrace setbacks, stair damage, summit fragments and sandstone textures are approximate.'],
       ['64','tikal','Tikal · Temples I and II',17.222132,-89.623610,'157387707 and 157387708','https://www.mesoweb.com/Simposio/pdf/11/Gomez.1998.pdf#page=7',
         'Look across the Great Plaza from Temple I’s nine main terraces to the three broader terraces of Temple II. The facing stairways lead to roof combs with different profiles. This reconstruction uses published base measurements and total heights. Terrace setbacks, steps, masonry and summit details are approximate.'],
       ['114','persepolis','Apadana at Persepolis',29.935216,52.88963,95531802,'https://www.iranicaonline.org/articles/persepolis/',
@@ -1918,6 +1927,7 @@ async function start() {
       });
       if (slug === 'machu') placements[filename] = machu;
       if (slug === 'chankillo') placements[filename] = ridge;
+      if (slug === 'kohker') placements[filename].bearing = -14.5;
       if (slug === 'tikal') placements[filename].bearing = 8.5;
       if (slug === 'persepolis') placements[filename].bearing = -18.5;
       if (slug === 'susa') Object.assign(placements[filename], {bearing:19, basis:'Approximate alignment to visible column bases north of the palace courts'});
