@@ -25,6 +25,7 @@ const inspectionFeatures = {
   '310': 'Look for the painted animals overhead in the ceiling replica.',
   '1497': 'Choose the E surface scan to see the fossil impressions up close.',
   '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
+  '1186': 'After the valley flyover, inspect the long snout and teeth of Basilosaurus isis, an early whale recovered from these former seabeds.',
 };
 
 const stopList = $('stops');
@@ -182,6 +183,11 @@ function availableModels(id) {
   return (catalog.get(id)?.models || []).filter(model => previews[model.filename]);
 }
 
+function modelForStop(models, filename) {
+  return filename === '' ? undefined :
+    models.find(model => model.filename === filename) || models.find(model => !model.specimen);
+}
+
 function flightControls() {
   $('manual').disabled = !playlist;
   $('resume').disabled = !paused;
@@ -262,8 +268,12 @@ async function selectStop(id, filename, fly = true) {
   $('atlas').href = '/unesco/atlas.html#site-' + encodeURIComponent(id);
   const options = availableModels(id);
   modelList.replaceChildren(...options.map(model => new Option(model.name, model.filename)));
+  if (options.length && options.every(model => model.specimen)) {
+    modelList.prepend(new Option('Site terrain', ''));
+  }
   modelList.disabled = options.length === 0;
-  const model = options.find(candidate => candidate.filename === filename) || options[0];
+  const model = modelForStop(options, filename);
+  modelList.value = model?.filename || '';
   anchor = anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
     { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
   earth.locate(anchor);
@@ -303,7 +313,8 @@ async function selectStop(id, filename, fly = true) {
     history.replaceState(null, '', url);
   }
   if (!model) {
-    status(site?.models.length ? 'An interactive model is still being prepared for this stop.' : 'This stop is awaiting a 3D model.');
+    status(options.length ? 'Inspecting the site terrain' :
+      site?.models.length ? 'An interactive model is still being prepared for this stop.' : 'This stop is awaiting a 3D model.');
     return;
   }
   modelList.value = model.filename;
@@ -388,7 +399,7 @@ async function selectStop(id, filename, fly = true) {
 }
 
 function destination(id, filename) {
-  const model = availableModels(id).find(option => option.filename === filename) || availableModels(id)[0];
+  const model = modelForStop(availableModels(id), filename);
   const stop = stops.find(item => String(item.id) === id);
   return anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
     { lat: stop.latitude, lon: stop.longitude });
@@ -840,7 +851,9 @@ async function start() {
   if (simulator) {
     const items = stops.flatMap(stop => {
       const id = String(stop.id);
-      const details = availableModels(id).slice(1).filter(model => model.specimen || model.tourDetail);
+      const models = availableModels(id);
+      const primary = modelForStop(models);
+      const details = models.filter(model => model !== primary && (model.specimen || model.tourDetail));
       return [[id], ...details.map(model => [id, model.filename])];
     });
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
