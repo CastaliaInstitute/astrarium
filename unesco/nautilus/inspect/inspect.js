@@ -210,7 +210,7 @@ function siteImagery(lat, lon, model, span) {
   // Match the inset to the survey footprint and keep the request within six tiles per side.
   const terrain = model?.terrain;
   const surveySpan = Math.max(...(terrain?.window?.slice(2) || [0])) * (terrain?.resolutionMeters || 0);
-  const desired = !model ? (span || 820) : model.scanSurface ? 180 : Math.max(model?.surfaceWidth ? 160 : 380, Math.min(2400, surveySpan));
+  const desired = model?.filename === 'avebury-landscape-terrain-1m.glb' ? 650 : !model ? (span || 820) : model.scanSurface ? 180 : Math.max(model?.surfaceWidth ? 160 : 380, Math.min(2400, surveySpan));
   const circumference = 40075017 * Math.cos(THREE.MathUtils.degToRad(lat));
   const zoom = Math.min(19, Math.floor(Math.log2(5.8 * circumference / desired)));
   const dy = 4.96 * circumference / (2 ** zoom) / (2 * 111195);
@@ -886,7 +886,8 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     // street grid in frame to orient the visitor at very small building surveys.
     const width = asset.userData.surfaceWidth;
     const close = approach * (1 - depart);
-    const proximity = width < 100 ? 2.45 : width < 300 ? 1.62 : 1.16;
+    // Keep the full Avebury ditch in frame around the village.
+    const proximity = anchor?.overviewDistance ?? (width < 100 ? 2.45 : width < 300 ? 1.62 : 1.16);
     pose.azimuth = .48 + .68 * pass;
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
@@ -1565,6 +1566,15 @@ async function start() {
     model.coverage = 'Partial surface survey at ' + grid.step + ' m grid spacing. Aerial imagery covers the terrain and rooftops. Vertical faces and overhangs are approximate.';
     placement.occludeSurvey = true;
     placement.elevationMetres = grid.elevation;
+    // A replacement crop can be centred away from the original atlas grid.
+    if (grid.site === '373' && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
+      Object.assign(placement, { lat: grid.lat, lon: grid.lon });
+      if (filename.startsWith('avebury-')) placement.overviewDistance = 2.18;
+      model.credit += ' · ' + grid.sources.join(', ');
+      model.coverage = filename.startsWith('stonehenge-')
+        ? 'One-metre lidar surface of the stone circle. The aerial view shows the tops of the stones. Gaps under lintels are unresolved.'
+        : 'One-metre bare-earth survey of the Avebury bank and ditch with aerial imagery. Buildings and individual stones appear in the photograph.';
+    }
   }
   anchors = placements;
   constructionDates = built;

@@ -326,5 +326,32 @@
     "height": 461,
     "elevation": 367.522,
     "triangles": 423170
+  },
+  "stonehenge-landscape-terrain-1m.glb": {
+    "site": "373",
+    "step": 1,
+    "width": 100,
+    "height": 100,
+    "elevation": 104.659,
+    "triangles": 19602,
+    "lat": 51.17886907,
+    "lon": -1.82620537,
+    "sources": [
+      "SU14sw_FZ_DSM_1m"
+    ]
+  },
+  "avebury-landscape-terrain-1m.glb": {
+    "site": "373",
+    "step": 1,
+    "width": 440,
+    "height": 440,
+    "elevation": 158.79,
+    "triangles": 385442,
+    "lat": 51.42859997,
+    "lon": -1.85434493,
+    "sources": [
+      "SU16nw_DTM_1m",
+      "SU17sw_DTM_1m"
+    ]
   }
 }
