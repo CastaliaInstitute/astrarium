@@ -9,11 +9,13 @@ const duration = 8;
 const liftOff = 2.2;
 const base = new URL('/lcars/', location.origin);
 
-export async function createDrivewayLaunch(rasters) {
+export async function createDrivewayLaunch(rasters, useHomeBackup = false) {
   const assets = Object.fromEntries(Object.entries(monumentDriveway.terrain).map(([key, value]) =>
     [key, typeof value === 'string' ? new URL(value, base).href : value]));
-  assets.dem = new URL('./driveway/dem.tif', import.meta.url).href;
-  assets.aerial = new URL('./driveway/aerial.jpg', import.meta.url).href;
+  if (!useHomeBackup) {
+    assets.dem = new URL('./driveway/dem.tif', import.meta.url).href;
+    assets.aerial = new URL('./driveway/aerial.jpg', import.meta.url).href;
+  }
   const urls = [];
   if (rasters) {
     for (const [i, key] of ['dem', 'aerial', 'cover'].entries()) {

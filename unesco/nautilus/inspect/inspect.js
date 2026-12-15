@@ -180,8 +180,11 @@ function availableModels(id) {
 function sitePlacement(id, model, stop) {
   const survey = simulator && catalog.get(id)?.models.find(candidate =>
     (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
-  return anchors[model?.filename] || (survey && anchors[survey.filename]) ||
-    (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
+  const placement = anchors[model?.filename] || (survey && anchors[survey.filename]);
+  if (Number.isFinite(placement?.lat) && Number.isFinite(placement?.lon) &&
+      Math.abs(placement.lat) <= 90 && Math.abs(placement.lon) <= 180) return placement;
+  return (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
+      Math.abs(stop.latitude) <= 90 && Math.abs(stop.longitude) <= 180 &&
       { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
 }
 
@@ -815,22 +818,16 @@ function render(now) {
 }
 
 async function prepareDriveway(route, validRoute, shortRoute, prepared) {
-  const issue = $('preflight');
-  if (issue) issue.hidden = true;
   try {
     const scene = prepared ? await prepared :
-      await (await import('./driveway-launch.js?v=frustum-1')).createDrivewayLaunch();
+      await (await import('./driveway-launch.js?v=home-recovery-1')).createDrivewayLaunch(null, route.useHomeBackup);
     if (scene.error) throw scene.error;
     if (playlist !== route) {
       scene.dispose();
       return;
     }
-    const to = destination(...route.items[route.index]);
-    if (!to) {
-      scene.dispose();
-      throw new Error('The first destination has no terrain coordinates.');
-    }
-    if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
+    const to = destination(...route.items[route.index]) || scene.from;
+    if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)) || scene.from)], shortRoute.distanceKm);
     const arc = flightArc(scene.from, to);
     const departure = earth.drivewayPose(scene.from, scene.handoff);
     bufferModel(route.items[route.index]);
@@ -839,14 +836,13 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
     flightControls();
   } catch (error) {
     if (playlist !== route) return;
-    console.warn('Preflight terrain check failed.', error);
-    if (!issue) return;
-    $('preflight-status').textContent = 'Takeoff on hold. Driveway or route terrain is unavailable.';
-    const retry = $('preflight-retry');
-    retry.hidden = false;
-    retry.onclick = () => prepareDriveway(route, validRoute, shortRoute);
-    issue.hidden = false;
-    $('flightDrawer').open = true;
+    console.warn('Retrying the saved Home launch.', error);
+    route.useHomeBackup = !route.useHomeBackup;
+    const delay = route.retryDelay || 0;
+    route.retryDelay = Math.min(15000, Math.max(1500, delay * 2));
+    setTimeout(() => {
+      if (playlist === route) prepareDriveway(route, validRoute, shortRoute);
+    }, delay);
   }
 }
 
@@ -1019,7 +1015,8 @@ async function start() {
   $('tour').disabled = !modeledStops.length;
   $('demo').disabled = !DEMO.every(([id, name]) => availableModels(id).some(model => model.filename === name));
   const requested = new URLSearchParams(location.search).get('site');
-  const found = [...stopList.options].some(option => option.value === requested);
+  const found = [...stopList.options].some(option => option.value === requested) &&
+    (!simulator || Boolean(destination(requested)));
   const initial = found ? requested : DEMO[0][0];
   if (simulator) {
     const items = stops.flatMap(stop => {
