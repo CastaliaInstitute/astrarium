@@ -98,3 +98,11 @@ These image pages informed the independent reconstruction. No image pixels, mesh
 - [Open Heritage 3D, Tzompantli](https://openheritage3d.org/project.php?id=D6D889) is a separate survey of the plaza structure, not a survey of the entire route.
 
 The old airstrip and water basin remain approximations. No verified, openly reusable 3D survey of these two features was established in this pass.
+
+## Surrounding terrain
+
+The set sits within a 16 × 16 km satellite map with Copernicus GLO-30 elevation. Relief tapers into the set so the paths and cenotes retain their original elevations. Both the map and elevation are embedded for offline use. Online, Esri World Imagery adds detail over the central 4.2 × 4.2 km when available. The forest canopy blends into the imagery as the camera climbs.
+
+The embedded map uses reprojected and color-adjusted [EOXCloudless 2016](https://cloudless.eox.at/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Elevation data produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
