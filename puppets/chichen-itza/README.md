@@ -149,3 +149,9 @@ For painted figures, rear-project onto a taut translucent screen. Work on the au
 This prototype tracks a single colour region, so similar colours in the scenery or clothing can trigger it. Test in the room before inviting performers. Use a test patch on a rod for setup. The stage stays usable without camera permission. Run `node scripts/check_puppet_camera.cjs` for the synthetic video test.
 
 The default full-colour scenery lifts shadows and midtones. Append `&brightness=1` for original brightness, `&brightness=1.45` for the default, or `&brightness=1.8` for a stronger lift. Check a bright scene and the sunset before settling on a value.
+
+### Costume tracking check
+
+The tracker uses 640 × 360 samples and checks approximate colour, area and position. After five missing frames it searches more widely, checking the original patch proportions and fill. Return the puppet facing the camera. If the ring follows another object, press K and sample a different patch.
+
+Run `node scripts/check_shadow_stage.cjs` to capture the five backdrops, then `node scripts/check_costume_tracking.cjs` to composite each SVG costume front over them at 1.80 m and 2.26 m frame widths. This exercises rotation, changes in brightness, disappearance and re-entry on the opposite side. The test uses clean digital colours and still backgrounds. It cannot establish performance under moving projected imagery, motion blur, fabric folds, hands or competing costumes. Try each garment alone, then with another performer nearby. Check that an empty stage stays quiet through the entire scene.
