@@ -4,7 +4,7 @@ import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js?v=imagery-wrap-2';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
-import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js';
+import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=fossil-close-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -23,7 +23,7 @@ const inspectionFeatures = {
   '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
   '492': 'Look for the adobe room blocks on either side of Red Willow Creek. Switch between North House and South House to compare their layouts.',
   '310': 'Look for the painted animals overhead in the ceiling replica.',
-  '1497': 'Choose the E surface scan to see the fossil impressions up close.',
+  '1497': 'In the E surface close-up, look beside the yellow scale marker for shallow impressions in the rock.',
   '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
   '1186': 'After the valley flyover, inspect the long snout and teeth of Basilosaurus isis, an early whale recovered from these former seabeds.',
 };
@@ -297,13 +297,15 @@ async function selectStop(id, filename, fly = true) {
             ? 'Metre scale · approximate registration' : 'Approximate landscape placement';
   }
   const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
+  const fossilBedding = model?.filename === 'mistaken-point-e-surface-fossils.glb';
   const specimen = Boolean(model?.specimen);
   scene.background.set(specimen ? 0x1b252d : 0x07111b);
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
     : specimen || model?.alcove ? model.notes : model?.coverage || '';
-  ambient.intensity = caveCeiling ? 1.25 : 2.1;
-  sunlight.intensity = caveCeiling ? .3 : 2.4;
+  ambient.intensity = caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
+  sunlight.intensity = caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
+  sunlight.position.set(4, fossilBedding ? 1.6 : 6, 3);
   link('source', model?.source);
   link('license', model?.licenseUrl);
   link('download', model?.download);
@@ -356,6 +358,7 @@ async function selectStop(id, filename, fly = true) {
     normalized.userData.bareSurvey = Boolean(bareSurvey);
     normalized.visible = !bareSurvey;
     normalized.userData.caveCeiling = caveCeiling;
+    normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
     normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
     asset = normalized;
@@ -387,6 +390,7 @@ async function selectStop(id, filename, fly = true) {
     target.set(0, 0, 0);
     Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.54, distance: 1.45 } :
       { azimuth: .7 + normalized.userData.inspectionAzimuth, elevation: .42, distance: 3.2 });
+    if (fossilBedding) inspectionPose(12, false, false, motion, target);
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
     else status('Inspecting the model');
@@ -502,6 +506,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   const closeDistance = asset?.userData.inspectionDistance || (terrain ? 1.88 : 1.52);
   pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+  if (asset?.userData.fossilBedding) {
+    const close = inspect * (1 - depart);
+    pose.azimuth = THREE.MathUtils.lerp(pose.azimuth, .08 + .18 * pass, close);
+    pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.36, close);
+    pose.distance = THREE.MathUtils.lerp(pose.distance, .96, close);
+    aim.multiplyScalar(1 - close);
+  }
   if (cave) {
     pose.azimuth = -.65 + 1.35 * pass;
     pose.elevation = -.50 - .19 * inspect;

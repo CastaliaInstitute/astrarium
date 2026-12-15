@@ -5,7 +5,9 @@ export const projectorFeatures = {
     label: 'Arched wall above the monument', point: [.2514, .0888, -.2258], inspectionTime: 13,
   },
   'altamira-ceiling-replica-deutsches-museum.glb': { label: 'Painted ceiling', point: [0, 0, 0] },
-  'mistaken-point-e-surface-fossils.glb': { label: 'Fossil-bearing E surface', point: [0, 0, 0] },
+  'mistaken-point-e-surface-fossils.glb': {
+    label: 'Frond-like impression beside the scale', point: [-.0154, -.0107, -.1147], inspectionTime: 12,
+  },
   'joggins-tree-fossil-ut-mississauga.glb': { label: 'Fossil tree specimen', point: [0, 0, 0] },
 };
 
