@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=roof-1';
+import { createEarthApproach } from './earth-approach.js?v=terrain-slices-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';

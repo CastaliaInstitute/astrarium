@@ -211,17 +211,39 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
     const segments = anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
-    const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
-    geometry.rotateX(-Math.PI / 2);
-    const positions = geometry.attributes.position;
-    const uv = geometry.attributes.uv;
+    // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
+    // otherwise constructs several large JS arrays and rotates them in one task.
+    const geometry = new THREE.BufferGeometry();
+    geometry.parameters = {width:span, height:span, widthSegments:segments, heightSegments:segments};
+    const stride = segments + 1, count = stride * stride, step = span / segments;
+    const positions = new THREE.BufferAttribute(new Float32Array(count*3), 3);
+    const normal = new THREE.BufferAttribute(new Float32Array(count*3), 3);
+    const uv = new THREE.BufferAttribute(new Float32Array(count*2), 2);
+    const Index = count > 65535 ? Uint32Array : Uint16Array;
+    const indices = new Index(segments*segments*6);
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.setAttribute('position', positions);
+    geometry.setAttribute('normal', normal);
+    geometry.setAttribute('uv', uv);
     const centreU = (anchor.lon + 180) / 360;
     let west = Infinity, eastBound = -Infinity, south = Infinity, northBound = -Infinity;
     const point = new THREE.Vector3();
     for (let i = 0; i < positions.count; i++) {
       if (i && i % 4096 === 0) yield;
-      const x = positions.getX(i) * modelMetres;
-      const z = positions.getZ(i) * modelMetres;
+      const row = Math.floor(i / stride), col = i % stride;
+      const px = Math.fround(col*step - span/2), pz = Math.fround(row*step - span/2);
+      const x = px * modelMetres, z = pz * modelMetres;
+      normal.setY(i, 1);
+      // Match the diagonal used by inspectionGroundHeight and Three.js.
+      if (row < segments && col < segments) {
+        const j = (row*segments + col)*6;
+        indices[j] = i;
+        indices[j+1] = i + stride;
+        indices[j+2] = i + 1;
+        indices[j+3] = i + stride;
+        indices[j+4] = i + stride + 1;
+        indices[j+5] = i + 1;
+      }
       point.copy(up).multiplyScalar(radiusMetres).addScaledVector(xAxis, x)
         .addScaledVector(zAxis, z).normalize();
       const lon = Math.atan2(-point.z, point.x);
@@ -235,9 +257,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       south = Math.min(south, latitude);
       northBound = Math.max(northBound, latitude);
       const curvature = -(x * x + z * z) / (2 * radiusMetres * modelMetres);
-      positions.setY(i, y + curvature);
+      positions.setXYZ(i, px, y + curvature, pz);
     }
     for (let i = 0; i < uv.count; i++) {
+      if (i % 8192 === 0) yield;
       uv.setXY(i, (uv.getX(i) + (anchor.lon - west)) / (eastBound - west), (uv.getY(i) + (anchor.lat - south)) / (northBound - south));
     }
     return { geometry, positions, uv, west, south, eastBound, northBound };
@@ -247,6 +270,37 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     let step;
     do { step = iterator.next(); } while (!step.done);
     return step.value;
+  }
+
+  // Accumulate area-weighted normals in the same index order as Three.js.
+  // Yield between chunks rather than processing half a million faces at once.
+  function* terrainNormals(geometry) {
+    const indices = geometry.index.array;
+    const {position, normal} = geometry.attributes;
+    const p = position.array, n = normal.array;
+    n.fill(0);
+    for (let i = 0; i < indices.length; i += 3) {
+      if (i % 24576 === 0) yield;
+      const a = indices[i]*3, b = indices[i+1]*3, c = indices[i+2]*3;
+      const x = p[c]-p[b], y = p[c+1]-p[b+1], z = p[c+2]-p[b+2];
+      const u = p[a]-p[b], v = p[a+1]-p[b+1], w = p[a+2]-p[b+2];
+      const nx = y*w-z*v, ny = z*u-x*w, nz = x*v-y*u;
+      for (let j = i; j < i+3; j++) {
+        const k = 3*indices[j];
+        n[k] += nx;
+        n[k+1] += ny;
+        n[k+2] += nz;
+      }
+    }
+    for (let i = 0; i < n.length; i += 3) {
+      if (i % 24576 === 0) yield;
+      const x = n[i], y = n[i+1], z = n[i+2];
+      const inv = 1 / (Math.sqrt(x*x+y*y+z*z) || 1);
+      n[i] *= inv;
+      n[i+1] *= inv;
+      n[i+2] *= inv;
+    }
+    normal.needsUpdate = true;
   }
 
   function* applyHeights(grid, anchor, global, local, survey, modelMetres, y) {
@@ -310,7 +364,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       positions.setY(i, positions.getY(i) + relief);
     }
     positions.needsUpdate = true;
-    geometry.computeVertexNormals();
+    yield* terrainNormals(geometry);
     return true;
   }
 
@@ -345,20 +399,38 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       { signal, priority: 'low', approach: true });
   }
 
-  // Limit projection and elevation sampling to one batch per frame during inspection.
+  // A 512-segment surface needs over 128 batches. Tying each to a display
+  // frame exhausts the preload deadline below 11 fps, even with cached tiles.
+  // Leave time for input and drawing between short slices of terrain work.
+  async function prepareGrid(iterator, valid) {
+    while (valid()) {
+      const deadline = performance.now() + 3;
+      do {
+        const step = iterator.next();
+        if (step.done) return step.value;
+      } while (performance.now() < deadline);
+      await new Promise(resolve => setTimeout(resolve, 8));
+    }
+    return null;
+  }
+
+  async function preloadElevation(grid, signal) {
+    try {
+      return await regionalElevationSampler(grid, signal);
+    } catch {
+      if (signal.aborted) return null;
+      await new Promise(resolve => setTimeout(resolve, 300));
+      if (signal.aborted) return null;
+      return regionalElevationSampler(grid, signal).catch(() => null);
+    }
+  }
+
   async function prepareLandscape(buffer, signal, geographic, prediction) {
     const layout = geographic ? { metres: buffer.anchor.terrainScale || 340, floor: 0, survey: null } : await prediction;
     if (!layout || signal.aborted || buffer !== nextRegional) return;
     const { metres, floor, survey } = layout;
     buffer.layout = { metres, floor, survey, geographic };
-    const run = async iterator => {
-      while (true) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        if (signal.aborted || buffer !== nextRegional) return null;
-        const step = iterator.next();
-        if (step.done) return step.value;
-      }
-    };
+    const run = iterator => prepareGrid(iterator, () => !signal.aborted && buffer === nextRegional);
     const grid = await run(projectGrid(buffer.anchor, metres, floor, survey, geographic));
     if (!grid || grid.south < -85 || grid.northBound > 85) return;
     const { west, south, eastBound, northBound } = grid;
@@ -389,7 +461,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const buffer = {
       anchor: to, controller, settled: false,
       blocks: to.blocks && streetData(to.blocks, signal).catch(() => null),
-      elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
+      elevation: to.elevationGrid && preloadElevation(to.elevationGrid, signal),
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
     if (simulator && to.regionalImagery?.tiled) {
