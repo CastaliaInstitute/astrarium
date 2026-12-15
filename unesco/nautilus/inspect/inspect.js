@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=sa-1';
+import { districts } from './surfaces/districts.js?v=sa-2';
 import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=sa-1';
+import { createEarthApproach } from './earth-approach.js?v=sa-2';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -240,7 +240,7 @@ function altamiraChamber(min, max) {
 const pointOnlyPreviews = new Set();
 
 function availableModels(id) {
-  return (catalog.get(id)?.models || []).filter(model => previews[model.filename] &&
+  return (catalog.get(id)?.models || []).filter(model => (previews[model.filename] || (simulator && model.regionalGround)) &&
     (!simulator || ((!model.points || model.triangles) && !pointOnlyPreviews.has(model.filename))));
 }
 
@@ -1254,6 +1254,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.missionView){
+      const [x,z,bearing,range]=anchor.missionView;
+      pose.azimuth=bearing+1.18*(pass-.5);
+      pose.elevation=.86-.65*close;
+      pose.distance=THREE.MathUtils.lerp(.82,range,close)*Math.max(1,.88/camera.aspect);
+      aim.set(x/400,.018,z/400);
+      return;
+    }
     if(anchor.precinct==='1466'){
       pose.azimuth=-1.47+1.32*pass;
       pose.elevation=.86-.55*close;
@@ -2494,6 +2502,26 @@ async function start() {
       Object.assign(placements[file], {rimGrid:true, surveyGround:true, precinct:id, blocks:id, note, bearing:0,
         elevationGrid:grid, metresPerUnit:400, regionalImagery:siteImagery(grid.lat,grid.lon,null,475)});
       delete placements[file].elevationMetres;
+    }
+  }
+  if(simulator){
+    const missions=catalog.get('1466')?.models;
+    // Keep San José as the entry stop. Each additional church has a dedicated survey.
+    for(const [key,slug,missionView,note] of [
+      ['14661','concepcion',[103,-54,-1.28,.139],'Look between the two bell towers towards the dome over the crossing.'],
+      ['14665','valero',[163,12,-1.54,.13],'Follow the Long Barrack across the plaza to the curved parapet of the Alamo church.'],
+      ['14664','san-juan',[75,-89,-1.35,.113],'Look for the bell wall along the narrow white church of San Juan.'],
+      ['14662','espada',[-100,-32,1.47,.125],'Follow the long wing to the bell wall at the end of the Espada chapel.']
+    ]){
+      const file='mission-'+slug+'-usgs-terrain-1m.glb';
+      const model=missions?.find(m=>m.filename===file), grid=districts[key];
+      if(!model || !placements[file] || !grid)continue;
+      model.regionalGround=model.tourDetail=true;
+      model.coverage=note+' OpenStreetMap footprints on one-metre USGS terrain. Heights, materials and architectural details are illustrative.';
+      Object.assign(placements[file], {lat:grid.lat,lon:grid.lon,rimGrid:true,surveyGround:true,precinct:key,blocks:key,note,missionView,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,regionalImagery:siteImagery(grid.lat,grid.lon,null,475)});
+      delete placements[file].elevationMetres;
+      missions.push(...missions.splice(missions.indexOf(model),1));
     }
   }
   anchors = placements;

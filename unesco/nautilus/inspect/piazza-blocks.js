@@ -78,13 +78,14 @@ export function releaseBlocks(group) {
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
   const walls=[], roofs=[];
-  let towerGrade;
+  let towerGrade, chapelGrade;
+  const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
   // Illustrative finishes only. Positions and outlines come from the survey.
   const style = +site===192 ? 'tower' : +site===1096 ? 'modern' :
-    [1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
+    [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
   const plaster=+site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
-    [1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
+    [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
@@ -103,6 +104,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     const base=points.map(([x,z])=>sample(x/metres,z/metres)*metres);
     const grade=Math.max(...base);
     if(id===335689529 || id===82291009) towerGrade=grade;
+    if(id===chapel)chapelGrade=grade;
     const floors=Math.max(1,levels);
     color.set(id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
@@ -110,7 +112,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const a=ring[k], b=ring[(k+1)%ring.length];
         const [x,z,h]=points[a], [X,Z]=points[b];
         const length=Math.hypot(X-x,Z-z);
-        const n=id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
+        const n=id===chapel || id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
           const y=high ? h+grade : base[i]-1.5;
           put(walls,points[i][0],y,points[i][1],i===a?0:n,(y-grade)*floors/h,high?1:.52);
@@ -140,6 +142,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     })));
   }
   if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
+  if(chapelGrade!==undefined)group.add(mission(chapelGrade,+site));
   if(+site===1466)group.add(mission(sample(.037,-.195)*metres));
   return group;
 }
@@ -242,7 +245,11 @@ function landmark(values,map){
 }
 
 // OSM 368488495. NPS reports 110 by 33 feet. Vertical details are estimates.
-function mission(grade){
+function mission(grade,site=1466){
+  const [east,south,rotation]={
+    1466:[1.7,-84.5,-.475],14661:[89.5,-55.8,-.075],
+    14662:[-88.5,-36.6,-.097],14664:[70.5,-85,-.15],14665:[150.6,13,-.18]
+  }[site];
   const values=[], stone=0xc9a781, trim=0xefd4ae, shadow=0x46352c;
   const pt=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
   function put(shape,x,y,z,color){
@@ -251,13 +258,51 @@ function mission(grade){
       pt.fromBufferAttribute(shape.attributes.position,shape.index.getX(i));
       pt.x+=x;pt.y+=y;pt.z+=z;
       const u=(pt.x+pt.z)/5,v=(pt.y+.09*pt.z)/5;
-      pt.applyAxisAngle(axis,-.475);
-      values.push(pt.x+1.7,pt.y+grade,pt.z-84.5,u,v,c.r,c.g,c.b);
+      pt.applyAxisAngle(axis,rotation);
+      values.push(pt.x+east,pt.y+grade,pt.z+south,u,v,c.r,c.g,c.b);
     }
     shape.dispose();
   }
   const box=(x,y,z,w,h,d,c=stone)=>put(new THREE.BoxGeometry(w,h,d),x,y,z,c);
   const dome=(x,y,z,r,c)=>put(new THREE.SphereGeometry(r,32,12,0,Math.PI*2,0,Math.PI/2),x,y,z,c);
+  function entry(x,z){
+    box(x,1.5,z,.45,3,2.4,shadow);
+    put(new THREE.CylinderGeometry(1.2,1.2,.45,20).rotateZ(Math.PI/2),x,3,z,shadow);
+  }
+  if(site===14661){
+    for(const z of [-6,6]){
+      box(3,11,z,5.8,4,5.6);
+      for(const h of [10,13,17])box(3,h,z,6.1,.4,5.9,trim);
+      for(const x of [1,5])for(const dz of [-2,2])box(x,15,z+dz,1.5,4,1.5);
+      dome(3,17,z,2.64,trim);
+    }
+    entry(-.13,0);
+    put(new THREE.CylinderGeometry(4.3,4.5,3,12),19,11,0,stone);
+    dome(19,12.5,0,4.35,trim);
+    box(19,17,0,1.1,2,1.1);
+    dome(19,18,0,.7,trim);
+  }else if(site===14665){
+    for(let i=-32;i<=32;i++){
+      const h=1.1+1.5*Math.cos(i*Math.PI/32);
+      box(.35,6.7+h/2,i*.2,1.2,h+.6,.21,trim);
+    }
+    entry(-.32,0);
+    for(const z of [-4,-2,2,4]){
+      box(-.45,3,z,.5,6,.45,trim);
+      box(-.45,5.9,z,.75,.4,.65);
+    }
+    box(-.38,5.4,0,.35,1.3,1.3,shadow);
+    box(-.3,4.4,0,.85,.3,10,trim);
+  }else if(site===14662 || site===14664){
+    const h=site===14662?5:6;
+    entry(0,0);
+    for(const z of [-2.4,0,2.4])box(0,h+1.15,z,1,2.7,.82,trim);
+    box(0,h+2.55,0,1,.65,5.7,trim);
+    for(const z of [-1.1,1.1])box(0,h+3.8,z,1,2.1,.7,trim);
+    box(0,h+5,0,1,.7,3,trim);
+    for(const z of [-1.2,0,1.2])
+      put(new THREE.CylinderGeometry(.28,.55,.9,12),0,h+(z?1.5:3.9),z,shadow);
+  }else{
   box(16.75,4,0,33.5,12,10);
   box(25,3.8,3,15,11.5,15);
   box(16.75,10,0,34,.5,10.6,trim);
@@ -281,6 +326,7 @@ function mission(grade){
   put(new THREE.CylinderGeometry(1.4,1.4,.45,24).rotateZ(Math.PI/2),-.4,4,0,shadow);
   box(-.42,7.4,0,.3,1.8,1.45,shadow);
   for(const y of [5.8,9.5])box(-.55,y,0,.65,.36,6.8);
+  }
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
   const ctx=canvas.getContext('2d');

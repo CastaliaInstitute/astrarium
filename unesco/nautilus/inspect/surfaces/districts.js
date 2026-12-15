@@ -44,5 +44,66 @@ export const districts = {
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y325_TX_Central_B2_2017.tif",
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x54y325_TX_Central_B2_2017.tif"
     ]
+  },
+  "14661": {
+    "lon": -98.4922304,
+    "lat": 29.3905625,
+    "url": "surfaces/district-14661.f32",
+    "west": -98.4984233935278,
+    "south": 29.385166577817653,
+    "lonStep": 1.0321655879679278e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x54y326_TX_Central_B2_2017.tif"
+    ]
+  },
+  "14662": {
+    "lon": -98.450172,
+    "lat": 29.317886,
+    "url": "surfaces/district-14662.f32",
+    "west": -98.45636057703945,
+    "south": 29.312490077817653,
+    "lonStep": 1.0314295065751976e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y325_TX_Central_B2_2017.tif"
+    ]
+  },
+  "14664": {
+    "lon": -98.4561201,
+    "lat": 29.3322251,
+    "url": "surfaces/district-14664.f32",
+    "west": -98.46230954712688,
+    "south": 29.32682917781765,
+    "lonStep": 1.0315745211452675e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y325_TX_Central_B2_2017.tif"
+    ]
+  },
+  "14665": {
+    "lon": -98.4878179,
+    "lat": 29.4258433,
+    "url": "surfaces/district-14665.f32",
+    "west": -98.49401304338086,
+    "south": 29.420447377817652,
+    "lonStep": 1.0325238968102163e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x54y326_TX_Central_B2_2017.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y326_TX_Central_B2_2017.tif"
+    ]
   }
 };
