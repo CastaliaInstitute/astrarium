@@ -1089,5 +1089,27 @@ export const landforms = {
     "landscapeNote": "Compare the broad flat mountaintop with the steep-sided valleys carved into the plateau by ice. The summit is interpolated to a mapped elevation of 806 m within the 30 m terrain grid.",
     "summitMetres": 806,
     "summitNode": 4207809160
+  },
+  "1186": {
+    "lat": 29.26841,
+    "lon": 30.02321,
+    "basis": "Whale Valley · fossil trail",
+    "span": 280,
+    "viewAngle": 0,
+    "terrainScale": 80,
+    "elevationGrid": {
+      "url": "surfaces/landform-1186.f32",
+      "width": 221,
+      "height": 221,
+      "west": 29.99277777777778,
+      "south": 29.237777777777776,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.84,
+    "landscapeNote": "Compare the long vertebrae of Basilosaurus with the shorter spine of Dorudon. Both skeletons are illustrative reconstructions at approximate life scale beside the visitor path. Their positions and bone arrangements are estimated. The separate skull model shows the actual WH074 specimen. Trail © OpenStreetMap contributors, ODbL · way 79473834.",
+    "blocks": "1186",
+    "surveyGround": true,
+    "course": 0
   }
 };

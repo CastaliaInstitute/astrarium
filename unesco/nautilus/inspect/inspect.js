@@ -7,12 +7,12 @@ import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=2';
-import { landforms } from './surfaces/landforms.js?v=peaks-1';
+import { landforms } from './surfaces/landforms.js?v=whales-1';
 import { createFossilViewer } from './fossils.js?v=rock-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=peaks-1';
+import { createEarthApproach } from './earth-approach.js?v=whales-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -86,7 +86,7 @@ const inspectionFeatures = {
   '310': 'Look for the painted animals overhead in the ceiling replica.',
   '1497': 'In the E surface close-up, look beside the yellow scale marker for shallow impressions in the rock.',
   '1285': 'Choose the fossil tree specimen to inspect the preserved plant material.',
-  '1186': 'After the valley flyover, inspect the long snout and teeth of Basilosaurus isis, an early whale recovered from these former seabeds.',
+  '1186': 'Follow the ribs to the long vertebrae of Basilosaurus. Compare them with the shorter backbone of Dorudon on the second bed, then inspect the teeth on the separate Basilosaurus skull scan.',
 };
 
 const stopList = $('stops');
@@ -363,6 +363,12 @@ const townCentres = {
 const detailPlacements = new Map();
 
 function sitePlacement(id, model, stop) {
+  // An unlocated museum object belongs to the preceding inspection. Keep
+  // the flight origin there without mounting the outdoor mesh in the viewer.
+  if(simulator && model?.specimen && !anchors[model.filename] && (landforms[id] || landmarks[id] || townCentres[id])){
+    const {lat,lon,basis}=sitePlacement(id,undefined,stop);
+    return {lat,lon,basis};
+  }
   const survey = simulator && catalog.get(id)?.models.find(candidate =>
     (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
   const object = !model && simulator && catalog.get(id)?.models.find(item =>
@@ -1227,7 +1233,7 @@ function beginInspection(arrival = false) {
 }
 
 function terrainDuration() {
-  return anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
+  return anchor?.blocks==='1186' ? 31000 : anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
 }
 
 // Keep the escort clear of the corner towers while maintaining its apparent
@@ -1241,6 +1247,21 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='1186'){
+      const step=THREE.MathUtils.smootherstep;
+      const near=step(progress,0,.25);
+      const exit=step(progress,.87,1);
+      const across=step(progress,.23,.68);
+      const x=-7.9+13.45*across+3.1*step(progress,.714,.91);
+      const z=-1.6+1.35*Math.sin(across*4)+3*step(progress,.55,.672);
+      const height=earth.inspectionGroundHeight(x/scale,z/scale);
+      aim.set(x/scale,(Number.isFinite(height)?height:0)+.10/scale,z/scale);
+      const wide=Math.max(1,.83/camera.aspect);
+      pose.azimuth=-1.18+1.8*progress;
+      pose.elevation=.83+.36*near-.29*exit;
+      pose.distance=(68*(1-near)+wide*(4.6+2.1*Math.sin(across*Math.PI)-1.15*across+4.8*step(progress,.49,.6)*(1-step(progress,.615,.71)))+32*exit)/scale;
+      return;
+    }
     if(anchor.blocks==='514'){
       const close=THREE.MathUtils.smootherstep(t,0,.28)*(1-THREE.MathUtils.smootherstep(t,.76,1));
       const angle=-1.18-t*.89;
@@ -1877,7 +1898,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.blocks==='514' ? .012 : anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.blocks==='1186' ? .009 : anchor.blocks==='514' ? .012 : anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.cliffPalace && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);

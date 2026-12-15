@@ -1,6 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 
 export async function streetData(id, signal) {
+  if(String(id)==="1186")return {build:(await import("./whales.js?v=1")).whales};
   if(String(id)==="514")return {build:(await import("./brodgar.js?v=1")).ring};
   if(String(id)==="27")return {build:(await import("./cliff-palace.js?v=1")).palace};
   const [response,temple,lattice,sahel]=await Promise.all([
