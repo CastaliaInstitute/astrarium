@@ -697,6 +697,24 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     return;
   }
   modelList.value = model.filename;
+  const grid = terrainOnlyLayout(model, anchor);
+  if (grid) {
+    clearUpcoming();
+    // The landscape already contains the complete elevated surface. Keep only
+    // the flight state here. Do not decode or upload the old cropped mesh.
+    asset = new THREE.Object3D();
+    asset.visible = false;
+    asset.userData = {terrain:true, surveyVisible:false, headlightPower:.48, roof:grid.roof};
+    earth.placeSurface(grid.metres, grid.floor, grid.survey);
+    viewingEarth = false;
+    needsRender = true;
+    target.set(0,0,0);
+    Object.assign(motion, {azimuth:.7, elevation:.42, distance:3.2});
+    for (const button of cameraControls) button.disabled = button.id === 'pause';
+    if (fly) flyBy();
+    else status('Inspecting the site terrain');
+    return;
+  }
   if (model.objectView && !transit) pendingObject = requestId;
   status('Loading model…');
   try {
@@ -971,12 +989,23 @@ function previewBounds(bytes) {
   return Number.isFinite(radius) && radius > 0 ? bounds : null;
 }
 
+// Reuse one immutable survey descriptor for prediction and arrival. These
+// grids have no model footprint to flatten, crop, or drape a second time.
+const continuousSurvey = Object.freeze({regionalGround:true});
+function terrainOnlyLayout(model, location) {
+  if (!simulator || !model?.regionalGround || !location?.elevationGrid ||
+      !location.regionalImagery || !(location.rimGrid || location.cliffPalace)) return null;
+  return { metres:location.metresPerUnit, floor:0, survey:continuousSurvey,
+    roof:location.cliffPalace ? 55.3934326 / location.metresPerUnit : 0 };
+}
+
 function bufferStop(item) {
   if (fossils) fossils.preload(item?.[0]);
-  bufferModel(item);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
-  let layout;
+  let layout = terrainOnlyLayout(model, to);
+  if (layout) clearUpcoming();
+  else bufferModel(item);
   if (upcoming && model && !model.specimen && model.filename !== 'altamira-ceiling-replica-deutsches-museum.glb') {
     layout = upcoming.bytes.then(bytes => {
       const bounds = previewBounds(bytes);
@@ -2338,6 +2367,9 @@ async function start() {
         // midpoint of the crop extrema, supplies the local vertical origin.
         model.regionalGround = true;
         Object.assign(placement, {elevationGrid:southwest.cliff, surveyGround:true,
+          // Radius of the original 279 m square survey in metres. Preserve
+          // the camera scale independently of the optional atlas download.
+          metresPerUnit:Math.hypot(65535,26023,65535)*.00425726734/2,
           bearing:0, cliffPalace:true});
         delete placement.elevationMetres;
       }

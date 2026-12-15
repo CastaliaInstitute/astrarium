@@ -487,7 +487,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   function sameLayout(layout, metres, floor, survey, geographic) {
     if (!layout || layout.geographic !== geographic || layout.metres !== metres || layout.floor !== floor) return false;
     const other = layout.survey;
-    if (!survey || !other) return survey === other;
+    if (survey === other) return true;
+    if (!survey || !other || !survey.min || !other.min) return false;
     return survey.terrain === other.terrain && survey.regionalGround === other.regionalGround &&
       survey.scanSurface === other.scanSurface && survey.min.equals(other.min) && survey.max.equals(other.max);
   }
