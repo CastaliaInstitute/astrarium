@@ -1,12 +1,12 @@
 import {orbitalImagery} from './orbital-imagery.js'
 import {equipment} from './locations.js'
 import {crewTrails,untouched,isApollo,experiments,trailFocus} from './apollo-trails.js'
-import {regolith,suspension,ejecta} from './regolith.js'
+import {regolith,suspension,ejecta} from './regolith.js?v=416'
 import {landingHardware} from './hardware.js'
 import * as T from '../vendor/three.module.js'
 import {createLunarRover} from '../models/lunar-rover.js'
 
-import {R,direction,routeGeometry,offset,separation} from './navigation.js'
+import {R,direction,routeGeometry,offset,separation} from './navigation.js?v=416'
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.

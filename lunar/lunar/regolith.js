@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js'
-import {R} from './navigation.js'
-import {grids} from './site-grids.js'
+import {R} from './navigation.js?v=416'
+import {grids} from './site-grids.js?v=416'
 
 export const gravity=1.62
 const radius=R/1000
@@ -19,14 +19,21 @@ function bilinear(pixels,w,x,z,base=0) {
 export function elevationSource(image,samples) {
   const {width:w,height:h}=image
   const canvas=document.createElement('canvas')
-  canvas.width=w;canvas.height=h
-  const ctx=canvas.getContext('2d')
-  ctx.drawImage(image,0,0)
-  const rgba=ctx.getImageData(0,0,w,h).data
+  // Bound the temporary RGBA buffers even on phones with small canvas budgets.
+  const rows=64
+  canvas.width=w;canvas.height=rows
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  if(!ctx) throw Error('Elevation canvas unavailable')
   const global=new Uint8Array((w+1)*h)
-  for(let j=0;j<h;j++) {
-    for(let i=0;i<w;i++) global[j*(w+1)+i]=rgba[(j*w+i)*4]
-    global[j*(w+1)+w]=global[j*(w+1)]
+  for(let y=0;y<h;y+=rows){
+    const size=Math.min(rows,h-y)
+    ctx.drawImage(image,0,y,w,size,0,0,w,size)
+    const rgba=ctx.getImageData(0,0,w,size).data
+    for(let j=0;j<size;j++){
+      const row=(y+j)*(w+1)
+      for(let i=0;i<w;i++) global[row+i]=rgba[(j*w+i)*4]
+      global[row+w]=global[row]
+    }
   }
   canvas.width=canvas.height=1
   return createSurvey(global,w,h,samples)
@@ -56,7 +63,7 @@ export function createSurvey(global,w,h,samples) {
     const v=clamp((.5-Math.asin(clamp(y,-1,1))/Math.PI)*h-.5,0,h-1.00001)
     return mix(bilinear(global,w+1,u<0?u+w:u,v)*22000/255-11000,high,blend)
   }
-  return {height,patches,samples}
+  return {height,patches,samples,global,width:w,rows:h}
 }
 
 // Native landing grids, with identical east/south projection for the tyres and GPU.

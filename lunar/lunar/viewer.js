@@ -1,9 +1,9 @@
 import {equipment} from './locations.js'
-import {arrivalAltitude,fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
-import {elevationSource} from './regolith.js'
-import {grids} from './site-grids.js'
+import {arrivalAltitude,fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js?v=416'
+import {elevationSource} from './regolith.js?v=416'
+import {grids} from './site-grids.js?v=416'
 import {isApollo} from './apollo-trails.js'
-import {surfaceScene} from './surface.js'
+import {surfaceScene} from './surface.js?v=416'
 import {createLunarRover} from '../models/lunar-rover.js'
 import * as THREE from '../vendor/three.module.js'
 
@@ -410,11 +410,22 @@ function drawMap(y,x) {
 }
 
 async function init() {
-  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true})
+  const mobile=navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches
+  try {
+    renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:true})
+  } catch {
+    throw Error('WebGL 2 could not start on this device.')
+  }
+  const compact=mobile || renderer.capabilities.maxTextureSize<8192
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    pause()
+    showFailure(Error('Graphics memory or the WebGL connection was lost.'))
+  })
   const canvas = renderer.domElement
   canvas.tabIndex=-1
   stage.prepend(canvas)
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.5:2))
   new ResizeObserver(() => {
     renderer.setSize(stage.clientWidth,stage.clientHeight)
     draw()
@@ -455,27 +466,69 @@ async function init() {
     neutral.needsUpdate=true
     return neutral
   })
-  const surveyData=fetch(new URL('sites.i16',import.meta.url)).then(async response=>{
-    if(!response.ok) throw Error('Lunar survey tiles unavailable')
-    const samples=new Int16Array(await response.arrayBuffer())
-    for(const [name,,lat,lon] of sites) {
-      const [y,x,base,n,height]=grids[name]
-      if(y!==lat || x!==lon || samples[base+(n*n+n)/2]!==height) throw Error('Invalid lunar grid: '+name)
+  async function surveyData(){
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const url=new URL('sites.i16?v=416',import.meta.url)
+        if(attempt) url.searchParams.set('retry',Date.now())
+        const response=await fetch(url,{cache:attempt?'reload':'default'})
+        if(!response.ok) throw Error('HTTP '+response.status)
+        const samples=new Int16Array(await response.arrayBuffer())
+        let expected=0
+        for(const [name,,lat,lon] of sites){
+          const [y,x,base,n,height]=grids[name]
+          expected+=n*n
+          if(y!==lat || x!==lon || samples[base+(n*n+n)/2]!==height) throw Error('Invalid grid '+name)
+        }
+        if(samples.length!==expected) throw Error('Incomplete survey')
+        return samples
+      }catch(error){
+        if(attempt) throw Error('The landing-site survey could not be loaded. Check your connection and retry.')
+      }
     }
-    return samples
-  })
-  const [map,normalMap,displacementMap,soil,samples] = await Promise.all([
-    ...['moon.jpg','slopes.webp','global-lola.png'].map(file => loader.loadAsync(new URL(file,import.meta.url).href)),soilLayer,surveyData])
+  }
+  async function texture(file,small=compact){
+    const name=small?'half-'+file:file
+    try{return await loader.loadAsync(new URL(name,import.meta.url).href)}
+    catch{
+      if(!small) return texture(file,true)
+      try{return await loader.loadAsync(new URL(name+'?retry='+Date.now(),import.meta.url).href)}
+      catch{throw Error('The lunar map '+name+' could not be loaded.')}
+    }
+  }
+  async function reliefData(){
+    const samples=await surveyData()
+    for(const small of renderer.capabilities.maxTextureSize<5760?[true]:[false,true]){
+      const source=await texture('global-lola.png',small)
+      try{
+        const survey=elevationSource(source.image,samples)
+        // One byte per elevation instead of an RGBA texture and mip chain.
+        const {global,width,rows:height}=survey
+        const pixels=new Uint8Array(width*height)
+        for(let y=0;y<height;y++){
+          const row=y*(width+1)
+          pixels.set(global.subarray(row,row+width),(height-1-y)*width)
+        }
+        const displacementMap=new THREE.DataTexture(pixels,width,height,THREE.RedFormat)
+        displacementMap.magFilter=displacementMap.minFilter=THREE.LinearFilter
+        displacementMap.needsUpdate=true
+        return {survey,displacementMap}
+      }catch(error){
+        if(small) throw Error('There was not enough graphics memory to read the elevation map.')
+      }finally{source.dispose()}
+    }
+  }
+  const [{survey,displacementMap},map,normalMap,soil]=await Promise.all([
+    reliefData(),texture('moon.jpg'),texture('slopes.webp'),soilLayer])
   soil.flipY=false
   soil.wrapS=soil.wrapT=THREE.RepeatWrapping
   soil.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
   map.colorSpace = THREE.SRGBColorSpace
   const relief = 22/1737.4
-  moon = new THREE.Mesh(new THREE.SphereGeometry(1,720,360),
+  moon = new THREE.Mesh(new THREE.SphereGeometry(1,compact?360:720,compact?180:360),
     new THREE.MeshStandardMaterial({map,normalMap,displacementMap,
       displacementScale:relief, displacementBias:-relief/2,roughness:1}))
   scene.add(moon)
-  const survey=elevationSource(displacementMap.image,samples)
   surface=surfaceScene({map,normalMap,displacementMap,soil,survey},sites,label=>{
     if(!driving) return
     get('vehicle').textContent=label
@@ -488,7 +541,15 @@ async function init() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.search.includes('manual')) play.click()
   else get('flightDrawer').open=true
 }
-init().catch(error => {
+function showFailure(error){
   console.error(error)
-  get('status').textContent = 'Unable to load terrain. Check WebGL 2 support and reload.'
-})
+  const status=get('status')
+  status.hidden=false
+  status.textContent=(error.message||'The lunar simulator could not start.')+' '
+  const retry=document.createElement('button')
+  retry.textContent='Retry'
+  retry.style.pointerEvents='auto'
+  retry.onclick=()=>location.reload()
+  status.append(retry)
+}
+init().catch(showFailure)
