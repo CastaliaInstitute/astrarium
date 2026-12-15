@@ -135,4 +135,17 @@ Run `node scripts/build_nautilus_puppets.cjs --check`, `node scripts/build_chich
 
 The five settings are Nautilus at the airfield, Sacred Cenote, ball court, El Castillo and equinox descent. Press 1 through 5 to choose one, or use the left and right arrows. Space plays, holds or replays motion within that setting. On a touch controller, tap the outer quarters to change settings or the centre to play or pause. F requests fullscreen and H reveals the source credits. Live performers supply the characters and voices. These cues are manual.
 
-For rear projection, use a taut translucent screen. Hold the cutouts near its back surface with rods from below. Mask the lower edge and keep performers' faces and hands out of the light path. Have an adult set up the projector and keep children away from the lens. For a TV, hold the figures in front with a gap to protect the panel. Test [Lula's broad wings](https://astrarium.castalia.institute/puppets/nautilus/shadow/broad.pdf) against the sky and the foreground from the farthest audience seat.
+For painted figures, rear-project onto a taut translucent screen. Work on the audience side and aim soft side lights at the puppet faces, keeping spill off the screen. For silhouettes, hold the cutouts near the back surface with rods from below. Mask the lower edge and keep performers' faces and hands out of the light path. Have an adult set up the projector and keep children away from the lens. For a TV, hold the figures in front with a gap to protect the panel. Test [Lula's broad wings](https://astrarium.castalia.institute/puppets/nautilus/shadow/broad.pdf) against the sky and the foreground from the farthest audience seat.
+
+## Optional puppet camera
+
+[Set up at the cenote](https://astrarium.castalia.institute/puppets/chichen-itza/?stage=2&camera). Press K in any physical stage scene to open setup. Use a camera facing the stage from the audience side. Frame the playing area tightly, keeping faces out of view. A bright, solid colour against a different background works best. Try a magenta fabric patch about 50 mm across when framing a 2.26 m wide screen.
+
+1. Choose Start camera. Only video is requested. The browser processes frames locally without recording or uploading them.
+2. Tap the patch in the preview. Move it and check the white ring follows. If the ring jumps to the background, change the patch or reframe. Select Perform.
+3. Move the puppet roughly a tenth of the camera view. Scene 2 responds with ripples, scene 3 starts a rally, and the other settings play their current motion once. Use the arrow keys to change settings. Space remains the manual cue.
+4. Press K to recalibrate, or Escape to release the camera. Hiding the tab also releases the camera. On touch devices, press and hold the stage for one second during tracking to reopen setup and choose Stop and close.
+
+This prototype tracks a single colour region, so similar colours in the scenery or clothing can trigger it. Test in the room before inviting performers. Use a test patch on a rod for setup. The stage stays usable without camera permission. Run `node scripts/check_puppet_camera.cjs` for the synthetic video test.
+
+The default full-colour scenery lifts shadows and midtones. Append `&brightness=1` for original brightness, `&brightness=1.45` for the default, or `&brightness=1.8` for a stronger lift. Check a bright scene and the sunset before settling on a value.
