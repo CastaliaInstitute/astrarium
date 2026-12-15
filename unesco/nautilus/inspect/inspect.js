@@ -259,6 +259,7 @@ function siteImagery(lat, lon, model, span) {
 // Flight targets inside extensive properties. Preserve the catalog reference
 // point and prefer the survey origin whenever a registered model is available.
 const landmarks = {
+  '575': [17.4082017,103.2433729,'Wat Pho Si Nai excavation · OpenStreetMap node 685223269',190,{viewAngle:-.68,closeElevation:1.02,terrainScale:145,surveyGround:true,landscapeNote:'The Wat Pho Si Nai excavation lies in the village east of Ban Chiang National Museum. Look for the temple compound among the houses. Coordinates © OpenStreetMap contributors, ODbL.'}],
   // UNESCO component 1723-003, https://whc.unesco.org/en/list/1723/maps/
   '1723': [-29.522, 31.086, 'Sibhudu Cave', 395],
   '286': [41.90222, 12.45333, 'St Peter’s Basilica', 465],
@@ -351,7 +352,7 @@ function sitePlacement(id, model, stop) {
   const focus = simulator && !model && landmarks[id];
   const town = simulator && !model && townCentres[id];
   const placement = town && {lat:town[0],lon:town[1],basis:town[2],course:town[3],note:town[4],
-    blocks:id,span:475,terrainScale:145,surveyGround:true} || simulator && !model && landforms[id] || (focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
+    blocks:id,span:475,terrainScale:145,surveyGround:true} || simulator && !model && landforms[id] || (focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3], ...focus[4]} :
     anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename]);
   const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
     Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -2285,6 +2286,16 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    const jar='study-banchiang.glb';
+    previews[jar]='specimens/'+jar;
+    placements[jar]={lat:landmarks[575][0],lon:landmarks[575][1],basis:'Ban Chiang culture · comparative museum study'};
+    catalog.get('575')?.models.push({
+      filename:jar,name:'Ban Chiang · Red-painted jar',specimen:true,sculpture:true,objectView:[0,3.01,0,1.74],
+      notes:'Look for white dots beside the red bands and diamonds at the neck. This 27.6 cm jar represents Ban Chiang culture, 300 BCE–200 CE. Its exact findspot is unconfirmed. The profile is reconstructed from one photograph. The mirrored rear and interior are illustrative.',
+      credit:'The Metropolitan Museum of Art · 1987.424.9 · CC0 photograph · reconstructed form',
+      license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',
+      source:'https://www.metmuseum.org/art/collection/search/37408',download:previews[jar]
+    });
     // Keep these normalized studies separate from the georeferenced landscape.
     for (const [id,key,name,file,author,view,notes] of [
       ['286','pieta','Michelangelo’s Pietà','Piet%C3%A0_(Michelangelo)','Scan the World',[0,2.54,0,2.28],
