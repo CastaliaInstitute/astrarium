@@ -40,7 +40,7 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: {},
+    uniforms: {hazeStrength:{value:1}},
     vertexShader: `
       varying float reach;
       varying vec3 surfaceNormal, eye;
@@ -53,12 +53,13 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
       }
     `,
     fragmentShader: `
+      uniform float hazeStrength;
       varying float reach;
       varying vec3 surfaceNormal, eye;
       void main() {
         float facing = abs(dot(normalize(surfaceNormal), normalize(eye)));
         float fade = smoothstep(0., .10, reach) * (1. - smoothstep(.3, 1., reach));
-        gl_FragColor = vec4(.75, .89, 1., .23 * (0.25 + 0.75 * facing) * fade);
+        gl_FragColor = vec4(.75, .89, 1., .23 * hazeStrength * (0.25 + 0.75 * facing) * fade);
       }
     `,
   });
@@ -70,7 +71,8 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
     return { lens, light, beam };
   });
 
-  function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward, placement) {
+  function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward, placement, hazeStrength = 1) {
+    haze.uniforms.hazeStrength.value = hazeStrength;
     ship.visible = show;
     if (show) {
       const framing = framingDistance(distance);

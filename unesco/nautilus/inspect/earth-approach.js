@@ -2,7 +2,7 @@ import { balanceLayers } from './imagery-balance.js?v=1';
 import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=2';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js?v=mesa-2';
+import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
 import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=precision-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
@@ -139,6 +139,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const contactMap = { value: null }, contactScale = { value: 0 };
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
+  const rakingLight = {value:false};
   const canyonScale = { value:0 };
   const cliffScale = { value:0 };
   const lamps = { value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)] };
@@ -154,7 +155,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, lamps, lampAxes });
+    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, rakingLight, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -164,6 +165,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
+      uniform bool rakingLight;
       uniform float contactScale, ledgeScale, cliffScale, canyonScale;
       float rockHash(vec2 p) {
         vec3 q = fract(p.xyx * .1031);
@@ -206,6 +208,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           float grain = fract(52.982 * fract(dot(floor(p * 14.), vec2(.06711,.00584))));
           vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
           aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
+        }
+        if (rakingLight) {
+          // Illuminate the measured surface from the northwest. Fade toward
+          // the lower-resolution background so the grid boundary stays quiet.
+          vec3 n = normalize(terrainNormal);
+          float slope = dot(n.xz, vec2(-.78,-.625));
+          float weight = 1.-smoothstep(.93,1.32,max(abs(terrainPoint.x),abs(terrainPoint.z)));
+          aerial.rgb *= 1.+weight*clamp(3.6*slope,-.45,.43);
         }
         if (canyonScale > 0.) {
           vec3 n = normalize(terrainNormal);
@@ -257,7 +267,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           vec3 ray=terrainPoint-lamps[i].xyz;
           float dist=max(length(ray),.00001);
           float cone=smoothstep(cos(.18),cos(.048),dot(ray/dist,lampAxes[i]));
-          aerial.rgb += vec3(.065,.078,.086)*cone*(1.-smoothstep(.8,1.4,dist/lamps[i].w));
+          aerial.rgb += vec3(.065,.078,.086)*(rakingLight ? .23 : 1.)*cone*(1.-smoothstep(.8,1.4,dist/lamps[i].w));
         }
         if (douroProjection.z > 0.) {
           vec2 metres = terrainPoint.xz * douroProjection.z;
@@ -301,7 +311,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { up, east, north } = frame(anchor);
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = anchor.grandCanyon ? 9 : survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
+    const span = anchor.earthwork ? 8 : anchor.grandCanyon ? 9 : survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
     const segments = anchor.cliffPalace || anchor.rimGrid ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
     // otherwise constructs several large JS arrays and rotates them in one task.
@@ -311,7 +321,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     // Preserve two-metre samples near the wall, spreading the outer rows
     // over the valley and plateau without increasing the mobile mesh budget.
     const core = anchor.rimGrid ? 400 : 0;
-    const spacing = 2 / modelMetres;
+    const spacing = (anchor.earthwork ? 1 : 2) / modelMetres;
     const outer = (span/2 - core*spacing) / (segments/2 - core);
     if (core) geometry.userData.spacing = {core, spacing, outer};
     function coord(i) {
@@ -669,6 +679,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       });
     }
+    rakingLight.value = Boolean(anchor.earthwork);
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;

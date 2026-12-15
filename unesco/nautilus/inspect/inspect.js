@@ -1,3 +1,4 @@
+import { earthworks } from './surfaces/earthworks.js';
 import { grandCanyon } from './surfaces/grand-canyon.js';
 import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
@@ -8,8 +9,8 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=rim-1';
-import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mesa-2';
+import { createEarthApproach } from './earth-approach.js?v=mounds-1';
+import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
 
@@ -1202,6 +1203,25 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.lerp(focus.multiplyScalar(asset.scale.x), close);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (anchor?.earthwork) {
+    const close = approach * (1 - depart);
+    const portrait = Math.max(1,.69/camera.aspect);
+    if (anchor.earthwork === '198') {
+      pose.azimuth = -.91 + 1.46*pass;
+      pose.elevation = .83 - .40*close;
+      pose.distance = THREE.MathUtils.lerp(1.61,.71,close)*portrait;
+      aim.set(-.05,.06,.42+.17*pass);
+    } else if (anchor.earthwork === '1435') {
+      pose.azimuth = .32 + .86*pass;
+      pose.elevation = 1.03 - .46*pass;
+      pose.distance = THREE.MathUtils.lerp(1.94,1.42-.75*pass,close)*portrait;
+      aim.set(.56-1.0*pass,.012,.10+.34*pass);
+    } else {
+      pose.azimuth = -.97 + 1.21*pass;
+      pose.elevation = .88 - .26*close;
+      pose.distance = THREE.MathUtils.lerp(2.03,1.08,close)*portrait;
+      aim.set(.24+.31*pass,.01,-.36-.48*pass);
+    }
   } else if (anchor?.grandCanyon) {
     // Follow the rim from the canyon side, looking back across its terraces.
     const close = approach * (1 - depart);
@@ -1711,7 +1731,7 @@ function render(now) {
   const projecting = projectorMode !== 'off' && asset?.visible;
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset) && !asset.userData.specimen && headlights.checked,
-    asset?.userData.headlightPower, undefined, forward);
+    asset?.userData.headlightPower, undefined, forward, undefined, anchor?.earthwork ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
@@ -2329,6 +2349,25 @@ async function start() {
       model.coverage = coverage + ' USGS 3DEP one-metre lidar resampled at two metres in the central area.';
       Object.assign(placements[file], {rimGrid:true, [key]:true, bearing:0, elevationGrid:grid, metresPerUnit:1000});
       delete placements[file].elevationMetres;
+    }
+  }
+  if (simulator) {
+    for (const [id,filename,focus,description] of [
+      ['198','cahokia-monks-mound-usgs-terrain-1m.glb',[0,185],
+        'Look for the stepped terraces of Monks Mound, then follow the southern ramp toward the plaza.'],
+      ['1435','poverty-point-earthworks-usgs-terrain-1m.glb',[-65,100],
+        'Follow the curved parallel ridges across the field, then look west toward the much taller Mound A.'],
+      ['1689','fort-ancient-usgs-terrain-1m.glb',[0,10],
+        'Follow the narrow earthen banks around the plateau and look for the ravines that bound the enclosure.'],
+    ]) {
+      const model = catalog.get(id)?.models.find(item => item.filename === filename);
+      if (!model || !placements[filename]) continue;
+      model.regionalGround = true;
+      model.coverage = description + ' One-metre USGS 3DEP terrain. Low-angle shading highlights slopes at true vertical scale.';
+      Object.assign(placements[filename], {rimGrid:true, earthwork:id, bearing:0, elevationGrid:earthworks[id], metresPerUnit:400,
+        regionalImagery:siteImagery(placements[filename].lat-focus[1]/111195,
+          placements[filename].lon+focus[0]/(111195*Math.cos(THREE.MathUtils.degToRad(placements[filename].lat))), null, 720)});
+      delete placements[filename].elevationMetres;
     }
   }
   anchors = placements;
