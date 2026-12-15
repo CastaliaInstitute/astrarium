@@ -1,5 +1,5 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=mogul-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=forts-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -466,6 +466,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
+      if(anchor.blocks==='255'){
+        const x=positions.getX(i)*modelMetres,z=positions.getZ(i)*modelMetres;
+        const delta=Math.max(Math.abs(x)-92,Math.abs(z+69)-102);
+        const stairs=-9*THREE.MathUtils.clamp((z-2)/30,0,1)*(1-smoothstep(Math.abs(x),20,46));
+        relief=lerp(stairs/modelMetres,relief,smoothstep(delta,0,38));
+      }
       if(tomb){
         const x=Math.abs(positions.getX(i)*modelMetres),z=Math.abs(positions.getZ(i)*modelMetres);
         const edge=anchor.blocks==='252' ? Math.max(x-160,z-58) : Math.max(x,z)-52;

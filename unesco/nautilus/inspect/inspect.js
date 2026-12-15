@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=mogul-1';
+import { createEarthApproach } from './earth-approach.js?v=forts-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -282,6 +282,9 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  231: [28.65588,77.238736,'Delhi · Lahori Gate',-1.57,'Follow the entry axis from Lahori Gate across the covered market to the drum house and public audience hall. The private pavilions lie along the river side of the fort.'],
+  251: [27.178976,78.022541,'Agra Fort · Diwan-i-Aam',0,'Look for the red courtyard of the Jahangiri Mahal near the river wall. The white arcades of the public audience hall stand to its north.'],
+  255: [27.094174,77.662879,'Fatehpur Sikri · Buland Darwaza',0,'Climb the southern stairs to the monumental gateway. The mosque stands on the west side of the open court. The smaller pale dome marks the tomb of Salim Chishti.'],
   252: [27.175025,78.042089,'Taj Mahal · riverfront terrace',0,'Follow the garden axis to the marble tomb. Four minarets frame the platform. The red sandstone mosque to the west is balanced by the matching building to the east.'],
   232: [28.593289,77.250648,'Humayun’s Tomb · garden mausoleum',0,'Look for the white double dome above the red sandstone arches. The crossing paths divide the garden into four sections and align with the entrances.'],
   668: [13.412452,103.866935,'Angkor Wat · Bakan',-1.57,'Follow the western approach past the libraries to the five towers. The central sanctuary rises above four corner towers. The enclosing galleries preserve scenes from Hindu epics.'],
@@ -366,7 +369,11 @@ function sitePlacement(id, model, stop) {
   const key = id + '/' + (model?.filename || '');
   if (!detailPlacements.has(key)) {
     // Keep the survey origin fixed. The West Ruin lies east of its grid centre.
-    if (model?.filename === 'aztec-ruins-usgs-terrain-1m.glb') {
+    if(location.blocks==='231'){
+      // The western gate is 470 m from the private audience hall.
+      const centre=location.lon+193/(111195*Math.cos(THREE.MathUtils.degToRad(location.lat)));
+      detailPlacements.set(key,{...location,regionalImagery:siteImagery(location.lat,centre,null,740)});
+    } else if (model?.filename === 'aztec-ruins-usgs-terrain-1m.glb') {
       const east = 207, north = 53;
       const lat = location.lat + north / 111195;
       const lon = location.lon + east / (111195 * Math.cos(THREE.MathUtils.degToRad(location.lat)));
@@ -763,7 +770,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (['232','252'].includes(anchor?.blocks) ? anchor.note+' The exterior follows mapped footprints and published dimensions. Arches, dome profiles and materials are illustrative.' : anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (['231','251','255'].includes(anchor?.blocks) ? anchor.note+' Selected structures reconstructed from OpenStreetMap footprints. Heights, materials, architectural details and some wall sections are approximate.' : ['232','252'].includes(anchor?.blocks) ? anchor.note+' The exterior follows mapped footprints and published dimensions. Arches, dome profiles and materials are illustrative.' : anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1183,6 +1190,20 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(['231','251','255'].includes(anchor.blocks)){
+      const delhi=anchor.blocks==='231',agra=anchor.blocks==='251';
+      const near=Math.sin(Math.PI*t);
+      const aspect=Math.max(1,.72/camera.aspect);
+      pose.azimuth=delhi?-1.59:agra?-.42-.22*t:.12-.35*t;
+      const height=(delhi?128-53*near:agra?109-67*near:120-53*near)*aspect;
+      const range=(delhi?115:agra?95:86)*aspect;
+      pose.distance=Math.hypot(height,range)/scale;
+      pose.elevation=Math.atan2(height,range);
+      if(delhi)aim.set((-58+520*t)/scale,12/scale,14*t/scale);
+      else if(agra)aim.set((92-82*t)/scale,9/scale,(166-174*t)/scale);
+      else aim.set(-36*t/scale,(31-21*t)/scale,(19-122*t)/scale);
+      return;
+    }
     if(anchor.blocks==='252'||anchor.blocks==='232'){
       const agra=anchor.blocks==='252';
       const close=Math.sin(Math.PI*t);
@@ -2029,7 +2050,7 @@ function render(now) {
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
   }
-  const separation=holdUntil && (anchor?.blocks==='252'||anchor?.blocks==='232')
+  const separation=holdUntil && ['231','232','251','252','255'].includes(anchor?.blocks)
     ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,

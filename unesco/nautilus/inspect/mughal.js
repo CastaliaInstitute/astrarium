@@ -2,7 +2,7 @@ import * as THREE from '/lcars/vendor/three.module.js';
 
 // East and south in metres. Mapped perimeter, dome diameter and peripheral
 // structures. Arcade spacing, profiles and surface decoration are illustrative.
-export function gardenTomb(data,metres){
+export function gardenTomb(data,metres,sample){
   const taj=data.site===252,g=new THREE.Group();
   g.name=taj?'Taj Mahal':'Humayun’s Tomb';
   g.userData.ownMaterials=true;
@@ -65,6 +65,10 @@ export function gardenTomb(data,metres){
       }
     }
   }
+  let mass,dx,dz,width;
+  if(data.buildings){
+    buildFort(data,g,metres,sample,{box,cyl,dome,kiosk,portal,add,ivory,sandstone,marble,black,shade});
+  }else{
   const foundation=taj?48:47;
   box(0,(y0-4)/2,0,foundation*2,y0+4,foundation*2,wall);
   box(0,y0-.27,0,foundation*2+1,.58,foundation*2+1,cap);
@@ -95,8 +99,9 @@ export function gardenTomb(data,metres){
     for(let row=0;row<2;row++)portal(cx,cz,a+TAU/8,y0+row*(top-y0)/2,taj?8.7:4.7,(top-y0)/2-.6,.85,wall);
   }
   const outline=new THREE.Shape(data.body.map(([x,z])=>new THREE.Vector2(x,-z)));
-  const mass=new THREE.ExtrudeGeometry(outline,{depth:top-y0,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,y0,0);
-  const [dx,dz,width]=data.dome,r=width/2;
+  mass=new THREE.ExtrudeGeometry(outline,{depth:top-y0,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,y0,0);
+  [dx,dz,width]=data.dome;
+  const r=width/2;
   cyl(dx,top,dz,r*.9,taj?9:6,taj?marble:sandstone);
   for(let i=0;i<3;i++)cyl(dx,top+i*.55,dz,r*(1-.033*i),.32,cap);
   dome(dx,taj?39:26,dz,r,taj?23:16.5,ivory,taj?6:3);
@@ -126,13 +131,23 @@ export function gardenTomb(data,metres){
     for(const [x,z,w] of data.corners)kiosk(x,top,z,w*.55,7.9,sandstone);
     for(const [x,z,w] of data.other)kiosk(x,top,z,w*.59,5.5,ivory);
   }
+  }
   const arch=new THREE.Shape();
   arch.moveTo(-.5,0);arch.lineTo(.5,0);arch.lineTo(.5,.54);
   arch.bezierCurveTo(.5,.82,.16,.87,0,1);
   arch.bezierCurveTo(-.16,.87,-.5,.82,-.5,.54);arch.closePath();
   const lathe=rows=>new THREE.LatheGeometry(rows.map(([x,y])=>new THREE.Vector2(x,y)),80);
   const curves=points=>lathe(new THREE.SplineCurve(points.map(([x,y])=>new THREE.Vector2(x,y))).getPoints(44).map(v=>[v.x,v.y]));
+  // Scalloped openings keep the colonnades transparent between piers.
+  const bay=new THREE.Shape();
+  bay.moveTo(-.5,1);bay.lineTo(-.5,.34);
+  for(let j=0;j<9;j++){
+    const l=Math.PI*(1-j/9),r=l-Math.PI/9,m=(l+r)/2;
+    bay.quadraticCurveTo(.57*Math.cos(m),.34+.69*Math.sin(m),.5*Math.cos(r),.34+.6*Math.sin(r));
+  }
+  bay.lineTo(.5,1);bay.closePath();
   const shapes={
+    spandrel:new THREE.ExtrudeGeometry(bay,{depth:1,bevelEnabled:false,curveSegments:4}).translate(0,0,-.5),
     stone:new THREE.BoxGeometry(),arch:new THREE.ShapeGeometry(arch,14),
     drum:new THREE.CylinderGeometry(1,1,1,48),bead:new THREE.SphereGeometry(1,12,8),
     minaret:new THREE.CylinderGeometry(.68,1,1,40),
@@ -158,7 +173,7 @@ export function gardenTomb(data,metres){
     map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;
     return new THREE.MeshLambertMaterial({map,color:c,side:THREE.DoubleSide});
   }
-  g.add(new THREE.Mesh(mass,material(wall)));
+  if(mass)g.add(new THREE.Mesh(mass,material(wall)));
   for(const [name,items] of groups){
     const mat=material();
     mat.onBeforeCompile=shader=>{
@@ -179,6 +194,7 @@ export function gardenTomb(data,metres){
     g.add(mesh);
   }
   for(const key in shapes)if(!groups.has(key))shapes[key].dispose();
+  if(data.buildings)return g;
   if(!taj && data.lattice){
     // Nina Garman's CC0 rendering of the central mihrab jali.
     const tex=new THREE.Texture(data.lattice);
@@ -215,4 +231,184 @@ export function gardenTomb(data,metres){
   areas.forEach(([x,y,z,w,d],i)=>shadows.setMatrixAt(i,new THREE.Matrix4().makeScale(w+8,1,d+8).setPosition(x,y,z)));
   g.add(shadows);
   return g;
+}
+
+// Mapped walls are segmented to follow the ground. Reconstructed court
+// buildings retain level floors and extend down to meet the terrain.
+function buildFort(data,g,metres,sample,parts){
+  const {box,cyl,dome,kiosk,portal,add,ivory,sandstone,marble,black,shade}=parts;
+  const delhi=data.site===231,agra=data.site===251,b=data.buildings;
+  g.name=delhi?'Red Fort':agra?'Agra Fort':'Fatehpur Sikri';
+  const ground=(x,z)=>sample(x/metres,z/metres)*metres;
+  const red=0x95462d,ochre=0xc4764e,cream=0xf6ddaf;
+  const pi=Math.PI;
+  for(const path of Object.values(data.walls)){
+    for(let j=1;j<path.length;j++){
+      const [x,z]=path[j-1],[X,Z]=path[j];
+      const length=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x);
+      const n=Math.ceil(length/16);
+      for(let i=0;i<n;i++){
+        const f=(i+.5)/n,u=x+(X-x)*f,v=z+(Z-z)*f;
+        const y=ground(u,v),h=delhi?THREE.MathUtils.lerp(25,17,THREE.MathUtils.smoothstep(u,0,465)):18;
+        box(u,y+(h-6)/2,v,length/n+.36,h+6,5,red,a);
+        box(u,y+h-.79,v,length/n+.41,1.38,5.7,sandstone,a);
+        box(u,y+h-2.5,v,length/n+.48,.52,5.5,ochre,a);
+        const count=Math.max(1,Math.round(length/n/2.2));
+        for(let k=0;k<count;k++){
+          const t=(i+(k+.5)/count)/n;
+          box(x+(X-x)*t,y+h+.57,z+(Z-z)*t,length/n/count*.71,1.17,4.95,sandstone,a);
+        }
+      }
+    }
+  }
+  function hall([x,z],w,d,h,col,a=0){
+    const y=ground(x,z);
+    box(x,y-1,z,w+2,4,d+2,col,a);
+    box(x,y+1.26,z,w+2.5,.52,d+2.5,marble,a);
+    const nx=Math.round(w/5),nz=Math.round(d/5);
+    for(let j=0;j<=nx;j++)for(let k=0;k<=nz;k++){
+      const u=(j/nx-.5)*w,v=(k/nz-.5)*d;
+      const xx=x+u*Math.cos(a)+v*Math.sin(a),zz=z-u*Math.sin(a)+v*Math.cos(a);
+      box(xx,y+h*.51,zz,.74,h,.74,col,a);
+      box(xx,y+h-1.73,zz,1.37,.74,1.37,cream,a);
+      box(xx,y+1.79,zz,1.18,.62,1.18,col,a);
+    }
+    box(x,y+h-1,z,w+1.2,1.65,d+1.2,col,a);
+    box(x,y+h,z,w+3,.41,d+3,cream,a);
+    box(x,y+h+.7,z,w+1.5,1.12,d+1.5,col,a);
+    box(x,y+h+1.31,z,w-1,.27,d-1,shade,a);
+    const at=(u,v)=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)];
+    for(const side of [-1,1]){
+      for(let j=0;j<nz;j++){
+        const [xx,zz]=at(side*w/2,((j+.5)/nz-.5)*d);
+        add('spandrel',xx,y+1.52,zz,d/nz,h-2,.6,col,a+side*pi/2);
+      }
+      for(let j=0;j<nx;j++){
+        const [xx,zz]=at(((j+.5)/nx-.5)*w,side*d/2);
+        add('spandrel',xx,y+1.52,zz,w/nx,h-2,.6,col,a+(side<0?pi:0));
+      }
+      for(const offset of [-.36,0,.36]){
+        const [xx,zz]=at(offset*w,side*d*.46);
+        box(xx,y+h+1.64,zz,w*.23,.38,1.65,col,a);
+      }
+      const [xx,zz]=at(side*w*.46,0);
+      box(xx,y+h+1.57,zz,.8,.41,d-1,col,a);
+    }
+  }
+  function gate([x,z],a,h){
+    const y=ground(x,z),col=red;
+    box(x,y+h/2-2,z,43,h+4,18,col,a);
+    for(const side of [1,-1]){
+      const xx=x+Math.cos(a)*19*side,zz=z-Math.sin(a)*19*side;
+      cyl(xx,y-4,zz,7.4,h+6,sandstone);
+      for(const f of [.34,.68,1])cyl(xx,y+h*f,zz,7.94,.69,ochre);
+      kiosk(xx,y+h+2,zz,4.87,8.6,red);
+      for(let k=0;k<3;k++){
+        const u=side*10;
+        portal(x+Math.cos(a)*u+Math.sin(a)*9,z-Math.sin(a)*u+Math.cos(a)*9,a,y+k*h/3,5,h/3-.36,.86,sandstone);
+      }
+    }
+    portal(x+Math.sin(a)*9,z+Math.cos(a)*9,a,y,15,h,2.1,sandstone,true);
+    for(let j=-3;j<=3;j++)kiosk(x+Math.cos(a)*j*3.42,y+h,z-Math.sin(a)*j*3.42,1.53,4.9,ivory);
+  }
+  if(delhi){
+    gate(b.gate,-pi/2,29);
+    gate(b.delhi,0,26);
+    const [x,z,w,d]=b.market,y=ground(x,z);
+    for(const side of [-1,1]){
+      box(x,y+3,z+side*9,w,15,11,red);
+      box(x,y+11,z+side*9,w+.5,.8,12,ochre);
+    }
+    for(let j=-7;j<=7;j++)for(const side of [-1,1]){
+      const xx=x+j*6.2;
+      portal(xx,z+side*14.5,side===1?0:pi,y,5.6,8.4,.64,red);
+      box(xx,y+11.58,z+side*9,5.8,.4,10,red);
+    }
+    box(x,y+11,z,w,2,9,sandstone);
+    for(let i=-5;i<=5;i++)cyl(x+i*8,y+12,z,1.6,.6,cream);
+    const [u,v]=b.drum,t=ground(u,v);
+    box(u,t+6,v,16,20,31,red);
+    for(let i=-2;i<=2;i++)portal(u-8,v+i*6,-pi/2,t,5.7,15,1,ochre);
+    hall(b.hall,22,54,12,sandstone,-.04);
+    for(const p of [b.private,b.rang,b.khas,b.mumtaz])hall(p,p[2]-2,p[3]-2,9,ivory);
+  }else if(agra){
+    gate(b.gate,-pi/2,23);
+    hall(b.hall,38,60,11,ivory,.19);
+    const [x,z]=b.palace;
+    const y=ground(x,z),a=.09;
+    const at=(u,v)=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)];
+    for(let k=0;k<4;k++){
+      const angle=a+k*pi/2;
+      const w=k%2?86:80, depth=k%2?40:43;
+      const X=x+Math.sin(angle)*(depth-9),Z=z+Math.cos(angle)*(depth-9);
+      box(X,y+4,Z,w,17,18,sandstone,angle);
+      box(X,y+12.6,Z,w+1,.54,19,cream,angle);
+      box(X,y+13.14,Z,w-.4,.65,18,red,angle);
+      for(let j=-6;j<=6;j++){
+        const u=j*5.65;
+        const outerX=X+Math.cos(angle)*u+Math.sin(angle)*9;
+        const outerZ=Z-Math.sin(angle)*u+Math.cos(angle)*9;
+        if(k!==3||Math.abs(j)>1){
+          portal(outerX,outerZ,angle,y+3,4.75,7.3,.7,sandstone);
+        }
+        for(const sign of [-1,1]){
+          box(X+Math.cos(angle)*u+Math.sin(angle)*8.6*sign,y+13.8,Z-Math.sin(angle)*u+Math.cos(angle)*8.6*sign,5.45,1.2,.52,ochre,angle);
+        }
+        const xx=X+Math.cos(angle)*u-Math.sin(angle)*9;
+        const zz=Z-Math.sin(angle)*u-Math.cos(angle)*9;
+        portal(xx,zz,angle+pi,y,5.43,10,.87,ochre);
+      }
+    }
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const [X,Z]=at(36*i,39*j);kiosk(X,y+13.5,Z,3.65,7,sandstone);
+    }
+    const [px,pz]=at(-40,0);
+    portal(px,pz,a-pi/2,y,17,18,2.6,red,true);
+    const [tx,tz]=b.tower,grade=ground(tx,tz);
+    cyl(tx,grade-5,tz,10,16,ivory);
+    kiosk(tx,grade+11,tz,7,12,marble);
+  }else{
+    // Jama Masjid precinct. The open court keeps its ground imagery.
+    const [x,z,w,d]=b.court;
+    for(let k=0;k<4;k++){
+      const a=k*pi/2,side=k%2?d:w,distance=(k%2?w:d)/2;
+      const count=Math.round(side/5);
+      for(let j=0;j<count;j++){
+        const u=side*((j+.5)/count-.5);
+        if(k===0&&Math.abs(u)<17)continue;
+        const X=x+u*Math.cos(a)+(distance+5)*Math.sin(a),Z=z-u*Math.sin(a)+(distance+5)*Math.cos(a);
+        box(X,2,Z,side/count+.05,15,10,sandstone,a);
+        box(X,9.7,Z,side/count+.08,.6,11,cream,a);
+        portal(X-5*Math.sin(a),Z-5*Math.cos(a),a+pi,0,side/count-.05,8.8,.8,red);
+      }
+    }
+    for(const p of [b.north,b.main,b.south]){
+      const [X,Z,W]=p;
+      box(X,7,Z,21,21,25.4,sandstone);
+      box(X,17.7,Z,22,.73,26,cream);
+      cyl(X,18,Z,W*.48,3,red);
+      dome(X,21,Z,W*.52,p===b.main?10:7,ivory,2);
+      portal(X+10.6,Z,pi/2,0,p===b.main?16:12,p===b.main?22:16,1.8,sandstone,true);
+    }
+    const [tx,tz,tw,td]=b.tomb;
+    box(tx,2,tz,tw,10,td,ivory);
+    for(let j=-2;j<=2;j++){
+      portal(tx+j*2.88,tz+td/2,0,.45,2.6,5.4,.42,ivory);
+    }
+    box(tx,7,tz,tw+3,.62,td+3,marble);
+    dome(tx,7.3,tz,4.4,5.3,ivory,1.6);
+    const h=40;
+    box(0,h/2-2,-5,38,h+4,14,sandstone);
+    portal(0,2,0,0,26,48,2.3,red,true);
+    for(const s of [-1,1]){
+      cyl(18*s,-3,0,3.2,44,red);
+      kiosk(18*s,41,0,3.2,6,marble);
+      for(let j=0;j<3;j++)portal(15.6*s,2,0,2+j*11,5.8,10,1.2,ochre);
+    }
+    for(let j=-6;j<=6;j++)kiosk(j*2.02,48,2,.93,3.3,ivory);
+    for(let j=0;j<42;j++){
+      box(0,-8.4+.1*j,32-j*.71,30,.2*(j+1),.74,ochre);
+      box(0,-8.21+.2*j,32.31-j*.71,30,.064,.13,cream);
+    }
+  }
 }
