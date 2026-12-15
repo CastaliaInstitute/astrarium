@@ -1,3 +1,4 @@
+import { landscapeImage } from '/lcars/landscape-cache.js';
 const tiles = new Map();
 const origin = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -15,9 +16,9 @@ function readTile(x, y, zoom, count) {
   if (!tiles.has(key)) {
     if (tiles.size >= 48) tiles.delete(tiles.keys().next().value);
     tiles.set(key, (async () => {
-      const response = await fetch(origin + key + '.png', { signal: AbortSignal.timeout(9000) });
-      if (!response.ok) throw new Error('Elevation tile HTTP ' + response.status);
-      const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
+      const blob = await landscapeImage(origin + key + '.png', AbortSignal.timeout(9000));
+      if (!blob) throw new Error('Missing elevation tile');
+      const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
       try {
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d', { willReadFrequently: true });

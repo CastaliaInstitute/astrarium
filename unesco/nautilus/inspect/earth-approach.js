@@ -1,8 +1,9 @@
+import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
-import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=regional-prebuffer-1';
-import { localWorldImagery } from './earth-imagery.js?v=wrap-1';
-import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=unesco-imagery-grid-1';
+import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
+import { localWorldImagery } from './earth-imagery.js?v=landscape-1';
+import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
 
@@ -129,12 +130,6 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     nextRegional = null;
   }
 
-  async function fetchOrtho(url, signal) {
-    const response = await fetch(url, { signal, priority: 'low' });
-    if (!response.ok) throw new Error('Regional imagery HTTP ' + response.status);
-    return response.blob();
-  }
-
   function bufferRegional(to) {
     clearRegionalBuffer();
     if (!to || navigator.connection?.saveData || !(to.elevationGrid || to.regionalImagery)) return;
@@ -143,7 +138,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     nextRegional = {
       anchor: to, controller,
       elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
-      ortho: to.regionalImagery && fetchOrtho(to.regionalImagery.url, signal).catch(() => null),
+      ortho: to.regionalImagery && landscapeImage(to.regionalImagery.url, signal, 'low').catch(() => null),
     };
   }
 
@@ -191,7 +186,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { up, east, north } = axes;
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = survey?.regionalGround ? 5 : survey || geographic ? 16 : 46;
+    const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
     const segments = survey?.regionalGround ? 512 : anchor.elevationGrid ? 256 : 64;
     const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
@@ -267,7 +262,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           settled();
         });
       };
-      Promise.resolve(buffered?.ortho).then(blob => {
+      Promise.resolve(buffered?.ortho ?? landscapeImage(detail.url, AbortSignal.timeout(12000)).catch(() => null)).then(blob => {
         if (current === request) loadDetail(blob ? URL.createObjectURL(blob) : detail.url);
         else clearTimeout(timeout);
       });
@@ -313,6 +308,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const previousImagery = ground.material.map;
       ground.userData.imagery = provider;
       imagery.colorSpace = THREE.SRGBColorSpace;
+      imagery.anisotropy = 4;
       ground.material.map = imagery;
       ground.visible = true;
       ground.material.color.set(0xd8dedb);

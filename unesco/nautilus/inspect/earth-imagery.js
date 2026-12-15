@@ -1,3 +1,4 @@
+import { landscapeImage } from '/lcars/landscape-cache.js';
 const origin = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
 const tileSize = 256;
 
@@ -26,10 +27,9 @@ export async function localWorldImagery(west, south, east, north) {
         for (let level = zoom; level >= Math.max(0, zoom - 3); level--) {
           const scale = 2 ** (zoom - level);
           const url = origin + [level, Math.floor(tileY / scale), Math.floor(tileX / scale)].join('/');
-          const response = await fetch(url, { signal });
-          if (response.status === 404 || response.status === 204) continue;
-          if (!response.ok) throw new Error('World Imagery tile HTTP ' + response.status);
-          const bitmap = await createImageBitmap(await response.blob());
+          const blob = await landscapeImage(url, signal);
+          if (!blob) continue;
+          const bitmap = await createImageBitmap(blob);
           try {
             const width = bitmap.width / scale, height = bitmap.height / scale;
             grid.drawImage(bitmap, tileX % scale * width, tileY % scale * height, width, height,

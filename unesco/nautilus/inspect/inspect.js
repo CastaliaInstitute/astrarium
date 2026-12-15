@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=unesco-imagery-grid-1';
+import { createEarthApproach } from './earth-approach.js?v=urban-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -177,15 +177,38 @@ function availableModels(id) {
     (!simulator || ((!model.points || model.triangles) && !pointOnlyPreviews.has(model.filename))));
 }
 
+function urbanImagery(lat, lon) {
+  const dy = 420 / 111195;
+  const dx = dy / Math.cos(THREE.MathUtils.degToRad(lat));
+  const west = lon - dx, east = lon + dx, south = lat - dy, north = lat + dy;
+  const params = new URLSearchParams({
+    bbox: [west, south, east, north].join(','), bboxSR: 4326, imageSR: 4326,
+    size: '2048,2048', format: 'jpg', f: 'image'
+  });
+  const url = 'https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?' + params;
+  return { west, south, east, north, url };
+}
+
+const urbanPlacements = new Map();
+
 function sitePlacement(id, model, stop) {
   const survey = simulator && catalog.get(id)?.models.find(candidate =>
     (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
   const placement = anchors[model?.filename] || (survey && anchors[survey.filename]);
-  if (Number.isFinite(placement?.lat) && Number.isFinite(placement?.lon) &&
-      Math.abs(placement.lat) <= 90 && Math.abs(placement.lon) <= 180) return placement;
-  return (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
-      Math.abs(stop.latitude) <= 90 && Math.abs(stop.longitude) <= 180 &&
-      { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
+  const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const location = valid(placement?.lat, placement?.lon) ? placement :
+    valid(stop?.latitude, stop?.longitude) && { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' };
+  if (!simulator || !location || location.regionalImagery || Math.abs(location.lat) > 84 ||
+      Math.abs(location.lon) > 179.9 || model?.specimen) return location;
+  const urban = /\b(city|cities|town|urban|historic cent(?:re|er)|cathedral|palace|abbey|metropolis|medina|venice|paris|rome|florence|london|prague|vienna)\b/i;
+  if (!urban.test(stop?.name)) return location;
+  // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
+  const key = id + '/' + (model?.filename || '');
+  if (!urbanPlacements.has(key)) {
+    urbanPlacements.set(key, { ...location, regionalImagery: urbanImagery(location.lat, location.lon) });
+  }
+  return urbanPlacements.get(key);
 }
 
 function modelForStop(models, filename) {
@@ -424,7 +447,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       normalized.add(room);
     } else if (!specimen) {
       const metric = surveyed || model.metricScale;
-      earth.placeSurface(metric ? sphere.radius : null, floor,
+      earth.placeSurface(anchor?.metresPerUnit ?? (metric ? sphere.radius : null), floor,
         metric ? { terrain: Boolean(terrain) && !regionalGround, drape: bareSurvey,
           regionalGround, alcove: model.alcove, root: normalized, min, max } : null);
     }
@@ -513,9 +536,18 @@ function beginInspection(arrival = false) {
   }
 }
 
+function terrainInspection(pose, aim, progress) {
+  pose.azimuth = .6 + .16 * THREE.MathUtils.clamp(progress, 0, 1);
+  pose.elevation = .67;
+  pose.distance = anchor?.regionalImagery ? 3.4 : 6.2;
+  aim.set(0, 0, 0);
+}
+
 function approachPose() {
-  if (!asset || asset.userData.caveCeiling || asset.userData.specimen) return null;
-  inspectionPose(0, asset.userData.terrain, false, trackingPose, trackingAim);
+  if (asset?.userData.caveCeiling || asset?.userData.specimen) return null;
+  if (asset) inspectionPose(0, asset.userData.terrain, false, trackingPose, trackingAim);
+  else if (simulator && anchor) terrainInspection(trackingPose, trackingAim, 0);
+  else return null;
   placeCamera(trackingCamera, trackingPose, trackingAim);
   return earth.worldPose(trackingCamera.position, trackingAim);
 }
@@ -639,7 +671,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
   view.updateMatrixWorld();
 }
 
-function fadeDrivewayFrame() {
+function fadeSceneFrame() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const frame = document.createElement('canvas');
   frame.width = canvas.width;
@@ -708,7 +740,7 @@ function render(now) {
     if (launch.elapsed >= launch.scene.duration) {
       const { from } = launch.scene;
       const { departure } = launch.flight;
-      fadeDrivewayFrame();
+      fadeSceneFrame();
       launch.scene.dispose();
       launch = null;
       playStop(from, departure);
@@ -742,6 +774,7 @@ function render(now) {
     navigation?.update(earth.drawTransit(renderer, camera.aspect, transit, progress));
     tourFrameReady();
     if (arrivalReady && progress >= 1) {
+      if (transit.arrival) fadeSceneFrame();
       transit = null;
       beginInspection(true);
     }
@@ -797,10 +830,7 @@ function render(now) {
   }
   if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
-      motion.azimuth = .6 + .16 * (1 - (holdUntil - now) / 6500);
-      motion.elevation = .67;
-      motion.distance = 6.2;
-      target.set(0, 0, 0);
+      terrainInspection(motion, target, 1 - (holdUntil - now) / 6500);
     } else {
       earth.draw(renderer, camera.aspect, holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
       tourFrameReady();

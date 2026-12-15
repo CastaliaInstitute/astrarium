@@ -1,3 +1,4 @@
+import { landscapeImage } from './landscape-cache.js';
 import * as THREE from './vendor/three.module.js';
 
 const radius = 6371000;
@@ -26,9 +27,8 @@ function surfacePoint(latitude, longitude, height) {
 }
 
 async function imageAt(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(8500) });
-  if (!response.ok) throw new Error('Terrain tile HTTP ' + response.status);
-  const data = await response.blob();
+  const data = await landscapeImage(url, AbortSignal.timeout(8500));
+  if (!data) throw new Error('Missing landscape tile');
   if (typeof createImageBitmap === 'function') return createImageBitmap(data);
   const image = new Image();
   const src = URL.createObjectURL(data);
