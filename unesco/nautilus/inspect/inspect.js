@@ -468,18 +468,25 @@ function advanceRoute() {
 
 function warmNextLeg(now) {
   if (playlist?.control !== 'simulator' || !anchor) return true;
-  const next = playlist.items[playlist.index + 1];
-  if (!next) return true;
-  const to = destination(...next);
-  if (!to || (anchor.lat === to.lat && anchor.lon === to.lon)) return true;
   const cached = playlist.terrainBuffer;
-  if (cached?.index === playlist.index && now < cached.nextCheck) return cached.ready;
+  if (cached?.index === playlist.index && now < cached.nextCheck) return cached.canAdvance;
+  let nextIndex = playlist.index + 1;
+  let to;
+  // Specimen close-ups share their site's coordinates. Start loading the next
+  // flight during the landscape pass and let the close-up start immediately.
+  for (; nextIndex < playlist.items.length; nextIndex++) {
+    to = destination(...playlist.items[nextIndex]);
+    if (to && (anchor.lat !== to.lat || anchor.lon !== to.lon)) break;
+  }
+  if (nextIndex === playlist.items.length) return true;
   const arc = flightArc(anchor, to);
-  const departure = asset && !asset.userData.caveCeiling && !asset.userData.specimen
+  const direct = nextIndex === playlist.index + 1;
+  const departure = direct && asset && !asset.userData.caveCeiling && !asset.userData.specimen
     ? earth.worldPose(camera.position, target) : null;
   const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now);
-  playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, ready };
-  return ready;
+  const canAdvance = !direct || ready;
+  playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, canAdvance };
+  return canAdvance;
 }
 
 function inspectionPose(local, terrain, cave, pose, aim) {
