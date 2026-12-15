@@ -1184,6 +1184,19 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'prambanan') {
+    // Follow the passage north. Keep the eye between the two rows even in portrait.
+    const close = unit(local, 1, 7) * (1 - unit(local, 12, 18));
+    const track = unit(local, 0, 19);
+    const focus = unit(local, 3, 9) * (1 - unit(local, 11, 17));
+    const scale = asset.scale.x;
+    aim.set((4 - 21 * focus) * scale, .015 + .115 * focus, (12 - 24 * track) * scale);
+    const dx = (14 + 15 * (1 - close)) * scale - aim.x;
+    const dz = (1 - 2 * track) * (1.52 + 1.13 * (1 - close)) - aim.z;
+    const dy = (.85 + .82 * (1 - close) - .60 * focus) * Math.max(1, .72 / camera.aspect);
+    pose.azimuth = Math.atan2(dx, dz);
+    pose.elevation = Math.atan2(dy, Math.hypot(dx, dz));
+    pose.distance = Math.hypot(dx, dy, dz);
   } else if (asset?.userData.monument === 'borobudur') {
     const close = approach * (1 - depart);
     const detail = unit(local, 4, 11) * (1 - unit(local, 14, 18));
@@ -1899,6 +1912,8 @@ async function start() {
         'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
         'From the west, follow the gaps between towers along the ridge. They let observers track where the Sun rose throughout the year. The reconstruction uses estimated dimensions within published ranges. Stair details, masonry and positions are approximate. The 30 m terrain grid smooths the crest.'],
+      ['642','prambanan','Prambanan · inner sanctuary',-7.75201246,110.491342,'555238515, 488891936–938, 488891940, 488891942 and 1264861037–38','https://prambanan.slemankab.go.id/candi-prambanan/',
+        'Follow the central passage between two rows of temples. The 47 m Shiva shrine rises between Brahma and Vishnu, opposite three smaller shrines dedicated to their mounts. The two Apit shrines mark the ends of the passage. The eight towers use mapped centres and published dimensions. Roof profiles, stairways and masonry are approximate. Sculptures, reliefs and outlying shrines are omitted.'],
       ['592','borobudur','Borobudur · galleries and upper stupas',-7.607953,110.203825,'122741626, 888702915–919 and 570627807–809','https://whc.unesco.org/en/list/592/',
         'Follow the square galleries up to three circular terraces. Look for the change from diamond to square openings among the 72 smaller stupas. The 35.4 m reconstruction uses mapped outlines. Masonry, railings, stairways and stupa profiles are approximate. Individual reliefs and statues are omitted. The carved spout is a separate scan.'],
       ['1667','kohker','Koh Ker · Prasat Prang',13.783159,104.537352,'995200574 and 378425773','https://whc.unesco.org/document/190173#page=34',
