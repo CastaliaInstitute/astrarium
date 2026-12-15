@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=focus-retry-1';
+import { createEarthApproach } from './earth-approach.js?v=arena-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1184,6 +1184,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'arena') {
+    const close = approach * (1 - depart);
+    const over = unit(local, 5, 15);
+    const scale = Math.max(1, .79 / camera.aspect);
+    pose.azimuth = -.84 + 1.66 * pass;
+    pose.elevation = THREE.MathUtils.lerp(.83, .23 + .94 * over, close);
+    pose.distance = THREE.MathUtils.lerp(3.25, 1.34 - .46 * over, close) * scale;
+    aim.set(.24 * (pass - .5), -.09 * over, .41 * close * (1 - over));
   } else if (asset?.userData.monument === 'prambanan') {
     // Follow the passage north. Keep the eye between the two rows even in portrait.
     const close = unit(local, 1, 7) * (1 - unit(local, 12, 18));
@@ -1912,6 +1920,12 @@ async function start() {
         'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
         'From the west, follow the gaps between towers along the ridge. They let observers track where the Sun rose throughout the year. The reconstruction uses estimated dimensions within published ranges. Stair details, masonry and positions are approximate. The 30 m terrain grid smooths the crest.'],
+      ['91','arena','Rome · Colosseum',41.8902213,12.4923257,135619555,'https://colosseo-roma.it/en/explore/coliseum/architecture/',
+        'Historical reconstruction. Count three tiers of arcades below the solid attic. Each tier repeats 80 bays. The continuous outer wall, seating and arena floor show an interpretation of the ancient building. The underground chambers and later damage are omitted.'],
+      ['38','arena','El Jem · Amphitheatre of Thysdrus',35.2964186,10.7069437,218657180,'https://www.patrimoinedetunisie.com.tn/en/monuments/the-amphitheatre-of-thysdrus-el-jem/overview/',
+        'Historical reconstruction. Follow the 64 bays around the three-storey facade and look down into the 64 by 39 metre arena. The model restores missing sections. Seats, columns and vault profiles are approximate.'],
+      ['829','arena','Pompeii · Amphitheatre',40.7512731,14.4951876,28916746,'https://pompeiisites.org/wp-content/uploads/PompeiiMAP.pdf#page=2',
+        'Historical reconstruction. Look for the paired stairways on the low exterior, then follow the seats below ground to the arena. The footprint and arena dimensions follow the park map. The six-metre recess, stairs, arches and seating are approximate.'],
       ['642','prambanan','Prambanan · inner sanctuary',-7.75201246,110.491342,'555238515, 488891936–938, 488891940, 488891942 and 1264861037–38','https://prambanan.slemankab.go.id/candi-prambanan/',
         'Follow the central passage between two rows of temples. The 47 m Shiva shrine rises between Brahma and Vishnu, opposite three smaller shrines dedicated to their mounts. The two Apit shrines mark the ends of the passage. The eight towers use mapped centres and published dimensions. Roof profiles, stairways and masonry are approximate. Sculptures, reliefs and outlying shrines are omitted.'],
       ['592','borobudur','Borobudur · galleries and upper stupas',-7.607953,110.203825,'122741626, 888702915–919 and 570627807–809','https://whc.unesco.org/en/list/592/',
@@ -1944,6 +1958,12 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'arena') {
+        placements[filename].bearing = {91:18.8, 38:-9.5, 829:60.9}[id];
+        if (id === '829') Object.assign(placements[filename], {
+          surveyGround:true, court:{x:0,z:0,ellipse:true,halfX:50,halfZ:34,depth:6}
+        });
+      }
       if (slug === 'tiwanaku') Object.assign(placements[filename], {
         surveyGround:true, court:{x:76.22,z:1,halfX:15,halfZ:17,depth:2.4}
       });

@@ -280,7 +280,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         const court = anchor.court;
         const dx = Math.abs(positions.getX(i) * modelMetres - court.x);
         const dz = Math.abs(positions.getZ(i) * modelMetres - court.z);
-        const edge = court.radius ? Math.hypot(dx,dz) - court.radius :
+        const edge = court.ellipse ? (Math.hypot(dx/court.halfX,dz/court.halfZ)-1)*court.halfZ :
+          court.radius ? Math.hypot(dx,dz) - court.radius :
           Math.max(dx - court.halfX, dz - court.halfZ);
         relief -= (court.depth + .08) * (1 - smoothstep(edge, -.02, .65)) / modelMetres;
       }
