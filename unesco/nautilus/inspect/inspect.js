@@ -41,7 +41,8 @@ const inspectionFeatures = {
   '243': 'Look closely at the guardian figure and the carved surface beside it.',
   '592': 'Look for the projecting stone spout among the carved horizontal bands.',
   '244': 'Compare the central face of the Trimurti with the profiles on either side.',
-  '27': 'At Spruce Tree House, look for the masonry rooms, window openings, and circular ceremonial chambers beneath the sandstone overhang.',
+  '27': 'At Spruce Tree House, look for rooms tucked under the sandstone roof. From the Cliff Palace overlook, follow the line of masonry along the alcove and look for circular kivas below.',
+  '353': 'At Aztec Ruins, inspect the reconstructed Great Kiva, then look for its circular outline in the plaza. At Pueblo Bonito, trace the arc of rooms around the open plazas.',
   '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
   '492': 'Look for the adobe room blocks on either side of Red Willow Creek. Switch between North House and South House to compare their layouts.',
   '310': 'Look for the painted animals overhead in the ceiling replica.',
@@ -326,6 +327,18 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  'mesa-verde-spruce-tree-house-masonry-oh3d.glb': {
+    name: 'Spruce Tree House', point: '37.18371,-108.48721', radius: 70, heading: 85, pitch: 3, fov: 66,
+  },
+  'mesa-verde-cliff-palace-usgs-terrain-1m.glb': {
+    name: 'Cliff Palace overlook', point: '37.16688,-108.47351', radius: 50, heading: 158, pitch: -18, fov: 49,
+  },
+  'aztec-ruins-usgs-terrain-1m.glb': {
+    name: 'the reconstructed Great Kiva', point: '36.83512,-107.99970', radius: 70, heading: 350, pitch: 3, fov: 66,
+  },
+  'chaco-canyon-usgs-terrain-1m.glb': {
+    name: 'Pueblo Bonito', point: '36.06077,-107.96151', radius: 80, heading: 355, pitch: 5, fov: 66,
+  },
   '492': { name: 'Taos Pueblo plaza', point: '36.43855,-105.54529', heading: 6, pitch: 2, fov: 36, radius: 40 },
   '857': { name: 'Grand-Place', point: '50.8466759,4.352423', heading: 222, pitch: 18, fov: 90 },
   '1298': { name: 'Avenue de Tervueren', point: '50.8351155,4.4162229', heading: 222, pitch: 14, fov: 90 },
@@ -1649,7 +1662,14 @@ async function start() {
     placement.occludeSurvey = true;
     placement.elevationMetres = grid.elevation;
     // A replacement crop can be centred away from the original atlas grid.
-    if (grid.site === '373' && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
+    if (grid.landmark && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
+      Object.assign(placement, { lat: grid.lat, lon: grid.lon, overviewDistance: grid.site === '353' ? 1.36 : 1.9 });
+      model.name = grid.landmark;
+      model.credit += ' · ' + grid.sources.join(', ');
+      model.coverage = grid.site === '353'
+        ? 'One-metre USGS terrain with aerial photography of Pueblo Bonito. The photograph shows the rooms and plazas. Street View shows the standing walls.'
+        : 'One-metre USGS terrain of the canyon rim. The cliff dwellings are hidden beneath the overhang in the aerial survey. Open Street View to see them.';
+    } else if (grid.site === '373' && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
       Object.assign(placement, { lat: grid.lat, lon: grid.lon });
       if (filename.startsWith('avebury-')) placement.overviewDistance = 2.18;
       model.credit += ' · ' + grid.sources.join(', ');
@@ -1691,7 +1711,15 @@ async function start() {
       const details = models.filter(model => model !== primary && (model.specimen || model.tourDetail));
       return [[id], ...details.map(model => [id, model.filename])];
     });
-    playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
+    // Resolve deep links only against stops already in this property's flight plan.
+    const detail = new URLSearchParams(location.search).get('model');
+    let index = found ? items.findIndex(([id]) => id === requested) : 0;
+    if (found && detail) {
+      const specific = items.findIndex(([id, filename]) => id === requested && filename &&
+        (filename === detail || surfaces[filename]?.landmark?.toLowerCase().replaceAll(' ', '-') === detail));
+      if (specific >= 0) index = specific;
+    }
+    playlist = { control: 'simulator', items, index };
     if (!found) {
       await prepareDriveway(playlist, validRoute, shortRoute, prepared);
       return;

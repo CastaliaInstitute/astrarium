@@ -353,5 +353,33 @@
       "SU16nw_DTM_1m",
       "SU17sw_DTM_1m"
     ]
+  },
+  "mesa-verde-cliff-palace-usgs-terrain-1m.glb": {
+    "site": "27",
+    "step": 1,
+    "width": 280,
+    "height": 280,
+    "elevation": 2030.725,
+    "triangles": 155682,
+    "lat": 37.16646159,
+    "lon": -108.47344202,
+    "sources": [
+      "USGS_1M_12_x72y412_CO_Southwest_NRCS_2018_D18.tif"
+    ],
+    "landmark": "Cliff Palace"
+  },
+  "chaco-canyon-usgs-terrain-1m.glb": {
+    "site": "353",
+    "step": 1,
+    "width": 360,
+    "height": 360,
+    "elevation": 1890.849,
+    "triangles": 257762,
+    "lat": 36.06065167,
+    "lon": -107.96161073,
+    "sources": [
+      "USGS_1M_13_x23y400_CO_CONMGaps_D24.tif"
+    ],
+    "landmark": "Pueblo Bonito"
   }
 }
