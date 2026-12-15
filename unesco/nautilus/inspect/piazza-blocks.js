@@ -6,7 +6,7 @@ export async function streetData(id, signal) {
   return response.json();
 }
 
-function pattern(roof) {
+function pattern(roof, style) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d');
@@ -15,7 +15,19 @@ function pattern(roof) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fffdf8',0,0,128,128);
-  if (roof) {
+  if (style && roof) {
+    // Fine plaster grain under the projected aerial image.
+    for (let i=0;i<2048;i++) rect('#d9d3cb',(i*71)%128,(i*i*17+(i>>7)*29)%128,1,1);
+  } else if (style) {
+    const trim = style==='blue' ? '#1869b4' : '#786855';
+    rect('#e1d7c8',0,0,128,4);
+    rect('#ece5dc',44,30,40,58);
+    rect(trim,47,33,34,52);
+    rect('#302f2a',51,37,26,44);
+    for(let x=54;x<77;x+=7) rect(trim,x,37,2,44);
+    for(let y=41;y<81;y+=9) rect(trim,51,y,26,2);
+    rect('#c6bfb1',43,85,42,5);
+  } else if (roof) {
     for (let i=0;i<16;i++) {
       rect('#c0aea4',8*i,0,2,128);
       rect('#ede1db',8*i+2,0,2,128);
@@ -53,10 +65,14 @@ export function releaseBlocks(group) {
 
 // Coordinates are local metres east and south. Split work across frames and
 // batch the entire neighbourhood into one wall draw and one roof draw.
-export async function buildBlocks(data, metres, sample, valid) {
+export async function buildBlocks(data, metres, sample, valid, site) {
   const walls=[], roofs=[];
-  const plaster=[0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=[0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  // Illustrative finishes only. Positions and outlines come from the survey.
+  const style = [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
+    [331,188].includes(+site) ? 'earth' : null;
+  const plaster=style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
+    style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
+  const tiles=style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
@@ -101,7 +117,7 @@ export async function buildBlocks(data, metres, sample, valid) {
     }
     geometry.computeVertexNormals();
     group.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({
-      map:pattern(values===roofs),side:THREE.DoubleSide,vertexColors:true
+      map:pattern(values===roofs,style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
   return group;

@@ -1,4 +1,4 @@
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=2';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
@@ -450,7 +450,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const sample = (x, z) => gridHeight(grid.geometry, floor, x, z);
       buffer.districtReady = buffer.blocks.then(async data => {
         if (!data || !valid()) return;
-        const group = await buildBlocks(data, metres, sample, valid);
+        const group = await buildBlocks(data, metres, sample, valid, buffer.anchor.blocks);
         if (!valid()) return releaseBlocks(group);
         buffer.district = group;
       }).catch(() => {}); // Arrival can still rebuild from the downloaded footprints.
@@ -597,7 +597,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         if (!group) {
           const data = await blocks;
           if (!valid() || !data) return;
-          group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid);
+          group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid, city);
         }
         if (!valid() || !group) return releaseBlocks(group);
         // Roof positions are in local metres, with +z pointing south. Reuse the

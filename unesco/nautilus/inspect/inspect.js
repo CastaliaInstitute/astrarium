@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=district-1';
+import { createEarthApproach } from './earth-approach.js?v=medina-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -277,6 +277,13 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  498: [35.827,10.638,'Sousse · medina',0.35,'Follow the winding lanes between the flat roofs and look for small courtyard openings.'],
+  1769: [36.8705,10.3478,'Sidi Bou Saïd · hilltop',-0.45,'Look for the white houses separated by gardens on the steep hillside above the sea.'],
+  565: [36.784,3.059,'Algiers · Kasbah',0.4,'Trace the stepped terraces down the slope and compare the narrow lanes with the wider streets below.'],
+  331: [31.626,-7.989,'Marrakesh · medina',-0.65,'Follow the narrow lanes where they open onto the broad paving of Jemaa el-Fna.'],
+  1058: [33.2566,-8.5016,'Mazagan · El Jadida',0.7,'Follow the straight streets to the angular perimeter where the old city meets the Atlantic.'],
+  1401: [34.0314,-6.8359,'Rabat · Kasbah of the Udayas',-0.4,'Follow the rows of houses on the headland overlooking the river mouth.'],
+  188: [32.4904,3.6708,'M’Zab · Ghardaïa',0.65,'Trace the curved rows of houses that wrap around the hill.'],
   95: [42.641,18.109,'Dubrovnik · Stradun',0.3,'Follow the long straight street through the blocks of red roofs to the harbour.'],
   97: [43.5084,16.4403,'Split · palace district',-0.4,'Find the tall bell tower and trace the rectangular plan of the palace through the surrounding streets.'],
   217: [42.659,27.736,'Nessebar · peninsula',0.6,'Follow the lanes through the closely packed houses between the two shores.'],
