@@ -164,6 +164,17 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
       uniform float contactScale, ledgeScale, cliffScale;
+      float rockHash(vec2 p) {
+        vec3 q = fract(p.xyx * .1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x+q.y)*q.z);
+      }
+      float rockNoise(vec2 p) {
+        vec2 cell = floor(p), f = fract(p);
+        f = f*f*(3.-2.*f);
+        return mix(mix(rockHash(cell),rockHash(cell+vec2(1,0)),f.x),
+                   mix(rockHash(cell+vec2(0,1)),rockHash(cell+vec2(1)),f.x),f.y);
+      }
       uniform vec4 lamps[2];
       uniform vec3 lampAxes[2];
       uniform vec3 douroProjection;
@@ -194,6 +205,25 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           float grain = fract(52.982 * fract(dot(floor(p * 14.), vec2(.06711,.00584))));
           vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
           aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
+        }
+        if (cliffScale < 0.) {
+          vec3 n = normalize(terrainNormal);
+          float steep = 1. - smoothstep(.28,.69,abs(n.y));
+          if (steep > 0.) {
+            vec3 p = -cliffScale * terrainPoint;
+            vec2 uv = vec2(p.x + p.z*.57, p.y);
+            vec2 warp = vec2(rockNoise(uv/27.),rockNoise(uv/39.+22.));
+            vec2 slabs = uv + warp*13. + 2.4*rockNoise(uv/5.);
+            float coarse = rockNoise(slabs/vec2(75.,98.));
+            float veins = rockNoise(slabs/vec2(20.,36.));
+            float fine = rockNoise(uv/3.7);
+            float joint = abs(rockNoise((slabs+uv*.4)/vec2(39.,63.))-.49);
+            float shade = .79 + .42 * dot(n,normalize(vec3(-.78,.60,.36)));
+            vec3 granite = mix(vec3(.185,.17,.153),vec3(.66,.624,.57),coarse);
+            granite *= shade * (.66 + .42*veins + .24*fine + .17*warp.y);
+            granite *= .75 + .25*smoothstep(.0,.028,joint);
+            aerial.rgb = mix(aerial.rgb,granite,steep);
+          }
         }
         if (cliffScale > 0.) {
           vec3 p = terrainPoint * cliffScale;
@@ -255,12 +285,24 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = anchor.cliffPalace ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const segments = anchor.cliffPalace || anchor.elCapitan ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
     // otherwise constructs several large JS arrays and rotates them in one task.
     const geometry = new THREE.BufferGeometry();
     geometry.parameters = {width:span, height:span, widthSegments:segments, heightSegments:segments};
     const stride = segments + 1, count = stride * stride, step = span / segments;
+    // Preserve two-metre samples near the wall, spreading the outer rows
+    // over the valley and plateau without increasing the mobile mesh budget.
+    const core = anchor.elCapitan ? 400 : 0;
+    const spacing = 2 / modelMetres;
+    const outer = (span/2 - core*spacing) / (segments/2 - core);
+    if (core) geometry.userData.spacing = {core, spacing, outer};
+    function coord(i) {
+      const k = i - segments/2;
+      if (!core) return Math.fround(i*step - span/2);
+      return Math.fround(Math.abs(k)<=core ? k*spacing :
+        Math.sign(k)*(core*spacing + (Math.abs(k)-core)*outer));
+    }
     const positions = new THREE.BufferAttribute(new Float32Array(count*3), 3);
     const normal = new THREE.BufferAttribute(new Float32Array(count*3), 3);
     const uv = new THREE.BufferAttribute(new Float32Array(count*2), 2);
@@ -276,7 +318,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     for (let i = 0; i < positions.count; i++) {
       if (i && i % 4096 === 0) yield;
       const row = Math.floor(i / stride), col = i % stride;
-      const px = Math.fround(col*step - span/2), pz = Math.fround(row*step - span/2);
+      const px = coord(col), pz = coord(row);
       const x = px * modelMetres, z = pz * modelMetres;
       normal.setY(i, 1);
       // Match the diagonal used by inspectionGroundHeight and Three.js.
@@ -610,7 +652,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       });
     }
-    cliffScale.value = anchor.cliffPalace ? modelMetres : 0;
+    cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
     if (anchor.douro) douroProjection.value.set(
@@ -1137,8 +1179,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function gridHeight(geometry, floor, x, z) {
     const { width, height, widthSegments, heightSegments } = geometry.parameters;
-    const column = (x / width + .5) * widthSegments;
-    const row = (z / height + .5) * heightSegments;
+    const layout = geometry.userData.spacing;
+    function indexAt(v) {
+      const {core,spacing,outer} = layout;
+      return Math.abs(v)<=core*spacing ? v/spacing :
+        Math.sign(v)*(core+(Math.abs(v)-core*spacing)/outer);
+    }
+    const column = layout ? widthSegments/2 + indexAt(x) : (x / width + .5) * widthSegments;
+    const row = layout ? heightSegments/2 + indexAt(z) : (z / height + .5) * heightSegments;
     if (column < 0 || row < 0 || column >= widthSegments || row >= heightSegments) return floor;
     const left = Math.floor(column), top = Math.floor(row);
     const stride = widthSegments + 1;
