@@ -71,7 +71,7 @@ const inspectionFeatures = {
   '743': 'Look at the upright figure against the stone behind it. Its exact survey position is unknown.',
   '1018': 'Follow the folds of the drapery and the wings on the relief of Nike.',
   '243': 'Compare the guardians in Caves 21 and 29. Follow the paired lions at the entrance to Cave 29, then examine the carved elephant and ceiling lotus in Cave 32.',
-  '592': 'Look for the projecting stone spout among the carved horizontal bands.',
+  '592': 'Follow the square galleries to the rings of openwork stupas. In the separate relief scan, look for the projecting stone spout.',
   '244': 'Compare the central face of the Trimurti with the profiles on either side.',
   '27': 'At Spruce Tree House, look for rooms tucked under the sandstone roof. From the Cliff Palace overlook, follow the line of masonry along the alcove and look for circular kivas below.',
   '353': 'At Aztec Ruins, inspect the reconstructed Great Kiva, then look for its circular outline in the plaza. At Pueblo Bonito, trace the arc of rooms around the open plazas.',
@@ -1184,6 +1184,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'borobudur') {
+    const close = approach * (1 - depart);
+    const detail = unit(local, 4, 11) * (1 - unit(local, 14, 18));
+    pose.azimuth = 1.97 - 1.58 * pass;
+    pose.elevation = .95 - .32 * close - .25 * detail;
+    pose.distance = THREE.MathUtils.lerp(3.2, 1.68 - 1.28 * detail, close)
+      * Math.max(1, .76 / camera.aspect);
+    aim.set(.085 * detail, .093 * detail, .082 * detail);
   } else if (asset?.userData.monument === 'kohker') {
     const close = approach * (1 - depart);
     const climb = unit(local, 5, 14);
@@ -1891,6 +1899,8 @@ async function start() {
         'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
         'From the west, follow the gaps between towers along the ridge. They let observers track where the Sun rose throughout the year. The reconstruction uses estimated dimensions within published ranges. Stair details, masonry and positions are approximate. The 30 m terrain grid smooths the crest.'],
+      ['592','borobudur','Borobudur · galleries and upper stupas',-7.607953,110.203825,'122741626, 888702915–919 and 570627807–809','https://whc.unesco.org/en/list/592/',
+        'Follow the square galleries up to three circular terraces. Look for the change from diamond to square openings among the 72 smaller stupas. The 35.4 m reconstruction uses mapped outlines. Masonry, railings, stairways and stupa profiles are approximate. Individual reliefs and statues are omitted. The carved spout is a separate scan.'],
       ['1667','kohker','Koh Ker · Prasat Prang',13.783159,104.537352,'995200574 and 378425773','https://whc.unesco.org/document/190173#page=34',
         'Follow the broken eastern stair up the seven tiers. The long approach links the pyramid to Prasat Thom. The 64 m square base and 35 m rise follow the management plan. Terrace setbacks, stair damage, summit fragments and sandstone textures are approximate.'],
       ['64','tikal','Tikal · Temples I and II',17.222132,-89.623610,'157387707 and 157387708','https://www.mesoweb.com/Simposio/pdf/11/Gomez.1998.pdf#page=7',
