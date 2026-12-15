@@ -362,6 +362,9 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  'qutb-233.glb': {name:'the Qutb complex lawn', point:'28.52491,77.18579', radius:35, heading:210, pitch:27, fov:92},
+  'sanchi-524.glb': {name:'the eastern gateway', point:'23.47940,77.73997', radius:25, heading:265, pitch:10, fov:92},
+  'qabus-1398.glb': {name:'the park below the tower', point:'37.25764,55.16913', radius:45, heading:350, pitch:22, fov:92},
   'porto-755.glb': {name: 'the Gaia riverfront', point: '41.13891,-8.61032', radius: 40, heading: 40, pitch: 15, fov: 92},
   'pnoa-tower-1312.glb': { name: 'the lighthouse path', point: '43.38549,-8.40638', radius: 50, heading: 345, pitch: 26, fov: 78 },
   'pnoa-theatre-664.glb': { name: 'the theatre seats', point: '38.91524,-6.33825', radius: 35, heading: 296, pitch: 6, fov: 88 },
@@ -603,7 +606,11 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   const caveCeiling = model?.filename === 'altamira-ceiling-replica-deutsches-museum.glb';
   const fossilBedding = model?.filename === 'mistaken-point-e-surface-fossils.glb';
   const specimen = Boolean(model?.specimen);
-  scene.background.set(specimen ? 0x1b252d : 0x07111b);
+  // Fade distant terrain into the horizon before the edge of the local map.
+  // Only use the daylight horizon for the metric, outdoor reconstructions.
+  const daylight = simulator && (model?.grounded || model?.douro);
+  scene.background.set(specimen ? 0x1b252d : daylight ? 0xb9d4e0 : 0x07111b);
+  scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
     : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || '';
@@ -719,6 +726,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.plazaFace = model.plazaFace;
     normalized.userData.scanSurface = Boolean(model.scanSurface);
+    normalized.userData.monument = model.monument;
     normalized.userData.douro = model.douro;
     normalized.userData.bridgeSpan = Boolean(model.bridgeSpan);
     normalized.userData.surfaceWidth = model.surfaceWidth;
@@ -738,7 +746,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.specimen = specimen;
     normalized.userData.sculpture = model.sculpture;
     normalized.userData.objectView = model.objectView;
-    normalized.userData.headlightPower = model.douro ? .11 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
+    normalized.userData.headlightPower = model.douro ? .11 : model.monument ? .23 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -1112,6 +1120,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument) {
+    const stupa = asset.userData.monument === 'sanchi';
+    const close = inspect * (1-depart);
+    pose.azimuth = -.48 + 1.95 * pass;
+    pose.distance = THREE.MathUtils.lerp(4.4, stupa ? 2.17 : 1.68, close)
+      * Math.max(1, (stupa ? .78 : .48) / camera.aspect);
+    pose.elevation = stupa ? .55 - .22 * close : .35 - .11 * close;
+    aim.set(0, stupa ? 0 : (.93 * pass - .33) * close, 0);
   } else if (asset?.userData.douro) {
     const close = approach * (1 - depart);
     const scale = asset.scale.x;
@@ -1448,6 +1464,10 @@ function render(now) {
     earth.ground.visible = showSurvey && Boolean(earth.ground.material.map);
     asset.visible = showSurvey && asset.userData.surveyVisible;
   }
+  if (scene.fog) {
+    scene.fog.near = motion.distance + 1.2;
+    scene.fog.far = motion.distance + 6.1;
+  }
   renderer.render(scene, camera);
   if (asset || anchor) tourFrameReady();
   if (!simulator) earth.drawLocator(renderer, canvas);
@@ -1745,6 +1765,22 @@ async function start() {
       source: 'https://www.ulmaconstruction.com/en/projects/restoration-maintenance-works/bridge-luis-oporto-portugal',
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
+    for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['233','qutb','Qutb Minar',28.5244171,77.1854503,369140381,'https://whc.unesco.org/en/list/233/',
+        'Follow the alternating rounded and angular flutes up the lower shaft. The five storeys rise 72.5 m. The shaft narrows from 14.32 m to 2.75 m in diameter. Balcony levels, brackets and stone colours are estimates. The bands mark the positions of decorative zones without reproducing inscriptions.'],
+      ['1398','qabus','Gonbad-e Qābus',37.2580933,55.1690128,328041889,'https://whc.unesco.org/en/list/1398/',
+        'Look for the ten projecting ribs beneath the cone. The model follows UNESCO’s 53 m overall height and taper from 17 to 15.5 m in diameter. Rib depth, brickwork and roof proportions are estimated. The darker bands indicate inscription zones.'],
+      ['524','sanchi','Great Stupa at Sanchi',23.4793568,77.7396034,120391929,'https://whc.unesco.org/en/list/524/',
+        'Four gateways lead to the circular path around the Great Stupa. Look above the dome for the square railing and three parasols. The body is 36.6 m across and 16.46 m high. Railings, steps and gateways are approximate. The model omits the narrative carvings visible in Street View.'],
+    ]) {
+      const filename = slug + '-' + id + '.glb';
+      previews[filename] = 'surfaces/' + filename;
+      placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      catalog.get(id)?.models.push({filename,name:name + ' · architectural reconstruction',
+        source,coverage,metricScale:true,grounded:true,monument:slug,
+        credit:'Castalia Institute · centre © OpenStreetMap contributors · ODbL',
+        licenseUrl:'https://www.openstreetmap.org/copyright'});
+    }
     const maiden = 'baku-958.glb';
     previews[maiden] = 'surfaces/' + maiden;
     // The bounds centre lies 3.35 metres east of the cylindrical drum.
