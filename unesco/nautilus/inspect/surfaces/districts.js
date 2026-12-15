@@ -181,5 +181,36 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/PA_WesternPA_2019_D20/TIFF/USGS_1M_17_x63y442_PA_WesternPA_2019_D20.tif"
     ]
+  },
+  "14961": {
+    "lon": -87.5959819,
+    "lat": 41.7898088,
+    "url": "surfaces/district-14961.f32",
+    "west": -87.60321897305217,
+    "south": 41.78441287781766,
+    "lonStep": 1.2061788420282348e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/IL_4_County_QL1_LiDAR_2016_B16/TIFF/USGS_1M_16_x45y463_IL_4_County_QL1_LiDAR_2016_B16.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/IL_4_County_QL1_LiDAR_2016_B16/TIFF/USGS_1M_16_x44y463_IL_4_County_QL1_LiDAR_2016_B16.tif"
+    ]
+  },
+  "14962": {
+    "lon": -87.7968426,
+    "lat": 41.8884228,
+    "url": "surfaces/district-14962.f32",
+    "west": -87.80409083392246,
+    "south": 41.883026877817656,
+    "lonStep": 1.2080389870766818e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/IL_4_County_QL1_LiDAR_2016_B16/TIFF/USGS_1M_16_x43y464_IL_4_County_QL1_LiDAR_2016_B16.tif"
+    ]
   }
 };

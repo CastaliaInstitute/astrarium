@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=fw-1';
+import { districts } from './surfaces/districts.js?v=chi-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=fw-1';
+import { createEarthApproach } from './earth-approach.js?v=chi-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1254,6 +1254,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.chicago){
+      const robie=anchor.precinct==='14961';
+      pose.azimuth=robie ? -.92+.66*pass : 2.52+.94*(pass-.5);
+      pose.elevation=.94-(.64-(robie ? .12*pass*pass : 0))*close;
+      pose.distance=THREE.MathUtils.lerp(.68,robie?.16:.175,close)*Math.max(1,.91/camera.aspect);
+      aim.set(robie?-.006:0,robie?.011:.017,robie?.004:.008);
+      return;
+    }
     if(anchor.precinct==='1496'){
       pose.azimuth=-.16+.15*pass;
       pose.elevation=.91-.76*close;
@@ -1625,7 +1633,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
@@ -2667,6 +2675,24 @@ async function start() {
       Object.assign(placements[file],{precinct:'1496',blocks:'1496',rimGrid:true,surveyGround:true,note,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat,grid.lon,null,260)});
+      delete placements[file].elevationMetres;
+    }
+  }
+  if(simulator){
+    for(const [key,slug,title,note] of [
+      ['14961','robie-house','Frederick C. Robie House','Look for the long roof projecting beyond the walls and the horizontal bands of windows and masonry.'],
+      ['14962','unity-temple','Unity Temple','Compare the high sanctuary with the lower Unity House behind it. Look for windows set high beneath the concrete roof.']
+    ]){
+      const file=slug+'-usgs-terrain-1m.glb',grid=districts[key];
+      const model=catalog.get('1496')?.models.find(m=>m.filename===file);
+      if(!model || !placements[file] || !grid)continue;
+      model.regionalGround=model.tourDetail=true;
+      model.name=title;
+      model.coverage=note+' Mapped footprints on one-metre USGS terrain. Roof heights estimated from airborne lidar. Architectural details and finishes are illustrative.';
+      model.credit+=' · OpenStreetMap contributors, ODbL · USGS Cook County lidar';
+      Object.assign(placements[file],{precinct:key,blocks:key,chicago:true,rimGrid:true,surveyGround:true,note,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat,grid.lon,null,275)});
       delete placements[file].elevationMetres;
     }
   }

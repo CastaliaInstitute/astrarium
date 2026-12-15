@@ -105,7 +105,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
     style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=[442,4421].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  const tiles=[442,4421,14961,14962].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
@@ -157,6 +157,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
       map:pattern(values===roofs,style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
+  if(+site===14961 || +site===14962)group.add(chicagoWright(+site===14961,sample(0,0)*metres));
   if(classical)group.add(virginia(classical,+site===4421,(x,z)=>sample(x/metres,z/metres)*metres));
   if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
   if(chapelGrade!==undefined)group.add(mission(chapelGrade,+site));
@@ -704,4 +705,103 @@ function bearRun(ground){
   const mesh=new THREE.Mesh(geo,mat);
   mesh.name='Bear Run';
   return mesh;
+}
+
+// OSM ways 125667497 and 25885395. Roof bands measured relative to local
+// ground in the USGS Cook County first returns. Details are interpretive.
+function chicagoWright(robie,grade){
+  const values=[],vertex=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+  const brick=0x974934,stone=0xe8d8b1,glass=0x334346,bronze=0x583728;
+  const cement=0xc8bda6, shadow=0x746855, roof=0x594338;
+  function block(x,y,z,w,h,d,tint,hip=0){
+    const shape=new THREE.BoxGeometry(w,h,d);
+    const c=new THREE.Color(tint);
+    for(let i=0;i<shape.index.count;i++){
+      vertex.fromBufferAttribute(shape.attributes.position,shape.index.getX(i));
+      if(hip && vertex.y>0){
+        vertex.x*=Math.max(.01,1-d/w);
+        vertex.z*=.018;
+      }
+      vertex.x+=x;vertex.y+=y;vertex.z+=z;
+      const masonry=tint===brick;
+      const u=masonry?(vertex.x+vertex.z)/3:.01;
+      const v=masonry?vertex.y/1.3:.01;
+      vertex.applyAxisAngle(axis,robie?.019:.008);
+      values.push(vertex.x,vertex.y+grade,vertex.z,u,v,c.r,c.g,c.b);
+    }
+    shape.dispose();
+  }
+  function strip(x,y,z,w,d,h,step){
+    block(x,y,z,w,h,d,glass);
+    const tint=robie?bronze:shadow;
+    for(const sign of [-1,1]){
+      for(let i=0;i<=Math.ceil(w/step);i++)
+        block(x+w*(i/Math.ceil(w/step)-.5),y,z+sign*d/2,.103,h,.135,tint);
+      for(let j=0;j<=Math.ceil(d/step);j++)
+        block(x+sign*w/2,y,z+d*(j/Math.ceil(d/step)-.5),.135,h,.103,tint);
+      for(const dy of [-.34,.28]){
+        block(x,y+h*dy,z+sign*d/2,w,.06,.1,stone);
+        block(x+sign*w/2,y+h*dy,z,.1,.06,d,stone);
+      }
+    }
+  }
+  function eaves(x,y,z,w,d,rise){
+    block(x,y-.14,z,w,.26,d,bronze);
+    block(x,y-.28,z,w-.17,.09,d-.17,stone);
+    block(x,y+rise/2,z,w,rise,d,roof,1);
+  }
+  if(robie){
+    block(-1,0,2.2,30,4.7,8.4,brick);
+    strip(-1,1.64,2.25,29,8.5,.97,1.15);
+    block(-1,2.45,2.35,31,.31,9.4,stone);
+    block(-1,3.0,2.35,29,.84,8.65,brick);
+    strip(-1,4.3,2.1,26.6,7.5,2.01,.94);
+    block(-.8,2.94,7.54,16.3,1,.55,brick);
+    block(-.8,3.49,7.54,16.6,.13,.74,stone);
+    for(const x of [-8.7,7.1])block(x,2.94,6.36,.51,1,2.4,brick);
+    eaves(-1.5,5.6,2.2,35,10.9,1.24);
+    block(8.9,.93,-4.6,31,5.9,5.6,brick);
+    strip(9,3.93,-4.6,30.5,5.7,1.37,1.21);
+    eaves(9,4.93,-4.6,32.8,7.1,.95);
+    block(1.6,5.9,-.2,11.7,2.48,9.4,brick);
+    strip(1.6,7.49,-.2,11.8,9.5,1.6,.89);
+    eaves(1.6,8.55,-.2,15.1,11.4,1.3);
+    block(-.56,6,1.18,3.95,9.5,2.34,brick);
+    block(-.56,10.77,1.18,4.18,.21,2.59,stone);
+  }else{
+    // Sanctuary, low connecting hall and south gathering space.
+    for(const [z,w,d,h] of [[-2.35,20.3,19.9,11.1],[22.05,28.8,11.4,7.4]]){
+      block(0,(h-5)/2,z,w,h-1,d,cement);
+      strip(0,h-1.91,z,w-.45,d-.46,2.34,1.15);
+      for(const sign of [-1,1]){
+        for(let i=-2;i<=2;i++){
+          const x=i*(z<0?2.88:4.1);
+          block(x,h-1.77,z+sign*(d/2-.08),.62,2.99,1.04,cement);
+          block(x,h-.66,z+sign*d/2,1.01,.35,1.24,stone);
+        }
+        for(const x of [-1,1])block(x*(w/2-1.78),(h-2.4)/2,z+sign*(d/2-1.5),3.48,h+1,3.4,cement);
+        const side=sign*(w/2+.55);
+        block(side,(h-5.1)/2,z,2,h-3.1,d*.63,cement);
+        block(side,h-1.92,z,1.8,2.25,d*.61,glass);
+        for(let j=-2;j<=2;j++){
+          const along=z+j*d*.131;
+          block(side,h-1.94,along,2.25,2.9,.56,cement);
+          block(side,h-.76,along,2.55,.36,.9,stone);
+        }
+        block(side,h-3.13,z,2.22,.32,d*.66,cement);
+      }
+      block(0,h-.47,z,w+3.9,.25,d+2.9,shadow);
+      block(0,h-.13,z,w+4.2,.47,d+3.2,cement);
+      block(0,h+.13,z,w+3.55,.1,d+2.66,shadow);
+      block(0,h+.73,z,w*.61,1.4,d*.64,cement);
+      block(0,h+1.52,z,w*.64,.27,d*.67,shadow);
+    }
+    block(0,13.05,-2.35,12.4,.89,12.3,cement);
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
+      block(2.28*i,13.53,-2.35+2.28*j,2.04,.16,2.04,0x758384);
+    block(0,1.8,12,9.3,7.6,9,cement);
+    block(0,5.8,12,11,.45,10,shadow);
+    block(0,6.12,12,11.5,.22,10.4,cement);
+  }
+  return landmark(values,pattern(false,'sandstone'));
 }
