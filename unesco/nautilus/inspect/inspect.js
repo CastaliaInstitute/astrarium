@@ -1184,6 +1184,15 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'pisa') {
+    const close = approach * (1 - depart);
+    const track = unit(local, 3, 14);
+    const tower = unit(local, 7, 14);
+    pose.azimuth = -1.12 + 2.6 * track;
+    pose.elevation = .92 - close * (.41 + .28 * tower);
+    pose.distance = THREE.MathUtils.lerp(3.3, 1.31 - .55 * tower, close)
+      * Math.max(1, (.91 - .45 * tower) / camera.aspect);
+    aim.set((-.56 + 1.32 * track) * close, .01, (.32 + .17 * track) * close);
   } else if (asset?.userData.monument === 'arena') {
     const close = approach * (1 - depart);
     const over = unit(local, 5, 15);
@@ -1926,6 +1935,8 @@ async function start() {
         'Historical reconstruction. Follow the 64 bays around the three-storey facade and look down into the 64 by 39 metre arena. The model restores missing sections. Seats, columns and vault profiles are approximate.'],
       ['829','arena','Pompeii · Amphitheatre',40.7512731,14.4951876,28916746,'https://pompeiisites.org/wp-content/uploads/PompeiiMAP.pdf#page=2',
         'Historical reconstruction. Look for the paired stairways on the low exterior, then follow the seats below ground to the arena. The footprint and arena dimensions follow the park map. The six-metre recess, stairs, arches and seating are approximate.'],
+      ['395','pisa','Pisa · Piazza del Duomo',43.7235831,10.3953435,'22945162, 22945163 and 35667218–20','https://whc.unesco.org/en/list/395/',
+        'Follow the freestanding bell tower’s six open galleries and compare its southward lean with the vertical walls of the cathedral. Look west to the circular baptistery and north to the rectangular Camposanto. This mapped reconstruction uses an approximate four-degree inclination. Roofs, column profiles, marble colours and heights are illustrative.'],
       ['642','prambanan','Prambanan · inner sanctuary',-7.75201246,110.491342,'555238515, 488891936–938, 488891940, 488891942 and 1264861037–38','https://prambanan.slemankab.go.id/candi-prambanan/',
         'Follow the central passage between two rows of temples. The 47 m Shiva shrine rises between Brahma and Vishnu, opposite three smaller shrines dedicated to their mounts. The two Apit shrines mark the ends of the passage. The eight towers use mapped centres and published dimensions. Roof profiles, stairways and masonry are approximate. Sculptures, reliefs and outlying shrines are omitted.'],
       ['592','borobudur','Borobudur · galleries and upper stupas',-7.607953,110.203825,'122741626, 888702915–919 and 570627807–809','https://whc.unesco.org/en/list/592/',
