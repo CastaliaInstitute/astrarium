@@ -1,3 +1,4 @@
+import { districts } from './surfaces/districts.js';
 import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -10,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=stream-1';
+import { createEarthApproach } from './earth-approach.js?v=pa-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1251,6 +1252,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.lerp(focus.multiplyScalar(asset.scale.x), close);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (anchor?.precinct) {
+    const close = approach * (1-depart);
+    const hall = anchor.precinct==='78';
+    pose.azimuth = (hall ? -.65 : -.54) + 1.24*pass;
+    pose.elevation = .78 - .46*close;
+    pose.distance = THREE.MathUtils.lerp(.76,hall ? .293 : .31,close)*Math.max(1,.76/camera.aspect);
+    aim.set(hall ? 0 : -.168, hall ? .055 : .03, hall ? .012 : .038);
   } else if (anchor?.park) {
     const close = approach * (1 - depart);
     const portrait = Math.max(1,.67/camera.aspect);
@@ -1797,7 +1805,7 @@ function render(now) {
   const projecting = projectorMode !== 'off' && asset?.visible;
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
-    anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, undefined, !asset || anchor?.earthwork || anchor?.park ? .27 : 1);
+    anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, undefined, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
@@ -2460,6 +2468,23 @@ async function start() {
         lat:grid.lat, lon:grid.lon, regionalImagery:siteImagery(grid.lat,
           grid.lon+east/(111195*Math.cos(THREE.MathUtils.degToRad(grid.lat))),null,span)});
       delete placements[filename].elevationMetres;
+    }
+  }
+  if (simulator) {
+    for (const [id,file,note] of [
+      ['78','independence-hall-precinct-usgs-terrain-1m.glb',
+        'Compare the lower wings with the central hall. The south tower rises to a white clock stage and steeple. Overall tower height follows the National Park Service measurement of 51.39 m.'],
+      ['1468','bethlehem-moravian-settlement-usgs-terrain-1m.glb',
+        'Look for the round cupola above the long gabled roof of Central Moravian Church. Follow the slope towards the buildings along the creek.'],
+    ]) {
+      const model=catalog.get(id)?.models.find(m=>m.filename===file);
+      if (!model || !placements[file]) continue;
+      const grid=districts[id];
+      model.regionalGround=true;
+      model.coverage=note+' Mapped footprints on one-metre USGS terrain. Roof details, façades and unmeasured heights are illustrative.';
+      Object.assign(placements[file], {rimGrid:true, surveyGround:true, precinct:id, blocks:id, note, bearing:0,
+        elevationGrid:grid, metresPerUnit:400, regionalImagery:siteImagery(grid.lat,grid.lon,null,475)});
+      delete placements[file].elevationMetres;
     }
   }
   anchors = placements;

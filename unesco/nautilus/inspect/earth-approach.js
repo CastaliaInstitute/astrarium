@@ -1,5 +1,5 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=west-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=pa-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -313,7 +313,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { up, east, north } = frame(anchor);
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = anchor.earthwork || anchor.park ? 8 : anchor.grandCanyon ? 9 : survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
+    const span = anchor.earthwork || anchor.park || anchor.precinct ? 8 : anchor.grandCanyon ? 9 : survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
     const segments = anchor.cliffPalace || anchor.rimGrid ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
     // otherwise constructs several large JS arrays and rotates them in one task.
@@ -323,7 +323,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     // Preserve two-metre samples near the wall, spreading the outer rows
     // over the valley and plateau without increasing the mobile mesh budget.
     const core = anchor.rimGrid ? 400 : 0;
-    const spacing = (anchor.earthwork || anchor.park ? 1 : 2) / modelMetres;
+    const spacing = (anchor.earthwork || anchor.park || anchor.precinct ? 1 : 2) / modelMetres;
     const outer = (span/2 - core*spacing) / (segments/2 - core);
     if (core) geometry.userData.spacing = {core, spacing, outer};
     function coord(i) {
@@ -693,7 +693,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       });
     }
     rakingLight.value = Boolean(anchor.earthwork || anchor.park);
-    lampGain.value = rakingLight.value || geographic ? .23 : 1;
+    lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;

@@ -78,6 +78,7 @@ export function releaseBlocks(group) {
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
   const walls=[], roofs=[];
+  let towerGrade;
   // Illustrative finishes only. Positions and outlines come from the survey.
   const style = +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
@@ -101,8 +102,9 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     }
     const base=points.map(([x,z])=>sample(x/metres,z/metres)*metres);
     const grade=Math.max(...base);
+    if(id===335689529 || id===82291009) towerGrade=grade;
     const floors=Math.max(1,levels);
-    color.set(plaster[id%plaster.length]);
+    color.set(id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
       for (let k=0;k<ring.length;k++) {
         const a=ring[k], b=ring[(k+1)%ring.length];
@@ -137,5 +139,99 @@ export async function buildBlocks(data, metres, sample, valid, site) {
       map:pattern(values===roofs,style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
+  if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
   return group;
+}
+
+// Local metres. Tower centres follow the mapped building parts. The upper
+// profiles are illustrative, with the Philadelphia tip fixed at 168 ft 7¼ in.
+function tower(hall, grade) {
+  const values=[], cream=0xfff7dc, slate=0x465663, dark=0x30363a, brass=0xd3a650;
+  const rot=hall ? -.16 : -.014;
+  const origin=new THREE.Vector3(hall ? -.86 : -67.12,grade,hall ? 5.24 : 15.12);
+  const axis=new THREE.Vector3(0,1,0);
+  function part(shape,x,y,z,tint,turn=0,clock=false){
+    const c=new THREE.Color(tint),v=new THREE.Vector3();
+    const {position,uv}=shape.attributes;
+    for(let i=0;i<shape.index.count;i++){
+      const k=shape.index.getX(i);
+      v.fromBufferAttribute(position,k).applyAxisAngle(axis,turn);
+      const roof = !hall && shape.parameters?.radialSegments===3;
+      const u = roof ? .5+v.x/48 : clock ? uv.getX(k) : .01;
+      const t = roof ? .5+v.z/24 : clock ? uv.getY(k) : .01;
+      v.x+=x;v.y+=y;v.z+=z;
+      v.applyAxisAngle(axis,rot).add(origin);
+      values.push(v.x,v.y,v.z,u,t,c.r,c.g,c.b);
+    }
+    shape.dispose();
+  }
+  function band(bottom,top,r,R,tint,n=16){
+    part(new THREE.CylinderGeometry(R,r,top-bottom,n),0,(top+bottom)/2,0,tint,Math.PI/n);
+  }
+  function colonnade(bottom,top,r,n){
+    band(bottom,top,r*.78,r*.78,dark);
+    for(let i=0;i<n;i++){
+      const a=2*Math.PI*i/n;
+      part(new THREE.CylinderGeometry(.17,.21,top-bottom,8),r*Math.sin(a),(top+bottom)/2,r*Math.cos(a),cream);
+    }
+  }
+  if(hall){
+    part(new THREE.BoxGeometry(8.8,.64,9.4),0,21,0,cream);
+    part(new THREE.BoxGeometry(6.55,7.6,7.12),0,25,0,cream);
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2, r=i%2?3.31:3.61;
+      part(new THREE.PlaneGeometry(4.85,4.85),r*Math.sin(a),25,r*Math.cos(a),0xffffff,a,true);
+    }
+    part(new THREE.BoxGeometry(7.4,.68,7.8),0,28.88,0,cream);
+    band(29,30,4,3.14,slate,8);
+    colonnade(30,35.8,2.8,8);
+    band(35.8,36.4,3.4,3.4,cream,8);
+    band(36.4,38,3.4,1.8,slate,8);
+    colonnade(38,41.5,1.55,8);
+    band(41.5,42,1.98,1.98,cream,8);
+    band(42,43.6,2,1.14,slate,8);
+    band(43.6,49.8,1.14,.11,cream,8);
+    band(49.8,51.39055,.12,.05,brass,8);
+  }else{
+    // Triangular gable end and ridge running east–west above the sanctuary.
+    const gable = new THREE.CylinderGeometry(13,13,46.6,3,1,false,Math.PI/2)
+      .rotateZ(Math.PI/2).scale(1,.40,1);
+    part(gable,0,15.4,0,slate);
+    band(18,21,3.15,3.15,cream);
+    colonnade(20.5,25,2.65,12);
+    band(25,25.6,3.25,3.25,cream);
+    band(25.6,27.5,3.2,2.6,slate);
+    band(27.5,28.7,2.6,.6,slate);
+    band(28.7,31,.23,.04,brass);
+  }
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff9ed';ctx.fillRect(0,0,256,256);
+  ctx.translate(128,128);
+  ctx.fillStyle='#242426';ctx.strokeStyle='#dbb55b';ctx.lineWidth=7;
+  ctx.beginPath();ctx.arc(0,0,119,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffe7a2';ctx.textAlign='center';ctx.font='bold 25px serif';
+  for(const numeral of ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']){
+    ctx.fillText(numeral,0,-85);ctx.rotate(Math.PI/6);
+  }
+  ctx.beginPath();ctx.moveTo(-53,-31);ctx.lineTo(0,0);ctx.lineTo(67,-39);ctx.stroke();
+  if(!hall){
+    ctx.resetTransform();
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);
+    for(let row=0;row<48;row++){
+      ctx.fillStyle='#afb6bc';ctx.fillRect(5,row*5.25,246,.8);
+      for(let j=0;j<64;j++){
+        ctx.fillStyle=(row+j)%3?'#e8e8e8':'#d5d7d8';
+        ctx.fillRect(5+j*3.8+row%2*1.9,row*5.25+1,3,4);
+      }
+    }
+  }
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  const geometry=new THREE.BufferGeometry();
+  const buffer=new THREE.InterleavedBuffer(new Float32Array(values),8);
+  for(const [key,count,offset] of [['position',3,0],['uv',2,3],['color',3,5]])
+    geometry.setAttribute(key,new THREE.InterleavedBufferAttribute(buffer,count,offset));
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map,vertexColors:true,side:THREE.DoubleSide}));
 }
