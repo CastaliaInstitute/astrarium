@@ -10,13 +10,43 @@ const scale=60.96/50;
 const route=[[50,26],[60,38],[79,54],[101,67],[130,76],[151,83],[168,96],
   [179,116],[189,135],[201,149],[221,158],[242,171],[262,188],[274,204],
   [288,217],[305,223],[324,225],[345,233],[366,239],[384,243],[408,254],[425,264],
-  // Continue the mesh beyond the last viewpoint to conceal the cutoff.
-  [444,276],[475,282],[492,292],[503,310],[526,320],[555,337]];
-const path=new THREE.CatmullRomCurve3(route.map(([x,z],i)=>new V((x-50)*scale,
-  -Math.min(1,i/4)*5+.4*Math.sin(i*.85),(z-26)*scale)));
-path.arcLengthDivisions=1300;
+  // Lower levels traced in the 533 x 391 version of USGS figure 15.
+  // Heights are illustrative relative to the mouth. Simplify the river
+  // excursion into a through-flight so the ship need not reverse.
+  ...[
+    [351,221,-5],[377,226,-5],[402,239,-5],[430,254,-5],[455,266,-5],
+    [472,284,-5],[465,295,-10],[452,278,-16],[447,253,-19],[434,241,-19],
+    [416,247,-19],[405,225,-20],[395,198,-21],[376,196,-21],[356,199,-22],
+    [336,208,-24],[317,200,-26],[304,218,-30],[288,213,-34],[263,206,-34],
+    [244,202,-35],[234,218,-40],[241,237,-47],[230,252,-52],[242,269,-56],
+    [237,291,-57],[215,291,-57],[204,272,-57],[214,249,-52],[221,228,-44],
+    [222,207,-37],[211,218,-35],[189,231,-35],[161,243,-35],[143,235,-35],
+    [121,244,-35],[101,261,-35],[93,249,-27],[102,224,-19],[106,197,-12],[123,173,-6]
+  ].map(([x,z,h])=>[x*1.28,z*1.28,h])];
+const path=new THREE.CatmullRomCurve3(route.map(([x,z,h],i)=>new V((x-50)*scale,
+  (h??-Math.min(1,i/4)*5)+.4*Math.sin(i*.85),(z-26)*scale)));
+path.arcLengthDivisions=4200;
 const arc=path.getLengths((route.length-1)*100);
-const length=path.getLength(), rotunda=arc[900], finish=arc[2100]-15;
+const at=i=>arc[i*100];
+const length=path.getLength(),rotunda=at(9),shortEnd=at(21)-15,longEnd=at(59);
+const coffin=at(27),shaft=at(35),river=at(47),dome=at(58);
+const visits=[
+  [-38,'Historic Entrance','Follow the stairs into the hollow. Water entering cracks in limestone dissolves the rock. A roof collapse can expose a passage to daylight.'],
+  [24,'Houchins’ Narrows','Trace the horizontal seams in the walls. Slightly acidic water can widen the spaces between limestone beds as well as vertical fractures.'],
+  [rotunda-34,'Rotunda','The narrow passage opens into a broad junction. Follow the ceiling across it and compare its span with the width of the passage behind you.'],
+  [rotunda+34,'Broadway','This high, dry corridor once carried water. As the Green River cut down, drainage shifted into lower passages. The older conduits remained above them.'],
+  [coffin-60,'Giant’s Coffin','Look beside the flight path for a slab of fallen limestone. Gravity can reshape a passage long after the water that carved it has drained away.'],
+  [at(28),'Wooden Bowl Room','Watch the descent from the upper corridor. In the real cave, Dante’s Gateway leads to a junction in thick beds of the Karnak limestone.'],
+  [shaft-48,'Bottomless Pit','Look below the crossing. This shaft extends about 30 m below the trail and 18 m above it. Falling water enlarges fractures vertically.'],
+  [at(37),'Fat Man’s Misery','Notice how tightly the walls close in. A narrow winding channel cuts down through the floor of an older passage.'],
+  [at(40)-4,'Great Relief Hall','The constriction opens into a much larger tube. Look up for cracks along the roof where water has dissolved the limestone.'],
+  [at(42)-8,'River Hall','Old flood marks in this part of the cave record water rising from the River Styx. Watch the floor drop towards the active drainage level.'],
+  [at(45),'River Styx','The water below shows the active river level. Compare the low stream with the dry passage high above it at Broadway.'],
+  [at(51),'Sparks Avenue','The route climbs again. A water-filled passage can carry water uphill under pressure. Sand and gravel banked along the walls record earlier flows.'],
+  [dome-54,'Mammoth Dome','Look up into the shaft. Water descending from above has helped excavate a chamber about 58 m high. The flight ends at the climb beyond the dome.']
+];
+const visitIndex=s=>visits.findLastIndex(v=>s>=v[0]);
+const bell=(s,center,width)=>Math.exp(-(((s-center)/width)**2));
 const section=s=>{
   const t=clamp(s/length,0,1);
   const p=path.getPointAt(t),dir=path.getTangentAt(t);
@@ -27,7 +57,10 @@ const section=s=>{
   const alcove=Math.exp(-(((s-rotunda-144)/18)**2));
   const w=lerp(3.9,9.12,wide)+14.6*hall+mouth*4+3*alcove;
   const h=lerp(5.35,12.19,wide)+3.65*hall+mouth*3+alcove*2;
-  return {p,side,w,h,dir};
+  const lower=smoothstep(s,coffin-8,coffin+18);
+  const squeeze=bell(s,at(39),17),water=bell(s,river,52);
+  return {p,side,dir,w:lerp(w,5.2-2.45*squeeze+3.6*water+4*bell(s,dome,15),lower),
+    h:lerp(h,7.4-2.7*squeeze+2*water,lower)};
 };
 function seeded(seed){
   return ()=>((seed=seed*16807%2147483647)/2147483647);
@@ -210,13 +243,15 @@ function buildEntrance(scene,map,positions){
 
 // Plot the same local metre coordinates used by the flight. This is a route
 // diagram, without a claim to compass orientation or unsurveyed side passages.
-function caveMap(panel,ship){
+function caveMap(panel,ship,finish,geology){
   const world=panel.querySelector('.world-map');
   const box=panel.querySelector('#cave-chart');
   const toggle=panel.querySelector('#switch-map');
   const marker=box.querySelector('#cave-marker');
   const readout=box.querySelector('output');
-  const project=(x,z)=>[34+x*.565,32+z*.565];
+  box.querySelector('#short-labels').style.display=geology?'none':'';
+  box.querySelector('#long-labels').style.display=geology?'':'none';
+  const project=geology?(x,z)=>[25+x*.40,23+z*.40]:(x,z)=>[34+x*.565,32+z*.565];
   const line=[],left=[],right=[];
   for(let i=-approachLength;i<=Math.ceil(finish);i++){
     const {p,w,side,dir}=section(Math.min(i,finish));
@@ -256,7 +291,7 @@ function caveMap(panel,ship){
       marker.setAttribute('transform','translate('+x+' '+y+')');
       const progress=clamp((distance+approachLength)/(finish+approachLength),0,1);
       trail.setAttribute('stroke-dasharray',(total*progress)+' '+(total+1));
-      readout.textContent=distance<0 ? Math.ceil(-distance)+' m to entrance' :
+      readout.textContent=geology?visits[visitIndex(distance)][1]:distance<0 ? Math.ceil(-distance)+' m to entrance' :
         (distance<rotunda-20?'Houchins’ Narrows':distance<rotunda+20?'Rotunda':'Broadway')+
         ' · '+Math.round(distance)+' m';
     }
@@ -305,7 +340,9 @@ export function createMammoth(panel){
       const lateral=recess+u*(w*(1-.17*y**5-.08*(1-y)**5)+.32*irregular+
         (.46+.09*w)*Math.sin(.138*s+2*u)+strata+.047*Math.sin(2.31*s+layer*7));
       const rim=bank(u,w);
-      const local=y*h+(1-y)*rim*(.56+.16*irregular)+
+      const pit=1-smoothstep(Math.abs(s-shaft),3,6);
+      const vertical=pit*(18*y-30*(1-y))+50.6*bell(s,dome,8)*y;
+      const local=vertical+y*h+(1-y)*rim*(.56+.16*irregular)+
         y*(bed+.055*h*Math.sin(.35*s+u*6)-1.1*Math.abs(u)**4+.28*irregular+.12*Math.sin(.94*s+u*12))+
         grit(lateral,s)*(floor?.4:1);
       const point=p.clone().addScaledVector(side,lateral);
@@ -314,8 +351,9 @@ export function createMammoth(panel){
       const tone=(.58+.12*Math.cos(layer*3.8)+.075*irregular)*occlusion;
       const pool=glow*(.18+.95*Math.max(0,u*(nearest%2?1:-1)))*(1-.54*y);
       const light=tone+pool;
-      colors.push(light*(floor?.82:1),tone*.88+pool*.62,tone*.79+pool*.32);
-      uv.push(s/5.6,(floor||k>=40&&k<=60?lateral:local)/4.7);
+      const dim=1-.93*pit*(1-y);
+      colors.push(dim*light*(floor?.82:1),dim*(tone*.88+pool*.62),dim*(tone*.79+pool*.32));
+      uv.push((s+vertical*.65)/5.6,(floor||k>=40&&k<=60?lateral:local)/4.7);
       if(i && k){
         const q=i*stride+k;
         indices.push(q-stride-1,q-1,q,q-stride-1,q,q-stride);
@@ -328,12 +366,13 @@ export function createMammoth(panel){
   geo.setIndex(indices);geo.computeVertexNormals();
   const shell=new THREE.Mesh(geo,mat);shell.name='Historic Route limestone';scene.add(shell);
   // Talus along the shoulders. Keep an unobstructed corridor for manual flight.
-  const count=3400,rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),stone,count);
+  const count=7800,rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),stone,count);
   const obj=new THREE.Object3D();
   for(let i=0;i<count;i++){
     const s=rand()*length,{p,side,w}=section(s);
     const f=.63+.34*rand(), r=(.08+.62*rand()**3)*Math.min(1.6,w/6);
     obj.position.copy(p).addScaledVector(side,(i%2?1:-1)*w*f);
+    if(Math.abs(s-shaft)<6)obj.position.y-=30;
     obj.position.y+=.52*bank(f,w)+.06;
     obj.scale.set(r*1.35,r*(.38+.55*rand()),r);
     obj.rotation.set(.3*rand(),rand()*6,.4*rand());obj.updateMatrix();
@@ -373,22 +412,62 @@ export function createMammoth(panel){
     beam(at(5.5,1.85,-12),at(5.5,1.85,11),.25,.25);
     for(let z=-12;z<=11;z+=3)beam(at(5.5,-.2,z),at(5.5,1.92,z),.16,.16);
   }
+  // Bridge, breakdown block and active stream are interpretive.
+  for(let j=-8;j<8;j+=.5)beam(section(shaft+j).p,section(shaft+j+.51).p,2.1,.22);
+  const block=new THREE.Mesh(new THREE.DodecahedronGeometry(1),stone);
+  const ledge=section(coffin-10);
+  block.position.copy(ledge.p).addScaledVector(ledge.side,5.9);
+  block.position.y+=1.2;
+  block.scale.set(2.7,3,5.2);
+  block.rotation.y=Math.atan2(ledge.dir.x,ledge.dir.z);
+  scene.add(block);
+  const wet=[],faces=[];
+  for(let i=0;i<=128;i++){
+    const s=river-64+i,{p,side,w}=section(s);
+    for(const sign of [-1,1]){
+      const v=p.clone().addScaledVector(side,sign*w*.88);
+      wet.push(v.x,-56.15+.035*Math.sin(i*1.7+sign),v.z);
+    }
+    const j=i*2;
+    if(i)faces.push(j-2,j-1,j,j,j-1,j+1);
+  }
+  const stream=new THREE.BufferGeometry();
+  stream.setAttribute('position',new THREE.Float32BufferAttribute(wet,3));
+  stream.setIndex(faces);stream.computeVertexNormals();
+  stream.setAttribute('uv',new THREE.Float32BufferAttribute(wet.flatMap((v,i)=>i%3===1?[]:[v*.24]),2));
+  scene.add(new THREE.Mesh(stream,new THREE.MeshPhongMaterial({color:0x195460,emissive:0x041c20,
+    specular:0xaadadd,shininess:35,bumpMap:map,bumpScale:.025,side:THREE.DoubleSide})));
   const vats=new THREE.InstancedMesh(new THREE.BoxGeometry(),wood,timber.length);
   timber.forEach((m,i)=>vats.setMatrixAt(i,m));scene.add(vats);
   const exterior=buildEntrance(scene,map,positions);
+  const domeLight=new THREE.PointLight(0xffe3bd,360,45,1.55);
+  domeLight.position.copy(section(dome).p);
+  domeLight.position.y+=22;
+  scene.add(domeLight);
   const sky=new THREE.Color(0xc4deee),dark=new THREE.Color(0x090706),haze=new THREE.Color(0x110e0c);
-  const chart=caveMap(panel,scene.getObjectByName("Nautilus"));
+  let chart,geology=false,finish=shortEnd,station=-1;
+  const science=document.getElementById('geology-notes');
+
   let distance=-approachLength, lateral=0, lift=0, speed=0;
   return {
-    showMap:chart.show,
+    showMap(active){
+      chart?.show(active);
+      science.hidden=!(active&&geology);
+    },
     get distance(){return distance;},
     get length(){return finish;},
-    reset(){distance=-approachLength;lateral=lift=speed=0;},
+    reset(extended=false){
+      geology=extended;
+      finish=geology?longEnd:shortEnd;
+      chart=caveMap(panel,scene.getObjectByName("Nautilus"),finish,geology);
+      station=-1;
+      distance=-approachLength;lateral=lift=speed=0;
+    },
     draw(renderer,aspect,dt,automatic,keys,stick,headlights){
       const turn=clamp(stick.turn+Number(keys.has('right'))-Number(keys.has('left')),-1,1);
       const throttle=clamp(stick.thrust+Number(keys.has('forward')),0,1);
       const rise=Number(keys.has('up'))-Number(keys.has('down'));
-      const slow=Math.exp(-(((distance-rotunda)/23)**2));
+      const slow=geology?Math.max(...[rotunda,coffin,shaft,at(39),river,dome].map(c=>bell(distance,c-5,22))):bell(distance,rotunda,23);
       if(automatic){
         speed=lerp(speed,lerp(3.1,6.4,smoothstep(distance,0,28))-3.9*slow,1-Math.exp(-dt*2.4));
         lateral=lerp(lateral,.14*Math.sin(distance*.045),1-Math.exp(-dt*1.35));
@@ -399,6 +478,11 @@ export function createMammoth(panel){
         lift=clamp(lift+rise*dt*.36,-.23,.27);
       }
       distance=Math.min(finish,distance+speed*dt);
+      // Limit the index buffer to a corridor beyond the camera's 125 m
+      // far plane. This also hides adjoining passages at tight hairpins.
+      const begin=Math.max(0,Math.floor((distance-35)*rows/length));
+      const end=Math.min(rows,Math.ceil((distance+155)*rows/length));
+      geo.setDrawRange(begin*480,(end-begin)*480);
       const daylight=1-smoothstep(distance,-10,13);
       exterior.visible=distance<24;
       // Allow the eyes to adjust over several metres as daylight falls away.
@@ -423,6 +507,7 @@ export function createMammoth(panel){
       camera.aspect=aspect;camera.fov=aspect<.85?78:66;camera.updateProjectionMatrix();
       camera.position.copy(pos(distance,lateral,.455+lift));
       const target=pos(distance+6,lateral*.9,.43+lift);
+      if(geology)target.y+=6*bell(distance,dome-6,10)-2.6*bell(distance,shaft-5,7)-1.4*bell(distance,river,21);
       camera.lookAt(target);camera.updateMatrixWorld();
       follow.position.copy(camera.position).lerp(target,.67);
       const first=clamp(Math.floor((distance-9)/19),0,markers.length-4);
@@ -433,7 +518,16 @@ export function createMammoth(panel){
         lamps[i].intensity=(4+50*adapted)*(1-smoothstep(Math.abs(mark.s-distance-19),12,37));
       }
       const aim=pos(distance+12,lateral*.8+(automatic?.36*Math.sin(distance*.09):0),.25+lift*.7);
+      if(geology)aim.y+=14*bell(distance,dome-9,11)-5*bell(distance,shaft-6,6);
       escort(camera,aim,1.72,true,headlights,.55+1.3*adapted,undefined,undefined,undefined,.38);
+      if(geology){
+        const n=visitIndex(distance);
+        if(n!==station){
+          station=n;
+          science.querySelector('strong').textContent=(n+1)+' / '+visits.length+' · '+visits[n][1];
+          science.querySelector('p').textContent=visits[n][2];
+        }
+      }
       chart.update(distance);
       renderer.render(scene,camera);
       return distance>=finish;

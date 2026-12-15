@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=chart-1">
+  <link rel="modulepreload" href="inspect.js?v=geology-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -84,6 +84,10 @@
     }
     #fossil-viewer button { width:auto; min-width:38px; min-height:38px; padding:6px 10px; background:#00679a; color:white; border:0; border-radius:8px; cursor:pointer; }
     #navigationDrawer .world-map[hidden], #cave-chart[hidden], #switch-map[hidden] {display:none}
+    @media (min-width:721px) and (min-height:531px) {
+      body:not(:has(#scienceDrawer[open])) #navigationDrawer:has(#cave-chart:not([hidden])) .display-panel,
+      body:not(:has(#navigationDrawer[open])) #scienceDrawer:has(#geology-notes:not([hidden])) .display-panel {max-height:calc(100dvh - 112px)}
+    }
     #cave-chart {background:#f2f9fd;border:1px solid #aad5ea;border-radius:8px;overflow:hidden;color:#104665}
     #cave-chart svg {display:block;width:100%;height:auto;font:600 15px system-ui;fill:#145376}
     #cave-chart output {display:block;padding:7px 9px;background:#096895;color:white;font-size:13px;font-variant-numeric:tabular-nums}
@@ -146,6 +150,7 @@
           </div>
           <div id="cave-actions" hidden>
             <button id="enter-mammoth" type="button">Fly through Mammoth Cave</button>
+            <button id="geology-mammoth" type="button">Mammoth Cave geology tour</button>
             <button id="leave-mammoth" type="button" hidden>Return to surface</button>
             <p class="hint">Hold Forward or drag up to fly. Left and Right steer across the passage. Release to hover.</p>
           </div>
@@ -170,14 +175,25 @@
               <path id="cave-walls" fill="#b8dcec" stroke="#81b9d2" stroke-width="1.5"/>
               <path id="cave-track" stroke="#397fa4" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
               <path id="cave-trail" stroke="#006fa3" stroke-width="3" fill="none"/>
+              <g id="long-labels" style="display:none">
+                <text x="35" y="19">Entrance</text>
+                <text x="96" y="66">Rotunda</text>
+                <text x="202" y="107">Bottomless Pit</text>
+                <text x="196" y="206">Giant’s Coffin</text>
+                <text x="8" y="192">Mammoth Dome</text>
+                <text x="140" y="187">Styx</text>
+              </g>
+              <g id="short-labels">
               <g id="cave-mouth"><circle r="3.5"/><text x="10" y="-5">Historic Entrance</text></g>
               <g id="cave-hall"><circle r="3.5"/><text x="14" y="-10">Rotunda</text></g>
               <g id="cave-end"><circle r="3.5"/><text x="-8" y="15" text-anchor="end">Broadway</text></g>
               <text x="10" y="92">Houchins’</text><text x="10" y="107">Narrows</text>
               <path d="M85 86L94 70M14 182v5h56.5v-5" fill="none" stroke="#397fa4"/>
               <text x="14" y="177">100 m</text>
+              </g>
               <g id="cave-marker"><circle r="10" fill="#008acc" opacity=".22"/><circle r="5" fill="#0074b5" stroke="white" stroke-width="2"/></g>
             </svg>
+            <a href="specimens/mammoth-section.jpg" target="_blank" rel="noopener"><img src="specimens/mammoth-section.jpg" alt="Mammoth Cave cutaway" loading="lazy" style="width:100%;height:auto;display:block">Enlarge cross-section ↗</a>
             <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS route · approximate ↗</a>
           </div>
           <button id="switch-map" type="button" hidden>World map</button>
@@ -210,6 +226,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6m-5 0v6l-5 7.5a1.5 1.5 0 0 0 1.3 2.5h11.4a1.5 1.5 0 0 0 1.3-2.5L14 10V4M8 14h8"/></svg><span aria-hidden="true">Science</span>
     </summary>
         <div class="display-panel">
+          <section id="geology-notes" hidden>
+            <strong></strong>
+            <p></p>
+            <small>Interpretive flight · approximate passages and levels. The river excursion is simplified. <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS field guide</a></small>
+          </section>
           <h2 id="property"></h2>
           <label for="laser-projector">Laser projector</label>
           <select id="laser-projector" disabled>
@@ -469,6 +490,8 @@
           </details>
           <details class="science-specimens" data-specimen-site="150" hidden>
             <summary>Mammoth Cave · Underground</summary>
+            <p><a href="/unesco/?site=150&amp;cave=geology">Fly the geology route</a> · <a href="/unesco/?site=150&amp;model=study-roaring-river.glb">Explore the Roaring River scan</a></p>
+            <p>Study two fossils in 3D with the National Park Service · <a target="_blank" rel="noopener" href="https://www.nps.gov/articles/000/shark-fossil-glikmanius.htm">Glikmanius</a> and <a target="_blank" rel="noopener" href="https://www.nps.gov/articles/000/shark-fossil-saivodus-striatus.htm">Saivodus</a></p>
             <p>The flight follows part of the Historic Route through Houchins’ Narrows, the Rotunda and Broadway. The Rotunda spans about 42 metres. Look for the timber vats used to process cave sediment.</p>
             <p>The walls, lighting and historic structures are interpretive. Chamber dimensions follow the <a href="https://npshistory.com/publications/geology/state/ky/kgs-sp-7/sec3.htm" target="_blank" rel="noopener">Kentucky Geological Survey</a>.</p>
             <figure>
@@ -1216,7 +1239,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=chart-1"></script>
+<script type="module" src="inspect.js?v=geology-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">

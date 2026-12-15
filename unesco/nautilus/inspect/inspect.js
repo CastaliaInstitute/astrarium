@@ -578,21 +578,22 @@ if (simulator && streetButton) {
 }
 
 let cavern, underground=false, guided=true, caveClock=0;
-let directCave=new URLSearchParams(location.search).get('cave')==='1';
+const geologyLink=new URLSearchParams(location.search).get('cave')==='geology';
+let directCave=geologyLink||new URLSearchParams(location.search).get('cave')==='1';
 function caveControls(){
   $('enter-mammoth').textContent=underground?'Restart cave flight':'Fly through Mammoth Cave';
   $('leave-mammoth').hidden=!underground;
   $('pause').disabled=underground?!guided:!animation;
   flightControls();
 }
-function enterCave(){
+function enterCave(geology=false){
   if(!cavern || transit || stopList.value!=='150')return;
   releaseThrust();
   if(!underground)fadeSceneFrame();
   underground=guided=true;
   if(animation)animation.caveVisited=true;
   caveClock=0;
-  cavern.reset();
+  cavern.reset(geology);
   cavern.showMap(true);
   $('flightDrawer').open=false;
   canvas.focus({preventScroll:true});
@@ -624,7 +625,8 @@ function holdFlight(){
   caveControls();
 }
 if($('cave-actions')){
-  $('enter-mammoth').onclick=enterCave;
+  $('enter-mammoth').onclick=()=>enterCave();
+  $('geology-mammoth').onclick=()=>enterCave(true);
   $('leave-mammoth').onclick=()=>leaveCave(false);
 }
 function flightControls() {
@@ -675,7 +677,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   cavern?.showMap(false);
   if($('cave-actions'))$('cave-actions').hidden=true;
   if(simulator && $('cave-actions') && String(id)==='150')try{
-    const module=await import('./mammoth.js?v=chart-1');
+    const module=await import('./mammoth.js?v=geology-1');
     if(requestId!==loadId)return;
     cavern ??= module.createMammoth($('navigationDrawer'));
     $('cave-actions').hidden=false;
@@ -1111,7 +1113,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=chart-1').catch(()=>{});
+  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=geology-1').catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
@@ -1182,7 +1184,7 @@ function beginInspection(arrival = false) {
     animation.arrival = arrival;
     if(directCave && cavern && stopList.value==='150'){
       directCave=false;
-      enterCave();
+      enterCave(geologyLink);
     }
   } else {
     holdPrevious = performance.now();
@@ -1321,7 +1323,7 @@ async function playStop(from, departure = null) {
 }
 
 function advanceRoute(afterPlate = false) {
-  if (!afterPlate && playlist?.control === 'simulator' && fossils &&
+  if (!afterPlate && modelList.value!=='study-roaring-river.glb' && playlist?.control === 'simulator' && fossils &&
       fossils.present(modelList.value, () => advanceRoute(true))) return;
   if (playlist && playlist.index + 1 < playlist.items.length) {
     playlist.index++;
@@ -2034,7 +2036,7 @@ function render(now) {
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 15 ? 'Inspecting details' : 'Leaving the site');
     if (animation.exitRendered) {
-      if(cavern && stopList.value==='150' && !animation.caveVisited){
+      if(cavern && stopList.value==='150' && !asset.userData.specimen && !animation.caveVisited){
         animation.caveVisited=true;
         enterCave();
         return;
@@ -2353,6 +2355,16 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    const roaring='study-roaring-river.glb';
+    previews[roaring]='specimens/'+roaring;
+    placements[roaring]={lat:37.1865,lon:-86.1012,basis:'Mammoth Cave · study area only'};
+    catalog.get('150')?.models.push({
+      filename:roaring,name:'Roaring River · limestone erosion station',specimen:true,objectView:[0,2.78,0,2.12],
+      notes:'Examine the pitted limestone beside the scale card and monitoring pins. This is a separate Roaring River research station, outside the River Styx flight. The enlarged surface uses 21,663 estimated 3D positions and the matching camera image. Gaps are interpolated and the pins are photographic details.',
+      credit:'Rachel Bosch, Aaron Bird and Dylan J Ward (2026) · PANGAEA.915420 · frame 14 · cropped, meshed and reprojected',
+      license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',
+      source:'https://doi.org/10.1594/PANGAEA.915420',download:previews[roaring]
+    });
     const paquime='study-paquime.glb';
     previews[paquime]='specimens/'+paquime;
     placements[paquime]={lat:30.3671065,lon:-107.9492531,basis:'Casas Grandes culture · comparative museum study'};
