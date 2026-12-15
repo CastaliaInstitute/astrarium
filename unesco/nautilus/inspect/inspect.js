@@ -62,6 +62,7 @@ const earth = createEarthApproach(() => { needsRender = true; }, (ready, provide
 });
 scene.add(earth.ground);
 const positionNautilus = createNautilusEscort(scene);
+const escortTurbine = scene.getObjectByName('Nautilus').getObjectByName('Turbine').material;
 const projectorControl = $('laser-projector');
 const projector = projectorControl && createScienceProjector(scene, scene.getObjectByName('Nautilus'));
 let projection;
@@ -71,6 +72,10 @@ projectorControl?.addEventListener('change', () => {
     if (!projection.surface) {
       projection.surface = projectorSurface(projection.model, projection.feature);
       projector.setSurface(projection.surface);
+    }
+    if (simulator) {
+      needsRender = true;
+      return;
     }
     if (projectorControl.value === 'outline') {
       target.set(0, 0, 0);
@@ -234,7 +239,7 @@ function stopMotion() {
   animation = null;
   playlist = null;
   flightControls();
-  viewingEarth = !asset && Boolean(anchor);
+  viewingEarth = !asset && !paused?.holdUntil && Boolean(anchor);
   needsRender = true;
   $('pause').disabled = true;
   $('demo').textContent = 'Play inspection demo';
@@ -243,6 +248,8 @@ function stopMotion() {
 }
 
 function flyBy() {
+  releaseThrust();
+  manualHeading = null;
   if (!asset) return;
   window.tourMusic?.motion(true);
   viewingEarth = false;
@@ -251,6 +258,8 @@ function flyBy() {
 }
 
 async function selectStop(id, filename, fly = true, requestId = ++loadId) {
+  releaseThrust();
+  manualHeading = null;
   animation = null;
   if (projector) {
     projectorControl.value = 'off';
@@ -780,7 +789,7 @@ function render(now) {
     }
     return;
   }
-  if (paused?.launch && paused.loadId === loadId) {
+  if (!playlist && paused?.launch && paused.loadId === loadId) {
     paused.launch.scene.draw(renderer, camera.aspect, paused.launch.elapsed);
     tourFrameReady();
     return;
@@ -824,14 +833,20 @@ function render(now) {
       holdUntil = now + 170;
     }
   }
-  if (paused?.transit && paused.loadId === loadId && !asset) {
-    const flight = paused.transit;
-    if (flight.elapsed > 0) earth.drawTransit(renderer, camera.aspect, flight, flight.elapsed / flight.duration);
+  if (paused?.transit && paused.loadId === loadId && !playlist) {
+    // Keep the last presented flight frame while the engines are idle.
     return;
   }
+  const powered = Boolean(animation || holdUntil || flightKeys.size || stick.turn || stick.thrust);
+  const enginePower = powered ? 1.7 : .2;
+  if (escortTurbine.emissiveIntensity !== enginePower) {
+    escortTurbine.emissiveIntensity = enginePower;
+    needsRender = true;
+  }
+  applyThrust(now);
   const projectorMode = projectorControl?.value ?? 'off';
   if (!animation && !needsRender && !holdUntil && projectorMode === 'off') return;
-  let forward;
+  let forward = manualHeading;
   if (animation) {
     const inspecting = animation.elapsed <= 15;
     animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
@@ -873,7 +888,7 @@ function render(now) {
   }
   placeCamera(camera, motion, target);
   const projecting = projectorMode !== 'off' && asset?.visible;
-  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil) && (!asset?.userData.specimen || projecting),
+  positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset) && !asset.userData.specimen && headlights.checked,
     asset?.userData.headlightPower, undefined, forward);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
@@ -912,6 +927,74 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
   }
 }
 
+const flightKeys = new Set();
+const stick = { turn: 0, thrust: 0 };
+let lastInputFrame = 0;
+let manualHeading;
+function releaseThrust() {
+  flightKeys.clear();
+  stick.turn = stick.thrust = 0;
+  lastInputFrame = 0;
+}
+
+function canPilot() {
+  return simulator && (asset || holdUntil || paused?.holdUntil) && !launch && !transit &&
+    !(paused?.transit && paused.loadId === loadId) && !asset?.userData.specimen && !asset?.userData.caveCeiling;
+}
+
+function applyThrust(now) {
+  if (!canPilot() || (!flightKeys.size && !stick.turn && !stick.thrust)) {
+    lastInputFrame = 0;
+    return;
+  }
+  const dt = lastInputFrame ? Math.min(.06, (now - lastInputFrame) / 1000) : 0;
+  lastInputFrame = now;
+  const turn = stick.turn + Number(flightKeys.has('right')) - Number(flightKeys.has('left'));
+  const thrust = stick.thrust + Number(flightKeys.has('forward'));
+  const lift = Number(flightKeys.has('up')) - Number(flightKeys.has('down'));
+  const speed = Math.min(1.1, motion.distance * .32) * dt;
+  motion.azimuth -= THREE.MathUtils.clamp(turn, -1, 1) * dt;
+  manualHeading ??= new THREE.Vector3();
+  manualHeading.set(-Math.sin(motion.azimuth), 0, -Math.cos(motion.azimuth));
+  target.addScaledVector(manualHeading, speed * Math.min(1, thrust));
+  target.y += lift * speed;
+  target.clampScalar(-1.6, 1.6);
+  needsRender = true;
+}
+
+if (simulator) {
+  const bindings = { ArrowUp: 'forward', w: 'forward', ArrowLeft: 'left', a: 'left',
+    ArrowRight: 'right', d: 'right', q: 'down', e: 'up', '+': 'up', '=': 'up', '-': 'down' };
+  canvas.addEventListener('keydown', event => {
+    const command = bindings[event.key];
+    if (!command || !canPilot()) return;
+    event.preventDefault();
+    if (!event.repeat) {
+      stopMotion();
+      flightKeys.add(command);
+    }
+  });
+  window.addEventListener('keyup', event => flightKeys.delete(bindings[event.key]));
+  window.addEventListener('blur', releaseThrust);
+  document.addEventListener('visibilitychange', releaseThrust);
+  for (const button of document.querySelectorAll('[data-flight]')) {
+    button.style.touchAction = 'none';
+    button.addEventListener('pointerdown', event => {
+      if (!canPilot()) return;
+      stopMotion();
+      button.setPointerCapture(event.pointerId);
+      flightKeys.add(button.dataset.flight);
+    });
+    button.addEventListener('lostpointercapture', () => flightKeys.delete(button.dataset.flight));
+    button.addEventListener('click', event => {
+      if (event.detail || !canPilot()) return;
+      stopMotion();
+      flightKeys.add(button.dataset.flight);
+      setTimeout(() => flightKeys.delete(button.dataset.flight), 250);
+    });
+  }
+}
+
 function zoom(scale) {
   if (!asset) return;
   stopMotion();
@@ -928,7 +1011,7 @@ function orbit(dx, dy) {
 }
 
 canvas.addEventListener('pointerdown', event => {
-  if (!asset || pointer || event.button !== 0) return;
+  if (pointer || event.button !== 0 || (simulator ? !canPilot() : !asset)) return;
   stopMotion();
   canvas.setPointerCapture(event.pointerId);
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -937,6 +1020,11 @@ canvas.addEventListener('pointermove', event => {
   if (!pointer || pointer.id !== event.pointerId) return;
   const dx = event.clientX - pointer.x;
   const dy = event.clientY - pointer.y;
+  if (simulator) {
+    stick.turn = THREE.MathUtils.clamp(dx / 85, -1, 1);
+    stick.thrust = THREE.MathUtils.clamp(-dy / 85, 0, 1);
+    return;
+  }
   pointer.x = event.clientX;
   pointer.y = event.clientY;
   if (event.shiftKey) {
@@ -948,14 +1036,14 @@ canvas.addEventListener('pointermove', event => {
     needsRender = true;
   } else orbit(dx, dy);
 });
-canvas.addEventListener('lostpointercapture', () => { pointer = null; });
+canvas.addEventListener('lostpointercapture', () => { pointer = null; releaseThrust(); });
 canvas.addEventListener('wheel', event => {
-  if (!asset) return;
+  if (simulator || !asset) return;
   event.preventDefault();
   zoom(Math.exp(THREE.MathUtils.clamp(event.deltaY, -200, 200) * .002));
 }, { passive: false });
 canvas.addEventListener('keydown', event => {
-  if (!asset) return;
+  if (simulator || !asset) return;
   const actions = { ArrowLeft: () => orbit(-16, 0), ArrowRight: () => orbit(16, 0),
     ArrowUp: () => orbit(0, -16), ArrowDown: () => orbit(0, 16), '+': () => zoom(.8),
     '=': () => zoom(.8), '-': () => zoom(1.25) };
@@ -974,8 +1062,8 @@ $('view-earth').addEventListener('click', () => {
   status('Site location on Earth');
 });
 $('pause').addEventListener('click', stopMotion);
-$('closer').addEventListener('click', () => zoom(.8));
-$('farther').addEventListener('click', () => zoom(1.25));
+if (!simulator) $('closer').addEventListener('click', () => zoom(.8));
+if (!simulator) $('farther').addEventListener('click', () => zoom(1.25));
 $('next').addEventListener('click', () => {
   stopMotion();
   const current = stops.findIndex(stop => String(stop.id) === stopList.value);
@@ -998,6 +1086,8 @@ $('manual').addEventListener('click', stopMotion);
 $('resume').addEventListener('click', () => {
   if (!paused) return;
   window.tourMusic?.motion(true);
+  releaseThrust();
+  manualHeading = null;
   const saved = paused;
   paused = null;
   playlist = { control: saved.control, items: saved.items, index: saved.index };
@@ -1012,7 +1102,7 @@ $('resume').addEventListener('click', () => {
   } else if (saved.loadId === loadId && saved.animation && asset) {
     const elapsed = saved.animation.elapsed;
     animation = { ...saved.animation, previous: performance.now(),
-      elapsed: Math.max(0, elapsed - 1) };
+      elapsed };
     viewingEarth = false;
   } else {
     playStop(anchor);

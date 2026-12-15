@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=level-1">
+  <link rel="modulepreload" href="inspect.js?v=pilot-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -83,7 +83,7 @@
   </header>
   <div class="layout">
     <section class="viewer" aria-label="Earth approach and 3D model">
-      <canvas id="scene" tabindex="0" aria-label="Earth approach and 3D model. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas>
+      <canvas id="scene" tabindex="0" aria-label="Nautilus flight. W for thrust, A and D to steer, E to climb, Q to descend."></canvas>
       <p id="phase" role="status"></p>
     </section>
 <div id="tour-startup">
@@ -113,12 +113,17 @@
         <div class="display-panel">
           <div id="camera-controls" class="controls">
             <button id="flyby" type="button" disabled>Fly by model</button>
-            <button id="pause" type="button" disabled>Pause camera</button>
-            <button id="closer" type="button" aria-label="Zoom in" disabled>+</button>
-            <button id="farther" type="button" aria-label="Zoom out" disabled>−</button>
+            <button id="pause" type="button" disabled>Hold position</button>
+            <button id="closer" type="button" data-flight="up" disabled>Climb</button>
+            <button id="farther" type="button" data-flight="down" disabled>Descend</button>
+          </div>
+          <div class="controls">
+            <button type="button" data-flight="left">Left</button>
+            <button type="button" data-flight="forward">Forward</button>
+            <button type="button" data-flight="right">Right</button>
           </div>
           <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
-          <p class="hint">Drag to orbit. Shift-drag to pan. Scroll or use + and − to zoom.</p>
+          <p class="hint">Hold forward to fly. Drag left or right to steer. Release to hover.</p>
         </div>
       </details>
       <details id="navigationDrawer" class="ship-display front starboard" name="nautilus-monitor">
@@ -296,7 +301,7 @@
 })();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=level-1"></script>
+<script type="module" src="inspect.js?v=pilot-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 </body>
 </html>
