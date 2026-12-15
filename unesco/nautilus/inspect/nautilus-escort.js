@@ -62,15 +62,15 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
       }
     `,
   });
-  const fixtures = headlights.map((lens, index) => {
+  const fixtures = headlights.map((lens) => {
     const light = new THREE.SpotLight(0xc9edff, 5, 0, angle, .82, 2);
     const beam = new THREE.Mesh(cone, haze);
     beam.name = lens.name + ' inspection beam';
     scene.add(light, light.target, beam);
-    return { lens, light, beam, side: index === 0 ? -1 : 1 };
+    return { lens, light, beam };
   });
 
-  return function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward, placement) {
+  function positionNautilus(camera, target, distance, show, lampsOn, power = 7, minimumRadius, forward, placement) {
     ship.visible = show;
     if (show) {
       const framing = framingDistance(distance);
@@ -84,7 +84,7 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
         const safeRadius = minimumRadius(ship.position) + hullRadius * ship.scale.x;
         if (ship.position.length() < safeRadius) ship.position.setLength(safeRadius);
       }
-      if (forward && forward.lengthSq() > 1e-18) direction.copy(forward).normalize();
+      if (globe && forward && forward.lengthSq() > 1e-18) direction.copy(forward).normalize();
       else direction.subVectors(target, ship.position).normalize();
       if (placement) direction.lerp(placement.forward, placement.weight).normalize();
       // Keep the hull level relative to the ground even when the camera looks down.
@@ -111,20 +111,29 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
       ship.quaternion.setFromRotationMatrix(orientation);
     }
 
-    for (const { lens, light, beam, side } of fixtures) {
+    for (const { lens, light, beam } of fixtures) {
       light.visible = beam.visible = show && lampsOn;
       lens.material.emissiveIntensity = lampsOn ? 2.2 : 0;
       if (!light.visible) continue;
       lens.getWorldPosition(light.position);
-      aim.copy(target).addScaledVector(direction, -.15);
-      aim.x += side * .13;
-      aim.y -= .12;
+      // Steer each lamp from its own lens, never through the hull.
+      aim.subVectors(target, light.position);
+      const range = Math.max(aim.length(), ship.scale.x);
+      const axial = aim.dot(direction);
+      aim.addScaledVector(direction, -axial);
+      const lateral = aim.length();
+      const maxTilt = 1.15;
+      aim.multiplyScalar(Math.min(1, range * Math.sin(maxTilt) / Math.max(lateral, 1e-9)));
+      aim.addScaledVector(direction, Math.sqrt(Math.max(0, range*range - aim.lengthSq())));
+      aim.add(light.position);
       light.target.position.copy(aim);
       const reach = aim.distanceTo(light.position);
       light.intensity = power * reach * reach;
       beam.position.copy(light.position);
       beam.quaternion.setFromUnitVectors(axis, aim.sub(light.position).normalize());
-      beam.scale.set(.82 * reach, reach, .82 * reach);
+      beam.scale.set(reach, reach, reach);
     }
-  };
+  }
+  positionNautilus.fixtures = fixtures;
+  return positionNautilus;
 }

@@ -1,7 +1,7 @@
 import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=2';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
+import { createNautilusEscort } from './nautilus-escort.js?v=mesa-2';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
 import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=precision-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
@@ -125,22 +125,37 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         #endif
       `;
   const contactMap = { value: null }, contactScale = { value: 0 };
+  // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
+  // into local terrain coordinates, with the same angle and reach as the ship.
+  const cliffScale = { value:0 };
+  const lamps = { value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)] };
+  const lampAxes = { value:[new THREE.Vector3(),new THREE.Vector3()] };
+  function lightTerrain(fixtures) {
+    fixtures.forEach(({light}, i) => {
+      const pos = light.position;
+      const axis = lampAxes.value[i].subVectors(light.target.position,pos);
+      lamps.value[i].set(pos.x,pos.y,pos.z,light.visible ? axis.length() : 0);
+      axis.normalize();
+    });
+  }
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { contactMap, contactScale });
+    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
     Object.assign(shader.uniforms, approachUniforms, { regionalMap, regionalRect, regionalEnabled });
-    shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
+    shader.vertexShader = 'varying vec3 terrainPoint, terrainNormal;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
-      uniform float contactScale, ledgeScale;
+      uniform float contactScale, ledgeScale, cliffScale;
+      uniform vec4 lamps[2];
+      uniform vec3 lampAxes[2];
       uniform vec3 douroProjection;
-      varying vec3 terrainPoint;
+      varying vec3 terrainPoint, terrainNormal;
       uniform vec4 alcove, regionalRect;
       uniform vec2 alcoveHeight;
       uniform sampler2D regionalMap;
@@ -167,6 +182,23 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           float grain = fract(52.982 * fract(dot(floor(p * 14.), vec2(.06711,.00584))));
           vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
           aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
+        }
+        if (cliffScale > 0.) {
+          vec3 p = terrainPoint * cliffScale;
+          vec3 n = normalize(terrainNormal);
+          float steep = 1. - smoothstep(.28,.72,abs(n.y));
+          float bed = p.y + .15*sin(p.x*.32) + .09*sin(p.z*.45);
+          float seam = smoothstep(.35,.49,abs(fract(bed*.61)-.5));
+          float grain = fract(52.982 * fract(dot(floor(p*9.),vec3(.06711,.00584,.036))));
+          vec3 stone = vec3(.51,.38,.25) * (.89 + .07*sin(bed*2.) - .13*seam + .13*grain);
+          aerial.rgb = mix(aerial.rgb,stone*(.76+.24*abs(n.x)),steep*.89);
+        }
+        for(int i=0;i<2;i++){
+          if(lamps[i].w<=0.) continue;
+          vec3 ray=terrainPoint-lamps[i].xyz;
+          float dist=max(length(ray),.00001);
+          float cone=smoothstep(cos(.18),cos(.048),dot(ray/dist,lampAxes[i]));
+          aerial.rgb += vec3(.065,.078,.086)*cone*(1.-smoothstep(.8,1.4,dist/lamps[i].w));
         }
         if (douroProjection.z > 0.) {
           vec2 metres = terrainPoint.xz * douroProjection.z;
@@ -211,7 +243,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const segments = anchor.cliffPalace ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
     // otherwise constructs several large JS arrays and rotates them in one task.
     const geometry = new THREE.BufferGeometry();
@@ -566,6 +598,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       });
     }
+    cliffScale.value = anchor.cliffPalace ? modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
     if (anchor.douro) douroProjection.value.set(
@@ -1107,5 +1140,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       ground.userData.hasElevation && !ground.userData.blocksPending && !ground.userData.focusPending && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
   }
 
-  return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
+  return { ground, locate, lightTerrain, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
 }

@@ -1,13 +1,13 @@
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
-import { southwest } from './surfaces/southwest.js?v=1';
+import { southwest } from './surfaces/southwest.js?v=2';
 import { landforms } from './surfaces/landforms.js?v=4';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=medina-1';
-import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
+import { createEarthApproach } from './earth-approach.js?v=mesa-2';
+import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mesa-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
 
@@ -803,7 +803,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.specimen = specimen;
     normalized.userData.sculpture = model.sculpture;
     normalized.userData.objectView = model.objectView;
-    normalized.userData.headlightPower = model.douro ? .11 : model.monument ? .23 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
+    normalized.userData.headlightPower = model.douro ? .11 : model.monument ? .23 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey || anchor?.cliffPalace ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -915,7 +915,7 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
-  const floor = model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
+  const floor = location?.cliffPalace ? 0 : model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
     location?.court ? min.y + location.court.depth / sphere.radius : model.douro ? min.y : model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
@@ -1200,6 +1200,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.lerp(focus.multiplyScalar(asset.scale.x), close);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (anchor?.cliffPalace) {
+    // Approach from the canyon, then follow the west-facing cliff.
+    const close = approach * (1 - depart);
+    pose.azimuth = -1.92 + .86 * pass;
+    pose.elevation = .84 - .24 * close;
+    pose.distance = THREE.MathUtils.lerp(1.58, .63, close) * Math.max(1, .72 / camera.aspect);
+    aim.set(.17, .16, -.15 + .18 * pass);
   } else if (asset?.userData.surfaceWidth) {
     // Roof imagery is most legible from above. Keep enough of the surrounding
     // street grid in frame to orient the visitor at very small building surveys.
@@ -1689,6 +1696,7 @@ function render(now) {
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset) && !asset.userData.specimen && headlights.checked,
     asset?.userData.headlightPower, undefined, forward);
+  earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
     cityRenderer.update(now);
@@ -2270,11 +2278,19 @@ async function start() {
       model.coverage = 'Surface built from 5 m ground and surface elevations and 2.5 m building heights. The aerial photograph shows finer detail. Arches and vertical faces are approximate.';
     } else if (grid.landmark && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
       Object.assign(placement, { lat: grid.lat, lon: grid.lon, overviewDistance: grid.site === '353' ? 1.36 : 1.9 });
+      if (simulator && filename === 'mesa-verde-cliff-palace-usgs-terrain-1m.glb') {
+        // Render one continuous DEM. Its projected centre, rather than the
+        // midpoint of the crop extrema, supplies the local vertical origin.
+        model.regionalGround = true;
+        Object.assign(placement, {elevationGrid:southwest.cliff, surveyGround:true,
+          bearing:0, cliffPalace:true});
+        delete placement.elevationMetres;
+      }
       model.name = grid.landmark;
       model.credit += ' · ' + grid.sources.join(', ');
       model.coverage = grid.site === '353'
         ? 'One-metre USGS terrain with aerial photography of Pueblo Bonito. The photograph shows the rooms and plazas. Street View shows the standing walls.'
-        : 'One-metre USGS terrain of the canyon rim. The cliff dwellings are hidden beneath the overhang in the aerial survey. Open Street View to see them.';
+        : 'One-metre USGS terrain of the canyon rim with illustrative sandstone textures on steep faces. The cliff dwellings are hidden beneath the overhang in the aerial survey. Open Street View to see them.';
     } else if (grid.site === '373' && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
       Object.assign(placement, { lat: grid.lat, lon: grid.lon });
       if (filename.startsWith('avebury-')) placement.overviewDistance = 2.18;
