@@ -18,7 +18,25 @@ const worldHeritageCriteria = {
   vi: 'Association with events, ideas, or traditions', vii: 'Natural beauty or exceptional phenomena',
   viii: 'Earth history, fossils, or geology', ix: 'Ecological and biological processes', x: 'Biodiversity and habitats',
 };
+// These captures document individual objects or panels. Their property coordinates
+// identify the landscape to visit first, not a surveyed object position.
+const objectViews = {
+  'aphrodisias-theatre-aphrodite-relief-photogrammetry.glb': [0, 2.75, .03],
+  'cyrene-temple-of-apollo-statue-photogrammetry.glb': [0, 2.85, .04],
+  'tierradentro-statue-scan.glb': [0, 2.15, .05],
+  'ephesus-nike-relief-photogrammetry.glb': [0, 2.42, .04],
+  'ellora-c2016-floor2-little-dwarapala-photogrammetry.glb': [1.19, 2.45, 0],
+  'borobudur-carved-spout-and-relief-photogrammetry.glb': [0, 1.86, 0],
+  'elephanta-main-cave-trimurti-photogrammetry.glb': [0, 1.43, 0],
+};
 const inspectionFeatures = {
+  '1519': 'After the landscape pass, look for the headdress and chest ornaments on the relief of Aphrodite.',
+  '190': 'Inspect the reassembled statue from the Temple of Apollo. The scan was made at the British Museum.',
+  '743': 'Look at the upright figure against the stone behind it. Its exact survey position is unknown.',
+  '1018': 'Follow the folds of the drapery and the wings on the relief of Nike.',
+  '243': 'Look closely at the guardian figure and the carved surface beside it.',
+  '592': 'Look for the projecting stone spout among the carved horizontal bands.',
+  '244': 'Compare the central face of the Trimurti with the profiles on either side.',
   '27': 'At Spruce Tree House, look for the masonry rooms, window openings, and circular ceremonial chambers beneath the sandstone overhang.',
   '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
   '492': 'Look for the adobe room blocks on either side of Red Willow Creek. Switch between North House and South House to compare their layouts.',
@@ -101,6 +119,7 @@ let launch = null;
 let pointer = null;
 let needsRender = true;
 let viewingEarth = false;
+let pendingObject = null;
 
 function status(message) {
   if (phase.textContent !== message) phase.textContent = message;
@@ -199,7 +218,9 @@ const urbanPlacements = new Map();
 function sitePlacement(id, model, stop) {
   const survey = simulator && catalog.get(id)?.models.find(candidate =>
     (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
-  const placement = anchors[model?.filename] || (survey && anchors[survey.filename]);
+  const object = !model && simulator && catalog.get(id)?.models.find(item =>
+    objectViews[item.filename] && previews[item.filename]);
+  const placement = anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename];
   const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
     Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const location = valid(placement?.lat, placement?.lon) ? placement :
@@ -207,7 +228,7 @@ function sitePlacement(id, model, stop) {
   if (!simulator || !location || location.regionalImagery || Math.abs(location.lat) > 84 ||
       Math.abs(location.lon) > 179.9 || model?.specimen) return location;
   const urban = /\b(city|cities|town|urban|historic cent(?:re|er)|cathedral|palace|abbey|metropolis|medina|venice|paris|rome|florence|london|prague|vienna)\b/i;
-  if (!model?.scanSurface && !location.cityDatum && !urban.test(stop?.name)) return location;
+  if (!object && !model?.scanSurface && !location.cityDatum && !urban.test(stop?.name)) return location;
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
   if (!urbanPlacements.has(key)) {
@@ -441,7 +462,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || '';
   ambient.intensity = caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
-  sunlight.position.set(model.alcove ? -6 : 4, model.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
+  sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
   link('source', model?.source);
   link('license', model?.licenseUrl);
   link('download', model?.download);
@@ -461,12 +482,24 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     return;
   }
   modelList.value = model.filename;
+  if (model.objectView && !transit) pendingObject = requestId;
   status('Loading model…');
   try {
     const { scene: original } = await loadModel(previews[model.filename]);
     if (requestId !== loadId) {
       dispose(original);
       return;
+    }
+    if (model.objectView && id === '244') {
+      original.traverse(node => {
+        if (!node.isMesh) return;
+        node.material.side = THREE.DoubleSide;
+        node.material.color.setScalar(.46);
+      });
+    }
+    if (model.objectView && id === '592') {
+      original.rotateY(Math.PI);
+      original.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -.41);
     }
     const bounds = new THREE.Box3();
     if (simulator) {
@@ -531,6 +564,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
+    normalized.userData.objectView = model.objectView;
     normalized.userData.headlightPower = model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
@@ -570,7 +604,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     if (normalized.userData.inspectionSector) {
       Object.assign(motion, { azimuth: normalized.userData.inspectionSector.azimuth, elevation: .30, distance: 1.65 });
     }
-    if (fossilBedding) inspectionPose(12, false, false, motion, target);
+    if (model.objectView || fossilBedding) inspectionPose(12, false, false, motion, target);
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
     else status('Inspecting the model');
@@ -583,6 +617,11 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
         return;
       }
       status('The model could not load. Try this stop again or open the model source.');
+    }
+  } finally {
+    if (pendingObject === requestId) {
+      pendingObject = null;
+      needsRender = true;
     }
   }
 }
@@ -737,6 +776,17 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   const closeDistance = asset?.userData.inspectionDistance || (terrain ? 1.88 : 1.52);
   pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+  const objectView = asset?.userData.objectView;
+  if (objectView) {
+    const [front, distance, height] = objectView;
+    const close = approach * (1 - depart);
+    // Keep the carved face visible, even on one-sided relief scans.
+    pose.azimuth = front + .64 * (pass - .5);
+    pose.elevation = .1 - .08 * pass;
+    pose.distance = (distance + 1.5 * (1 - close)) * Math.max(1, .83 / camera.aspect);
+    aim.set(0, height * close, 0);
+    return;
+  }
   const sector = asset?.userData.inspectionSector;
   if (cityRenderer && anchor?.cityFocusMetres && asset) {
     // Match the east/up/south survey frame and ease into an oblique architectural pass.
@@ -936,6 +986,8 @@ function render(now) {
     }
     return;
   }
+  // Preserve the last landscape frame while the same-site object is decoding.
+  if (pendingObject === loadId) return;
   if (holdUntil) {
     const nextLegReady = warmNextLeg(now);
     if (now >= holdUntil) {
@@ -1271,6 +1323,20 @@ async function start() {
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
+  if (simulator) {
+    for (const site of properties) {
+      for (const model of site.models) {
+        const view = objectViews[model.filename];
+        if (!view) continue;
+        model.specimen = true;
+        model.objectView = view;
+        if (model.filename === 'elephanta-main-cave-trimurti-photogrammetry.glb') {
+          previews[model.filename] = 'surfaces/elephanta.glb';
+          model.credit += ' · Filtered lighting normals and colours, compressed preview · CC BY 4.0';
+        }
+      }
+    }
+  }
   // Use measured surface reconstructions in flight. Keep the original scan in the atlas.
   if (simulator) {
     for (const [id, names] of [
