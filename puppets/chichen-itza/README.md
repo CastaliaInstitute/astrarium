@@ -4,7 +4,7 @@
 
 The route leaves the simulator’s Colorado origin (40.3356, −105.585), flies a great-circle arc to the [former MM74 airport](https://ourairports.com/airports/MM74/runways.html) (20.689730, −88.566817), and descends to its approximate historical location. The runway direction follows a present-day corridor. Its visible 800 × 28 m strip and connections to the entrance are illustrative. Modern structures across that strip are omitted. This blends historical and present-day geography for storytelling and is unsuitable for navigation.
 
-The 236-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
+The 250-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
 
 ## Cockpit flight
 
@@ -33,6 +33,7 @@ Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or s
 | 3, 4, 5 | Walk, cenote approach, final causeway |
 | 6 | Spring equinox and sunset |
 | 7 | Great Ball Court |
+| 9 | Tzompantli |
 | 8 | Rescue dogs on the causeway |
 | A, R, C, T | Aerial overview, runway, cenote, temple |
 | Left and right | Move five seconds |
@@ -44,6 +45,12 @@ Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or s
 ## Great Ball Court
 
 [Watch the rally](https://astrarium.castalia.institute/puppets/chichen-itza/?view=ballgame). At 2:24 the camera cuts from the causeway to the court for 24 seconds. Pip, Mimo and Bruno pass a dark rubber ball with their hips while Lula follows it. The twelve passes, single bounces, slow motion and shared celebration are a cooperative children's interpretation. The staging, rings and playing surface are illustrative. The cutaway adds no distance to the plotted walk.
+
+## Tzompantli
+
+[Visit the Tzompantli](https://astrarium.castalia.institute/puppets/chichen-itza/?view=tzompantli). At 2:48 the group observes the carved skulls from the ground. Follow Lula along one row, pause, and invite a child to point out another matching detail. The optional Spanish narration names the carvings. The scene omits reenactment.
+
+The [INAH site plan](https://lugares.inah.gob.mx/sites/default/files/zonasf/185_chichen_itza.pdf) places the platform near the Great Ball Court. In the live scene, [OSM way 49475770](https://www.openstreetmap.org/way/49475770) supplies the T-shaped footprint in place of the generic block in the base mesh. The [description of the relief bands](https://www.chichenitza.com/tzompantli) informed the three central rows and the upper course. The height, steps, spacing and profiles are interpretive. The projecting wing has plain stonework.
 
 ## March equinox
 
