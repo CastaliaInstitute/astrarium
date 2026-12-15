@@ -1,7 +1,6 @@
 import * as T from '../vendor/three.module.js'
 
-// Mission-family reconstructions. Nearby mobile equipment is grouped with its
-// lander for interpretation, not surveyed at its final parking coordinates.
+// Mission-family reconstructions. Surveyed equipment is placed separately.
 export function landingHardware(name) {
   const root=new T.Group()
   root.name='Simple lander'
@@ -45,7 +44,7 @@ export function landingHardware(name) {
   }
   function cart(kind) {
     const first=root.children.length
-    const x=-1,z=3,n=kind==='Apollo'?2:kind==='Lunokhod'?4:3
+    const x=0,z=0,n=kind==='Apollo'?2:kind==='Lunokhod'?4:3
     box(x,.39,z,1.9,.24,1,kind==='Apollo'?foil:gold)
     for(const side of [-1,1]) for(let i=0;i<n;i++)
       drum(x-.75+1.5*i/(n-1),.25,z+side*.61,n===4?.21:.25,.18,iron).rotation.x=Math.PI/2
@@ -194,7 +193,10 @@ export function landingHardware(name) {
   const group=new T.Group()
   root.position.y=-bounds.min.y
   group.add(root)
-  if(companion.children.length) group.add(companion)
+  if(companion.children.length) {
+    companion.visible=false
+    group.add(companion)
+  }
   group.userData.label=description
   return group
 }

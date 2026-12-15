@@ -12,12 +12,12 @@ Source files: https://github.com/Sara-Managed-Projects/space-radar/tree/main/sit
 The source catalog credits listed below are preserved with these assets.
 Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
 Creative Commons Attribution 2.0: https://creativecommons.org/licenses/by/2.0/
-The original files are bundled unchanged. Nautilus scales and positions
-them for display, groups rovers with their landers, and rotates the Nova-C
-model to illustrate Athena. Equipment positions and scales are illustrative.
+The original files are bundled unchanged. Nautilus uses native glTF units,
+places mapped equipment separately, and rotates the Nova-C model to illustrate
+Athena. Instrument shapes, orientations and fallback models are illustrative.
 
 Surveyor 1/5/6/7 use a common Surveyor model. Luna 20/24 share the Luna 16
-model. Chang’e 6 uses the Chang’e 5 platform. Yutu stands in for Yutu-2.
+model. Chang’e 6 uses the Chang’e 5 platform. Unlocated rovers are omitted.
 Athena uses Odysseus. The Luna 17/21 platforms, Luna 9/13/23, Pragyan and
 Apollo rovers are local reconstructions.
 

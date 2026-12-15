@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js'
 
-// Illustrative EVA paths in the compressed lander frame, not measured tracks.
+// Illustrative boot trails near the descent stage. Exact paths are unknown.
 // References: https://svs.gsfc.nasa.gov/10818/ and Apollo frame AS11-40-5877.
 export const trailFocus = [-3.28,0,.56]
 export const isApollo = name => /^Apollo (11|12|14|15|16|17)$/.test(name)
@@ -63,27 +63,6 @@ export function crewTrails(name){
       offset-=length
     }
   }
-  // J-mission rover wheels leave paired chevron impressions behind their final parking spot.
-  if(mission>=15){
-    for(const side of [-1,1]){
-      for(let i=0;i<38;i++){
-        const x=-2.47-i*.087
-        ctx.save()
-        ctx.translate(x,3.24+side*.61-.09*(x+2.47)**2)
-        ctx.rotate(Math.atan(-.18*(x+2.47)))
-        ctx.fillStyle='#595959'
-        ctx.fillRect(-.047,-.095,.094,.19)
-        ctx.beginPath()
-        ctx.moveTo(-.024,-.09)
-        ctx.lineTo(.023,0)
-        ctx.lineTo(-.024,.09)
-        ctx.strokeStyle='#292929'
-        ctx.lineWidth=.032
-        ctx.stroke()
-        ctx.restore()
-      }
-    }
-  }
   const bend=.27*Math.sin(mission*2)
   walk([[.06,2.77],[.38,3.22],[1.62,3.46],[2.62,3.14+bend],[3.4,2.13],[3.65,.42],[3.48,-.98]],mission)
   walk([[.24,2.89],[1.42,2.77],[2.46,2.23],[3.13,.96],[3.12,-.76]],mission+2)
@@ -100,18 +79,24 @@ export function crewTrails(name){
 // laser arrays. The later Apollo 15 panel had three times as many reflectors.
 export function experiments(name){
   const group=new T.Group()
+  const station=new T.Group(),reflector=new T.Group()
+  group.add(station,reflector)
+  station.name='station'
+  reflector.name='reflector'
+  let parent=station
   const alloy=new T.MeshStandardMaterial({color:0xc6c6bc,metalness:.37,roughness:.45})
   const foil=new T.MeshStandardMaterial({color:0xc39346,metalness:.38,roughness:.52})
   function part(geo,mat,x,y,z){
     const mesh=new T.Mesh(geo,mat)
     mesh.position.set(x,y,z)
-    group.add(mesh)
+    parent.add(mesh)
     return mesh
   }
   part(new T.BoxGeometry(.54,.29,.37),foil,3.04,.18,-1.53)
   part(new T.BoxGeometry(.57,.035,.4),alloy,3.04,.35,-1.53)
   part(new T.CylinderGeometry(.012,.017,.88,10),alloy,3.22,.79,-1.57)
   if(['Apollo 11','Apollo 14','Apollo 15'].includes(name)){
+    parent=reflector
     const cols=name==='Apollo 15'?20:10,rows=cols===20?15:10
     const frame=part(new T.BoxGeometry(cols*.049+.04,.049*rows+.04,.05),alloy,3.54,.34,-.45)
     frame.rotation.x=-.75
@@ -129,5 +114,7 @@ export function experiments(name){
     part(new T.CylinderGeometry(.2,.24,.28,24),alloy,3.52,.14,-.48)
     part(new T.CylinderGeometry(.21,.21,.04,24),foil,3.52,.3,-.48)
   }
+  station.children.forEach(m=>{m.position.x-=3.04;m.position.z+=1.53})
+  reflector.children.forEach(m=>{m.position.x-=3.54;m.position.z+=.45})
   return group
 }

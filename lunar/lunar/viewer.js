@@ -1,4 +1,6 @@
-import {elevationSource,traverseFraction} from './regolith.js'
+import {equipment} from './locations.js'
+import {planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
+import {elevationSource} from './regolith.js'
 import {grids} from './site-grids.js'
 import {isApollo} from './apollo-trails.js'
 import {surfaceScene} from './surface.js'
@@ -11,18 +13,18 @@ const sites = [
   ['Surveyor 1',1966,-2.4745,-43.3398,'Flamsteed crater region','The first US soft landing returned thousands of images to help engineers prepare for Apollo.'],
   ['Luna 13',1966,18.87,-62.05,'Ocean of Storms','At this approximate site, Luna 13 pressed a probe into the soil to test how much weight the surface could support.'],
   ['Surveyor 3',1967,-3.0162,-23.418,'Ocean of Storms','A mechanical scoop dug trenches here. Two years later the Apollo 12 crew walked over to inspect the lander.'],
-  ['Surveyor 5',1967,1.4551,23.1942,'Sea of Tranquility','The first chemical analysis performed on lunar soil found a composition similar to basalt on Earth.'],
-  ['Surveyor 6',1967,.4743,-1.4275,'Central Bay','The spacecraft fired its engines, hopped sideways and photographed its original footprints.'],
-  ['Surveyor 7',1968,-40.9811,-11.5127,'Tycho highlands','The final Surveyor explored the blanket of debris thrown out when Tycho crater formed.'],
-  ['Apollo 11',1969,.6741,23.473,'Sea of Tranquility','Neil Armstrong and Buzz Aldrin took the first steps on the Moon while Michael Collins orbited overhead.'],
-  ['Apollo 12',1969,-3.0124,-23.4216,'Ocean of Storms','Pete Conrad and Alan Bean walked to Surveyor 3 and brought parts of the robotic lander back to Earth.'],
-  ['Luna 16',1970,-.5137,56.3638,'Sea of Fertility','A drill collected lunar soil for the first robotic sample return from the Moon.'],
-  ['Luna 17',1970,38.2376,-35.0016,'Sea of Rains','Lunokhod 1 rolled down a ramp onto the plains, becoming the first remotely controlled rover to travel across the Moon.'],
-  ['Apollo 14',1971,-3.6453,-17.4714,'Fra Mauro','Alan Shepard and Edgar Mitchell collected rocks near Cone crater to investigate the impact that formed the Imbrium basin.'],
-  ['Apollo 15',1971,26.1322,3.6339,'Hadley–Apennine','David Scott and James Irwin drove the first crewed lunar rover along the edge of Hadley Rille.'],
+  ['Surveyor 5',1967,1.4551,23.1943,'Sea of Tranquility','The first chemical analysis performed on lunar soil found a composition similar to basalt on Earth.'],
+  ['Surveyor 6',1967,0.4742,-1.4275,'Central Bay','The spacecraft fired its engines, hopped sideways and photographed its original footprints.'],
+  ['Surveyor 7',1968,-40.9812,-11.5127,'Tycho highlands','The final Surveyor explored the blanket of debris thrown out when Tycho crater formed.'],
+  ['Apollo 11',1969,0.67416,23.47314,'Sea of Tranquility','Neil Armstrong and Buzz Aldrin took the first steps on the Moon while Michael Collins orbited overhead.'],
+  ['Apollo 12',1969,-3.0128,-23.4219,'Ocean of Storms','Pete Conrad and Alan Bean walked to Surveyor 3 and brought parts of the robotic lander back to Earth.'],
+  ['Luna 16',1970,-0.5137,56.3638,'Sea of Fertility','A drill collected lunar soil for the first robotic sample return from the Moon.'],
+  ['Luna 17',1970,38.23764,-35.00163,'Sea of Rains','Lunokhod 1 rolled down a ramp onto the plains, becoming the first remotely controlled rover to travel across the Moon.'],
+  ['Apollo 14',1971,-3.64589,-17.47194,'Fra Mauro','Alan Shepard and Edgar Mitchell collected rocks near Cone crater to investigate the impact that formed the Imbrium basin.'],
+  ['Apollo 15',1971,26.13239,3.6333,'Hadley–Apennine','David Scott and James Irwin drove the first crewed lunar rover along the edge of Hadley Rille.'],
   ['Luna 20',1972,3.7863,56.6242,'Apollonius highlands','The return capsule carried highland material back to Earth for comparison with the dark plains sampled by Luna 16.'],
-  ['Apollo 16',1972,-8.973,15.5002,'Descartes highlands','John Young and Charles Duke found rocks welded together by impacts where scientists had expected volcanic material.'],
-  ['Apollo 17',1972,20.1908,30.7717,'Taurus–Littrow','Geologist Harrison Schmitt spotted orange soil near Shorty crater. The samples he and Gene Cernan collected contained volcanic glass.'],
+  ['Apollo 16',1972,-8.9734,15.5011,'Descartes highlands','John Young and Charles Duke found rocks welded together by impacts where scientists had expected volcanic material.'],
+  ['Apollo 17',1972,20.1911,30.7723,'Taurus–Littrow','Geologist Harrison Schmitt spotted orange soil near Shorty crater. The samples he and Gene Cernan collected contained volcanic glass.'],
   ['Luna 21',1973,25.9994,30.4076,'Le Monnier crater','The Lunokhod 2 rover drove across the crater floor and explored a long fracture in the terrain.'],
   ['Luna 23',1974,12.6667,62.1511,'Sea of Crises','A hard landing damaged the sampling equipment. The lander sent signals home but could not return a sample.'],
   ['Luna 24',1976,12.7142,62.2129,'Sea of Crises','Just a few kilometres from Luna 23, a drill recovered a deep core of layered lunar soil.'],
@@ -114,45 +116,36 @@ function draw() {
   })
 }
 
-let surface, driving=false, paused=false, lastTime, elapsed, length, duration, odometer, orbit=0
-let inspection=null
-let originIndex=-1, directionHeld=0, complete=false
+let surface, driving=false, paused=false, lastTime, elapsed, length, duration, orbit=0
+let inspection=null,trip,directionHeld=0,complete=false
 const play=get('play')
-const formatDistance=km=>km<1 ? Math.round(km*1000)+' m' : km.toFixed(1)+' km'
-const driveSpeed=5.5
-let legStart=0,legEnd=0
+const formatDistance=metres=>metres<1000 ? Math.round(metres)+' m' : (metres/1000).toFixed(2)+' km'
 function leg(from,to) {
   inspection=null
-  originIndex=from?.isVector3 ? menu.selectedIndex : from
+  const initial=from===null
+  const airborne=initial ? 0 : surface.altitude()
   menu.selectedIndex=to
   length=surface.route(from,to)
-  duration=originIndex<0 ? touchdown+6 : 10+Math.min(13,length/230)
-  legStart=odometer
-  legEnd=legStart+driveSpeed*(duration-(originIndex<0 ? touchdown : 0))
-  surface.anchor(legEnd,legStart,originIndex<0)
+  trip=planTrip(length,initial,airborne)
+  duration=trip.total
   elapsed=0
   complete=false
   select(false)
+  lastTime=performance.now()
 }
-function start(from=-1,to=menu.selectedIndex) {
-  if (!surface) return
+function start(from=null,to=menu.selectedIndex) {
+  if(!surface) return
   directionHeld=0
   if(inspecting) toggleRover()
   driving=true
   paused=false
-  if(!from?.isVector3) {
-    surface.reset(0)
-    odometer=0
-    orbit=0
-  }
-  lastTime=performance.now()
+  orbit=0
   document.body.classList.add('driving')
   document.querySelector('h1').textContent='Nautilus'
   markers.forEach(({button})=>button.hidden=true)
   play.textContent='Pause'
   leg(from,to)
-  cancelAnimationFrame(frame)
-  frame=requestAnimationFrame(tick)
+  wake()
 }
 function stop() {
   cancelAnimationFrame(frame)
@@ -169,57 +162,23 @@ function pause() {
   paused=true
   play.textContent='Resume'
 }
-// Integrate the thrust ramps in tour time so scrubbing and different frame rates
-// produce the same ground track. The last 22 km are reserved for the rover.
-const touchdown=24
-const ramp=THREE.MathUtils.smoothstep
-function integratedRamp(t,a,b) {
-  if(t>=b) return t-(a+b)/2
-  const u=Math.max(0,(t-a)/(b-a))
-  return (b-a)*u**3*(1-u/2)
-}
-function groundTrack(t) {
-  return .65*t+.35*integratedRamp(t,0,4)-.84*integratedRamp(t,7,13)-.16*integratedRamp(t,14,17)
-}
-function approachState(t) {
-  const braking=ramp(t,6,9)-ramp(t,11,14)
-  const flare=ramp(t,13,15)-ramp(t,16,18)
-  const bank=ramp(t,0,3)-ramp(t,4,8)
-  const height=155*(1-ramp(t,0,11))+14*(1-ramp(t,7,14))+
-    3.2*(1-ramp(t,20,touchdown))
-  return {
-    t,height,progress:t>=17?1:groundTrack(t)/groundTrack(17),
-    pitch:-.12*bank+.21*braking+.26*flare,
-    roll:-.34*bank+.12*braking,
-    vector:-1.47*(1-ramp(t,4,9))+.58*braking+.49*flare,
-    lift:ramp(t,3,9), power:(1-.43*ramp(t,16,18))*(1-ramp(t,23.55,touchdown)),
-    extension:ramp(t,16.8,19),
-    phase:t<6?'Powered approach':t<11?'Braking burn':t<14?'Low pass':
-      t<17?'Final flare':t<20?'Hover · Gear down':'Soft landing'
-  }
-}
 let frame
 function tick(now) {
   if(!driving) return
-  const dt=Math.min(.25,Math.max(0,now-lastTime)/1000)*Number(get('speed').value)
+  const dt=Math.max(0,(now-lastTime)/1000)
   lastTime=now
-  const approach=originIndex<0
-  if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,approach?touchdown:0,duration)
+  if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,trip.duration,duration)
   else if(!paused) elapsed+=dt
-  const t=Math.min(duration,elapsed)
-  const flight=approach && t<touchdown ? approachState(t) : null
-  const driveStart=approach ? touchdown : 0
-  const u=Math.max(0,(t-driveStart)/(duration-driveStart))
-  const landingFraction=approach ? 1-22/length : 0
-  const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*traverseFraction(u,approach?22:length,legEnd-legStart)
-  odometer=legStart+driveSpeed*Math.max(0,t-driveStart)
-  const [y,x,air,grains]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight,dt,inspection)
+  const {distance,flight}=trip.sample(elapsed)
+  const remaining=Math.max(0,length-distance)
+  const [y,x,air,grains]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,distance,orbit,flight,dt,inspection)
   if(get('navigationDrawer').open) drawMap(y,x)
   get('jump').disabled=Boolean(flight)||air>0
   const arrived=elapsed>=duration
   document.body.classList.toggle('inspecting',Boolean(inspection))
   get('detailZoom').hidden=!inspection
   get('inspect').hidden=!arrived
+  get('nearby').disabled=!arrived
   get('boots').hidden=!arrived || !isApollo(sites[menu.selectedIndex][0])
   get('boots').textContent=inspection?.boots?'Lander':'Bootprints'
   get('inspect').textContent=inspection?'Return to Nautilus':'Inspect lander'
@@ -229,17 +188,21 @@ function tick(now) {
   const phase=inspection?.boots?'Crew trail':inspection?'Inspecting':flight ? flight.phase :
     air>.12 ? 'Airborne' : arrived ? 'On site' : 'Driving'
   get('phase').textContent=phase+' · '+destination
-  get('telemetry').textContent=inspection?'Drag to orbit · Scroll or use + / − to zoom':flight ? formatDistance(flight.height)+' altitude'+(flight.progress<1 ? ' · '+formatDistance(length*(1-frac)-22)+' downrange' : ' · Over landing zone') :
-    air>.12 ? air.toFixed(2)+' m clearance · lunar gravity' : arrived ? 'Stop '+(menu.selectedIndex+1)+' of '+sites.length : formatDistance(length*(1-frac))+' remaining'
-  get('track').value=frac
-  get('position').textContent=y.toFixed(2)+'° / '+x.toFixed(2)+'°'
+  const eta=Math.max(0,Math.ceil(duration-elapsed))
+  const clock=eta>=60 ? Math.floor(eta/60)+'m '+eta%60+'s' : eta+'s'
+  get('telemetry').textContent=inspection?'Drag to orbit · Scroll or use + / − to zoom':flight ?
+    formatDistance(flight.height)+' up · '+formatDistance(remaining)+' to site · '+clock :
+    air>.12 ? air.toFixed(2)+' m clearance · lunar gravity' :
+    formatDistance(remaining)+' to site · '+(arrived?'Parked':(paused&&!directionHeld?'Paused':driveSpeed+' m/s'))
+  get('track').value=trip.end>0?distance/trip.end:1
+  get('position').textContent=y.toFixed(5)+'° / '+x.toFixed(5)+'°'
   get('backward').disabled=get('forward').disabled=Boolean(flight)
   if(elapsed>=duration+8 && !paused) {
     if(menu.selectedIndex===sites.length-1) {
       complete=true
       pause()
       play.textContent='Replay'
-    } else leg(menu.selectedIndex,menu.selectedIndex+1)
+    } else leg(surface.position(),menu.selectedIndex+1)
   }
   if(!paused || directionHeld || air>0 || grains>0) frame=requestAnimationFrame(tick)
 }
@@ -250,7 +213,7 @@ function wake() {
 }
 play.onclick=()=>{
   inspection=null
-  if(!driving || complete) {closePanels();return start(-1,complete?0:menu.selectedIndex)}
+  if(!driving || complete) {closePanels();return start(null,complete?0:menu.selectedIndex)}
   if(!paused) return pause()
   play.textContent='Pause'
   paused=false
@@ -260,7 +223,13 @@ function hold(sign) {
   if(!driving || get('forward').disabled) return
   inspection=null
   if(sign===1 && elapsed>=duration && menu.selectedIndex+1<sites.length) {
-    leg(menu.selectedIndex,menu.selectedIndex+1)
+    leg(surface.position(),menu.selectedIndex+1)
+    if(trip.duration>0){
+      paused=false
+      play.textContent='Pause'
+      wake()
+      return
+    }
   }
   pause()
   complete=false
@@ -284,7 +253,7 @@ window.addEventListener('blur',release)
 function step(direction) {
   const i=menu.selectedIndex
   const next=(i+direction+sites.length)%sites.length
-  if(driving) return start(originIndex<0 && elapsed<touchdown ? -1 : surface.position(),next)
+  if(driving) return start(surface.position(),next)
   menu.selectedIndex=next
   select()
 }
@@ -298,20 +267,30 @@ function select(center=true) {
   const grid=grids[sites[menu.selectedIndex][0]]
   get('survey').textContent='Landing site · '+grid[4].toLocaleString()+' m relative to the lunar mean radius · '+(grid[3]===512?'SLDEM2015 · 62.5 m grid':'LOLA · 125 m grid')
   get('evaNote').hidden=!isApollo(sites[menu.selectedIndex][0])
+  const target=sites[menu.selectedIndex]
+  const close=sites.map((site,i)=>({site,i,d:separation(direction(target),direction(site))}))
+    .filter(entry=>entry.i!==menu.selectedIndex && entry.d<2400).sort((a,b)=>a.d-b.d)[0]
+  get('nearby').hidden=!close
+  if(close) {
+    get('nearby').textContent=close.site[0]+' · '+formatDistance(close.d)+' between sites'
+    get('nearby').onclick=()=>{closePanels();start(driving?surface.position():routeGeometry(direction(target),close.site).point(parking),close.i)}
+  }
+  get('equipment').textContent=Object.entries(equipment[target[0]]||{}).map(([key,coord])=>
+    key+' · '+formatDistance(separation(direction(target),direction([0,0,...coord])))+' from lander').join(' / ')
   get('place').textContent = place
   get('story').textContent = story
-  get('coords').textContent = Math.abs(y)+'°'+(y<0?'S':'N')+'  '+Math.abs(x)+'°'+(x<0?'W':'E')
+  get('coords').textContent = (['Luna 9','Luna 13'].includes(sites[menu.selectedIndex][0])?'Approximate · ':'')+Math.abs(y)+'°'+(y<0?'S':'N')+'  '+Math.abs(x)+'°'+(x<0?'W':'E')
   if (center) {
     if (inspecting) toggleRover()
     lat = y
     lon = x
     zoom = 2.4
   }
-  if(!driving) {draw();drawMap(y,x)}
+  if(!driving) {get('nearby').disabled=false;draw();drawMap(y,x)}
 }
 menu.selectedIndex = 0
 select(false)
-menu.onchange = () => driving ? start(originIndex<0 && elapsed<touchdown ? -1 : surface.position(),menu.selectedIndex) : select()
+menu.onchange = () => driving ? start(surface.position(),menu.selectedIndex) : select()
 get('focus').onclick = get('globe').onclick = () => select()
 get('sun').oninput = get('pins').onchange = draw
 function overview(longitude) {
@@ -347,14 +326,18 @@ full.onclick=async()=>{
   else await document.documentElement.requestFullscreen()
 }
 document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit full screen':'Full screen')
+document.addEventListener('visibilitychange',()=>{
+  if(!driving) return
+  if(document.hidden){release();pause();cancelAnimationFrame(frame)}
+  else wake()
+})
 get('replay').onclick=()=>{start();closePanels()}
 get('warpNow').onclick=()=>{
   if(!surface) return
   const i=get('warpSite').selectedIndex
-  start(-1,i)
+  start(null,i)
   elapsed=duration
-  odometer=legEnd
-  surface.reset(odometer)
+  surface.reset(-parking)
   pause()
   closePanels()
 }
