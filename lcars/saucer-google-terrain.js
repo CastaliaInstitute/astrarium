@@ -90,13 +90,14 @@ export function createGoogleTerrain({ scene, renderer, camera, status, attributi
     status.textContent = 'Aligning Google Maps scenery…';
     let height;
     try {
-      height = await heightAboveEllipsoid(site, terrain.elevation);
+      height = site.ellipsoidHeight ?? await heightAboveEllipsoid(site, terrain.elevation);
     } catch {
       if (current === generation) disable('Could not align Google Maps at this site. USGS scenery is active.');
       return;
     }
     if (current !== generation) return;
     tiles.group.matrix.copy(earthToLocal(site.latitude, site.longitude, height));
+    if (site.localFrame) tiles.group.matrix.premultiply(site.localFrame);
     tiles.group.matrixWorldNeedsUpdate = true;
     tiles.group.visible = true;
     deadline = performance.now() + 30000;
@@ -109,7 +110,7 @@ export function createGoogleTerrain({ scene, renderer, camera, status, attributi
     tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key }));
     tiles.setCamera(camera);
     tiles.group.matrixAutoUpdate = false;
-    decoder = new DRACOLoader().setDecoderPath('./vendor/draco/').setWorkerLimit(2);
+    decoder = new DRACOLoader().setDecoderPath(new URL('./vendor/draco/', import.meta.url).href).setWorkerLimit(2);
     const loader = new GLTFLoader(tiles.manager).setDRACOLoader(decoder);
     tiles.manager.addHandler(/\.(?:glb|gltf)(?:[?#]|$)/i, loader);
     tiles.addEventListener('load-error', ({ tile }) => {

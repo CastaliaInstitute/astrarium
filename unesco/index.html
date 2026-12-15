@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=street-view-1">
+  <link rel="modulepreload" href="inspect.js?v=city-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -222,6 +222,7 @@
             </figure>
             <p><a href="https://sketchfab.com/3d-models/ammonite-pavement-section-9608d463c54c415a9a9d8f08d56e8814" target="_blank" rel="noopener">Inspect the fossil bed in 3D</a> · Natural History Museum, London</p>
           </details>
+          <button type="button" id="city-3d" hidden>Google Maps 3D</button>
           <button id="street-view" type="button" hidden>Street View nearby</button>
           <a id="museum-street-view" hidden target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=51.21838,4.39835&amp;heading=260&amp;pitch=8">Open Vrijdagmarkt in Google Street View</a>
           <label for="models">Model</label>
@@ -302,11 +303,15 @@
 })();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=street-view-1"></script>
+<script type="module" src="inspect.js?v=city-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <button id="street-close" type="button" style="height:48px;width:100%;background:#fff;color:#075883;border:0;font-size:16px">Return to Nautilus</button>
   <iframe id="street-panorama" title="Google Street View" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="display:block;border:0;width:100%;height:calc(100% - 48px)"></iframe>
 </section>
+<div id="city-credits" hidden style="position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:4;max-width:65vw;font:12px sans-serif;color:white;background:#151f2d;padding:4px 8px">
+  <img src="/lcars/vendor/google-maps-logo.svg" alt="Google Maps" width="100">
+  <span id="city-sources"></span>
+</div>
 </body>
 </html>

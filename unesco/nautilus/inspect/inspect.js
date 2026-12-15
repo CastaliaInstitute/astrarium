@@ -221,6 +221,63 @@ function modelForStop(models, filename) {
     models.find(model => model.filename === filename) || models.find(model => !model.specimen);
 }
 
+const mapsKey = 'AIzaSyA-7_Xib7mckbF9wkILaZF-hLEJcMLvGV0';
+const cityButton = $('city-3d');
+const cityCredits = $('city-credits');
+let cityRenderer;
+let cityRequest = 0;
+function exitCity() {
+  cityRequest++;
+  if (cityButton) delete cityButton.dataset.loading;
+  if (cityRenderer) {
+    cityRenderer.disable();
+    if (asset) asset.visible = true;
+    earth.ground.visible = Boolean(earth.ground.material.map);
+  }
+  cityRenderer = null;
+  if (cityButton) cityButton.textContent = 'Google Maps 3D';
+  if (projectorControl && projection) projectorControl.disabled = Boolean(transit);
+  needsRender = true;
+}
+
+cityButton?.addEventListener('click', async () => {
+  if (cityRenderer || cityButton.dataset.loading) {
+    exitCity();
+    delete cityButton.dataset.loading;
+    return;
+  }
+  if (!asset || !anchor?.cityHeight || !navigator.onLine) return;
+  const request = ++cityRequest;
+  projectorControl.value = 'off';
+  projectorControl.disabled = true;
+  cityButton.dataset.loading = 'true';
+  cityButton.textContent = 'Loading Google Maps 3D…';
+  stopMotion();
+  try {
+    const { createGoogleTerrain } = await import('/lcars/saucer-google-terrain.js?v=city-1');
+    if (request !== cityRequest) return;
+    const metres = anchor.metresPerUnit || 1 / asset.scale.x;
+    const frame = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(anchor.bearing || 0));
+    frame.scale(new THREE.Vector3().setScalar(1 / metres));
+    frame.setPosition(0, asset.userData.cityFloor, 0);
+    const terrain = new THREE.Group();
+    const layer = createGoogleTerrain({scene, renderer, camera, status: document.createElement('span'),
+      attribution: cityCredits, sources: $('city-sources')});
+    cityRenderer = layer;
+    await layer.enable(mapsKey, {latitude: anchor.lat, longitude: anchor.lon,
+      ellipsoidHeight: anchor.cityHeight, localFrame: frame}, {group: terrain});
+    if (request !== cityRequest) return;
+    cityButton.textContent = 'Return to survey';
+    setTimeout(() => {
+      if (request === cityRequest && cityCredits.hidden) exitCity();
+    }, 32000);
+  } catch {
+    if (request === cityRequest) exitCity();
+  } finally {
+    if (request === cityRequest) delete cityButton.dataset.loading;
+  }
+});
+
 const streetButton = $('street-view');
 if (simulator && streetButton) {
   const panel = $('street-panel');
@@ -231,7 +288,7 @@ if (simulator && streetButton) {
     resumeFlight = Boolean(playlist);
     stopMotion();
     const point = stopList.value === '1185' ? '51.21838,4.39835' : [anchor.lat, anchor.lon].join(',');
-    const params = new URLSearchParams({ key: 'AIzaSyA-7_Xib7mckbF9wkILaZF-hLEJcMLvGV0', location: point, radius: '150' });
+    const params = new URLSearchParams({ key: mapsKey, location: point, radius: '150' });
     if (stopList.value === '1185') params.set('heading', '260');
     panel.hidden = false;
     panorama.src = 'https://www.google.com/maps/embed/v1/streetview?' + params;
@@ -243,7 +300,11 @@ if (simulator && streetButton) {
     if (resumeFlight && paused) $('resume').click();
     streetButton.focus();
   });
-  const updateConnection = () => { streetButton.disabled = !navigator.onLine; };
+  const updateConnection = () => {
+    streetButton.disabled = !navigator.onLine;
+    if (cityButton) cityButton.disabled = !navigator.onLine;
+    if (!navigator.onLine) exitCity();
+  };
   window.addEventListener('online', updateConnection);
   window.addEventListener('offline', updateConnection);
   updateConnection();
@@ -286,6 +347,7 @@ function flyBy() {
 }
 
 async function selectStop(id, filename, fly = true, requestId = ++loadId) {
+  exitCity();
   releaseThrust();
   manualHeading = null;
   animation = null;
@@ -349,6 +411,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   anchor = sitePlacement(id, model, stop);
   earth.locate(anchor);
   if (streetButton) streetButton.hidden = !anchor;
+  if (cityButton) cityButton.hidden = true;
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
   viewingEarth = Boolean(anchor);
   $('view-earth').disabled = !anchor;
@@ -480,6 +543,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     normalized.userData.roof = max.y;
     const floor = min.y - .025;
+    normalized.userData.cityFloor = min.y;
+    if (cityButton) cityButton.hidden = !anchor?.cityHeight;
     const surveyed = anchor?.basis === 'Survey grid';
     if (caveCeiling) {
       const room = altamiraChamber(min, max);
@@ -874,7 +939,7 @@ function render(now) {
   }
   applyThrust(now);
   const projectorMode = projectorControl?.value ?? 'off';
-  if (!animation && !needsRender && !holdUntil && projectorMode === 'off') return;
+  if (!cityRenderer && !animation && !needsRender && !holdUntil && projectorMode === 'off') return;
   let forward = manualHeading;
   if (animation) {
     const inspecting = animation.elapsed <= 15;
@@ -905,7 +970,7 @@ function render(now) {
       return;
     }
   }
-  if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible))) {
+  if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible && !cityRenderer))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
       terrainInspection(motion, target, 1 - (holdUntil - now) / 6500);
     } else {
@@ -921,6 +986,12 @@ function render(now) {
     Boolean(asset) && !asset.userData.specimen && headlights.checked,
     asset?.userData.headlightPower, undefined, forward);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
+  if (cityRenderer) {
+    cityRenderer.update(now);
+    const showSurvey = cityCredits.hidden;
+    earth.ground.visible = showSurvey && Boolean(earth.ground.material.map);
+    asset.visible = showSurvey;
+  }
   renderer.render(scene, camera);
   if (asset || anchor) tourFrameReady();
   if (!simulator) earth.drawLocator(renderer, canvas);
@@ -1117,6 +1188,7 @@ $('resume').addEventListener('click', () => {
   window.tourMusic?.motion(true);
   releaseThrust();
   manualHeading = null;
+  exitCity();
   const saved = paused;
   paused = null;
   playlist = { control: saved.control, items: saved.items, index: saved.index };
