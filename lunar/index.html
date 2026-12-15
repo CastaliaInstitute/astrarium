@@ -29,27 +29,46 @@ hr{border:0;border-top:1px solid #293441;margin:22px 0}
 nav{display:flex;gap:8px;margin-top:10px}#play{flex:1;background:#efc384;color:#16110c;font-weight:650}
 .pin.active{z-index:1}footer{z-index:2}
 @media(max-width:760px){main{height:46dvh}footer{gap:4px}footer button{font-size:13px}aside{padding:12px 18px}h2{font-size:19px;margin-bottom:4px}}
+#driveHud,.driveInfo{display:none}
+.driving #driveHud{display:block;position:absolute;bottom:4%;left:4%;right:4%;color:white;text-shadow:0 2px 4px #000;background:linear-gradient(90deg,#02050ac9,transparent);padding:9px 12px;border-left:2px solid #efc384}
+.driving .driveInfo{display:block}
+.driving footer,.driving .pin,.driving .mapOnly{display:none}
+#track{display:block;width:100%;height:5px;accent-color:#efc384;margin:6px 0}
+#telemetry,#position{font:12px monospace}
+#position{float:right}
+#driveKeys{display:flex;gap:6px;margin:8px 0;align-items:center}
+#driveKeys button{touch-action:none;user-select:none;flex:1}
+#driveKeys select{margin:0;width:auto}
+button:disabled{opacity:.5}
+header{text-shadow:0 2px 7px black}
+@media(max-width:760px){#position{display:none}#driveHud{font-size:13px}#driveKeys button{font-size:13px}}
 </style>
 <main>
 <header><small>Nautilus / Lunar tour</small><h1>The Moon</h1></header>
 <div id="status">Loading lunar terrain…</div>
+<div id="driveHud"><span id="position"></span><strong id="phase"></strong><progress id="track" max="1"></progress><span id="telemetry"></span></div>
 <footer><button id="rover">Rover</button><button id="near">Near side</button><button id="far">Far side</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></footer>
 </main>
 <aside>
 <p id="concept" hidden>Nautilus · Lunar rover concept. Drag to inspect the four-wheel chassis. Select a landing to return to the Moon.</p><small id="progress"></small>
-<nav><button id="prev" aria-label="Previous landing">←</button><button id="play" disabled>Start tour</button><button id="next" aria-label="Next landing">→</button></nav>
+<nav><button id="prev" aria-label="Previous landing">←</button><button id="play" disabled>Fly &amp; drive</button><button id="next" aria-label="Next landing">→</button></nav>
+<div class="driveInfo"><div id="driveKeys">
+<button id="backward" disabled>Reverse</button><button id="forward" disabled>Drive</button>
+<select id="speed" aria-label="Tour speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="globe">Globe</button></div></div>
 <select id="missions" aria-label="Choose a landing"></select>
 <div id="coords"></div>
 <h2 id="place"></h2><p id="story"></p>
-<button id="focus">Center on landing</button>
+<div class="driveInfo"><p>Drag to look around. Hold Drive or Reverse to take over along the route, or use ↑ and ↓. Resume returns to autopilot.</p><p>Accelerated great-circle routes. Nautilus is enlarged for visibility. Rocks, tracks and gold site markers are simulated.</p></div>
+<div class="mapOnly"><button id="focus">Center on landing</button>
 <hr>
 <label><input type="checkbox" checked id="pins"> Show sites · <span style="color:#ffc476">Crewed</span> / <span style="color:#9eeaff">Robotic</span></label>
 <label>Sun angle <input type="range" min="-120" max="120" value="36" id="sun"></label>
-<p>Drag to rotate. Scroll or use + and − to zoom. Lighting is simulated.</p>
+<p>Drag to rotate. Scroll or use + and − to zoom. Lighting is simulated.</p></div>
 <hr>
 <p>Surface and elevation from <a href="https://svs.gsfc.nasa.gov/4720/">NASA Goddard’s CGI Moon Kit</a> (LROC / LOLA). Slopes enhanced for visibility.</p>
 <p>Includes soft and surviving hard landings through March 2025. Crashes and deliberate impacts are excluded.</p>
-<a href="https://moonsnag.com/landing-sites">Landing coordinates</a> · <a href="../">Back to Astrarium</a>
+<a href="https://moonsnag.com/landing-sites">Landing coordinates</a> · <a href="/nebulae/flight/?view=moon&amp;orbit=1">Orbital view</a> · <a href="../">Astrarium</a>
 </aside>
 <script type="module" src="./lunar/viewer.js"></script>
 </html>

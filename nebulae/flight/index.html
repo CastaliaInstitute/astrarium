@@ -7,6 +7,10 @@
 <script>
   const requestedScene = new URLSearchParams(location.search);
   const deepSky = requestedScene.has("target") || requestedScene.get("scene") === "deep-sky";
+  if (!deepSky && requestedScene.get("view") === "moon" && !requestedScene.has("orbit") &&
+      location.pathname.startsWith("/nebulae/flight/")) {
+    location.replace("/lunar/");
+  }
   if (deepSky) {
     if (!requestedScene.has("target")) requestedScene.set("target", "orion");
     location.replace(new URL(`deep-sky.html?${requestedScene}${location.hash}`, location.href));

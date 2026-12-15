@@ -1,3 +1,4 @@
+import {surfaceScene} from './surface.js'
 import {createLunarRover} from '../models/lunar-rover.js'
 import * as THREE from '../vendor/three.module.js'
 
@@ -80,6 +81,7 @@ get('rover').onclick = () => { pause(); toggleRover() }
 
 function draw() {
   if (!moon) return
+  if (driving) return wake()
   const w = stage.clientWidth, h = stage.clientHeight
   const radius = Math.min(w*.46,h*.40)*zoom
   camera.right = w/(2*radius)
@@ -108,57 +110,130 @@ function draw() {
   })
 }
 
-let timer, frame, playing = false
-const play = get('play')
-function pause() {
-  clearTimeout(timer)
-  cancelAnimationFrame(frame)
-  playing = false
-  play.textContent = 'Continue tour'
-}
-function visit(index) {
-  menu.selectedIndex = index
+let surface, driving=false, paused=false, lastTime, elapsed, length, duration, odometer, orbit=0
+let originIndex=-1, directionHeld=0, complete=false
+const play=get('play')
+const formatDistance=km=>km<1 ? Math.round(km*1000)+' m' : km.toFixed(1)+' km'
+function leg(from,to) {
+  originIndex=from?.isVector3 ? menu.selectedIndex : from
+  menu.selectedIndex=to
+  length=surface.route(from,to)
+  duration=originIndex<0 ? 19 : 10+Math.min(13,length/230)
+  elapsed=0
+  complete=false
   select(false)
-  const [,,y,x] = sites[index]
-  const start = performance.now()
-  const from = {lat,lon,zoom}
-  const delta = THREE.MathUtils.euclideanModulo(x-lon+180,360)-180
-  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2300
-  function fly(now) {
-    const t = duration ? Math.min(1,(now-start)/duration) : 1
-    const u = t*t*(3-2*t)
-    lat = from.lat+(y-from.lat)*u
-    lon = from.lon+delta*u
-    zoom = 1+(from.zoom-1)*Math.max(0,1-2*u)+2.6*Math.max(0,2*u-1)
-    draw()
-    if (t<1) frame = requestAnimationFrame(fly)
-    else if (index+1<sites.length) timer = setTimeout(()=>visit(index+1),12000)
-    else {
-      playing = false
-      play.textContent = 'Replay tour'
-    }
+}
+function start(from=-1,to=menu.selectedIndex) {
+  if (!surface) return
+  directionHeld=0
+  if(inspecting) toggleRover()
+  driving=true
+  paused=false
+  odometer=0
+  orbit=0
+  lastTime=performance.now()
+  document.body.classList.add('driving')
+  document.querySelector('h1').textContent='Nautilus'
+  markers.forEach(({button})=>button.hidden=true)
+  play.textContent='Pause'
+  leg(from,to)
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(tick)
+}
+function stop() {
+  cancelAnimationFrame(frame)
+  driving=false
+  directionHeld=0
+  document.body.classList.remove('driving')
+  document.querySelector('h1').textContent='The Moon'
+  play.textContent='Fly & drive'
+}
+function pause() {
+  if(!driving) return
+  paused=true
+  play.textContent='Resume'
+}
+let frame
+function tick(now) {
+  if(!driving) return
+  const dt=Math.min(.25,(now-lastTime)/1000)*Number(get('speed').value)
+  lastTime=now
+  const approach=originIndex<0
+  const before=elapsed
+  if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,approach?13:0,duration)
+  else if(!paused) elapsed+=dt
+  const t=Math.min(duration,elapsed)
+  const altitude=approach ? 4300*Math.pow(Math.max(0,1-t/13),4) : 0
+  const extension=approach ? THREE.MathUtils.smoothstep(t,8.1,10.6) : 1
+  const flight=approach && t<13
+  const driveStart=approach ? 13 : 0
+  const u=Math.max(0,(t-driveStart)/(duration-driveStart))
+  const frac=approach ? (flight ? .92*(1-(1-t/13)**2) : .92+.08*u) : u*u*(3-2*u)
+  odometer+=5.5*(Math.max(t,driveStart)-Math.max(Math.min(before,duration),driveStart))
+  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,altitude,extension,odometer,orbit)
+  const arrived=elapsed>=duration
+  const destination=sites[menu.selectedIndex][0]
+  const phase=flight ? (t<8.1?'Approach':t<10.6?'Deploying wheels':'Touchdown') :
+    arrived ? 'On site' : 'Driving'
+  get('phase').textContent=phase+' · '+destination
+  get('telemetry').textContent=flight ? formatDistance(altitude)+' above surface' :
+    arrived ? 'Stop '+(menu.selectedIndex+1)+' of '+sites.length : formatDistance(length*(1-frac))+' remaining'
+  get('track').value=frac
+  get('position').textContent=y.toFixed(2)+'° / '+x.toFixed(2)+'°'
+  get('backward').disabled=get('forward').disabled=flight
+  if(elapsed>=duration+8 && !paused) {
+    if(menu.selectedIndex===sites.length-1) {
+      complete=true
+      pause()
+      play.textContent='Replay'
+    } else leg(menu.selectedIndex,menu.selectedIndex+1)
   }
-  fly(start)
+  if(!paused || directionHeld) frame=requestAnimationFrame(tick)
 }
-play.onclick = () => {
-  if (playing) return pause()
-  if (inspecting) toggleRover()
-  playing = true
-  get('pins').checked = true
-  get('sun').value = 36
-  const index = play.textContent==='Replay tour' ? 0 : menu.selectedIndex
-  play.textContent = 'Pause tour'
-  visit(index)
+function wake() {
+  cancelAnimationFrame(frame)
+  lastTime=performance.now()
+  frame=requestAnimationFrame(tick)
 }
+play.onclick=()=>{
+  if(!driving || complete) return start(-1,complete?0:menu.selectedIndex)
+  if(!paused) return pause()
+  play.textContent='Pause'
+  paused=false
+  wake()
+}
+function hold(sign) {
+  if(!driving || get('forward').disabled) return
+  pause()
+  complete=false
+  directionHeld=sign
+  wake()
+}
+function release() { directionHeld=0 }
+for(const [id,sign] of [['backward',-1],['forward',1]]) {
+  const button=get(id)
+  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);hold(sign)}
+  button.onlostpointercapture=release
+}
+window.addEventListener('keydown',e=>{
+  if(!driving || e.target.matches('select,input') || !['ArrowUp','ArrowDown'].includes(e.key)) return
+  e.preventDefault()
+  if(!e.repeat) hold(e.key==='ArrowUp'?1:-1)
+})
+window.addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)) release()})
+window.addEventListener('blur',release)
 function step(direction) {
-  menu.selectedIndex = (menu.selectedIndex+direction+sites.length)%sites.length
+  const i=menu.selectedIndex
+  const next=(i+direction+sites.length)%sites.length
+  if(driving) return start(originIndex<0 && elapsed<13 ? -1 : surface.position(),next)
+  menu.selectedIndex=next
   select()
 }
 get('prev').onclick = () => step(-1)
 get('next').onclick = () => step(1)
 function select(center=true) {
   get('progress').textContent = 'Landing '+(menu.selectedIndex+1)+' / '+sites.length
-  if (center) pause()
+  if (center && driving) stop()
   const [,,y,x,place,story] = sites[menu.selectedIndex]
   get('place').textContent = place
   get('story').textContent = story
@@ -169,11 +244,12 @@ function select(center=true) {
     lon = x
     zoom = 2.4
   }
-  draw()
+  if(!driving) draw()
 }
 menu.selectedIndex = 0
 select(false)
-menu.onchange = get('focus').onclick = () => select()
+menu.onchange = () => driving ? start(originIndex<0 && elapsed<13 ? -1 : surface.position(),menu.selectedIndex) : select()
+get('focus').onclick = get('globe').onclick = () => select()
 get('sun').oninput = get('pins').onchange = draw
 function overview(longitude) {
   pause()
@@ -204,12 +280,13 @@ async function init() {
   }).observe(stage)
   let drag
   canvas.onpointerdown = e => {
-    pause()
+    if(!driving) pause()
     canvas.setPointerCapture(e.pointerId)
     drag = e
   }
   canvas.onpointermove = e => {
     if (!drag || drag.pointerId !== e.pointerId) return
+    if(driving) { orbit+=(e.clientX-drag.clientX)*.009; drag=e; wake(); return }
     const speed = 145/(zoom*Math.min(stage.clientHeight,stage.clientWidth))
     lon -= (e.clientX-drag.clientX)*speed
     lat = THREE.MathUtils.clamp(lat+(e.clientY-drag.clientY)*speed,-90,90)
@@ -218,6 +295,7 @@ async function init() {
   }
   canvas.onlostpointercapture = () => { drag = null }
   canvas.onwheel = e => {
+    if(driving) return
     e.preventDefault()
     scale(Math.exp(-e.deltaY*.0015))
   }
@@ -230,6 +308,7 @@ async function init() {
     new THREE.MeshStandardMaterial({map,normalMap,displacementMap,
       displacementScale:relief, displacementBias:-relief/2,roughness:1}))
   scene.add(moon)
+  surface=surfaceScene(moon.material,sites)
   draw()
   get('status').hidden = true
   play.disabled = false
