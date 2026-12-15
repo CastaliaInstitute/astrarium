@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nautilus · Bench guide</title>
+<style>
+body{background:#e1ebe7;color:#193936;margin:auto;max-width:810px;font:16px/1.5 system-ui}
+section{padding:5%;background:#fffdf6;margin:18px 0}h1,h2{font:34px Georgia;margin:14px 0}h2{font-size:23px}
+a{color:#155e60}small{letter-spacing:.13em}img{float:right;width:44%;margin-left:18px;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:5px;border-bottom:1px solid #d1ddd4}
+aside{clear:both;padding:12px;background:#e0f0e7}li{margin:6px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:14px}.grid b{text-align:center;color:#fcf7e4;background:#1d6969;padding:12px 2px}.grid b:nth-child(4n+1){background:#845333}.grid b:nth-child(4n){background:#ae642f}
+@media(max-width:520px){img{float:none;width:100%;margin:0}td{padding:3px}table{font-size:13px}}
+@page{size:A4;margin:13mm}@media print{section{margin:0;padding:0;break-after:page}body{background:white;font-size:11pt}section:last-child{break-after:auto}}
+</style>
+<section><small>FIRST FLIGHTS &nbsp; / &nbsp; ADULT WORKSHOP</small><h1>Nautilus · Boarding the crew</h1>
+<img src="crew.jpg" alt="The assembled ship with the seven puppet models">
+<p><a href="index.html">Rotate the model</a> · <a href="crew.glb">Open the cabin GLB</a></p>
+<p>The tabletop cutaway is 562 × 316 mm. The hull adapts Nautilus to the size of the flat print-in-place cast. Allow extra space above the seated crew for Pip’s ear and lifting out the figures.</p>
+<h2>Try one seat first</h2>
+<p>Print <a href="cabin/seat-test.stl">seat-test.stl</a> at 100% in millimetres. It contains a narrow seat section and two samples of the puzzle joint. Try the two tabs vertically. Lower Pip feet first into the seat, legs straight, with the narrow saddle between them. The torso should rest on the saddle without pressing on a hinge. Stop if anything binds.</p>
+<aside>Prototype for adult operation. The physical fit and stability have not been tested. Keep small parts and strings away from children. Leave the large cabin on a level table. Do not lift it by its panels or suspend it.</aside>
+<h2>Prepare the plates</h2>
+<p>Keep each file flat as supplied. Estimates use an A1 mini profile, PLA, 0.4 mm nozzle, 0.2 mm layers, two walls, 15% infill and no supports. Slice for your printer. The eight hull sections total about 880 g and 27.5 hours, excluding tests and puppets. Mark each plate ID underneath after cooling.</p>
+<table><tr><th>STL</th><th>Part</th><th>PLA g</th><th>Min</th></tr><tr><td><a href="cabin/seat-test.stl">seat-test</a></td><td>Seat and tab sample</td><td>18.7</td><td>56</td></tr><tr><td><a href="cabin/A1.stl">A1</a></td><td>Aft engine</td><td>94.9</td><td>175</td></tr><tr><td><a href="cabin/A2.stl">A2</a></td><td>Aft engine</td><td>93.5</td><td>174</td></tr><tr><td><a href="cabin/B1.stl">B1</a></td><td>Rear seat and perch</td><td>141.2</td><td>273</td></tr><tr><td><a href="cabin/B2.stl">B2</a></td><td>Rear seat and perch</td><td>135.3</td><td>262</td></tr><tr><td><a href="cabin/C1.stl">C1</a></td><td>Front seat and controls</td><td>137.8</td><td>254</td></tr><tr><td><a href="cabin/C2.stl">C2</a></td><td>Front seat and controls</td><td>137.4</td><td>254</td></tr><tr><td><a href="cabin/D1.stl">D1</a></td><td>Nose and windscreen</td><td>70.2</td><td>128</td></tr><tr><td><a href="cabin/D2.stl">D2</a></td><td>Nose and windscreen</td><td>69.2</td><td>128</td></tr></table></section>
+<section><small>FIRST FLIGHTS &nbsp; / &nbsp; LAYOUT</small><h1>Build from tail to nose</h1>
+<p>View from above with the engines on the left and the windscreen on the right. Keep the flat bases on the table. Lower each matching opening over the flared tab. Start with row 1. Add row 2 in order, aligning both edges before lowering each section.</p>
+<div class="grid"><b>A2</b><b>B2 · Mar</b><b>C2 · Pip</b><b>D2</b><b>A1</b><b>B1 · Mimo</b><b>C1 · Bruno</b><b>D1</b></div>
+<p>Use the seven captive-joint figures in the passengers folder. The figures sit upright with their feet in the wells. The flat knees do not bend forward. Keep lines, knots and felt outside the slots. Unrigged figures are easiest to fit.</p>
+<ol><li>Face all four seated puppets toward the windshield. Set their arms at their sides. Put Mimo and Mar on the raised rear seats. Add Bruno and Pip at the helm.</li>
+<li>Lower the sandy dog along the outer edge of row 1 and the pied dog along row 2, feet down and faces outward. Align the dog bodies between the paired rails.</li>
+<li>Lay Lula belly down between the guides behind the raised seats. Point her eyes toward the nose and spread her wings. The perch is a rest, not a locking fixture.</li></ol>
+<h2>For the flying miniature</h2>
+<img src="rig.jpg" alt="Four threads rising to the hand controller">
+<p>Use the miniature for transitions, then return to the tabletop for boarding. Choose the solid display model or print the flight model and matching separate handle. Both are approximately 153 mm long with a flattened belly, reinforced aerial and fixed engines.</p>
+<p>For the flight version use four equal lengths of cord with stopper knots under the hull. Align the wide end of the handle with the tail. Pass each cord through its matching hole, then tie off and balance just above the table. Check every knot before lifting. Use only the miniature with the controller.</p>
+<table><tr><th>STL</th><th>Part</th><th>PLA g</th><th>Min</th></tr><tr><td><a href="nautilus.stl">nautilus</a></td><td>Display miniature</td><td>53.9</td><td>100</td></tr><tr><td><a href="nautilus-flight.stl">nautilus-flight</a></td><td>Suspended miniature</td><td>54.3</td><td>104</td></tr><tr><td><a href="flight-handle.stl">flight-handle</a></td><td>Flight controller</td><td>8.3</td><td>16</td></tr></table>
+<p><a href="nautilus.glb">Full-size digital ship</a> · The flight configuration measures 30.48 m from tail to nose. The STL miniature is adapted at approximately 1:200. Colours in the viewer suggest a paint scheme.</p></section></html>
