@@ -101,15 +101,6 @@ function status(message) {
   if (phase.textContent !== message) phase.textContent = message;
 }
 
-function preflightStatus(message, retry = false) {
-  status(message);
-  const panel = $('preflight');
-  if (!panel) return;
-  panel.hidden = !message;
-  if ($('preflight-status').textContent !== message) $('preflight-status').textContent = message;
-  $('preflight-retry').hidden = !retry;
-}
-
 function link(id, href) {
   const anchor = $(id);
   anchor.hidden = !href;
@@ -658,7 +649,6 @@ function render(now) {
       earth.prepareTransit(renderer, launch.flight, now, 1);
     if (launch.elapsed < launch.scene.liftOff && !corridorReady) {
       launch.previous = null;
-      preflightStatus('Driveway terrain ready. Loading the textured departure corridor.');
       launch.nextCheck = now + 100;
       if (launch.waiting && !needsRender) return;
       launch.waiting = true;
@@ -668,7 +658,6 @@ function render(now) {
       return;
     }
     launch.waiting = false;
-    if (launch.elapsed < launch.scene.liftOff) preflightStatus('Preflight complete. Departure terrain is ready.');
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
     launch.previous = now;
     launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
@@ -679,7 +668,6 @@ function render(now) {
       fadeDrivewayFrame();
       launch.scene.dispose();
       launch = null;
-      preflightStatus('');
       playStop(from, departure);
     }
     return;
@@ -790,7 +778,8 @@ function render(now) {
 }
 
 async function prepareDriveway(route, validRoute, shortRoute, prepared) {
-  preflightStatus('Checking driveway elevation and imagery.');
+  const issue = $('preflight');
+  if (issue) issue.hidden = true;
   try {
     const scene = prepared ? await prepared :
       await (await import('./driveway-launch.js?v=frustum-1')).createDrivewayLaunch();
@@ -814,10 +803,13 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
   } catch (error) {
     if (playlist !== route) return;
     console.warn('Preflight terrain check failed.', error);
-    preflightStatus('Takeoff on hold. Driveway or route terrain is unavailable.', true);
-    if ($('flightDrawer')) $('flightDrawer').open = true;
+    if (!issue) return;
+    $('preflight-status').textContent = 'Takeoff on hold. Driveway or route terrain is unavailable.';
     const retry = $('preflight-retry');
-    if (retry) retry.onclick = () => prepareDriveway(route, validRoute, shortRoute);
+    retry.hidden = false;
+    retry.onclick = () => prepareDriveway(route, validRoute, shortRoute);
+    issue.hidden = false;
+    $('flightDrawer').open = true;
   }
 }
 

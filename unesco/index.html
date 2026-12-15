@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=unesco-imagery-grid-1">
+  <link rel="modulepreload" href="inspect.js?v=quiet-launch-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -111,10 +111,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span aria-hidden="true">Control</span>
     </summary>
         <div class="display-panel">
-          <section id="preflight" hidden aria-label="Preflight checks">
-            <strong>Preflight checks</strong>
+          <section id="preflight" hidden aria-label="Takeoff on hold">
             <p id="preflight-status" role="status"></p>
-            <button id="preflight-retry" type="button" hidden>Retry terrain checks</button>
+            <button id="preflight-retry" type="button" hidden>Retry terrain loading</button>
           </section>
           <div id="camera-controls" class="controls">
             <button id="flyby" type="button" disabled>Fly by model</button>
@@ -300,7 +299,7 @@
 })();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=unesco-imagery-grid-1"></script>
+<script type="module" src="inspect.js?v=quiet-launch-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 </body>
 </html>
