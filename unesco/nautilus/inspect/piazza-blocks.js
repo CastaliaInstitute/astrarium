@@ -89,25 +89,25 @@ export function releaseBlocks(group) {
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
   const walls=[], roofs=[];
-  let towerGrade, chapelGrade;
+  let towerGrade, chapelGrade, classical;
   const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
   // Illustrative finishes only. Positions and outlines come from the survey.
   const ruin=+site===353 || +site===3531;
   const style = ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
-  const plaster=ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
+  const plaster=+site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
     [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
     style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=+site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  const tiles=[442,4421].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
-  for(const [id,levels,points,rings,tris] of data) {
+  for(const [id,levels,points,rings,tris,parts] of data) {
     if (performance.now()-tick>4) {
       await new Promise(resolve=>requestAnimationFrame(resolve));
       if (!valid()) return;
@@ -117,9 +117,10 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     const grade=Math.max(...base);
     if(id===335689529 || id===82291009) towerGrade=grade;
     if(id===chapel)chapelGrade=grade;
+    if(parts)classical={parts,grade};
     const gradeAt=i=>ruin && id!==182794442 ? base[i] : grade;
     const floors=Math.max(1,levels);
-    color.set(id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
+    color.set(parts ? 0xb76c50 : id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
       for (let k=0;k<ring.length;k++) {
         const a=ring[k], b=ring[(k+1)%ring.length];
@@ -154,6 +155,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
       map:pattern(values===roofs,style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
+  if(classical)group.add(virginia(classical,+site===4421,(x,z)=>sample(x/metres,z/metres)*metres));
   if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
   if(chapelGrade!==undefined)group.add(mission(chapelGrade,+site));
   if(+site===1466)group.add(mission(sample(.037,-.195)*metres));
@@ -353,5 +355,71 @@ function mission(grade,site=1466){
   const map=new THREE.CanvasTexture(canvas);
   map.wrapS=map.wrapT=THREE.RepeatWrapping;
   map.colorSpace=THREE.SRGBColorSpace;
+  return landmark(values,map);
+}
+
+// Column centroids, dome radii and portico axes follow the mapped building parts.
+function virginia({parts,grade},lawn,ground){
+  const values=[], trim=0xfff7e4, slate=0x647582, brick=0xac5840;
+  const axis=new THREE.Vector3(0,1,0),v=new THREE.Vector3();
+  const turn=lawn?-.407:-1.17;
+  function add(shape,x,y,z,tint,angle=0){
+    const c=new THREE.Color(tint);
+    for(let i=0;i<shape.index.count;i++){
+      v.fromBufferAttribute(shape.attributes.position,shape.index.getX(i)).applyAxisAngle(axis,angle);
+      values.push(v.x+x,v.y+y+grade,v.z+z,(v.x+v.z)/4,v.y/4,c.r,c.g,c.b);
+    }
+    shape.dispose();
+  }
+  function cylinder(x,z,y,h,r,c,top=r,n=32){
+    add(new THREE.CylinderGeometry(top,r,h,n),x,y+h/2,z,c,turn);
+  }
+  const base=lawn?3.1:.45, cornice=lawn?12.7:5.35;
+  for(const [kind,x,z,r] of parts){
+    if(kind==='chimney'){
+      add(new THREE.BoxGeometry(1.15,4,1.2),x,7.7,z,brick,turn);
+      add(new THREE.BoxGeometry(1.34,.25,1.38),x,9.7,z,trim,turn);
+    }else{
+      cylinder(x,z,base, cornice-base,r*.9,trim,r*.76,16);
+      for(const h of [base,cornice-.42])cylinder(x,z,h,.45,r*1.12,trim);
+    }
+  }
+  const [x,z,r]=lawn?[1.8,-127.9,10]:[68.1,-187.8,4];
+  // 44 ft 7 in to the oculus, Monticello House FAQ.
+  const drum=lawn?13:7, h=lawn?2:3.2;
+  cylinder(x,z,drum-.5,h+.5,r+.7,brick,r+.7,lawn?48:8);
+  cylinder(x,z,drum-.25,.48,lawn?12.4:5.25,trim);
+  cylinder(x,z,drum+h-.2,.42,r+.8,trim);
+  if(!lawn)for(let i=0;i<8;i++){
+    const a=turn+(i+.5)*Math.PI/4;
+    for(const [w,height,offset,c] of [[1.75,1.6,4.35,trim],[1.48,1.28,4.44,0x30383c],[.09,1.32,4.52,trim]]){
+      add(new THREE.BoxGeometry(w,height,.14),x+offset*Math.sin(a),drum+h/2,z+offset*Math.cos(a),c,a);
+    }
+  }
+  const rise=lawn?7.6:3.22;
+  add(new THREE.SphereGeometry(r+.32,48,16,0,Math.PI*2,0,Math.PI/2).scale(1,rise/(r+.32),1),x,drum+h,z,trim);
+  cylinder(x,z,drum+h+rise-.17,.34,r*.16,slate);
+  for(const [cx,cz,w,d,sign] of lawn?[[-4.65,-111.4,16.8,7.8,1],[6.7,-141.5,16.6,5.6,-1]]:[[63,-186,10.2,4.5,1],[83.7,-194.6,10.4,4.8,-1]]){
+    const box=(y,height,width,depth,c)=>add(new THREE.BoxGeometry(width,height,depth),cx,y,cz,c,turn);
+    box((base-2)/2,base+2,w,d,brick);
+    box(base-.14,.34,w+.3,d+.24,trim);
+    box(cornice+.25,.7,w+.35,d+.36,trim);
+    const peak=lawn?3.1:1.85;
+    const pediment=new THREE.CylinderGeometry(1,1,d+.28,3,1,false,Math.PI/2).rotateX(Math.PI/2);
+    // Align the upper vertex along the local vertical.
+    pediment.rotateZ(Math.PI/2).scale(w/Math.sqrt(3),peak/1.5,1);
+    add(pediment,cx,cornice+.54+peak/3,cz,trim,turn);
+    const steps=lawn?16:4;
+    const end=sign*(d/2+steps*.34);
+    const bottom=ground(cx+end*Math.sin(turn),cz+end*Math.cos(turn))-grade;
+    const foundation=Math.min(-2,bottom-1);
+    for(let i=0;i<steps;i++){
+      const offset=sign*(d/2+.18+i*.34);
+      const tread=base+(bottom-base)*(i+.5)/steps;
+      add(new THREE.BoxGeometry(w-.5,tread-foundation,.36),
+        cx+offset*Math.sin(turn),(tread+foundation)/2,cz+offset*Math.cos(turn),0xc9beb0,turn);
+    }
+  }
+  const map=pattern(true,'lime');
   return landmark(values,map);
 }

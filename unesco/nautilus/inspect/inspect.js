@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=nm-1';
+import { districts } from './surfaces/districts.js?v=va-1';
 import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=nm-1';
+import { createEarthApproach } from './earth-approach.js?v=va-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1254,6 +1254,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='442' || anchor.precinct==='4421'){
+      const lawn=anchor.precinct==='4421';
+      pose.azimuth=(lawn?-.40:-1.17)+1.12*(pass-.5);
+      pose.elevation=.76-.49*close;
+      pose.distance=THREE.MathUtils.lerp(lawn?.89:.62,lawn?.182:.143,close)*Math.max(1,.87/camera.aspect);
+      aim.set(lawn?.004:.181,lawn?.024:.015,lawn?-.32:-.475);
+      return;
+    }
     if(anchor.precinct==='353' || anchor.precinct==='3531'){
       const bonito=anchor.precinct==='3531';
       pose.azimuth=(bonito?-.64:-.15)+1.13*pass;
@@ -2584,6 +2592,23 @@ async function start() {
       Object.assign(placements[file],{rimGrid:true,surveyGround:true,precinct:key,blocks:key,note,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat,grid.lon,null,340)});
+      delete placements[file].elevationMetres;
+    }
+  }
+  if(simulator){
+    for(const [key,file,east,south,note] of [
+      ['442','monticello-usgs-terrain-1m.glb',74,-191,'Approach from the west lawn. Look for the low dome above the portico and the chimneys grouped around it.'],
+      ['4421','university-of-virginia-usgs-terrain-1m.glb',2,-128,'Follow the Lawn to the Rotunda. Compare its circular plan and tall columned entrance with the lower dome and portico at Monticello.']
+    ]){
+      const model=catalog.get('442')?.models.find(m=>m.filename===file),grid=districts[key];
+      if(!model || !placements[file] || !grid)continue;
+      model.regionalGround=true;
+      model.tourDetail=key==='4421';
+      model.name=key==='442'?'Monticello':'University of Virginia · Rotunda and Lawn';
+      model.coverage=note+' One-metre USGS terrain and mapped building and column footprints. Heights, materials and architectural details are approximate.';
+      Object.assign(placements[file],{rimGrid:true,surveyGround:true,precinct:key,blocks:key,note,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat-south*grid.latStep,grid.lon+east*grid.lonStep,null,310)});
       delete placements[file].elevationMetres;
     }
   }

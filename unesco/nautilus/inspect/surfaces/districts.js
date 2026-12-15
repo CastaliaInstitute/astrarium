@@ -135,5 +135,36 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_CONMGaps_D24/TIFF/USGS_1M_13_x23y400_CO_CONMGaps_D24.tif"
     ]
+  },
+  "442": {
+    "lon": -78.4532,
+    "lat": 38.0086,
+    "url": "surfaces/district-442.f32",
+    "west": -78.46004832671457,
+    "south": 38.00320407781766,
+    "lonStep": 1.1413877857627638e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_ChesapeakeBaySouth_2015/TIFF/USGS_one_meter_x72y421_VA_ChesapeakeBaySouth_2015.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_ChesapeakeBaySouth_2015/TIFF/USGS_one_meter_x72y422_VA_ChesapeakeBaySouth_2015.tif"
+    ]
+  },
+  "4421": {
+    "lon": -78.5034,
+    "lat": 38.0345,
+    "url": "surfaces/district-4421.f32",
+    "west": -78.51025074765924,
+    "south": 38.02910407781766,
+    "lonStep": 1.1417912765407642e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_ChesapeakeBaySouth_2015/TIFF/USGS_one_meter_x71y422_VA_ChesapeakeBaySouth_2015.tif"
+    ]
   }
 };
