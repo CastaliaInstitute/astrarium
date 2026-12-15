@@ -1,3 +1,4 @@
+import {orbitalImagery} from './orbital-imagery.js'
 import {equipment} from './locations.js'
 import {crewTrails,untouched,isApollo,experiments,trailFocus} from './apollo-trails.js'
 import {regolith,suspension,ejecta} from './regolith.js'
@@ -9,7 +10,7 @@ import {R,direction,routeGeometry,offset,separation} from './navigation.js'
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.
-function terrain(maps, basis, travel, shade, parked, departed, grid) {
+function terrain(maps, basis, travel, shade, parked, departed, grid, photos) {
   const vertices = [], indices = []
   const sectors = 256, rings = 328
   for (let i=0;i<=rings;i++) {
@@ -27,7 +28,7 @@ function terrain(maps, basis, travel, shade, parked, departed, grid) {
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
   geo.setIndex(indices)
   const mat = new T.ShaderMaterial({
-    uniforms:{...grid.shader,crew:{value:new T.Vector2()},currentEVA:{value:untouched},
+    uniforms:{...photos.uniforms,...grid.shader,crew:{value:new T.Vector2()},currentEVA:{value:untouched},
       previousEVA:{value:untouched},basis:{value:basis},travel,soil:{value:maps.soil},
       shade,parked,departed,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
     vertexShader:`
@@ -59,6 +60,23 @@ function terrain(maps, basis, travel, shade, parked, departed, grid) {
       }`,
     fragmentShader:`
       uniform sampler2D albedo, slopes, soil;
+      uniform sampler2D regional,narrow,wide;
+      uniform vec4 regionalRect,narrowRect,wideRect;
+      vec2 tileUV(vec2 ll,vec4 rect){
+        vec2 delta=ll*rect.z-rect.xy;
+        if(delta.x>rect.z) delta.x-=2.*rect.z;
+        if(delta.x< -rect.z) delta.x+=2.*rect.z;
+        return delta/max(rect.w,1.);
+      }
+      float border(vec2 at){
+        vec2 edge=abs(at-.5);
+        return 1.-smoothstep(.34,.495,max(edge.x,edge.y));
+      }
+      float photo(sampler2D layer,vec4 rect,vec2 ll){
+        if(rect.w==0.) return 0.;
+        vec2 at=tileUV(ll,rect);
+        return (texture2D(layer,at).r-128./255.)*border(at);
+      }
       uniform sampler2D currentEVA,previousEVA;
       uniform vec2 crew;
       uniform float shade;
@@ -105,6 +123,25 @@ function terrain(maps, basis, travel, shade, parked, departed, grid) {
         float rimLight=max(0.,dot(surfaceNormal,normalize(vec3(-.45,.65,-.65))));
         light=mix(light,rimLight,surveyWeight);
         vec3 base=texture2D(albedo,uv).rgb;
+        vec2 ll=vec2(2.*uv.x,1.-uv.y);
+        float regionalDetail=photo(regional,regionalRect,ll);
+        float fineDetail=photo(narrow,narrowRect,ll);
+        float orbital=0.;
+        if(wideRect.w>0.){
+          vec2 at=tileUV(ll,wideRect);
+          vec4 wac=texture2D(wide,at);
+          vec4 mean=texture2D(wide,at,3.5);
+          orbital=clamp((wac.r-mean.r)/max(.15,mean.r),-.65,.8)*border(at)*smoothstep(.94,1.,mean.a);
+        }
+        float rangeToEye=distance(cameraPosition,local);
+        // Preserve fine regolith shading below the orbital pixel scale.
+        // Anchor it to the site grid and fade by pixel footprint in flight.
+        vec2 st=q/284.;
+        vec2 mineral=texture2D(soil,st).rg+texture2D(soil,twist*st*.53).rg-1.;
+        float grain=dot(mineral,vec2(.95,1.28))*surveyWeight*
+          (1.-smoothstep(1800.,7500.,rangeToEye));
+        float contrast=orbital*1.35+regionalDetail*2.85+fineDetail*2.25+grain;
+        base*=clamp(1.+contrast*smoothstep(10.,85.,rangeToEye),.22,2.2);
         float dust=clamp(1.+dot(vec3(.8,.66,.48),vec3(coarse.b,grit.b,grains.b)-.55),.28,1.53);
         float lateral=abs(q.y)-1.42;
         float tracks=(1.-smoothstep(.15,.23,abs(lateral)))*step(local.x,0.)*smoothstep(0.,1.,q.x);
@@ -234,7 +271,8 @@ export function surfaceScene(maps,sites,refresh) {
   scene.add(dust.points)
   const sun = new T.DirectionalLight(0xfff6e3,3.6)
   sun.position.set(-.45,.65,-.65)
-  const ground=terrain(maps,basis,travel,shade,parked,departed,grid)
+  const photos=orbitalImagery(()=>refresh(exhibit.userData.label))
+  const ground=terrain(maps,basis,travel,shade,parked,departed,grid,photos)
   scene.add(ground,ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
   const points = []
   for (let i=0;i<1400;i++) points.push(...new T.Vector3().randomDirection().multiplyScalar(4100000))
@@ -272,6 +310,7 @@ export function surfaceScene(maps,sites,refresh) {
   }
   function setGrid(index){
     activeIndex=index
+    photos.select(index)
     gridOrigin=direction(sites[index])
     grid.build(gridOrigin,leg.axis,sites[index][0])
   }
@@ -306,6 +345,7 @@ export function surfaceScene(maps,sites,refresh) {
     airHeight=altitude
     const extension=flight?.extension ?? 1
     const up=leg.point(distance)
+    photos.update(leg.point(distance+2.9*altitude),altitude)
     const along=new T.Vector3().crossVectors(leg.axis,up)
     basis.setFromMatrix4(new T.Matrix4().makeBasis(along,up,leg.axis.clone().negate()))
     const remaining=leg.length-distance
