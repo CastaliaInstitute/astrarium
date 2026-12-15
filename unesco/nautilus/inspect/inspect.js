@@ -210,7 +210,7 @@ function siteImagery(lat, lon, model, span) {
   // Match the inset to the survey footprint and keep the request within six tiles per side.
   const terrain = model?.terrain;
   const surveySpan = Math.max(...(terrain?.window?.slice(2) || [0])) * (terrain?.resolutionMeters || 0);
-  const desired = !model ? (span || 820) : model.scanSurface ? 180 : Math.max(380, Math.min(2400, surveySpan));
+  const desired = !model ? (span || 820) : model.scanSurface ? 180 : Math.max(model?.surfaceWidth ? 160 : 380, Math.min(2400, surveySpan));
   const circumference = 40075017 * Math.cos(THREE.MathUtils.degToRad(lat));
   const zoom = Math.min(19, Math.floor(Math.log2(5.8 * circumference / desired)));
   const dy = 4.96 * circumference / (2 ** zoom) / (2 * 111195);
@@ -317,9 +317,23 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  '857': { name: 'Grand-Place', point: '50.8466759,4.352423', heading: 222, pitch: 18, fov: 90 },
+  '1298': { name: 'Avenue de Tervueren', point: '50.8351155,4.4162229', heading: 222, pitch: 14, fov: 90 },
+  'horta-house-and-studio-brussels-urbis-lidar-2021.glb': {
+    name: 'Rue Américaine', point: '50.8243294,4.3555993', heading: 233, pitch: 21, fov: 90,
+  },
+  'hotel-tassel-brussels-urbis-lidar-2021.glb': {
+    name: 'Rue Paul-Émile Janson', point: '50.8277898,4.3619816', heading: 130, pitch: 24, fov: 90,
+  },
+  'hotel-van-eetvelde-brussels-urbis-lidar-2021.glb': {
+    name: 'Avenue Palmerston', point: '50.8472606,4.3805662', heading: 353, pitch: 17, fov: 90,
+  },
   '426': { name: 'Westminster Bridge', point: '51.50104,-0.12341', heading: 237, pitch: 18, fov: 76 },
   '326': { name: 'the Treasury forecourt', point: '30.32222,35.45178', heading: 177, pitch: 26, fov: 96 },
 };
+function streetInspection() {
+  return streetInspections[modelList.value] ?? streetInspections[stopList.value];
+}
 const streetButton = $('street-view');
 let startStreetInspection;
 let streetInspectionActive = false;
@@ -348,10 +362,12 @@ if (simulator && streetButton) {
     if (!streetInspectionActive) stopMotion();
     const point = stopList.value === '1185' ? '51.21838,4.39835' : [anchor.lat, anchor.lon].join(',');
     const params = new URLSearchParams({ key: mapsKey, location: point, radius: '150' });
-    const view = streetInspections[stopList.value];
+    const view = streetInspection();
     if (view) {
       params.set('location', view.point);
-      params.set('radius', '30');
+      const belgium = ['1005', '857', '1298'].includes(stopList.value);
+      params.set('radius', belgium ? '60' : '30');
+      if (belgium) params.set('source', 'outdoor');
       params.set('heading', view.heading);
       params.set('pitch', view.pitch);
       params.set('fov', view.fov);
@@ -485,7 +501,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   earth.locate(anchor);
   if (streetButton) {
     streetButton.hidden = !anchor;
-    streetButton.textContent = streetInspections[id] ? 'Street View from ' + streetInspections[id].name : 'Street View nearby';
+    streetButton.textContent = streetInspection() ? 'Street View from ' + streetInspection().name : 'Street View nearby';
   }
   if (cityButton) cityButton.hidden = true;
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
@@ -611,6 +627,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.scanSurface = Boolean(model.scanSurface);
     normalized.userData.bridgeSpan = Boolean(model.bridgeSpan);
+    normalized.userData.surfaceWidth = model.surfaceWidth;
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
     normalized.userData.inspectionDistance = model.alcove ? 1.85 : model.scanSurface ? 1.24 : 0;
     normalized.userData.inspectionSector = model.alcove && Number.isFinite(model.inspectionSector?.azimuth)
@@ -738,7 +755,7 @@ function beginInspection(arrival = false) {
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
-  if (playlist?.control === 'simulator' && streetInspections[stopList.value]) startStreetInspection?.();
+  if (playlist?.control === 'simulator' && streetInspection()) startStreetInspection?.();
   if (projectorControl && projection) projectorControl.disabled = false;
   if (asset) {
     flyBy();
@@ -864,7 +881,17 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     return;
   }
   const sector = asset?.userData.inspectionSector;
-  if (asset?.userData.bridgeSpan) {
+  if (asset?.userData.surfaceWidth) {
+    // Roof imagery is most legible from above. Keep enough of the surrounding
+    // street grid in frame to orient the visitor at very small building surveys.
+    const width = asset.userData.surfaceWidth;
+    const close = approach * (1 - depart);
+    const proximity = width < 100 ? 2.45 : width < 300 ? 1.62 : 1.16;
+    pose.azimuth = .48 + .68 * pass;
+    pose.elevation = 1.04 + .33 * close;
+    pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
+    aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.bridgeSpan) {
     // The surveyed tower pairs run diagonally across this grid.
     const close = approach * (1 - depart);
     const scale = asset.scale.x;
@@ -1426,11 +1453,12 @@ async function start() {
     if (!response.ok) throw new Error(response.status);
     return response.json();
   };
-  const [properties, library, placements, built, shortRoute, descriptions] = await Promise.all([
+  const [properties, library, placements, built, shortRoute, descriptions, surfaces] = await Promise.all([
     loadJson('../../catalog.json'), loadJson('models.json'), loadJson('anchors.json').catch(() => ({})),
     simulator ? loadJson('construction-dates.json').catch(() => ({})) : {},
     simulator ? loadJson('shortest-route.json').catch(() => null) : null,
     simulator ? loadJson('site-descriptions.json').catch(() => ({})) : {},
+    simulator ? loadJson('survey-surfaces.json').catch(() => ({})) : {},
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
@@ -1505,6 +1533,22 @@ async function start() {
         }
       }
     }
+  }
+  // Keep the archive point records intact. Only substitute verified, indexed
+  // surface previews in the simulator, with the filtered mesh's height datum.
+  for (const [filename, grid] of Object.entries(surfaces)) {
+    const model = catalog.get(grid.site)?.models.find(item => item.filename === filename);
+    const placement = placements[filename];
+    if (!model || !placement || !grid.triangles || !Number.isFinite(grid.elevation)) continue;
+    previews[filename] = 'surfaces/' + filename;
+    model.triangles = grid.triangles;
+    model.surfaceWidth = Math.max(grid.width, grid.height) * grid.step;
+    model.terrain = { resolutionMeters: grid.step, window: [0, 0, grid.width, grid.height] };
+    model.tourDetail = true;
+    model.credit += ' · Filtered airborne lidar surface · ' + model.license;
+    model.coverage = 'Partial surface survey at ' + grid.step + ' m grid spacing. Aerial imagery covers the terrain and rooftops. Vertical faces and overhangs are approximate.';
+    placement.occludeSurvey = true;
+    placement.elevationMetres = grid.elevation;
   }
   anchors = placements;
   constructionDates = built;

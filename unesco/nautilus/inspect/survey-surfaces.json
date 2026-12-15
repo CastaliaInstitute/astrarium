@@ -1,0 +1,330 @@
+{
+  "atapuerca-trinchera-scayle-color-lidar.glb": {
+    "site": "989",
+    "step": 1.25,
+    "width": 761,
+    "height": 761,
+    "elevation": 1026.654,
+    "triangles": 1155200
+  },
+  "burgos-cathedral-scayle-color-lidar.glb": {
+    "site": "316",
+    "step": 1.0,
+    "width": 651,
+    "height": 651,
+    "elevation": 898.025,
+    "triangles": 844647
+  },
+  "kronborg-castle-dhm-lidar.glb": {
+    "site": "696",
+    "step": 1.0,
+    "width": 621,
+    "height": 571,
+    "elevation": 20.145,
+    "triangles": 676479
+  },
+  "grand-place-brussels-urbis-lidar-2021.glb": {
+    "site": "857",
+    "step": 0.5,
+    "width": 401,
+    "height": 381,
+    "elevation": 66.721,
+    "triangles": 304000
+  },
+  "bois-du-cazier-spw-lidar-2021-2022.glb": {
+    "site": "1344",
+    "step": 1.0,
+    "width": 661,
+    "height": 521,
+    "elevation": 184.77,
+    "triangles": 686400
+  },
+  "bois-du-luc-spw-lidar-2021-2022.glb": {
+    "site": "1344",
+    "step": 1.25,
+    "width": 705,
+    "height": 577,
+    "elevation": 114.606,
+    "triangles": 811008
+  },
+  "grand-hornu-spw-lidar-2021-2022.glb": {
+    "site": "1344",
+    "step": 1.0,
+    "width": 571,
+    "height": 441,
+    "elevation": 48.392,
+    "triangles": 501600
+  },
+  "horta-house-and-studio-brussels-urbis-lidar-2021.glb": {
+    "site": "1005",
+    "step": 0.25,
+    "width": 265,
+    "height": 273,
+    "elevation": 87.951,
+    "triangles": 143609
+  },
+  "hotel-solvay-brussels-urbis-lidar-2021.glb": {
+    "site": "1005",
+    "step": 0.25,
+    "width": 281,
+    "height": 305,
+    "elevation": 91.817,
+    "triangles": 170240
+  },
+  "hotel-tassel-brussels-urbis-lidar-2021.glb": {
+    "site": "1005",
+    "step": 0.25,
+    "width": 233,
+    "height": 265,
+    "elevation": 92.551,
+    "triangles": 122496
+  },
+  "hotel-van-eetvelde-brussels-urbis-lidar-2021.glb": {
+    "site": "1005",
+    "step": 0.25,
+    "width": 281,
+    "height": 321,
+    "elevation": 63.979,
+    "triangles": 179200
+  },
+  "mons-klint-dronningestolen-dhm-lidar.glb": {
+    "site": "1728",
+    "step": 1.25,
+    "width": 561,
+    "height": 705,
+    "elevation": 79.701,
+    "triangles": 725641
+  },
+  "spiennes-petit-spiennes-spw-lidar-2021-2022.glb": {
+    "site": "1006",
+    "step": 1.0,
+    "width": 651,
+    "height": 581,
+    "elevation": 62.702,
+    "triangles": 754000
+  },
+  "tournai-notre-dame-cathedral-spw-lidar-2021-2022.glb": {
+    "site": "1009",
+    "step": 0.5,
+    "width": 401,
+    "height": 401,
+    "elevation": 56.991,
+    "triangles": 320000
+  },
+  "salamanca-old-city-scayle-color-lidar.glb": {
+    "site": "381",
+    "step": 1.25,
+    "width": 761,
+    "height": 761,
+    "elevation": 802.279,
+    "triangles": 1137962
+  },
+  "kuldiga-old-town-venta-lidar.glb": {
+    "site": "1658",
+    "step": 1.25,
+    "width": 897,
+    "height": 1081,
+    "elevation": 39.769,
+    "triangles": 1929270
+  },
+  "segovia-aqueduct-scayle-color-lidar.glb": {
+    "site": "311",
+    "step": 1.25,
+    "width": 609,
+    "height": 609,
+    "elevation": 987.266,
+    "triangles": 739328
+  },
+  "avila-walled-town-scayle-color-lidar.glb": {
+    "site": "348",
+    "step": 1.25,
+    "width": 737,
+    "height": 737,
+    "elevation": 1122.819,
+    "triangles": 1083338
+  },
+  "hospital-de-sant-pau-icgc-color-lidar.glb": {
+    "site": "804",
+    "step": 1.0,
+    "width": 511,
+    "height": 511,
+    "elevation": 78.144,
+    "triangles": 520200
+  },
+  "palau-de-la-musica-catalana-icgc-color-lidar.glb": {
+    "site": "804",
+    "step": 0.5,
+    "width": 381,
+    "height": 381,
+    "elevation": 43.883,
+    "triangles": 287652
+  },
+  "poblet-monastery-icgc-color-lidar.glb": {
+    "site": "518",
+    "step": 1.0,
+    "width": 431,
+    "height": 431,
+    "elevation": 505.197,
+    "triangles": 368993
+  },
+  "siega-verde-scayle-color-lidar.glb": {
+    "site": "866",
+    "step": 1.25,
+    "width": 657,
+    "height": 657,
+    "elevation": 616.509,
+    "triangles": 856028
+  },
+  "roskilde-cathedral-dhm-lidar.glb": {
+    "site": "695",
+    "step": 0.5,
+    "width": 521,
+    "height": 441,
+    "elevation": 58.009,
+    "triangles": 457600
+  },
+  "stevns-klint-hojerup-dhm-lidar.glb": {
+    "site": "1416",
+    "step": 1.25,
+    "width": 401,
+    "height": 625,
+    "elevation": 26.494,
+    "triangles": 432789
+  },
+  "stoclet-house-brussels-urbis-lidar-2021.glb": {
+    "site": "1298",
+    "step": 0.5,
+    "width": 341,
+    "height": 281,
+    "elevation": 102.549,
+    "triangles": 190400
+  },
+  "western-limfjord-hanklit-dhm-lidar.glb": {
+    "site": "1758",
+    "step": 1.0,
+    "width": 701,
+    "height": 441,
+    "elevation": 32.876,
+    "triangles": 531711
+  },
+  "western-limfjord-knudeklint-dhm-lidar.glb": {
+    "site": "1758",
+    "step": 1.0,
+    "width": 511,
+    "height": 601,
+    "elevation": 20.769,
+    "triangles": 556400
+  },
+  "canal-du-centre-lift-1-spw-lidar-2021-2022.glb": {
+    "site": "856",
+    "step": 0.5,
+    "width": 501,
+    "height": 501,
+    "elevation": 127.453,
+    "triangles": 471059
+  },
+  "canal-du-centre-lift-2-spw-lidar-2021-2022.glb": {
+    "site": "856",
+    "step": 0.5,
+    "width": 501,
+    "height": 501,
+    "elevation": 107.14,
+    "triangles": 478297
+  },
+  "canal-du-centre-lift-3-spw-lidar-2021-2022.glb": {
+    "site": "856",
+    "step": 0.5,
+    "width": 501,
+    "height": 501,
+    "elevation": 98.573,
+    "triangles": 452040
+  },
+  "canal-du-centre-lift-4-spw-lidar-2021-2022.glb": {
+    "site": "856",
+    "step": 0.5,
+    "width": 501,
+    "height": 501,
+    "elevation": 74.363,
+    "triangles": 451511
+  },
+  "jaegersborg-dyrehave-hermitage-dhm-lidar.glb": {
+    "site": "1469",
+    "step": 1.25,
+    "width": 665,
+    "height": 585,
+    "elevation": 43.132,
+    "triangles": 772340
+  },
+  "ljubljana-river-bridges-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 441,
+    "height": 441,
+    "elevation": 314.273,
+    "triangles": 362460
+  },
+  "ljubljana-roman-walls-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 361,
+    "height": 361,
+    "elevation": 310.64,
+    "triangles": 259186
+  },
+  "ljubljana-st-francis-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 261,
+    "height": 261,
+    "elevation": 327.195,
+    "triangles": 135200
+  },
+  "ljubljana-st-michael-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 261,
+    "height": 261,
+    "elevation": 299.342,
+    "triangles": 135200
+  },
+  "ljubljana-trnovo-bridge-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.25,
+    "width": 481,
+    "height": 481,
+    "elevation": 312.335,
+    "triangles": 460800
+  },
+  "ljubljana-vegova-promenade-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 401,
+    "height": 401,
+    "elevation": 313.12,
+    "triangles": 320000
+  },
+  "ljubljana-zale-clss-color-lidar.glb": {
+    "site": "1643",
+    "step": 0.5,
+    "width": 401,
+    "height": 401,
+    "elevation": 310.912,
+    "triangles": 320000
+  },
+  "vilnius-castle-and-cathedral-quarter-lidar.glb": {
+    "site": "541",
+    "step": 1.0,
+    "width": 496,
+    "height": 471,
+    "elevation": 122.669,
+    "triangles": 465300
+  },
+  "skocjan-sinkholes-clss-color-lidar.glb": {
+    "site": "390",
+    "step": 1.0,
+    "width": 461,
+    "height": 461,
+    "elevation": 367.522,
+    "triangles": 423170
+  }
+}
