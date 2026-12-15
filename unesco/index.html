@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=locator-1">
+  <link rel="modulepreload" href="inspect.js?v=carlsbad-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -194,6 +194,14 @@
               <path id="cave-walls" fill="#b8dcec" stroke="#81b9d2" stroke-width="1.5"/>
               <path id="cave-track" stroke="#397fa4" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
               <path id="cave-trail" stroke="#006fa3" stroke-width="3" fill="none"/>
+              <g id="carlsbad-labels" style="display:none">
+                <text x="174" y="15">Natural Entrance</text>
+                <text x="164" y="65">Main Corridor</text>
+                <text x="5" y="40">Iceberg Rock</text>
+                <text x="143" y="101">Hall of Giants</text>
+                <text x="147" y="133">Big Room</text>
+                <text x="119" y="193">Bottomless Pit</text>
+              </g>
               <g id="long-labels" style="display:none">
                 <text x="35" y="19">Entrance</text>
                 <text x="96" y="66">Rotunda</text>
@@ -212,8 +220,13 @@
               </g>
               <g id="cave-marker"><circle r="10" fill="#008acc" opacity=".22"/><circle r="5" fill="#0074b5" stroke="white" stroke-width="2"/></g>
             </svg>
+            <div id="carlsbad-links" hidden>
+              <a href="https://www.nationalparked.com/files/pdf/carlsbad-caverns/cavemap2-2018.pdf" target="_blank" rel="noopener">Carlsbad cutaway ↗</a>
+              <a href="https://nmgs.nmt.edu/publications/guidebooks/downloads/57/57_p0151_p0160.pdf" target="_blank" rel="noopener">Geology and trail maps ↗</a>
+            </div>
+            <div id="mammoth-links">
             <a href="specimens/mammoth-section.jpg" target="_blank" rel="noopener"><img src="specimens/mammoth-section.jpg" alt="Mammoth Cave cutaway" loading="lazy" style="width:100%;height:auto;display:block">Enlarge cross-section ↗</a>
-            <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS route · approximate ↗</a>
+            <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS route · approximate ↗</a></div>
           </div>
           <button id="switch-map" type="button" hidden>World map</button>
           <div class="world-map" aria-hidden="true">
@@ -248,6 +261,7 @@
           <section id="geology-notes" hidden>
             <strong></strong>
             <p></p>
+            <small id="carlsbad-credit" hidden>Reconstruction based on <a href="https://nmgs.nmt.edu/publications/guidebooks/downloads/57/57_p0151_p0160.pdf" target="_blank" rel="noopener">published trail maps</a>. The flight takes shortcuts. Walls and formations are illustrative.</small>
             <small>Interpretive flight · approximate passages and levels. The river excursion is simplified. <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS field guide</a></small>
           </section>
           <h2 id="property"></h2>
@@ -504,6 +518,18 @@
               </a>
               <figcaption>Zoom in on the hands of the kneeling worker. The figures, averaging 21 cm tall, show how much of the work took place close to the floor.
                 <a href="https://www.metmuseum.org/art/collection/search/544258">The Met · 20.3.12 · Public domain</a>
+              </figcaption>
+            </figure>
+          </details>
+          <details class="science-specimens" data-specimen-site="721" hidden>
+            <summary>Carlsbad Cavern · Big Room</summary>
+            <p><a href="/unesco/?site=721&amp;cave=geology">Fly the geology route</a> · <a href="https://www.nps.gov/articles/000/laser-scanning-in-carlsbad-caverns.htm" target="_blank" rel="noopener">Park laser survey</a></p>
+            <figure>
+              <a href="specimens/carlsbad-big-room.jpg" target="_blank" rel="noopener">
+                <img src="specimens/carlsbad-big-room.jpg" loading="lazy" decoding="async" alt="Stalactites above the illuminated trail in the Big Room">
+              </a>
+              <figcaption>Follow the handrail for a sense of scale. Compare the fine stalactites hanging from the ceiling with the thicker formations on the floor.
+                <a href="https://www.nps.gov/places/carlsbad-cavern.htm">Eymard Bangcoro · National Park Service</a>
               </figcaption>
             </figure>
           </details>
@@ -1258,7 +1284,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=locator-1"></script>
+<script type="module" src="inspect.js?v=carlsbad-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">

@@ -580,14 +580,26 @@ if (simulator && streetButton) {
 let cavern, underground=false, guided=true, caveClock=0;
 const geologyLink=new URLSearchParams(location.search).get('cave')==='geology';
 let directCave=geologyLink||new URLSearchParams(location.search).get('cave')==='1';
+const caveModules={
+  150:()=>import('./mammoth.js?v=carlsbad-1'),
+  721:()=>import('./carlsbad.js?v=1')
+};
+let caveSite;
 function caveControls(){
-  $('enter-mammoth').textContent=underground?'Restart cave flight':'Fly through Mammoth Cave';
+  const carlsbad=caveSite==='721';
+  const name=carlsbad?'Carlsbad Cavern':'Mammoth Cave';
+  $('geology-mammoth').textContent=name+' geology tour';
+  $('mammoth-links').hidden=carlsbad;
+  $('carlsbad-links').hidden=!carlsbad;
+  $('geology-notes').querySelector('small:not(#carlsbad-credit)').hidden=carlsbad;
+  $('carlsbad-credit').hidden=!carlsbad;
+  $('enter-mammoth').textContent=underground?'Restart cave flight':'Fly through '+name;
   $('leave-mammoth').hidden=!underground;
   $('pause').disabled=underground?!guided:!animation;
   flightControls();
 }
 function enterCave(geology=false){
-  if(!cavern || transit || stopList.value!=='150')return;
+  if(!cavern || transit || stopList.value!==caveSite)return;
   releaseThrust();
   if(!underground)fadeSceneFrame();
   underground=guided=true;
@@ -675,11 +687,21 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   exitCity();
   underground=false;
   cavern?.showMap(false);
+  if(cavern && caveSite!==String(id)){
+    $('switch-map').onclick=null;
+    $('cave-locator').onclick=null;
+    cavern.scene.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
+    dispose(cavern.scene);
+    cavern=null;caveSite=null;
+  }
   if($('cave-actions'))$('cave-actions').hidden=true;
-  if(simulator && $('cave-actions') && String(id)==='150')try{
-    const module=await import('./mammoth.js?v=locator-1');
+  if(simulator && $('cave-actions') && caveModules[id])try{
+    const module=await caveModules[id]();
     if(requestId!==loadId)return;
-    cavern ??= module.createMammoth($('navigationDrawer'));
+    if(caveSite!==String(id)){
+      cavern=(module.createCarlsbad??module.createMammoth)($('navigationDrawer'));
+      caveSite=String(id);
+    }
     $('cave-actions').hidden=false;
     caveControls();
   }catch(error){
@@ -1113,7 +1135,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=locator-1').catch(()=>{});
+  if(simulator && caveModules[item?.[0]])caveModules[item[0]]().catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
@@ -1182,7 +1204,7 @@ function beginInspection(arrival = false) {
   if (asset) {
     flyBy();
     animation.arrival = arrival;
-    if(directCave && cavern && stopList.value==='150'){
+    if(directCave && cavern && stopList.value===caveSite){
       directCave=false;
       enterCave(geologyLink);
     }
@@ -2036,7 +2058,7 @@ function render(now) {
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 15 ? 'Inspecting details' : 'Leaving the site');
     if (animation.exitRendered) {
-      if(cavern && stopList.value==='150' && !asset.userData.specimen && !animation.caveVisited){
+      if(cavern && stopList.value===caveSite && !asset.userData.specimen && !animation.caveVisited){
         animation.caveVisited=true;
         enterCave();
         return;

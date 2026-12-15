@@ -66,7 +66,7 @@ function seeded(seed){
   return ()=>((seed=seed*16807%2147483647)/2147483647);
 }
 // Periodic limestone grain, bedding fractures and fine mineral speckle.
-function limestone(){
+export function limestone(){
   const rand=seeded(891),n=512,noise=Float32Array.from({length:65536},rand);
   const value=(x,y,m,mx=m)=>{
     const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
@@ -243,18 +243,22 @@ function buildEntrance(scene,map,positions){
 
 // Plot the same local metre coordinates used by the flight. This is a route
 // diagram, without a claim to compass orientation or unsurveyed side passages.
-function caveMap(panel,ship,finish,geology){
+export function caveMap(panel,ship,finish,geology,custom){
+  const sample=custom?.sample??section;
+  const approach=custom?0:approachLength;
   const world=panel.querySelector('.world-map');
   const box=panel.querySelector('#cave-chart');
   const toggle=panel.querySelector('#switch-map');
   const marker=box.querySelector('#cave-marker');
   const readout=box.querySelector('output');
-  box.querySelector('#short-labels').style.display=geology?'none':'';
-  box.querySelector('#long-labels').style.display=geology?'':'none';
-  const project=geology?(x,z)=>[25+x*.40,23+z*.40]:(x,z)=>[34+x*.565,32+z*.565];
+  box.querySelector('#carlsbad-labels').style.display=custom?'':'none';
+  box.querySelector('svg').setAttribute('aria-label',custom?'Carlsbad Cavern flight route':'Mammoth Cave Historic Route');
+  box.querySelector('#short-labels').style.display=geology||custom?'none':'';
+  box.querySelector('#long-labels').style.display=geology&&!custom?'':'none';
+  const project=custom?.project??(geology?(x,z)=>[25+x*.40,23+z*.40]:(x,z)=>[34+x*.565,32+z*.565]);
   const line=[],left=[],right=[];
-  for(let i=-approachLength;i<=Math.ceil(finish);i++){
-    const {p,w,side,dir}=section(Math.min(i,finish));
+  for(let i=-approach;i<=Math.ceil(finish);i++){
+    const {p,w,side,dir}=sample(Math.min(i,finish));
     if(i<0)p.addScaledVector(dir,i/Math.hypot(dir.x,dir.z)).addScaledVector(side,bend(-i));
     const point=offset=>project(p.x+offset*side.x,p.z+offset*side.z).map(n=>n.toFixed(2)).join(',');
     line.push(point(0));
@@ -270,8 +274,8 @@ function caveMap(panel,ship,finish,geology){
   const [outline,traveled]=locator.querySelectorAll('path');
   const dot=locator.querySelector('#locator-ship'),label=locator.querySelector('span');
   for(const part of [outline,traveled])part.setAttribute('d',route);
-  locator.querySelector('g').replaceChildren(...(geology?[0,rotunda,coffin,shaft,river,dome]:[0,rotunda,finish]).map(s=>{
-    const {p}=section(s),[x,y]=project(p.x,p.z);
+  locator.querySelector('g').replaceChildren(...(custom?.stops??(geology?[0,rotunda,coffin,shaft,river,dome]:[0,rotunda,finish])).map(s=>{
+    const {p}=sample(s),[x,y]=project(p.x,p.z);
     const stop=document.createElementNS('http://www.w3.org/2000/svg','circle');
     stop.setAttribute('cx',x);stop.setAttribute('cy',y);stop.setAttribute('r',6);
     return stop;
@@ -282,8 +286,8 @@ function caveMap(panel,ship,finish,geology){
     panel.querySelector('.display-panel').scrollTop=0;
     panel.querySelector('summary').focus({preventScroll:true});
   };
-  for(const [id,s] of [['mouth',0],['hall',rotunda],['end',finish]]){
-    const {p}=section(s);
+  if(!custom)for(const [id,s] of [['mouth',0],['hall',rotunda],['end',finish]]){
+    const {p}=sample(s);
     const [x,y]=project(p.x,p.z);
     box.querySelector('#cave-'+id).setAttribute('transform','translate('+x+' '+y+')');
   }
@@ -308,15 +312,15 @@ function caveMap(panel,ship,finish,geology){
       previous=distance;
       const [x,y]=project(ship.position.x,ship.position.z);
       for(const icon of [marker,dot])icon.setAttribute('transform','translate('+x+' '+y+')');
-      const progress=clamp((distance+approachLength)/(finish+approachLength),0,1);
+      const progress=clamp((distance+approach)/(finish+approach),0,1);
       for(const segment of [trail,traveled])segment.setAttribute('stroke-dasharray',(total*progress)+' '+(total+1));
-      const place=geology?visits[visitIndex(distance)][1]:distance<0?'Historic Entrance':
+      const place=custom?custom.place(distance):geology?visits[visitIndex(distance)][1]:distance<0?'Historic Entrance':
         distance<rotunda-20?'Houchins’ Narrows':distance<rotunda+20?'Rotunda':'Broadway';
       if(label.textContent!==place){
         label.textContent=place;
         locator.setAttribute('aria-label',place+' · Open cave map in Navigation');
       }
-      const text=geology?place:distance<0?Math.ceil(-distance)+' m to entrance':place+' · '+Math.round(distance)+' m';
+      const text=custom||geology?place:distance<0?Math.ceil(-distance)+' m to entrance':place+' · '+Math.round(distance)+' m';
       if(readout.textContent!==text)readout.textContent=text;
     }
   };
@@ -474,6 +478,7 @@ export function createMammoth(panel){
 
   let distance=-approachLength, lateral=0, lift=0, speed=0;
   return {
+    scene,
     showMap(active){
       chart?.show(active);
       science.hidden=!(active&&geology);
