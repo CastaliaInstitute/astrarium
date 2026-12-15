@@ -231,7 +231,7 @@ function exitCity() {
   if (cityButton) delete cityButton.dataset.loading;
   if (cityRenderer) {
     cityRenderer.disable();
-    if (asset) asset.visible = true;
+    if (asset) asset.visible = asset.userData.surveyVisible;
     earth.ground.visible = Boolean(earth.ground.material.map);
   }
   cityRenderer = null;
@@ -526,6 +526,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
     normalized.visible = !bareSurvey && !regionalGround;
+    normalized.userData.surveyVisible = normalized.visible;
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
@@ -734,7 +735,16 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
   const sector = asset?.userData.inspectionSector;
-  if (asset?.userData.bareSurvey && anchor?.regionalImagery) {
+  if (cityRenderer && anchor?.cityFocusMetres && asset) {
+    // Match the east/up/south survey frame and ease into an oblique architectural pass.
+    const close = inspect * (1 - depart);
+    const scale = anchor.metresPerUnit ? 1 / anchor.metresPerUnit : asset.scale.x;
+    const focus = new THREE.Vector3().fromArray(anchor.cityFocusMetres)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(anchor.bearing || 0));
+    aim.lerp(focus.multiplyScalar(scale), close);
+    pose.elevation = THREE.MathUtils.lerp(pose.elevation, .64, close);
+    pose.distance = THREE.MathUtils.lerp(pose.distance, 260 * scale, close);
+  } else if (asset?.userData.bareSurvey && anchor?.regionalImagery) {
     const close = inspect * (1 - depart);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.34, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, .88, close);
@@ -991,7 +1001,7 @@ function render(now) {
     cityRenderer.update(now);
     const showSurvey = cityCredits.hidden;
     earth.ground.visible = showSurvey && Boolean(earth.ground.material.map);
-    asset.visible = showSurvey;
+    asset.visible = showSurvey && asset.userData.surveyVisible;
   }
   renderer.render(scene, camera);
   if (asset || anchor) tourFrameReady();
