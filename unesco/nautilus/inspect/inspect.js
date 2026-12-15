@@ -1184,6 +1184,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'florence') {
+    const close = approach * (1 - depart);
+    const track = unit(local, 3, 15);
+    pose.azimuth = -1.09 + 1.92 * track;
+    pose.elevation = .96 - close * (.54 + .11 * track);
+    pose.distance = THREE.MathUtils.lerp(3.4, 1.81 - .83 * track, close)
+      * Math.max(1, (.95 - .18 * track) / camera.aspect);
+    aim.set((-.38 + .85 * track) * close, (.002 + .19 * track) * close, .04);
   } else if (asset?.userData.monument === 'pisa') {
     const close = approach * (1 - depart);
     const track = unit(local, 3, 14);
@@ -1935,6 +1943,8 @@ async function start() {
         'Historical reconstruction. Follow the 64 bays around the three-storey facade and look down into the 64 by 39 metre arena. The model restores missing sections. Seats, columns and vault profiles are approximate.'],
       ['829','arena','Pompeii · Amphitheatre',40.7512731,14.4951876,28916746,'https://pompeiisites.org/wp-content/uploads/PompeiiMAP.pdf#page=2',
         'Historical reconstruction. Look for the paired stairways on the low exterior, then follow the seats below ground to the arena. The footprint and arena dimensions follow the park map. The six-metre recess, stairs, arches and seating are approximate.'],
+      ['174','florence','Florence · Santa Maria del Fiore',43.773117,11.256171,'43768260, 166821303 and 251650632','https://duomo.firenze.it/en/40/dome',
+        'Start at the octagonal baptistery, then compare Giotto’s square bell tower with Brunelleschi’s dome. Eight white ribs divide the tiled outer shell into sails that rise toward the marble lantern. The inner shell is hidden. This exterior reconstruction uses mapped outlines and published dimensions. Roof profiles, marble patterns and windows are approximate.'],
       ['395','pisa','Pisa · Piazza del Duomo',43.7235831,10.3953435,'22945162, 22945163 and 35667218–20','https://whc.unesco.org/en/list/395/',
         'Follow the freestanding bell tower’s six open galleries and compare its southward lean with the vertical walls of the cathedral. Look west to the circular baptistery and north to the rectangular Camposanto. This mapped reconstruction uses an approximate four-degree inclination. Roofs, column profiles, marble colours and heights are illustrative.'],
       ['642','prambanan','Prambanan · inner sanctuary',-7.75201246,110.491342,'555238515, 488891936–938, 488891940, 488891942 and 1264861037–38','https://prambanan.slemankab.go.id/candi-prambanan/',
