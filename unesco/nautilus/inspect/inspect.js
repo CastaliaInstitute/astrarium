@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=blocks-1';
+import { createEarthApproach } from './earth-approach.js?v=roof-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -277,6 +277,15 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  500: [-12.045936,-77.030568,'Plaza Mayor, Lima',0.55,'Look for the large rectangular blocks and enclosed courtyards around the plaza.'],
+  309: [-12.973124,-38.509905,'Terreiro de Jesus, Salvador',0.65,'Follow the narrow streets into the open square and compare the long facades with the smaller houses.'],
+  204: [23.141773,-82.355647,'Plaza del Ángel · Old Havana',-0.72,'Look down into the courtyards and trace the irregular meeting of streets at the plaza.'],
+  1202: [22.145992,-80.453073,'Parque José Martí · Cienfuegos',0.21,'Compare the open central park with the regular blocks around its four sides.'],
+  1270: [21.379075,-77.918385,'Parque Ignacio Agramonte · Camagüey',-0.44,'Notice how the streets branch and change direction near the central park.'],
+  460: [21.805129,-79.984566,'Plaza Mayor · Trinidad',0.24,'Follow the sloping streets up to the square and look for the long narrow house lots.'],
+  285: [10.42324,-75.551256,'Parque de Bolívar · Cartagena',-0.8,'Compare the open park with the courtyards of the surrounding blocks.'],
+  742: [9.240813,-74.424183,'Parque de Bolívar · Mompox',1.22,'Follow the riverside edge into the blocks around the park.'],
+  1308: [-23.218047,-44.713034,'Praça da Matriz · Paraty',1.07,'Follow the shoreline toward the square and the tightly spaced streets behind it.'],
   810: [43.516962,16.2512,'Trg Ivana Pavla II · Trogir',.24,'Follow the waterfront into the tight streets around the cathedral square.'],
   809: [45.228544,13.593554,'Euphrasian Basilica precinct · Poreč',-2.7,'Trace the edge of the peninsula and the linked courtyards around the basilica.'],
   493: [36.444799,28.227323,'Museum Square · Rhodes',1.35,'Look west along the Street of the Knights from Museum Square.'],
@@ -617,7 +626,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -1208,6 +1217,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = .59 - .4 * close;
     pose.distance = THREE.MathUtils.lerp(2.6, .62, close) * Math.max(1, .76 / camera.aspect);
     aim.set(.055, -.09 + .218 * track, 1.46 * (track - .5) * close);
+  } else if (asset?.userData.monument === 'cuenca') {
+    const close = approach * (1 - depart);
+    pose.azimuth = 1.46 - 1.81 * pass;
+    pose.elevation = .91 - .43 * close;
+    pose.distance = THREE.MathUtils.lerp(3.65, 1.65 - .48 * pass, close) * Math.max(1, .83 / camera.aspect);
+    aim.set(.45 - .76 * pass, .11, 0);
   } else if (asset?.userData.monument === 'florence') {
     const close = approach * (1 - depart);
     const track = unit(local, 3, 15);
@@ -1967,6 +1982,8 @@ async function start() {
         'Historical reconstruction. Follow the 64 bays around the three-storey facade and look down into the 64 by 39 metre arena. The model restores missing sections. Seats, columns and vault profiles are approximate.'],
       ['829','arena','Pompeii · Amphitheatre',40.7512731,14.4951876,28916746,'https://pompeiisites.org/wp-content/uploads/PompeiiMAP.pdf#page=2',
         'Historical reconstruction. Look for the paired stairways on the low exterior, then follow the seats below ground to the arena. The footprint and arena dimensions follow the park map. The six-metre recess, stairs, arches and seating are approximate.'],
+      ['863','cuenca','Parque Calderón · New Cathedral of Cuenca',-2.8973853,-79.0054055,1081353723,'https://rest-dspace.ucuenca.edu.ec/server/api/core/bitstreams/43c86b5f-50ee-4321-b890-aa846dde48c7/content#page=70',
+        'Look across Parque Calderón to the three large domes of the New Cathedral. The central dome rises to about 53 metres. The footprint and dome positions follow mapping and aerial imagery. The exterior, drum windows and vaulted side roofs are approximate.'],
       ['174','florence','Florence · Santa Maria del Fiore',43.773117,11.256171,'43768260, 166821303 and 251650632','https://duomo.firenze.it/en/40/dome',
         'Start at the octagonal baptistery, then compare Giotto’s square bell tower with Brunelleschi’s dome. Eight white ribs divide the tiled outer shell into sails that rise toward the marble lantern. The inner shell is hidden. This exterior reconstruction uses mapped outlines and published dimensions. Roof profiles, marble patterns and windows are approximate.'],
       ['395','pisa','Pisa · Piazza del Duomo',43.7235831,10.3953435,'22945162, 22945163 and 35667218–20','https://whc.unesco.org/en/list/395/',
@@ -2003,7 +2020,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
-      if (slug === 'florence' || slug === 'pisa') placements[filename].blocks = id;
+      if (['florence','pisa','cuenca'].includes(slug)) placements[filename].blocks = id;
       if (slug === 'arena') {
         placements[filename].bearing = {91:18.8, 38:-9.5, 829:60.9}[id];
         if (id === '829') Object.assign(placements[filename], {

@@ -510,6 +510,31 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         if (!valid() || !data) return;
         const group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid);
         if (!valid() || !group) return releaseBlocks(group);
+        // Roof positions are in local metres, with +z pointing south. Reuse the
+        // terrain mosaics, preserving the procedural tiles outside their bounds.
+        const roof = group.children[1].material;
+        const projection = new THREE.Vector4(
+          (anchor.lon-west)/(eastBound-west), (anchor.lat-south)/(northBound-south),
+          1/(111195*Math.cos(degToRad(anchor.lat))*(eastBound-west)),
+          -1/(111195*(northBound-south)));
+        roof.onBeforeCompile = shader => {
+          Object.assign(shader.uniforms, approachUniforms, {regionalMap, regionalRect, regionalEnabled,
+            roofProjection:{value:projection}});
+          shader.vertexShader = 'uniform vec4 roofProjection; varying vec2 roofUv;\n' +
+            shader.vertexShader.replace('#include <begin_vertex>', `
+              #include <begin_vertex>
+              roofUv = roofProjection.xy + position.xz * roofProjection.zw;
+            `);
+          const projected = aerialFragment.replace('texture2D(map, vMapUv)', 'diffuseColor')
+            .replaceAll('vMapUv','roofUv')
+            .replace('diffuseColor *= aerial;', 'diffuseColor.rgb = mix(diffuseColor.rgb, aerial.rgb, .70);');
+          shader.fragmentShader = approachDeclarations + `
+            varying vec2 roofUv;
+            uniform sampler2D regionalMap;
+            uniform vec4 regionalRect;
+            uniform bool regionalEnabled;
+          ` + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + projected);
+        };
         neighbourhood = group;
         ground.add(group);
       } catch (error) {
