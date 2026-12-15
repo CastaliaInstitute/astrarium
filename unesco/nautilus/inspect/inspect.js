@@ -1140,6 +1140,16 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'tikal') {
+    const close = approach * (1 - depart);
+    const across = unit(local, 5, 14);
+    pose.azimuth = (.5 - across) * -1.85;
+    // Pull back far enough to hold both temples across the 70 m plaza.
+    const plaza = Math.sin(Math.PI * across) ** 2;
+    pose.elevation = .74 - .44 * close + .27 * plaza;
+    pose.distance = THREE.MathUtils.lerp(3.25, 1.15 + 1.14 * plaza, close)
+      * Math.max(1, (.82 + .62 * plaza) / camera.aspect);
+    aim.set(.66 * close * (1 - 2 * across), -.025 - .04 * across - .20 * plaza, 0);
   } else if (['persepolis','susa'].includes(asset?.userData.monument)) {
     const close = inspect * (1 - depart);
     pose.azimuth = Math.PI + .78 - 1.63 * pass;
@@ -1815,6 +1825,8 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['64','tikal','Tikal · Temples I and II',17.222132,-89.623610,'157387707 and 157387708','https://www.mesoweb.com/Simposio/pdf/11/Gomez.1998.pdf#page=7',
+        'Look across the Great Plaza from Temple I’s nine main terraces to the three broader terraces of Temple II. The facing stairways lead to roof combs with different profiles. This reconstruction uses published base measurements and total heights. Terrace setbacks, steps, masonry and summit details are approximate.'],
       ['114','persepolis','Apadana at Persepolis',29.935216,52.88963,95531802,'https://www.iranicaonline.org/articles/persepolis/',
         'Open-roof reconstruction. Follow the north and east stairs to a 60 m square audience hall. Thirty-six columns stood inside, with twelve more in each of three porticoes. Walls and towers are cut low for visibility. Capitals, finishes and stairs are simplified. See Science for the original stair relief.'],
       ['1455','susa','Apadana at Susa',32.19275,48.24934,378357186,'https://www.iranicaonline.org/articles/susa-iii-the-achaemenid-period/',
@@ -1839,6 +1851,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'tikal') placements[filename].bearing = 8.5;
       if (slug === 'persepolis') placements[filename].bearing = -18.5;
       if (slug === 'susa') Object.assign(placements[filename], {bearing:19, basis:'Approximate alignment to visible column bases north of the palace courts'});
       if (slug === 'ishtar') placements[filename].bearing = -14;
