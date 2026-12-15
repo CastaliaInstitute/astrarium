@@ -17,14 +17,14 @@ input,textarea,label select{width:100%;display:block;margin-top:4px}output{font-
 <header><div><small>ASTRARIUM &nbsp; / &nbsp; ADULT WORKSHOP</small>
 <h1>Four-line marionettes</h1>
 <p>Seven characters for the string stage. Start with the cord gauge and one puppet. Keep loose parts and strings away from children.</p>
-<nav><a class=kit href="first-flights.zip">Download print kit</a><a href="START-HERE.html">Assembly guide</a><a href="../boarding.html">Tabletop ship</a></nav></div></header>
+<nav><a class=kit href="first-flights.zip">Original kit</a><a class=kit href="one-plate.zip">One-plate kit</a><a href="START-HERE.html">Assembly guide</a><a href="../boarding.html">Tabletop ship</a></nav></div></header>
 <main>
 <section><div>
 <label>Choose a character<select id=actor></select></label>
 <h2 id=title></h2><p id=cue></p>
-<nav><a id=watch>Rehearse motion</a><a id=mat>Print layout</a><a id=plate>Plate STL</a></nav>
+<nav><a id=watch>Rehearse motion</a><a id=mat>Print layout</a><a id=plate>Body parts STL</a><a id=both>With controller STL</a></nav>
 </div><img id=rig alt="Joint and controller routes"></section>
-<p>Use the four-line parts in this kit. The tabletop cabin and full-size rod puppets use different joints. Rehearsals show intended movement. Physical performance is unverified.</p>
+<p id=estimate></p><p>Print the <a href="plates/cord-test.stl">cord gauge</a> first. Choose the combined STL for one complete set, or use body parts with an existing handle. Thread assembly is required.</p><p>Use the four-line parts in this kit. The tabletop cabin and full-size rod puppets use different joints. Rehearsals show intended movement. Physical performance is unverified.</p>
 <label>Build record<select id=trial><option value=first>First adult build</option><option value=second>Second adult · without coaching</option></select></label>
 <form id=record>
 <fieldset><legend>At the bench</legend>
@@ -76,6 +76,9 @@ function store(){
 function choose(){
  const a=el('actor').value;id=a+'-'+el('trial').value
  el('title').textContent=actors[a][0];el('cue').textContent=actors[a][1]
+ const [grams,mins]={pip:[35.8,75],mimo:[34.4,71],bruno:[37.6,77],mar:[35.5,74],lula:[28.3,60],sand:[26.8,56],pied:[27.2,57]}[a]
+ el('estimate').textContent='With controller · '+grams+' g PLA · '+mins+' minutes estimated on an A1 mini at 0.2 mm layers.'
+ el('both').href='combined/'+a+'.stl'
  el('rig').src=a+'-rig.svg';el('mat').href=a+'-mat.html';el('watch').href='rehearse.html#'+a;el('plate').href='plates/'+a+'.stl'
  el('record').reset()
  for(const item of el('record').elements)if(item.name && data[id]?.[item.name]!=null)item.value=data[id][item.name]
