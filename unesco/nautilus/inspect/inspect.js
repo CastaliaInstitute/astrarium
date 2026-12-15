@@ -672,7 +672,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   underground=false;
   if($('cave-actions'))$('cave-actions').hidden=true;
   if(simulator && $('cave-actions') && String(id)==='150')try{
-    const module=await import('./mammoth.js?v=1');
+    const module=await import('./mammoth.js?v=stairs-1');
     if(requestId!==loadId)return;
     cavern ??= module.createMammoth();
     $('cave-actions').hidden=false;
@@ -1108,7 +1108,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=1').catch(()=>{});
+  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=stairs-1').catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
@@ -2747,7 +2747,7 @@ async function start() {
       ['354','glacier-wild-goose-island-usgs-terrain-1m.glb',0,140,
         'Wild Goose Island in Saint Mary Lake. The USGS grid treats this islet as water. Its shoreline and spot elevation come from OpenStreetMap, with an approximate slope to the lake.'],
       ['150','mammoth-cave-historic-entrance-usgs-terrain-1m.glb',237,330,
-        'Follow the Historic Entrance into Houchins’ Narrows, the Rotunda and Broadway. The underground flight is a reconstruction based on the USGS route map and published chamber dimensions.'],
+        'Follow the Historic Entrance into Houchins’ Narrows, the Rotunda and Broadway. The wooded stairway and underground flight are reconstructions based on the USGS route map and published chamber dimensions.'],
     ]) {
       const model = catalog.get(id)?.models.find(item => item.filename === filename);
       if (!model || !placements[filename]) continue;

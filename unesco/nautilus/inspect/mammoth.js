@@ -58,6 +58,156 @@ function limestone(){
   tex.magFilter=THREE.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true;
   return tex;
 }
+// Historic Entrance study from the park photograph (specimens/mammoth-entrance.jpg).
+// Local z points out of the cave. The apron and arch share the tunnel's first ring.
+const approachLength=38;
+const grade=z=>.35*(Math.sqrt(z*z+16)-4);
+const bend=z=>2.35*(1-Math.cos(.137*z))*smoothstep(z,0,14);
+function buildEntrance(scene,map,positions){
+  const root=new THREE.Group(), {side,dir}=section(0);
+  root.name='Historic Entrance';
+  root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,new V(0,1,0),
+    new V(-dir.x,0,-dir.z).normalize()));
+  scene.add(root);
+  const rand=seeded(3091), sin=Math.sin, cos=Math.cos;
+  const stone=new THREE.Color(0x99866d),moss=new THREE.Color(0x73862e);
+  function terrain(cols,rows,vertex){
+    const p=[],uv=[],c=[],idx=[];
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const [x,y,z,g,u,v]=vertex(i,j);
+      p.push(x,y,z);uv.push(u/3,v/3);
+      const color=stone.clone().lerp(moss,clamp(g,0,1)).multiplyScalar(.8+.4*rand());
+      c.push(color.r,color.g,color.b);
+      const a=i+j*(cols+1);
+      if(i&&j)idx.push(a-cols-2,a-1,a,a-cols-2,a,a-cols-1);
+    }
+    const geo=new THREE.BufferGeometry();
+    for(const [key,values,size] of [['position',p,3],['uv',uv,2],['color',c,3]])
+      geo.setAttribute(key,new THREE.Float32BufferAttribute(values,size));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    root.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.1,
+      vertexColors:true,roughness:1,side:THREE.DoubleSide})));
+  }
+  const ground=(x,z)=>{
+    const d=Math.abs(x-bend(z));
+    return grade(z)-.35+smoothstep(d,1.7,12)*(5.8+.72*sin(z*.36+x*.6)+.32*sin(x*4+z*3))
+      +smoothstep(d,9,30)*4;
+  };
+  terrain(240,156,(i,j)=>{
+    const x=(i-120)*.32,z=j*.32-.7;
+    return [x,ground(x,z),z,.44+.55*sin(x*1.5+z)*cos(z*.7)+.3*rand(),x,z];
+  });
+  // Fan the actual rim out to the wooded bluff. Keep the inner edge exact.
+  terrain(60,55,(i,j)=>{
+    const pt=new V().fromArray(positions,3*(20+i)),t=j/55;
+    const x0=pt.dot(side), y0=pt.y;
+    const x=lerp(x0,i<20?39:i>40?-39:39-(i-20)*3.9,t);
+    const y=lerp(y0,i<20?i-2:i>40?58-i:18,t)+.36*t*sin(x*.8);
+    const shelf=.46*sin(y*2.8+.15*x)+.16*sin(y*8)+.09*sin(x*5+y);
+    const z=smoothstep(t,0,.16)*(1+shelf+.27*sin(x*.85)+.5*sin(y));
+    return [x,y,z,.2+.7*smoothstep(y,10,17)+.6*shelf,x,y];
+  });
+  terrain(160,48,(i,j)=>{
+    const x=(i-80)*.48,z=3-j*.65;
+    return [x,17.3+.4*sin(x*.8)+.18*sin(z*3+x),z,.92,x,z];
+  });
+  const dummy=new THREE.Object3D();
+  function batch(geometry,material){
+    const parts=[];
+    return {
+      add(a,b,r,h,color){
+        dummy.position.lerpVectors(a,b,.5);dummy.lookAt(b);
+        dummy.scale.set(r,h,a.distanceTo(b));dummy.updateMatrix();
+        parts.push([dummy.matrix.clone(),new THREE.Color(color)]);
+      },
+      finish(){
+        const mesh=new THREE.InstancedMesh(geometry,material,parts.length);
+        parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
+        root.add(mesh);
+      }
+    };
+  }
+  const steps=batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({map}));
+  const rails=batch(new THREE.CylinderGeometry(.045,.045,1,8).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({roughness:.48}));
+  function stair(z,offset,h){
+    const a=Math.atan((bend(z+.1)-bend(z-.1))*5);
+    return new V(bend(z)+offset*cos(a),grade(z)+h,z-offset*sin(a));
+  }
+  for(let i=0;i<104;i++){
+    const z=i*.4;
+    const a=stair(z,0,-.23),b=stair(z+.4,0,-.23);b.y=a.y;
+    const edge=b.clone().sub(a).normalize().multiplyScalar(.14);
+    steps.add(a.sub(edge),b.add(edge),2.76,.5,0xbfb7a5);
+    for(const sign of [-1,1]){
+      const rail=(s,h)=>stair(s,sign*1.24,h);
+      rails.add(rail(z,1),rail(z+.4,1),1,1,0x938b7b);
+      rails.add(rail(z,.48),rail(z+.4,.48),.62,.62,0x847d70);
+      if(i%4===0)rails.add(rail(z,-.2),rail(z,1),1,1,0x76746b);
+    }
+  }
+  // Continue the landing and rails past the lip before the path narrows.
+  const landing=(s,x,h)=>{
+    const {p,side}=section(s);
+    const foot=p.addScaledVector(side,x).applyQuaternion(root.quaternion.clone().invert());
+    foot.y+=h-.12*smoothstep(s,11,18);
+    return foot;
+  };
+  for(let i=0;i<36;i++){
+    const s=i*.5;
+    const a=landing(s,0,-.145),b=landing(s+.5,0,-.145);
+    const pad=b.clone().sub(a).normalize().multiplyScalar(.035);
+    const shade=new THREE.Color(0x958975).multiplyScalar(.45+.55*(1-smoothstep(s,0,12)));
+    steps.add(a.sub(pad),b.add(pad),2.68-.65*smoothstep(s,9,17),.38,shade);
+    if(i<16)for(const x of [-1.24,1.24]){
+      rails.add(landing(s,x,1),landing(s+.5,x,1),1,1,0x61594f);
+      if(i%3===0)rails.add(landing(s,x,0),landing(s,x,1),1,1,0x61594f);
+    }
+  }
+  steps.finish();rails.finish();
+  const trunks=batch(new THREE.CylinderGeometry(.29,.5,1,7).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({map}));
+  const leaves=batch(new THREE.DodecahedronGeometry(.5),new THREE.MeshLambertMaterial({map,flatShading:true}));
+  const crown=(p,r)=>leaves.add(p,p.clone().add(new V(r*.24,.08,r)),r*1.2,r*.74,
+    [0x628d26,0x8caa33,0x49741f,0x34531e,0x9db836][Math.floor(rand()*5)]);
+  for(let i=0;i<310;i++){
+    const x=64*rand()-32,z=rand()*69-26;
+    if(z>0 && Math.abs(x-bend(z))<6.7)continue;
+    const a=new V(x,(z>0?ground(x,z):17)-.7,z);
+    const b=a.clone().add(new V(rand()*3-1.5,9+rand()*13,rand()*3-1.5));
+    trunks.add(a,b,.35+rand()*.54,.47,0x665447);
+    for(let k=0;k<7;k++){
+      const f=a.clone().lerp(b,.48+.44*rand());
+      const g=f.clone().add(new V(rand()*6-3,2+rand()*2,rand()*6-3));
+      trunks.add(f,g,.14,.14,0x695747);crown(g,2+rand()*3);
+    }
+  }
+  for(let i=0;i<2600;i++){
+    const x=rand()*44-22,z=rand()*42;
+    if(Math.abs(x-bend(z))>2.2)crown(new V(x,ground(x,z)+.13,z),.2+rand()*.96);
+    if(i<550)crown(new V(x,17.55+.35*sin(x*.8),rand()*2),.45+rand()*1.6);
+  }
+  trunks.finish();leaves.finish();
+  // Small compound leaves break up the silhouette of the forest floor.
+  const fronds=[],tones=[];
+  for(let i=0;i<2800;i++){
+    const z=rand()*42,x=bend(z)+(i%2?1:-1)*(1.78+rand()*7);
+    const y=ground(x,z)+.12;
+    const tone=new THREE.Color([0x537525,0x75a329,0x365318,0x96b93e][i%4]);
+    for(let j=0;j<9;j++){
+      const a=j*2.4+rand(),r=.14+rand()*.44,dx=cos(a)*r,dz=sin(a)*r;
+      const h=r*(.4+rand());
+      for(const sign of [-1,1]){
+        fronds.push(x,y,z, x+.48*dx-sign*.16*dz,y+h,z+.48*dz+sign*.16*dx,x+dx,y+h*.66,z+dz);
+        for(const k of [.35,.92,1.1])tones.push(k*tone.r,k*tone.g,k*tone.b);
+      }
+    }
+  }
+  const plants=new THREE.BufferGeometry();
+  plants.setAttribute('position',new THREE.Float32BufferAttribute(fronds,3));
+  plants.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+  root.add(new THREE.Mesh(plants,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  return root;
+}
+
 export function createMammoth(){
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(65,1,.035,125);
   scene.background=new THREE.Color(0x090706);
@@ -170,18 +320,20 @@ export function createMammoth(){
   }
   const vats=new THREE.InstancedMesh(new THREE.BoxGeometry(),wood,timber.length);
   timber.forEach((m,i)=>vats.setMatrixAt(i,m));scene.add(vats);
-  let distance=0, lateral=0, lift=0, speed=0;
+  const exterior=buildEntrance(scene,map,positions);
+  const sky=new THREE.Color(0xc4deee),dark=new THREE.Color(0x090706),haze=new THREE.Color(0x110e0c);
+  let distance=-approachLength, lateral=0, lift=0, speed=0;
   return {
     get distance(){return distance;},
     get length(){return finish;},
-    reset(){distance=lateral=lift=speed=0;},
+    reset(){distance=-approachLength;lateral=lift=speed=0;},
     draw(renderer,aspect,dt,automatic,keys,stick,headlights){
       const turn=clamp(stick.turn+Number(keys.has('right'))-Number(keys.has('left')),-1,1);
       const throttle=clamp(stick.thrust+Number(keys.has('forward')),0,1);
       const rise=Number(keys.has('up'))-Number(keys.has('down'));
       const slow=Math.exp(-(((distance-rotunda)/23)**2));
       if(automatic){
-        speed=lerp(speed,6.4-3.9*slow,1-Math.exp(-dt*2.4));
+        speed=lerp(speed,lerp(3.1,6.4,smoothstep(distance,0,28))-3.9*slow,1-Math.exp(-dt*2.4));
         lateral=lerp(lateral,.14*Math.sin(distance*.045),1-Math.exp(-dt*1.35));
         lift=lerp(lift,0,1-Math.exp(-dt*1.3));
       }else{
@@ -190,9 +342,24 @@ export function createMammoth(){
         lift=clamp(lift+rise*dt*.36,-.23,.27);
       }
       distance=Math.min(finish,distance+speed*dt);
+      const daylight=1-smoothstep(distance,-10,13);
+      exterior.visible=distance<24;
+      // Allow the eyes to adjust over several metres as daylight falls away.
+      const adapted=smoothstep(distance,-6,14);
+      mat.color.setScalar(.056+.944*adapted);
+      stone.color.set(0xa49785).multiplyScalar(.06+.94*adapted);
+      scene.background.copy(dark).lerp(sky,daylight);
+      scene.fog.color.copy(haze).lerp(sky,0.12*(1-smoothstep(distance,-36,-2)));
+      scene.fog.density=.012+.015*(1-daylight);
+      hemisphere.intensity=.71+daylight*1.44;
+      key.intensity=1.16+daylight*1.25;
       function pos(s,offset,vertical){
-        const {p,w,h,side}=section(s);
-        p.addScaledVector(side,offset*Math.min(7,w));
+        const {p,w,h,side,dir}=section(s);
+        if(s<0){
+          p.addScaledVector(dir,s/Math.hypot(dir.x,dir.z)).addScaledVector(side,bend(-s));
+          p.y=grade(-s);
+        }
+        p.addScaledVector(side,offset*lerp(2.25,Math.min(7,w),smoothstep(s,-9,4)));
         p.y+=h*vertical;
         return p;
       }
@@ -206,10 +373,10 @@ export function createMammoth(){
         const mark=markers[first+i];
         lamps[i].position.copy(mark.p).lerp(section(mark.s).p,.32);
         lamps[i].position.y+=1.4;
-        lamps[i].intensity=54*(1-smoothstep(Math.abs(mark.s-distance-19),12,37));
+        lamps[i].intensity=(4+50*adapted)*(1-smoothstep(Math.abs(mark.s-distance-19),12,37));
       }
       const aim=pos(distance+12,lateral*.8+(automatic?.36*Math.sin(distance*.09):0),.25+lift*.7);
-      escort(camera,aim,1.72,true,headlights,1.85,undefined,undefined,undefined,.38);
+      escort(camera,aim,1.72,true,headlights,.55+1.3*adapted,undefined,undefined,undefined,.38);
       renderer.render(scene,camera);
       return distance>=finish;
     }
