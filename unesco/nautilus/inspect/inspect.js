@@ -1142,6 +1142,19 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'paharpur') {
+    const close = approach * (1 - depart);
+    pose.azimuth = Math.PI + .22 - 1.45 * pass;
+    pose.elevation = 1.08 - .64 * close;
+    pose.distance = THREE.MathUtils.lerp(3.32, .53, close) * Math.max(1, .81 / camera.aspect);
+    aim.set(0, -.01, .065 * close);
+  } else if (asset?.userData.monument === 'nalanda') {
+    const close = approach * (1 - depart);
+    const track = unit(local, 1, 18);
+    pose.azimuth = -.66 - .59 * track;
+    pose.elevation = 1.05 - .44 * close;
+    pose.distance = THREE.MathUtils.lerp(3.45, .47, close) * Math.max(1, .82 / camera.aspect);
+    aim.set((.04 + .17 * track) * close, 0, (.68 - 1.24 * track) * close);
   } else if (asset?.userData.monument === 'machu') {
     const close = approach * (1 - depart);
     const track = unit(local, 1, 18);
@@ -1841,6 +1854,10 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['322','paharpur','Paharpur · Somapura Mahavihara',25.03122615,88.97689616,'397276965 and 1421924783','https://whc.unesco.org/en/list/322/',
+        'Trace the cross-shaped shrine through three terraces, then look out to the enclosing ring of 177 cells. The shrine footprint and smaller ruins follow mapped outlines. The upper tiers, cell divisions, wall heights and brick colours are illustrative.'],
+      ['1502','nalanda','Nalanda · monastery courtyards',25.137159,85.44298665,'76585088–76585106','https://www.isro.gov.in/media_isro/pdf/Publications/book/Atlasfinal28pril_2023spread.pdf#page=19',
+        'Follow the repeated courtyards along the east side of the excavated complex. Monks lived in rooms around these courts. Fourteen mapped structures are represented here. The cell divisions, platforms and heights are simplified estimates.'],
       ['274','machu','Machu Picchu · citadel and terraces',machu.lat,machu.lon,null,'surfaces/machu-plan.json',
         'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
