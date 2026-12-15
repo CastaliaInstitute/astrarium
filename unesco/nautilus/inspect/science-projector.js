@@ -20,7 +20,7 @@ export function projectorSurface(root, feature) {
   const surfaces = [];
   root.traverse(node => {
     const points = node.geometry?.attributes.position;
-    if ((node.isMesh || node.isPoints) && points) surfaces.push(node);
+    if (node.visible && (node.isMesh || node.isPoints) && points) surfaces.push(node);
   });
   const total = surfaces.reduce((count, node) => count + node.geometry.attributes.position.count, 0);
   const step = Math.max(1, Math.ceil(total / 12000));

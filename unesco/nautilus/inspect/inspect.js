@@ -4,7 +4,7 @@ import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
 import { createEarthApproach } from './earth-approach.js?v=unesco-imagery-grid-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
-import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=fossil-close-1';
+import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -170,8 +170,19 @@ function altamiraChamber(min, max) {
   return room;
 }
 
+const pointOnlyPreviews = new Set();
+
 function availableModels(id) {
-  return (catalog.get(id)?.models || []).filter(model => previews[model.filename]);
+  return (catalog.get(id)?.models || []).filter(model => previews[model.filename] &&
+    (!simulator || ((!model.points || model.triangles) && !pointOnlyPreviews.has(model.filename))));
+}
+
+function sitePlacement(id, model, stop) {
+  const survey = simulator && catalog.get(id)?.models.find(candidate =>
+    (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
+  return anchors[model?.filename] || (survey && anchors[survey.filename]) ||
+    (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
+      { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
 }
 
 function modelForStop(models, filename) {
@@ -213,8 +224,7 @@ function flyBy() {
   $('pause').disabled = false;
 }
 
-async function selectStop(id, filename, fly = true) {
-  const requestId = ++loadId;
+async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   animation = null;
   if (projector) {
     projectorControl.value = 'off';
@@ -271,8 +281,7 @@ async function selectStop(id, filename, fly = true) {
   modelList.disabled = options.length === 0;
   const model = modelForStop(options, filename);
   modelList.value = model?.filename || '';
-  anchor = anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
-    { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' });
+  anchor = sitePlacement(id, model, stop);
   earth.locate(anchor);
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
   viewingEarth = Boolean(anchor);
@@ -312,6 +321,11 @@ async function selectStop(id, filename, fly = true) {
     history.replaceState(null, '', url);
   }
   if (!model) {
+    if (simulator && anchor) {
+      earth.placeSurface(340, 0, null, true);
+      status('Inspecting the site terrain');
+      return;
+    }
     status(options.length ? 'Inspecting the site terrain' :
       site?.models.length ? 'An interactive model is still being prepared for this stop.' : 'This stop is awaiting a 3D model.');
     return;
@@ -324,7 +338,31 @@ async function selectStop(id, filename, fly = true) {
       dispose(original);
       return;
     }
-    const bounds = new THREE.Box3().setFromObject(original);
+    const bounds = new THREE.Box3();
+    if (simulator) {
+      const points = [];
+      const surfaces = [];
+      original.traverse(node => {
+        if (node.isPoints) points.push(node);
+        if (node.isMesh) surfaces.push(node);
+      });
+      if (points.length && !surfaces.length) {
+        pointOnlyPreviews.add(model.filename);
+        dispose(original);
+        return selectStop(id, undefined, fly, requestId);
+      }
+      // Keep hidden primitives attached so their shared resources are disposed with the model.
+      for (const node of points) node.visible = false;
+      if (points.length) {
+        original.updateMatrixWorld(true);
+        const surfaceBounds = new THREE.Box3();
+        for (const node of surfaces) {
+          if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+          bounds.union(surfaceBounds.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
+        }
+      }
+    }
+    if (bounds.isEmpty()) bounds.setFromObject(original);
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
     if (!Number.isFinite(sphere.radius) || sphere.radius <= 0) {
       dispose(original);
@@ -410,8 +448,7 @@ async function selectStop(id, filename, fly = true) {
 function destination(id, filename) {
   const model = modelForStop(availableModels(id), filename);
   const stop = stops.find(item => String(item.id) === id);
-  return anchors[model?.filename] || (Number.isFinite(stop?.latitude) && Number.isFinite(stop?.longitude) &&
-    { lat: stop.latitude, lon: stop.longitude });
+  return sitePlacement(id, model, stop);
 }
 
 // Keep one compressed GLB ahead. Parse only after departure, avoiding
@@ -980,7 +1017,7 @@ async function start() {
     stops.length.toLocaleString() + ' tour stops have interactive models.';
   $('next').disabled = !modeledStops.length;
   $('tour').disabled = !modeledStops.length;
-  $('demo').disabled = !DEMO.every(([, name]) => previews[name]);
+  $('demo').disabled = !DEMO.every(([id, name]) => availableModels(id).some(model => model.filename === name));
   const requested = new URLSearchParams(location.search).get('site');
   const found = [...stopList.options].some(option => option.value === requested);
   const initial = found ? requested : DEMO[0][0];
