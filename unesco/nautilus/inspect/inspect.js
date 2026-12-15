@@ -207,7 +207,7 @@ function sitePlacement(id, model, stop) {
   if (!simulator || !location || location.regionalImagery || Math.abs(location.lat) > 84 ||
       Math.abs(location.lon) > 179.9 || model?.specimen) return location;
   const urban = /\b(city|cities|town|urban|historic cent(?:re|er)|cathedral|palace|abbey|metropolis|medina|venice|paris|rome|florence|london|prague|vienna)\b/i;
-  if (!location.cityDatum && !urban.test(stop?.name)) return location;
+  if (!model?.scanSurface && !location.cityDatum && !urban.test(stop?.name)) return location;
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
   if (!urbanPlacements.has(key)) {
@@ -438,10 +438,10 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.background.set(specimen ? 0x1b252d : 0x07111b);
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || model?.alcove ? model.notes : model?.coverage || '';
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || '';
   ambient.intensity = caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
-  sunlight.position.set(4, fossilBedding ? 1.6 : 6, 3);
+  sunlight.position.set(model.alcove ? -6 : 4, model.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
   link('source', model?.source);
   link('license', model?.licenseUrl);
   link('download', model?.download);
@@ -517,7 +517,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
-    normalized.userData.inspectionDistance = model.alcove ? 1.85 : 0;
+    normalized.userData.inspectionDistance = model.alcove ? 1.85 : model.scanSurface ? 1.24 : 0;
     normalized.userData.inspectionSector = model.alcove && Number.isFinite(model.inspectionSector?.azimuth)
       && Number.isFinite(model.inspectionSector?.sweep) && model.inspectionSector.sweep > 0
       ? model.inspectionSector : null;
@@ -530,7 +530,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
-    normalized.userData.headlightPower = bareSurvey ? .48 : 4.2;
+    normalized.userData.headlightPower = model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -544,7 +544,9 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
     normalized.userData.roof = max.y;
-    const floor = min.y - .025;
+    // The lowest scan returns lie below the Spruce Tree House occupation surface.
+    const floor = model.scanSurface && model.alcove ? min.y + 4.25 / sphere.radius :
+      min.y - (model.scanSurface ? .001 : .025);
     normalized.userData.cityFloor = min.y;
     if (cityButton) cityButton.hidden = !Number.isFinite(anchor?.cityHeight);
     const surveyed = anchor?.basis === 'Survey grid';
@@ -556,8 +558,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     } else if (!specimen) {
       const metric = surveyed || model.metricScale;
       earth.placeSurface(anchor?.metresPerUnit ?? (metric ? sphere.radius : null), floor,
-        metric ? { terrain: Boolean(terrain) && !regionalGround, drape: bareSurvey,
-          regionalGround, alcove: model.alcove, root: normalized, min, max } : null);
+        metric ? { terrain: (Boolean(terrain) || model.scanSurface) && !regionalGround, drape: bareSurvey,
+          regionalGround, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
@@ -754,9 +756,9 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     // Swing along the open face of the alcove and keep the aim on the scan.
     pose.azimuth = sector.azimuth + sector.sweep * (pass - .5);
     const close = approach * (1 - depart);
-    pose.elevation = .58 - .28 * close;
-    pose.distance = 3.4 - 1.75 * close;
-    aim.set(0, 0, 0);
+    pose.elevation = .48 - .40 * close;
+    pose.distance = 3.4 - 2.68 * close;
+    aim.set(0, -.12 * close, .48 * (pass - .5));
   }
   if (asset?.userData.fossilBedding) {
     const close = inspect * (1 - depart);
@@ -793,7 +795,7 @@ function outdoorView() {
 function placeCamera(view, { distance, elevation, azimuth }, aim) {
   const outside = outdoorView();
   if (outside) {
-    elevation = Math.max(.22, elevation);
+    elevation = Math.max(asset?.userData.inspectionSector ? .06 : .22, elevation);
     aim.y = Math.max(aim.y, earth.inspectionGroundHeight(aim.x, aim.z));
   }
   const radius = distance * Math.cos(elevation);
@@ -808,7 +810,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
         THREE.MathUtils.lerp(z, aim.z, t));
       view.position.y = Math.max(view.position.y, (ground + .055 - aim.y * t) / (1 - t));
     }
-    if (asset) {
+    if (asset && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
       const clearance = Math.max(0, asset.userData.roof + .06 - view.position.y);
       view.position.y += near * clearance;
@@ -1262,6 +1264,25 @@ async function start() {
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
+  // Use measured surface reconstructions in flight. Keep the original scan in the atlas.
+  if (simulator) {
+    for (const [id, names] of [
+      ['492', ['taos-pueblo-north-house', 'taos-pueblo-south-house']],
+      ['27', ['mesa-verde-spruce-tree-house-masonry']],
+    ]) {
+      for (const name of names) {
+        const model = catalog.get(id)?.models.find(item => item.filename === name + '-oh3d.glb');
+        if (!model) continue;
+        previews[model.filename] = 'surfaces/' + name + '.glb';
+        delete model.points;
+        model.scanSurface = true;
+        model.credit += ' · Triangulated scan with filtered survey colours · CC BY-NC-SA 4.0';
+        model.coverage = 'Partial reconstruction from a terrestrial laser scan. Survey colours are filtered and gaps interpolated. Placement is approximate.';
+        if (model.alcove) model.coverage += " The dark recess behind the masonry is illustrative.";
+        if (model.alcove) model.inspectionSector = {azimuth: -1.57, sweep: .34};
+      }
+    }
+  }
   anchors = placements;
   constructionDates = built;
   siteDescriptions = descriptions;
