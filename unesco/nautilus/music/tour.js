@@ -6,7 +6,7 @@
   const film = document.getElementById('film');
   const quick = document.getElementById('music-toggle');
   host.innerHTML = `
-    <label><input type="checkbox"> Tour music</label>
+    <label><input type="checkbox" checked> Tour music</label>
     <input type="range" min="0" max="100" value="35" aria-label="Music volume">
     <button type="button" disabled>Preview</button>
     ${quick ? '<span>Music starts at the first site</span>' : '<a target="_blank" rel="noopener">Music atlas</a>'}`;
@@ -14,14 +14,26 @@
   const enabled = toggle.firstElementChild;
   let context, master, voice, current, running = false, previewing = false;
 
+  function updateToggle() {
+    if (!quick) return;
+    quick.setAttribute('aria-pressed', String(enabled.checked));
+    quick.textContent = !enabled.checked ? '♫ Music off' :
+      context?.state === 'running' ? '♫ Music on' : '♫ Tap for sound';
+  }
+
   function unlock() {
     if (!context) {
       context = new AudioContext();
       master = context.createGain();
       master.gain.value = volume.value / 100;
       master.connect(context.destination);
+      context.addEventListener('statechange', () => {
+        updateToggle();
+        if (context.state === 'running' && !voice) play();
+      });
     }
-    context.resume();
+    if (context.state !== 'running') context.resume().catch(updateToggle);
+    updateToggle();
   }
   volume.oninput = () => {
     if (master) master.gain.setTargetAtTime(volume.value / 100, context.currentTime, .02);
@@ -37,7 +49,7 @@
   }
   function play(isPreview = false) {
     silence();
-    if (!current || !context || (!isPreview && (!running || !enabled.checked))) return;
+    if (!current || !context || (!isPreview && (!running || !enabled.checked || context.state !== 'running'))) return;
     previewing = isPreview;
     preview.textContent = isPreview ? 'Stop preview' : 'Preview';
     const work = works[current[2]];
@@ -94,18 +106,23 @@
     play();
   }
   enabled.onchange = () => {
-    if (quick) {
-      quick.setAttribute('aria-pressed', String(enabled.checked));
-      quick.textContent = enabled.checked ? '♫ Music on' : '♫ Music off';
-    }
     if (enabled.checked) unlock();
+    updateToggle();
     play();
   };
   if (quick) {
     quick.hidden = false;
-    quick.onclick = () => enabled.click();
+    quick.onclick = () => {
+      if (enabled.checked && context?.state !== 'running') unlock();
+      else enabled.click();
+    };
     quick.title = 'Volume and music details are in Navigation';
   }
+  function unlockOnInteraction(event) {
+    if (enabled.checked && !quick?.contains(event.target) && context?.state !== 'running') unlock();
+  }
+  window.addEventListener('pointerup', unlockOnInteraction, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockOnInteraction, true);
   preview.onclick = () => {
     unlock();
     if (previewing) play();
@@ -117,6 +134,7 @@
   };
   window.tourMusic = { select, motion };
   window.addEventListener('pagehide', () => motion(false));
+  unlock();
   if (!film) return;
 
   function sync() {
