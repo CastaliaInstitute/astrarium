@@ -1,3 +1,4 @@
+import { balanceLayers } from './imagery-balance.js?v=1';
 import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=2';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
@@ -88,8 +89,19 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const focusMap = { value: null };
   const focusRect = { value: new THREE.Vector4() };
   const focusEnabled = { value: false };
-  const approachUniforms = { focusMap, focusRect, focusEnabled, approachMap, approachRect, approachEnabled };
+  const approachGain = {value:new THREE.Vector3(1,1,1)};
+  const regionalGain = {value:new THREE.Vector3(1,1,1)};
+  const focusGain = {value:new THREE.Vector3(1,1,1)};
+  function matchImagery() {
+    balanceLayers(ground.material.map?.image, [
+      {image:approachMap.value?.image,rect:approachRect.value,uniform:approachGain},
+      {image:regionalMap.value?.image,rect:regionalRect.value,uniform:regionalGain},
+      {image:focusMap.value?.image,rect:focusRect.value,uniform:focusGain},
+    ]);
+  }
+  const approachUniforms = { approachGain, regionalGain, focusGain, focusMap, focusRect, focusEnabled, approachMap, approachRect, approachEnabled };
   const approachDeclarations = `
+    uniform vec3 approachGain, regionalGain, focusGain;
     uniform sampler2D focusMap;
     uniform vec4 focusRect;
     uniform bool focusEnabled;
@@ -107,19 +119,19 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             vec2 localUv = (vMapUv - approachRect.xy) / approachRect.zw;
             vec2 edge = min(localUv, 1.0 - localUv);
             float blend = smoothstep(0.0, 0.28, min(edge.x, edge.y));
-            aerial = mix(aerial, texture2D(approachMap, clamp(localUv, 0.0, 1.0)), blend);
+            aerial = mix(aerial, vec4(approachGain,1.) * texture2D(approachMap, clamp(localUv, 0.0, 1.0)), blend);
           }
           if (regionalEnabled) {
             vec2 detailUv = (vMapUv - regionalRect.xy) / regionalRect.zw;
             vec2 edge = min(detailUv, 1.0 - detailUv);
             float blend = smoothstep(0.0, 0.12, min(edge.x, edge.y));
-            aerial = mix(aerial, texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
+            aerial = mix(aerial, vec4(regionalGain,1.) * texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
           }
           if (focusEnabled) {
             vec2 uvFocus = (vMapUv - focusRect.xy) / focusRect.zw;
             vec2 edge = min(uvFocus, 1.0 - uvFocus);
             float weight = smoothstep(0., .15, min(edge.x, edge.y));
-            aerial = mix(aerial, texture2D(focusMap, clamp(uvFocus, 0., 1.)), weight);
+            aerial = mix(aerial, vec4(focusGain,1.) * texture2D(focusMap, clamp(uvFocus, 0., 1.)), weight);
           }
           diffuseColor *= aerial;
         #endif
@@ -206,7 +218,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             (1. - smoothstep(66., 78., abs(metres.y - 29.3)));
           vec2 riverUv = vMapUv + douroProjection.xy;
           vec4 river = texture2D(map, riverUv);
-          if (regionalEnabled) river = texture2D(regionalMap, (riverUv-regionalRect.xy)/regionalRect.zw);
+          if (regionalEnabled) river = vec4(regionalGain,1.) * texture2D(regionalMap, (riverUv-regionalRect.xy)/regionalRect.zw);
           aerial = mix(aerial,river,water);
         }
         diffuseColor *= aerial;
@@ -693,6 +705,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           (detail.east - detail.west) / (eastBound - west), (detail.north - detail.south) / (northBound - south)
         );
         regionalEnabled.value = true;
+        matchImagery();
         ground.userData.hasRegionalImagery = true;
         if (detail.tiled) onLocalImagery(true, 'esri');
         settled();
@@ -717,6 +730,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           focusRect.value.set((area.west-west)/(eastBound-west), (area.south-south)/(northBound-south),
             (area.east-area.west)/(eastBound-west), (area.north-area.south)/(northBound-south));
           focusEnabled.value = true;
+          matchImagery();
           ground.userData.focusLevel = level;
           onLocalImagery(true, 'esri');
         }).catch(() => {}).finally(() => {
@@ -782,6 +796,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       imagery.colorSpace = THREE.SRGBColorSpace;
       imagery.anisotropy = 4;
       ground.material.map = imagery;
+      matchImagery();
       ground.visible = true;
       ground.material.color.set(0xd8dedb);
       if (survey?.drape) {
@@ -846,7 +861,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
                     dot(vec2(.564,.826),surveyProjection.zw)) / surveyMetres;
                   vec2 uv = vMapUv + across * 21.;
                   vec4 river = texture2D(map,uv);
-                  if (regionalEnabled) river = texture2D(regionalMap,(uv-regionalRect.xy)/regionalRect.zw);
+                  if (regionalEnabled) river = vec4(regionalGain,1.) * texture2D(regionalMap,(uv-regionalRect.xy)/regionalRect.zw);
                   diffuseColor *= mix(aerial,river,water);
                 `);
             }
@@ -884,6 +899,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             (area.east - area.west) / (eastBound - west), (area.north - area.south) / (northBound - south)
           );
           approachEnabled.value = true;
+          matchImagery();
           ground.userData.hasApproachImagery = true;
         }).catch(() => {}).finally(() => {
           if (current !== request) return;
