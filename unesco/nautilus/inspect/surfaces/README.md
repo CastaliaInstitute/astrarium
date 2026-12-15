@@ -12,3 +12,9 @@ The Taos and Mesa Verde GLBs are adaptations under [CC BY-NC-SA 4.0](https://cre
 ## Westminster
 
 The simulator uses a 600 × 700 sample crop from the [Environment Agency 2022 Lidar Composite via OpenTopography](https://doi.org/10.5069/G99K48GP), under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). The one-metre British National Grid surface is centred at easting 530300, northing 179550. The preview retains the full grid with meshopt compression. The simulator projects aerial imagery onto the surface at runtime.
+
+## Northern Spain
+
+The Bilbao, Vitoria-Gasteiz, Ziortza, San Adrián and Vizcaya previews are derived from [geoEuskadi elevation products](https://www.euskadi.eus/gobierno-vasco/atencion-ciudadania-servicios-digitales/-/servicio-de-informacion-raster-de-pendientes-orientaciones-y-elevaciones-de-la-capv/) by Eusko Jaurlaritza – Gobierno Vasco under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The one-metre surface grids are cropped and meshopt compressed. The simulator adds aerial imagery at runtime. The northern routes include four sample locations. San Adrián shows the mountain approaches only.
+
+For [Vizcaya Bridge](https://whc.unesco.org/en/list/1217/), the deck returns in the terrain grid were removed and the river surface interpolated. The steel reconstruction uses a roughly 160 m span following the two groups of tower returns and the measured deck height. Individual lattice members, cable profiles, colours and the midspan position of the ferry are illustrative. The simulator blends nearby water over the displaced aerial image of the deck.

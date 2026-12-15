@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=detail-world-1';
+import { createEarthApproach } from './earth-approach.js?v=basque-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -32,6 +32,8 @@ const objectViews = {
   'elephanta-main-cave-trimurti-photogrammetry.glb': [0, 1.43, 0],
 };
 const inspectionFeatures = {
+  '1217': 'Look beneath the lattice crossbeam for the suspended ferry. The towers and cables leave the river channel open for shipping.',
+  '669': 'Compare the cathedral precincts of Bilbao and Vitoria-Gasteiz with the rural collegiate church of Ziortza and the mountain approaches to San Adrián.',
   '1519': 'After the landscape pass, look for the headdress and chest ornaments on the relief of Aphrodite.',
   '190': 'Inspect the reassembled statue from the Temple of Apollo. The scan was made at the British Museum.',
   '743': 'Look at the upright figure against the stone behind it. Its exact survey position is unknown.',
@@ -544,7 +546,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     }
     // Aerial photographs already include shadows. Avoid darkening steep lidar faces twice.
     if (anchor?.occludeSurvey) original.traverse(node => {
-      if (!node.isMesh) return;
+      if (!node.isMesh || (model.bridgeSpan && node.geometry.attributes.color)) return;
       node.material.dispose();
       node.material = new THREE.MeshBasicMaterial();
     });
@@ -608,6 +610,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.scanSurface = Boolean(model.scanSurface);
+    normalized.userData.bridgeSpan = Boolean(model.bridgeSpan);
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
     normalized.userData.inspectionDistance = model.alcove ? 1.85 : model.scanSurface ? 1.24 : 0;
     normalized.userData.inspectionSector = model.alcove && Number.isFinite(model.inspectionSector?.azimuth)
@@ -652,7 +655,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       const metric = surveyed || model.metricScale;
       earth.placeSurface(anchor?.metresPerUnit ?? (metric ? sphere.radius : null), floor,
         metric ? { terrain: (Boolean(terrain) || model.scanSurface) && !regionalGround, drape: bareSurvey,
-          regionalGround, scanSurface: model.scanSurface, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
+          regionalGround, bridgeSpan: model.bridgeSpan, scanSurface: model.scanSurface, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
@@ -861,7 +864,15 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     return;
   }
   const sector = asset?.userData.inspectionSector;
-  if (cityRenderer && anchor?.cityFocusMetres && asset) {
+  if (asset?.userData.bridgeSpan) {
+    // The surveyed tower pairs run diagonally across this grid.
+    const close = approach * (1 - depart);
+    const scale = asset.scale.x;
+    pose.azimuth = .6 + .85 * (pass - .5);
+    pose.elevation = .78 - .25 * close;
+    pose.distance = THREE.MathUtils.lerp(3.1, Math.max(238, 265 / camera.aspect) * scale, close);
+    aim.set(-29 * scale, 0, -5 * scale);
+  } else if (cityRenderer && anchor?.cityFocusMetres && asset) {
     // Match the east/up/south survey frame and ease into an oblique architectural pass.
     const close = inspect * (1 - depart);
     const scale = anchor.metresPerUnit ? 1 / anchor.metresPerUnit : asset.scale.x;
@@ -1478,6 +1489,22 @@ async function start() {
   for (const name of ['walcott-quarry-textured-terrain.glb', 'monmouth-beach-pavement-terrain.glb']) {
     const detail = placements[name]?.regionalImagery;
     if (detail?.url?.includes('/World_Imagery/MapServer/export')) detail.tiled = true;
+  }
+  if (simulator) {
+    for (const id of ['669', '1217']) {
+      for (const model of catalog.get(id)?.models || []) {
+        const file = model.filename;
+        if (!file.endsWith('-geoeuskadi-1m.glb') && file !== 'vizcaya-bridge-banks-1m.glb') continue;
+        previews[file] = 'surfaces/' + file;
+        placements[file].occludeSurvey = true;
+        model.tourDetail = true;
+        model.bridgeSpan = id === '1217';
+        if (model.bridgeSpan) {
+          model.name = 'Vizcaya Bridge and riverbanks';
+          model.coverage = 'One-metre survey of the riverbanks with an approximate reconstruction of the span, lattice towers, cables and ferry. The ferry position is illustrative.';
+        }
+      }
+    }
   }
   anchors = placements;
   constructionDates = built;

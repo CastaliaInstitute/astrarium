@@ -358,13 +358,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         const centre = new THREE.Vector2((anchor.lon - west) / extentLon, (anchor.lat - south) / extentLat);
         const edge = new THREE.Vector4(min.x, max.x, min.z, max.z);
         root.traverse(node => {
-          if (!node.isMesh || Array.isArray(node.material) ||
+          if (!node.isMesh || (survey.bridgeSpan && node.geometry.attributes.color) || Array.isArray(node.material) ||
             (node.material.map && node.material.map !== previousImagery)) return;
           const material = node.material;
           material.map = imagery;
           material.transparent = true;
           material.depthWrite = Boolean(anchor.occludeSurvey);
           material.color.copy(ground.material.color);
+          material.customProgramCacheKey = () => survey.bridgeSpan ? 'river-span' : 'draped-survey';
           material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {
               surveyProjection: { value: scale }, surveyCentre: { value: centre },
@@ -390,6 +391,28 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             shader.fragmentShader = 'varying float surveyOpacity; uniform vec4 regionalRect; uniform sampler2D regionalMap; uniform bool regionalEnabled;\n' + shader.fragmentShader
               .replace('#include <map_fragment>', aerialFragment)
               .replace('#include <alphatest_fragment>', 'diffuseColor.a *= surveyOpacity;\n#include <alphatest_fragment>');
+            if (survey.bridgeSpan) {
+              // The aerial photograph contains the elevated deck. Blend neighbouring
+              // river pixels across its footprint so it is not projected onto the water.
+              shader.uniforms.surveyMetres = { value: modelMetres };
+              shader.vertexShader = 'uniform float surveyMetres; varying vec2 bridgeCoord;\n' +
+                shader.vertexShader.replace('surveyOpacity = edgeBlend;', `
+                  surveyOpacity = edgeBlend;
+                  vec2 d = localSurvey.xz * surveyMetres + vec2(29., 4.75);
+                  bridgeCoord = vec2(dot(d, vec2(.826, -.564)), dot(d, vec2(.564, .826)));
+                `);
+              shader.fragmentShader = 'varying vec2 bridgeCoord; uniform vec4 surveyProjection; uniform float surveyMetres;\n' +
+                shader.fragmentShader.replace('diffuseColor *= aerial;', `
+                  float water = (1. - smoothstep(70., 76., abs(bridgeCoord.x))) *
+                    (1. - smoothstep(6., 10., abs(bridgeCoord.y - 27.5)));
+                  vec2 across = vec2(dot(vec2(.564,.826),surveyProjection.xy),
+                    dot(vec2(.564,.826),surveyProjection.zw)) / surveyMetres;
+                  vec2 uv = vMapUv + across * 21.;
+                  vec4 river = texture2D(map,uv);
+                  if (regionalEnabled) river = texture2D(regionalMap,(uv-regionalRect.xy)/regionalRect.zw);
+                  diffuseColor *= mix(aerial,river,water);
+                `);
+            }
           };
           material.needsUpdate = true;
         });
