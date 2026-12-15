@@ -207,7 +207,7 @@ function sitePlacement(id, model, stop) {
   if (!simulator || !location || location.regionalImagery || Math.abs(location.lat) > 84 ||
       Math.abs(location.lon) > 179.9 || model?.specimen) return location;
   const urban = /\b(city|cities|town|urban|historic cent(?:re|er)|cathedral|palace|abbey|metropolis|medina|venice|paris|rome|florence|london|prague|vienna)\b/i;
-  if (!urban.test(stop?.name)) return location;
+  if (!location.cityDatum && !urban.test(stop?.name)) return location;
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
   if (!urbanPlacements.has(key)) {
@@ -246,7 +246,7 @@ cityButton?.addEventListener('click', async () => {
     delete cityButton.dataset.loading;
     return;
   }
-  if (!asset || !anchor?.cityHeight || !navigator.onLine) return;
+  if (!asset || !Number.isFinite(anchor?.cityHeight) || !navigator.onLine) return;
   const request = ++cityRequest;
   projectorControl.value = 'off';
   projectorControl.disabled = true;
@@ -259,7 +259,8 @@ cityButton?.addEventListener('click', async () => {
     const metres = anchor.metresPerUnit || 1 / asset.scale.x;
     const frame = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(anchor.bearing || 0));
     frame.scale(new THREE.Vector3().setScalar(1 / metres));
-    frame.setPosition(0, asset.userData.cityFloor, 0);
+    // Survey centre heights already correspond to the normalized mesh origin.
+    frame.setPosition(0, anchor.cityDatum ? 0 : asset.userData.cityFloor, 0);
     const terrain = new THREE.Group();
     const layer = createGoogleTerrain({scene, renderer, camera, status: document.createElement('span'),
       attribution: cityCredits, sources: $('city-sources')});
@@ -544,7 +545,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.roof = max.y;
     const floor = min.y - .025;
     normalized.userData.cityFloor = min.y;
-    if (cityButton) cityButton.hidden = !anchor?.cityHeight;
+    if (cityButton) cityButton.hidden = !Number.isFinite(anchor?.cityHeight);
     const surveyed = anchor?.basis === 'Survey grid';
     if (caveCeiling) {
       const room = altamiraChamber(min, max);
