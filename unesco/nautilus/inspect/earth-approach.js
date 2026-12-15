@@ -213,8 +213,22 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return true;
   }
 
+  // Reuse a model preview only if the real scene has exactly the same ground
+  // footprint, scale and vertical registration. Never reuse an estimated crop.
+  function sameLayout(layout, metres, floor, survey, geographic) {
+    if (!layout || layout.geographic !== geographic || layout.metres !== metres || layout.floor !== floor) return false;
+    const other = layout.survey;
+    if (!survey || !other) return survey === other;
+    return survey.terrain === other.terrain && survey.regionalGround === other.regionalGround &&
+      survey.scanSurface === other.scanSurface && survey.min.equals(other.min) && survey.max.equals(other.max);
+  }
+
   // Limit projection and elevation sampling to one batch per frame during inspection.
-  async function prepareLandscape(buffer, signal) {
+  async function prepareLandscape(buffer, signal, geographic, prediction) {
+    const layout = geographic ? { metres: 340, floor: 0, survey: null } : await prediction;
+    if (!layout || signal.aborted || buffer !== nextRegional) return;
+    const { metres, floor, survey } = layout;
+    buffer.layout = { metres, floor, survey, geographic };
     const run = async iterator => {
       while (true) {
         await new Promise(resolve => requestAnimationFrame(resolve));
@@ -223,14 +237,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         if (step.done) return step.value;
       }
     };
-    const grid = await run(projectGrid(buffer.anchor, 340, 0, null, true));
+    const grid = await run(projectGrid(buffer.anchor, metres, floor, survey, geographic));
     if (!grid || grid.south < -85 || grid.northBound > 85) return;
     const { west, south, eastBound, northBound } = grid;
     buffer.image = localWorldImagery(west, south, eastBound, northBound, { signal, priority: 'low' })
       .catch(() => null);
     const [global, local] = await Promise.all([elevationSampler(west, south, eastBound, northBound), buffer.elevation]);
     if (global && (!buffer.anchor.elevationGrid || local) &&
-        await run(applyHeights(grid, buffer.anchor, global, local, null, 340, 0))) {
+        await run(applyHeights(grid, buffer.anchor, global, local, survey, metres, floor))) {
       // Never hand off a partially elevated mesh if navigation interrupts the work.
       buffer.surface = grid;
     }
@@ -241,7 +255,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     return !nextRegional || nextRegional.anchor !== to || nextRegional.settled;
   }
 
-  function bufferRegional(to, geographic = false) {
+  function bufferRegional(to, geographic = false, prediction) {
     clearRegionalBuffer();
     if (!to || navigator.connection?.saveData || !(to.elevationGrid || to.regionalImagery)) return;
     const controller = new AbortController();
@@ -252,8 +266,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
     nextRegional = buffer;
-    const landscape = geographic && simulator && !to.elevationGrid?.compactTerrain
-      ? prepareLandscape(buffer, signal) : null;
+    const landscape = (geographic || prediction) && simulator && !to.elevationGrid?.compactTerrain
+      ? prepareLandscape(buffer, signal, geographic, prediction) : null;
     // On timeout or failure let the arrival path retry missing resources.
     const finish = () => { buffer.settled = true; };
     signal.addEventListener('abort', finish, { once: true });
@@ -304,7 +318,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const bearing = degToRad(anchor.bearing || 0);
     const buffered = nextRegional?.anchor === anchor ? nextRegional : null;
     if (buffered) nextRegional = null;
-    const prepared = geographic && !survey && modelMetres === 340 && y === 0 ? buffered?.surface : null;
+    const matched = sameLayout(buffered?.layout, modelMetres, y, survey, geographic);
+    const prepared = matched ? buffered.surface : null;
     const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
     const { geometry, west, eastBound, south, northBound } = grid;
     ground.geometry.dispose();
@@ -486,13 +501,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       onLocalImagery(true, detail?.tiled && regionalEnabled.value ? 'esri' : provider);
       onTextureReady();
     }
-    if (!crossesAntimeridian && !buffered?.canvas) {
+    if (!crossesAntimeridian && !(matched && buffered.canvas)) {
       new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
         imagery => useImagery(imagery, 'eox'), undefined, () => {});
     }
     if (simulator) {
       const loadBase = () => localWorldImagery(west, south, eastBound, northBound, { signal: imageSignal });
-      const base = geographic && buffered?.image ? buffered.image.then(canvas => canvas || (current === request && loadBase())) : loadBase();
+      const base = matched && buffered.image ? buffered.image.then(canvas => canvas || (current === request && loadBase())) : loadBase();
       base.then(canvas => {
         if (current === request && canvas) useImagery(new THREE.CanvasTexture(canvas), 'esri');
       }).catch(() => {});

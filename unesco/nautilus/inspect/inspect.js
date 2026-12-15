@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=landscape-2';
+import { createEarthApproach } from './earth-approach.js?v=landscape-3';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -654,25 +654,21 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       $('projector-detail').textContent = 'The footprint traces the outer extent of this scan.';
       $('projector-detail').hidden = false;
     }
-    const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
-    const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
+    const surface = surfaceLayout(model, anchor, bounds, sphere);
+    const { min, max } = surface;
     normalized.userData.roof = max.y;
-    // The lowest scan returns lie below the Spruce Tree House occupation surface.
-    const floor = model.scanSurface && model.alcove ? min.y + 4.25 / sphere.radius :
-      min.y - (model.scanSurface ? .001 : .025);
     normalized.userData.cityFloor = min.y;
     if (cityButton) cityButton.hidden = !Number.isFinite(anchor?.cityHeight);
-    const surveyed = anchor?.basis === 'Survey grid';
     if (caveCeiling) {
       const room = altamiraChamber(min, max);
       room.scale.setScalar(sphere.radius);
       room.position.copy(sphere.center);
       normalized.add(room);
     } else if (!specimen) {
-      const metric = surveyed || model.metricScale;
-      earth.placeSurface(anchor?.metresPerUnit ?? (metric ? sphere.radius : null), floor,
-        metric ? { terrain: (Boolean(terrain) || model.scanSurface) && !regionalGround, drape: bareSurvey,
-          regionalGround, bridgeSpan: model.bridgeSpan, scanSurface: model.scanSurface, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
+      earth.placeSurface(surface.metres, surface.floor, surface.survey && {
+        ...surface.survey, drape: bareSurvey, bridgeSpan: model.bridgeSpan,
+        alcove: model.alcove && !model.scanSurface, root: normalized,
+      });
     }
     viewingEarth = false;
     needsRender = true;
@@ -708,6 +704,76 @@ function destination(id, filename) {
   const model = modelForStop(availableModels(id), filename);
   const stop = stops.find(item => String(item.id) === id);
   return sitePlacement(id, model, stop);
+}
+
+function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSphere(new THREE.Sphere())) {
+  const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
+  const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
+  // The lowest scan returns lie below the Spruce Tree House occupation surface.
+  const floor = model.scanSurface && model.alcove ? min.y + 4.25 / sphere.radius :
+    min.y - (model.scanSurface ? .001 : .025);
+  const metric = location?.basis === 'Survey grid' || model.metricScale;
+  const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
+  const metres = location?.metresPerUnit ?? (metric ? sphere.radius : 130);
+  const survey = metric ? {
+    min, max, terrain: Boolean(model.terrain || model.scanSurface) && !regionalGround,
+    regionalGround, scanSurface: Boolean(model.scanSurface),
+  } : null;
+  return { min, max, metres, floor, survey };
+}
+
+// Use only the JSON header of a static GLB. Leave decoding and texture uploads
+// until departure. Unknown layouts use the normal post-load placement path.
+function previewBounds(bytes) {
+  if (!bytes || bytes.byteLength < 20) return null;
+  const header = new DataView(bytes);
+  if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 ||
+      header.getUint32(16, true) !== 0x4e4f534a) return null;
+  const size = header.getUint32(12, true);
+  if (size > 1048576 || size > bytes.byteLength - 20) return null;
+  const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)));
+  if (doc.animations?.length || doc.skins?.length) return null;
+  const bounds = new THREE.Box3();
+  const queue = doc.scenes[doc.scene ?? 0].nodes.map(index => [index, new THREE.Matrix4()]);
+  const seen = new Set();
+  while (queue.length) {
+    const [index, parent] = queue.pop();
+    if (seen.has(index)) return null;
+    seen.add(index);
+    const node = doc.nodes[index];
+    if (node.extensions?.EXT_mesh_gpu_instancing) return null;
+    const matrix = new THREE.Matrix4();
+    if (node.matrix) matrix.fromArray(node.matrix);
+    else matrix.compose(new THREE.Vector3().fromArray(node.translation ?? [0, 0, 0]),
+      new THREE.Quaternion().fromArray(node.rotation ?? [0, 0, 0, 1]),
+      new THREE.Vector3().fromArray(node.scale ?? [1, 1, 1]));
+    matrix.premultiply(parent);
+    for (const child of node.children || []) queue.push([child, matrix]);
+    if (node.mesh == null) continue;
+    for (const primitive of doc.meshes[node.mesh].primitives) {
+      if (primitive.mode === 0) continue;
+      const pos = doc.accessors[primitive.attributes.POSITION];
+      if (primitive.targets || pos.normalized || !pos.min || !pos.max) return null;
+      bounds.union(new THREE.Box3(new THREE.Vector3().fromArray(pos.min),
+        new THREE.Vector3().fromArray(pos.max)).applyMatrix4(matrix));
+    }
+  }
+  const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
+  return Number.isFinite(radius) && radius > 0 ? bounds : null;
+}
+
+function bufferStop(item) {
+  bufferModel(item);
+  const to = item && destination(...item);
+  const model = item && modelForStop(availableModels(item[0]), item[1]);
+  let layout;
+  if (upcoming && model && !model.specimen && model.filename !== 'altamira-ceiling-replica-deutsches-museum.glb') {
+    layout = upcoming.bytes.then(bytes => {
+      const bounds = previewBounds(bytes);
+      return bounds && surfaceLayout(model, to, bounds);
+    }).catch(() => null);
+  }
+  earth.bufferRegional(to, Boolean(item && !model), layout);
 }
 
 // Keep one compressed GLB ahead. Parse only after departure, avoiding
@@ -749,8 +815,7 @@ async function loadModel(url) {
 function beginInspection(arrival = false) {
   if (playlist?.control === 'simulator') {
     const next = playlist.items[playlist.index + 1];
-    bufferModel(next);
-    earth.bufferRegional(next && destination(...next), Boolean(next && !modelForStop(availableModels(next[0]), next[1])));
+    bufferStop(next);
   }
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
@@ -1222,8 +1287,7 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
     if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)) || scene.from)], shortRoute.distanceKm);
     const arc = flightArc(scene.from, to);
     const departure = earth.drivewayPose(scene.from, scene.handoff);
-    bufferModel(route.items[route.index]);
-    earth.bufferRegional(to, !modelForStop(availableModels(route.items[route.index][0]), route.items[route.index][1]));
+    bufferStop(route.items[route.index]);
     launch = { scene, flight: { arc, distance: arc.angle / Math.PI, departure }, elapsed: 0, previous: null };
     flightControls();
   } catch (error) {
