@@ -1937,6 +1937,9 @@ async function start() {
       });
       if (slug === 'machu') placements[filename] = machu;
       if (slug === 'chankillo') placements[filename] = ridge;
+      // Inspect the carving here without flying to the property reference point.
+      if (slug === 'borobudur') placements['borobudur-carved-spout-and-relief-photogrammetry.glb'] =
+        {lat, lon, basis: 'Borobudur temple · carving inspection'};
       if (slug === 'kohker') placements[filename].bearing = -14.5;
       if (slug === 'tikal') placements[filename].bearing = 8.5;
       if (slug === 'persepolis') placements[filename].bearing = -18.5;
