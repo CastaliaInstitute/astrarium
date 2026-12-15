@@ -87,7 +87,7 @@ function terrain(maps, basis, travel, relief, shade, parked) {
         vec3 c=base*(.085+1.65*light)*mix(1.,dust*(1.-.28*tracks),nearField);
         float shadow=1.-smoothstep(.76,1.12,length((local.xz-vec2(.22,.48))/vec2(3.1,1.86)));
         float footprint=1.-smoothstep(.54,1.,length((local.xz-parked-vec2(.45,.5))/vec2(2.7,1.8)));
-        c*=1.-max(shade*shadow,.65*footprint);
+        c*=1.-max(shade*shadow,.21*footprint);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -97,7 +97,7 @@ function terrain(maps, basis, travel, relief, shade, parked) {
   return mesh
 }
 
-export function surfaceScene(maps,sites) {
+export function surfaceScene(maps,sites,refresh) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(48,1,.08,16000)
   scene.background = new T.Color(0x010205)
   const basis = new T.Matrix3(), travel = {value:0}
@@ -108,6 +108,41 @@ export function surfaceScene(maps,sites) {
   const shade={value:0},parked={value:new T.Vector2(999,999)}
   const exhibits=new Map()
   let exhibit
+  // Project the actual chassis, legs and instruments onto the level display pad.
+  // Reuse the loaded geometry and one flat material, with no shadow-map pass.
+  const shadowInk=new T.ShaderMaterial({
+    transparent:true, side:T.DoubleSide, forceSinglePass:true, depthFunc:T.LessDepth,
+    uniforms:{pad:{value:new T.Vector3()}},
+    vertexShader:`
+      uniform vec3 pad;
+      varying vec2 footprint;
+      void main(){
+        vec3 world=(modelMatrix*vec4(position,1.)).xyz;
+        world.xz+=vec2(.45/.65,1.)*(world.y-pad.y);
+        world.y=pad.y+.012;
+        footprint=world.xz-pad.xz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 footprint;
+      void main(){
+        float a=1.-smoothstep(3.5,4.,length(footprint));
+        if(a<=0.) discard;
+        gl_FragColor=vec4(.012,.013,.021,.73*a);
+      }`
+  })
+  let silhouette
+  function projectShadow(group) {
+    if(silhouette) scene.remove(silhouette)
+    silhouette=group.clone()
+    silhouette.traverse(child=>{
+      if(child.isMesh){
+        child.material=shadowInk
+        child.frustumCulled=false
+      }
+    })
+    scene.add(silhouette)
+  }
   scene.add(dust.points)
   const sun = new T.DirectionalLight(0xfff6e3,3.6)
   sun.position.set(-.45,.65,-.65)
@@ -125,9 +160,17 @@ export function surfaceScene(maps,sites) {
   function route(from,to) {
     if(exhibit) scene.remove(exhibit)
     const name=sites[to][0]
-    if(!exhibits.has(name)) exhibits.set(name,landingHardware(name))
+    if(!exhibits.has(name)){
+      const group=landingHardware(name)
+      exhibits.set(name,group)
+      // Keep the local reconstruction usable while the compressed model loads.
+      import('./lander-assets.js').then(({upgrade})=>upgrade(group,name)).then(()=>{
+        if(exhibit===group) { projectShadow(group); refresh(group.userData.label) }
+      }).catch(error=>console.warn('Using simplified model for '+name,error))
+    }
     exhibit=exhibits.get(name)
     scene.add(exhibit)
+    projectShadow(exhibit)
 
     finish=direction(sites[to])
     // A fixed angular arc keeps polar approaches as long as equatorial ones.
@@ -140,7 +183,7 @@ export function surfaceScene(maps,sites) {
     if(angle<1e-7) axis.crossVectors(finish,east).normalize()
     return angle*R
   }
-  function draw(renderer,w,h,fraction,odometer,orbit,flight,dt) {
+  function draw(renderer,w,h,fraction,odometer,orbit,flight,dt,inspection) {
     const altitude=flight?.height ?? 0
     const extension=flight?.extension ?? 1
     const up=start.clone().applyAxisAngle(axis,angle*fraction)
@@ -163,8 +206,11 @@ export function surfaceScene(maps,sites) {
     const remaining=angle*R*(1-fraction)
     exhibit.visible=!flight && remaining<40
     const ex=7.9+remaining,ez=-1
+    silhouette.visible=exhibit.visible
     if(exhibit.visible) {
       exhibit.position.set(ex,sample(ex+odometer,ez),ez)
+      silhouette.position.copy(exhibit.position)
+      shadowInk.uniforms.pad.value.copy(exhibit.position)
       parked.value.set(ex,ez)
     } else parked.value.set(999,999)
     rocks.visible=altitude<50
@@ -194,7 +240,27 @@ export function surfaceScene(maps,sites) {
     const follow=ship.position.y-.55*state.air
     camera.position.set(-range*Math.cos(az)*Math.cos(pitch),follow+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
     camera.lookAt(2.25-.75*landing-1.05*high+2.1*show,follow+.66-.85*high,0)
+    ship.visible=!inspection
+    if(inspection) {
+      if(!exhibit.userData.bounds){
+        const position=exhibit.position.clone()
+        exhibit.position.set(0,0,0)
+        exhibit.userData.bounds=new T.Box3().setFromObject(exhibit,true)
+        exhibit.position.copy(position)
+      }
+      const bounds=exhibit.userData.bounds
+      const target=bounds.getCenter(new T.Vector3()).add(exhibit.position)
+      const radius=bounds.getSize(new T.Vector3()).length()*.54
+      const halfFov=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect))
+      const distance=radius/Math.sin(halfFov)/inspection.zoom
+      const {yaw,elevation}=inspection
+      camera.position.setFromSphericalCoords(distance,Math.PI/2-elevation,yaw).add(target)
+      camera.lookAt(target)
+      camera.setViewOffset(w,h,0,h*.054,w,h)
+      shade.value=0
+    }
     renderer.render(scene,camera)
+    if(inspection) camera.clearViewOffset()
     return [Math.asin(up.y)*180/Math.PI,Math.atan2(up.x,up.z)*180/Math.PI,state.air,grains]
   }
   function reset(x) {

@@ -4,7 +4,9 @@ import * as T from '../vendor/three.module.js'
 // lander for interpretation, not surveyed at its final parking coordinates.
 export function landingHardware(name) {
   const root=new T.Group()
-  root.name=name
+  root.name='Simple lander'
+  const companion=new T.Group()
+  companion.name='Companion rover'
   const materials=new Map()
   const gold=0xe2a73c, white=0xeeeae0, iron=0x393b40, foil=0x999fa7, blue=0x142b56
   function piece(geometry,color,x,y,z) {
@@ -42,12 +44,26 @@ export function landingHardware(name) {
     }
   }
   function cart(kind) {
+    const first=root.children.length
     const x=-1,z=3,n=kind==='Apollo'?2:kind==='Lunokhod'?4:3
     box(x,.39,z,1.9,.24,1,kind==='Apollo'?foil:gold)
     for(const side of [-1,1]) for(let i=0;i<n;i++)
       drum(x-.75+1.5*i/(n-1),.25,z+side*.61,n===4?.21:.25,.18,iron).rotation.x=Math.PI/2
     if(kind==='Apollo'){
-      for(const side of [-1,1]) box(x-.28,.81,z+side*.25,.09,.65,.43,white)
+      for(const side of [-1,1]){
+        box(x-.28,.81,z+side*.25,.09,.65,.43,white).rotation.z=.13
+        box(x-.04,.56,z+side*.25,.51,.07,.45,white)
+        for(const dx of [-.75,.75]){
+          const wz=z+side*.61
+          drum(x+dx,.25,wz,.12,.197,foil,24).rotation.x=Math.PI/2
+          drum(x+dx,.25,wz,.052,.21,iron,12).rotation.x=Math.PI/2
+          piece(new T.CylinderGeometry(.287,.287,.22,32,1,true,-1.21,2.42),0xb35d32,x+dx,.25,wz).rotation.x=-Math.PI/2
+          strut([x+dx,.25,wz],[x+.65*dx,.44,z+.28*side],.024)
+        }
+      }
+      box(x-.7,.69,z,.36,.4,.86,gold)
+      box(x+.48,.78,z,.19,.31,.25,iron)
+      strut([x-.67,.66,z+.23],[x-.67,1.42,z+.23],.014,white)
       strut([x+.82,.5,z],[x+.82,1.7,z])
       dish(x+.82,1.7,z,.4)
     } else if(kind==='Lunokhod'){
@@ -58,6 +74,7 @@ export function landingHardware(name) {
       strut([x+.52,.6,z],[x+.52,1.36,z])
       box(x+.52,1.35,z,.22,.15,.34,white)
     }
+    companion.add(...root.children.slice(first))
   }
   let description=name+' lander'
   if(name.startsWith('Apollo')) {
@@ -83,14 +100,37 @@ export function landingHardware(name) {
     box(0,3.16,-.43,1.56,.46,.08,white)
     box(.39,1.74,.29,.24,.52,.28,white)
   } else if(['Luna 9','Luna 13'].includes(name)){
-    piece(new T.SphereGeometry(.51,16,12),white,0,.59,0)
-    drum(0,1.15,0,.16,.42,iron)
+    materials.set(foil,new T.MeshStandardMaterial({color:foil,metalness:.32,roughness:.52,side:T.DoubleSide}))
+    piece(new T.SphereGeometry(.51,48,36),white,0,.59,0)
+    for(const y of [.43,.58,.75]){
+      const radius=Math.sqrt(.51**2-(y-.59)**2)
+      piece(new T.TorusGeometry(radius,.021,8,64),foil,0,y,0).rotation.x=Math.PI/2
+    }
+    drum(0,1.12,0,.2,.22,iron,36)
+    drum(0,1.33,0,.146,.25,foil,36)
+    drum(0,1.47,0,.175,.06,white,36)
+    box(0,1.34,.143,.155,.105,.03,iron)
     for(let i=0;i<4;i++){
       const a=i*Math.PI/2
-      const petal=piece(new T.SphereGeometry(1,14,10),foil,.8*Math.sin(a),.2,.8*Math.cos(a))
-      petal.scale.set(.4,.085,.76)
-      petal.rotation.set(-.16,a,0,'YXZ')
-      strut([0,.68,0],[Math.sin(a),1.28,Math.cos(a)],.012)
+      const petal=new T.Group()
+      root.add(petal)
+      petal.rotation.y=a
+      const skin=new T.Mesh(new T.SphereGeometry(.67,40,24,.86,1.42,1.81,1.26),materials.get(foil))
+      skin.position.set(0,.7,.45)
+      skin.scale.set(.95,1,1.54)
+      petal.add(skin)
+      strut([0,.68,0],[1.12*Math.sin(a),1.58,1.12*Math.cos(a)],.009)
+      for(const side of [-1,1]){
+        const rail=box(side*.15,.24,.79,.022,.029,.83,gold)
+        rail.rotation.x=-.44
+        petal.add(rail)
+      }
+    }
+    if(name==='Luna 13') {
+      for(const side of [-1,1]) {
+        strut([side*.32,.62,.08],[side*1.68,.23,.62],.04)
+        drum(side*1.68,.19,.62,.14,.26,iron)
+      }
     }
     description=name+' · Four-petal surface capsule'
   } else if(name.startsWith('Luna')){
@@ -107,7 +147,15 @@ export function landingHardware(name) {
       dish(-.64,1.9,.3,.42)
       description=name+' · Sample mission descent stage'
       if(name==='Luna 23'){
-        drum(0,2.04,0,.45,1.2,white)
+        drum(0,2.04,0,.45,1.2,white,40)
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4
+          const x=.53*Math.cos(a),z=.53*Math.sin(a)
+          drum(x,2.04,z,.118,.91,foil,24)
+          strut([x,1.52,z],[.33*x,2.76,.33*z],.018,gold)
+        }
+        drum(0,2.61,0,.5,.13,iron,40)
+        piece(new T.SphereGeometry(.29,36,24),foil,0,2.91,0)
         root.rotation.z=1.4
         description=name+' · Damaged sample lander'
       }
@@ -146,6 +194,7 @@ export function landingHardware(name) {
   const group=new T.Group()
   root.position.y=-bounds.min.y
   group.add(root)
+  if(companion.children.length) group.add(companion)
   group.userData.label=description
   return group
 }
