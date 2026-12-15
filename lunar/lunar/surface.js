@@ -9,7 +9,7 @@ const direction = ([,,lat,lon]) => new T.Vector3().setFromSphericalCoords(
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.
-function terrain(maps, basis, travel, relief, shade, parked) {
+function terrain(maps, basis, travel, relief, shade, parked, departed) {
   const vertices = [], indices = []
   const sectors = 240, rings = 230
   for (let i=0;i<=rings;i++) {
@@ -27,11 +27,11 @@ function terrain(maps, basis, travel, relief, shade, parked) {
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
   geo.setIndex(indices)
   const mat = new T.ShaderMaterial({
-    uniforms:{basis:{value:basis},travel,relief:{value:relief},shade,parked,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
+    uniforms:{basis:{value:basis},travel,relief:{value:relief},shade,parked,departed,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
     vertexShader:`
       uniform mat3 basis;
       uniform sampler2D heightMap, relief;
-      uniform vec2 parked;
+      uniform vec2 parked, departed;
       uniform float travel;
       varying vec3 local, radial;
       vec2 coords(vec3 n) {
@@ -44,16 +44,19 @@ function terrain(maps, basis, travel, relief, shade, parked) {
         local = position*(1737.4+22.*(height-.5)) - vec3(0.,1737.4+22.*(origin-.5),0.);
         vec2 ground=local.xz+vec2(travel,0.);
         float nearHeight=texture2D(relief,ground/128.+.5/512.).r;
-        // Conform a small footprint to the lander's feet, beyond the rover's path.
-        float level=texture2D(relief,(parked+vec2(travel,0.))/128.+.5/512.).r;
-        nearHeight=mix(level,nearHeight,smoothstep(4.,5.1,length(local.xz-parked)));
+        // Both pads are stationary in the same local frame as the regolith.
         local.y=mix(nearHeight,local.y,smoothstep(22.,55.,length(local.xz)));
+        for(int i=0;i<2;i++){
+          vec2 pad=i==0 ? parked : departed;
+          float level=texture2D(relief,(pad+vec2(travel,0.))/128.+.5/512.).r;
+          local.y=mix(level,local.y,smoothstep(4.,5.1,length(local.xz-pad)));
+        }
         gl_Position = projectionMatrix*modelViewMatrix*vec4(local,1.);
       }`,
     fragmentShader:`
       uniform sampler2D albedo, slopes;
       uniform float shade;
-      uniform vec2 parked;
+      uniform vec2 parked, departed;
       uniform mat3 basis;
       uniform float travel;
       varying vec3 local, radial;
@@ -87,6 +90,7 @@ function terrain(maps, basis, travel, relief, shade, parked) {
         vec3 c=base*(.085+1.65*light)*mix(1.,dust*(1.-.28*tracks),nearField);
         float shadow=1.-smoothstep(.76,1.12,length((local.xz-vec2(.22,.48))/vec2(3.1,1.86)));
         float footprint=1.-smoothstep(.54,1.,length((local.xz-parked-vec2(.45,.5))/vec2(2.7,1.8)));
+        footprint=max(footprint,1.-smoothstep(.54,1.,length((local.xz-departed-vec2(.45,.5))/vec2(2.7,1.8))));
         c*=1.-max(shade*shadow,.21*footprint);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -105,9 +109,9 @@ export function surfaceScene(maps,sites,refresh) {
   const {sample,texture}=regolith()
   const suspensionModel=suspension(sample), dust=ejecta(sample)
   const {state}=suspensionModel
-  const shade={value:0},parked={value:new T.Vector2(999,999)}
+  const shade={value:0},parked={value:new T.Vector2(999,999)},departed={value:new T.Vector2(999,999)}
   const exhibits=new Map()
-  let exhibit
+  let exhibit, destination, previous
   // Project the actual chassis, legs and instruments onto the level display pad.
   // Reuse the loaded geometry and one flat material, with no shadow-map pass.
   const shadowInk=new T.ShaderMaterial({
@@ -131,22 +135,45 @@ export function surfaceScene(maps,sites,refresh) {
         gl_FragColor=vec4(.012,.013,.021,.73*a);
       }`
   })
-  let silhouette
-  function projectShadow(group) {
-    if(silhouette) scene.remove(silhouette)
-    silhouette=group.clone()
+  function projectShadow(site) {
+    if(site.shadow) scene.remove(site.shadow)
+    const silhouette=site.model.clone()
     silhouette.traverse(child=>{
       if(child.isMesh){
-        child.material=shadowInk
+        child.material=site.ink
         child.frustumCulled=false
       }
     })
+    site.shadow=silhouette
     scene.add(silhouette)
+  }
+  function removeSite(site) {
+    if(!site) return
+    scene.remove(site.model,site.shadow)
+    site.ink.dispose()
+  }
+  // Site coordinates are metres along the compressed drive, never kilometres
+  // remaining on the geographic route. Keep a clear lane beside the hardware.
+  function anchor(stopOdometer) {
+    const x=stopOdometer+7.9,z=-6.7
+    destination={model:exhibit,stop:stopOdometer,x,y:sample(x,z),z,ink:shadowInk.clone()}
+    scene.add(exhibit)
+    projectShadow(destination)
+  }
+  function positionSite(site,pad,travel,visible) {
+    if(!site) {pad.value.set(999,999);return}
+    const {model,shadow,ink,x,y,z}=site
+    model.visible=shadow.visible=visible
+    if(!visible) {pad.value.set(999,999);return}
+    model.position.set(x-travel,y,z)
+    shadow.position.copy(model.position)
+    ink.uniforms.pad.value.copy(model.position)
+    pad.value.set(model.position.x,z)
   }
   scene.add(dust.points)
   const sun = new T.DirectionalLight(0xfff6e3,3.6)
   sun.position.set(-.45,.65,-.65)
-  scene.add(terrain(maps,basis,travel,texture,shade,parked),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
+  scene.add(terrain(maps,basis,travel,texture,shade,parked,departed),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
   const points = []
   for (let i=0;i<1400;i++) points.push(...new T.Vector3().randomDirection().multiplyScalar(9000))
   scene.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),
@@ -158,19 +185,27 @@ export function surfaceScene(maps,sites,refresh) {
   scene.add(rocks)
   let start,axis,angle,finish
   function route(from,to) {
-    if(exhibit) scene.remove(exhibit)
     const name=sites[to][0]
+    // Keep the last reached stop through departure, including a manual
+    // reroute. A fresh flight or warp starts a separate surface drive.
+    const continuing=from?.isVector3 || from>=0
+    const reached=destination && destination.stop<=travel.value+.001
+    const retain=continuing ? (reached ? destination : previous) : null
+    const keep=retain?.model===exhibits.get(name) ? null : retain
+    if(previous!==keep) removeSite(previous)
+    if(destination!==keep) removeSite(destination)
+    previous=keep
+    destination=null
     if(!exhibits.has(name)){
       const group=landingHardware(name)
       exhibits.set(name,group)
       // Keep the local reconstruction usable while the compressed model loads.
       import('./lander-assets.js').then(({upgrade})=>upgrade(group,name)).then(()=>{
-        if(exhibit===group) { projectShadow(group); refresh(group.userData.label) }
+        if(previous?.model===group) projectShadow(previous)
+        if(destination?.model===group) { projectShadow(destination); refresh(group.userData.label) }
       }).catch(error=>console.warn('Using simplified model for '+name,error))
     }
     exhibit=exhibits.get(name)
-    scene.add(exhibit)
-    projectShadow(exhibit)
 
     finish=direction(sites[to])
     // A fixed angular arc keeps polar approaches as long as equatorial ones.
@@ -203,21 +238,15 @@ export function surfaceScene(maps,sites,refresh) {
     ship.setDrive(extension,odometer,(x,z)=>blend*T.MathUtils.clamp(
       sample(x+groundMotion,z)-state.y-x*Math.sin(state.pitch)+z*Math.sin(state.roll),-.18,.24))
     shade.value=.79*Math.max(0,1-(altitude+state.air)/6)
-    const remaining=angle*R*(1-fraction)
-    exhibit.visible=!flight && remaining<40
-    const ex=7.9+remaining,ez=-1
-    silhouette.visible=exhibit.visible
-    if(exhibit.visible) {
-      exhibit.position.set(ex,sample(ex+odometer,ez),ez)
-      silhouette.position.copy(exhibit.position)
-      shadowInk.uniforms.pad.value.copy(exhibit.position)
-      parked.value.set(ex,ez)
-    } else parked.value.set(999,999)
+    positionSite(destination,parked,groundMotion,altitude<35)
+    positionSite(previous,departed,groundMotion,!inspection)
     rocks.visible=altitude<50
     if(rocks.visible) {
       field.forEach(([seed,z,size],i)=>{
         const x=T.MathUtils.euclideanModulo(seed-groundMotion,56)-17
-        const r=size*T.MathUtils.smoothstep(Math.hypot(x-parked.value.x,z-parked.value.y),4,5)*T.MathUtils.smoothstep(Math.abs(z),2,3)*(1-T.MathUtils.smoothstep(Math.hypot(x,z),6,15))
+        const padDistance=Math.min(Math.hypot(x-parked.value.x,z-parked.value.y),
+          Math.hypot(x-departed.value.x,z-departed.value.y))
+        const r=size*T.MathUtils.smoothstep(padDistance,4,5)*T.MathUtils.smoothstep(Math.abs(z),2,3)*(1-T.MathUtils.smoothstep(Math.hypot(x,z),6,15))
         pebble.position.set(x,sample(x+groundMotion,z),z)
         pebble.scale.set(r,r*.71,r*.95)
         pebble.rotation.set(seed,seed*.8,seed*.3)
@@ -233,13 +262,15 @@ export function surfaceScene(maps,sites,refresh) {
     const high=T.MathUtils.smoothstep(altitude,5,180)
     const sweep=T.MathUtils.smoothstep(time,0,7)-T.MathUtils.smoothstep(time,8,14)
     const landing=T.MathUtils.smoothstep(time,16,24)
-    const show=flight ? 0 : 1-T.MathUtils.smoothstep(remaining,0,11)
+    const toStop=Math.min(Math.abs(destination.stop-odometer),
+      previous ? Math.abs(previous.stop-odometer) : Infinity)
+    const show=flight ? 0 : 1-T.MathUtils.smoothstep(toStop,0,19)
     const range=(16+4*high-2.6*landing+5*show)/Math.min(1,camera.aspect)
     const az=orbit+1.17-.7*sweep+.27*T.MathUtils.smoothstep(time,12,16)-.6*landing+.57*show
     const pitch=.18+.36*high+.19*landing
     const follow=ship.position.y-.55*state.air
     camera.position.set(-range*Math.cos(az)*Math.cos(pitch),follow+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
-    camera.lookAt(2.25-.75*landing-1.05*high+2.1*show,follow+.66-.85*high,0)
+    camera.lookAt(2.25-.75*landing-1.05*high+1.75*show,follow+.66-.85*high,-2.6*show)
     ship.visible=!inspection
     if(inspection) {
       if(!exhibit.userData.bounds){
@@ -267,5 +298,5 @@ export function surfaceScene(maps,sites,refresh) {
     dust.clear()
     suspensionModel.reset(x)
   }
-  return {route,draw,reset,jump:suspensionModel.jump,description:()=>exhibit.userData.label,position:()=>new T.Vector3().setFromMatrix3Column(basis,1)}
+  return {route,anchor,draw,reset,jump:suspensionModel.jump,description:()=>exhibit.userData.label,position:()=>new T.Vector3().setFromMatrix3Column(basis,1)}
 }

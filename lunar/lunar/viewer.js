@@ -116,12 +116,17 @@ let inspection=null
 let originIndex=-1, directionHeld=0, complete=false
 const play=get('play')
 const formatDistance=km=>km<1 ? Math.round(km*1000)+' m' : km.toFixed(1)+' km'
+const driveSpeed=5.5
+let legStart=0,legEnd=0
 function leg(from,to) {
   inspection=null
   originIndex=from?.isVector3 ? menu.selectedIndex : from
   menu.selectedIndex=to
   length=surface.route(from,to)
   duration=originIndex<0 ? touchdown+6 : 10+Math.min(13,length/230)
+  legStart=odometer
+  legEnd=legStart+driveSpeed*(duration-(originIndex<0 ? touchdown : 0))
+  surface.anchor(legEnd)
   elapsed=0
   complete=false
   select(false)
@@ -132,9 +137,11 @@ function start(from=-1,to=menu.selectedIndex) {
   if(inspecting) toggleRover()
   driving=true
   paused=false
-  surface.reset(0)
-  odometer=0
-  orbit=0
+  if(!from?.isVector3) {
+    surface.reset(0)
+    odometer=0
+    orbit=0
+  }
   lastTime=performance.now()
   document.body.classList.add('driving')
   document.querySelector('h1').textContent='Nautilus'
@@ -194,7 +201,6 @@ function tick(now) {
   const dt=Math.min(.25,Math.max(0,now-lastTime)/1000)*Number(get('speed').value)
   lastTime=now
   const approach=originIndex<0
-  const before=elapsed
   if(directionHeld) elapsed=THREE.MathUtils.clamp(elapsed+dt*directionHeld,approach?touchdown:0,duration)
   else if(!paused) elapsed+=dt
   const t=Math.min(duration,elapsed)
@@ -203,7 +209,7 @@ function tick(now) {
   const u=Math.max(0,(t-driveStart)/(duration-driveStart))
   const landingFraction=approach ? 1-22/length : 0
   const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*u*u*(3-2*u)
-  odometer+=5.5*(Math.max(t,driveStart)-Math.max(Math.min(before,duration),driveStart))
+  odometer=legStart+driveSpeed*Math.max(0,t-driveStart)
   const [y,x,air,grains]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight,dt,inspection)
   if(get('navigationDrawer').open) drawMap(y,x)
   get('jump').disabled=Boolean(flight)||air>0
@@ -339,7 +345,7 @@ get('warpNow').onclick=()=>{
   const i=get('warpSite').selectedIndex
   start(-1,i)
   elapsed=duration
-  odometer=33
+  odometer=legEnd
   surface.reset(odometer)
   pause()
   closePanels()
