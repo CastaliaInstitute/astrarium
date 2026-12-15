@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=stairs-1">
+  <link rel="modulepreload" href="inspect.js?v=chart-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -83,6 +83,12 @@
       #fossil-viewer { width:96vw; padding:9px; }
     }
     #fossil-viewer button { width:auto; min-width:38px; min-height:38px; padding:6px 10px; background:#00679a; color:white; border:0; border-radius:8px; cursor:pointer; }
+    #navigationDrawer .world-map[hidden], #cave-chart[hidden], #switch-map[hidden] {display:none}
+    #cave-chart {background:#f2f9fd;border:1px solid #aad5ea;border-radius:8px;overflow:hidden;color:#104665}
+    #cave-chart svg {display:block;width:100%;height:auto;font:600 15px system-ui;fill:#145376}
+    #cave-chart output {display:block;padding:7px 9px;background:#096895;color:white;font-size:13px;font-variant-numeric:tabular-nums}
+    #cave-chart a {display:block;padding:6px 9px;color:#105b80;font-size:12px}
+    #navigationDrawer #switch-map {justify-self:start;font-size:13px;padding:5px 10px}
     #fossil-viewer [hidden] { display:none; }
     #fossil-viewer .plate-stage { flex:1; min-height:0; background:#081d2b; overflow:hidden; display:grid; place-items:center; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); touch-action:none; cursor:grab; }
     #fossil-viewer img { max-width:none; max-height:none; pointer-events:none; user-select:none; }
@@ -156,6 +162,25 @@
             <button id="manual" type="button" disabled>Manual override</button>
             <button id="resume" type="button" disabled>Resume tour</button>
           </div>
+          <div id="cave-chart" hidden>
+            <output aria-live="off"></output>
+            <svg viewBox="0 0 320 209" role="img" aria-label="Mammoth Cave Historic Route with live Nautilus position">
+              <defs><pattern id="cave-grid" width="28.25" height="28.25" patternUnits="userSpaceOnUse"><path d="M28.25 0H0V28.25" fill="none" stroke="#d5e9f3"/></pattern></defs>
+              <rect width="320" height="209" fill="url(#cave-grid)"/>
+              <path id="cave-walls" fill="#b8dcec" stroke="#81b9d2" stroke-width="1.5"/>
+              <path id="cave-track" stroke="#397fa4" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
+              <path id="cave-trail" stroke="#006fa3" stroke-width="3" fill="none"/>
+              <g id="cave-mouth"><circle r="3.5"/><text x="10" y="-5">Historic Entrance</text></g>
+              <g id="cave-hall"><circle r="3.5"/><text x="14" y="-10">Rotunda</text></g>
+              <g id="cave-end"><circle r="3.5"/><text x="-8" y="15" text-anchor="end">Broadway</text></g>
+              <text x="10" y="92">Houchins’</text><text x="10" y="107">Narrows</text>
+              <path d="M85 86L94 70M14 182v5h56.5v-5" fill="none" stroke="#397fa4"/>
+              <text x="14" y="177">100 m</text>
+              <g id="cave-marker"><circle r="10" fill="#008acc" opacity=".22"/><circle r="5" fill="#0074b5" stroke="white" stroke-width="2"/></g>
+            </svg>
+            <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS route · approximate ↗</a>
+          </div>
+          <button id="switch-map" type="button" hidden>World map</button>
           <div class="world-map" aria-hidden="true">
             <img src="../earth.jpg" alt="" width="2048" height="1024">
             <svg viewBox="0 0 360 180" focusable="false">
@@ -444,7 +469,7 @@
           </details>
           <details class="science-specimens" data-specimen-site="150" hidden>
             <summary>Mammoth Cave · Underground</summary>
-            <p>The flight follows part of the <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS Historic Route map</a> through Houchins’ Narrows, the Rotunda and Broadway. The Rotunda spans about 42 metres. Look for the timber vats used to process cave sediment.</p>
+            <p>The flight follows part of the Historic Route through Houchins’ Narrows, the Rotunda and Broadway. The Rotunda spans about 42 metres. Look for the timber vats used to process cave sediment.</p>
             <p>The walls, lighting and historic structures are interpretive. Chamber dimensions follow the <a href="https://npshistory.com/publications/geology/state/ky/kgs-sp-7/sec3.htm" target="_blank" rel="noopener">Kentucky Geological Survey</a>.</p>
             <figure>
               <a href="specimens/mammoth-entrance.jpg" target="_blank" rel="noopener">
@@ -1191,7 +1216,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=stairs-1"></script>
+<script type="module" src="inspect.js?v=chart-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">

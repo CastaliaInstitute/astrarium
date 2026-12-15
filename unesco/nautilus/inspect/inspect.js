@@ -593,6 +593,7 @@ function enterCave(){
   if(animation)animation.caveVisited=true;
   caveClock=0;
   cavern.reset();
+  cavern.showMap(true);
   $('flightDrawer').open=false;
   canvas.focus({preventScroll:true});
   caveControls();
@@ -601,6 +602,7 @@ function leaveCave(finish){
   if(!underground)return;
   fadeSceneFrame();
   underground=false;
+  cavern?.showMap(false);
   releaseThrust();
   if(animation && !finish){
     flyBy();
@@ -670,11 +672,12 @@ function flyBy() {
 async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   exitCity();
   underground=false;
+  cavern?.showMap(false);
   if($('cave-actions'))$('cave-actions').hidden=true;
   if(simulator && $('cave-actions') && String(id)==='150')try{
-    const module=await import('./mammoth.js?v=stairs-1');
+    const module=await import('./mammoth.js?v=chart-1');
     if(requestId!==loadId)return;
-    cavern ??= module.createMammoth();
+    cavern ??= module.createMammoth($('navigationDrawer'));
     $('cave-actions').hidden=false;
     caveControls();
   }catch(error){
@@ -1108,7 +1111,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=stairs-1').catch(()=>{});
+  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=chart-1').catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);

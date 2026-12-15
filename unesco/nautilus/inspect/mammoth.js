@@ -208,7 +208,62 @@ function buildEntrance(scene,map,positions){
   return root;
 }
 
-export function createMammoth(){
+// Plot the same local metre coordinates used by the flight. This is a route
+// diagram, without a claim to compass orientation or unsurveyed side passages.
+function caveMap(panel,ship){
+  const world=panel.querySelector('.world-map');
+  const box=panel.querySelector('#cave-chart');
+  const toggle=panel.querySelector('#switch-map');
+  const marker=box.querySelector('#cave-marker');
+  const readout=box.querySelector('output');
+  const project=(x,z)=>[34+x*.565,32+z*.565];
+  const line=[],left=[],right=[];
+  for(let i=-approachLength;i<=Math.ceil(finish);i++){
+    const {p,w,side,dir}=section(Math.min(i,finish));
+    if(i<0)p.addScaledVector(dir,i/Math.hypot(dir.x,dir.z)).addScaledVector(side,bend(-i));
+    const point=offset=>project(p.x+offset*side.x,p.z+offset*side.z).map(n=>n.toFixed(2)).join(',');
+    line.push(point(0));
+    if(i>=0){left.push(point(w));right.push(point(-w));}
+  }
+  box.querySelector('#cave-walls').setAttribute('d','M'+left.concat(right.reverse()).join('L')+'Z');
+  const route='M'+line.join('L');
+  box.querySelector('#cave-track').setAttribute('d',route);
+  const trail=box.querySelector('#cave-trail');
+  trail.setAttribute('d',route);
+  const total=trail.getTotalLength();
+  for(const [id,s] of [['mouth',0],['hall',rotunda],['end',finish]]){
+    const {p}=section(s);
+    const [x,y]=project(p.x,p.z);
+    box.querySelector('#cave-'+id).setAttribute('transform','translate('+x+' '+y+')');
+  }
+  let previous=-Infinity;
+  function view(local){
+    box.hidden=!local;
+    world.hidden=local;
+    toggle.textContent=local?'World map':'Cave map';
+    previous=-Infinity;
+  }
+  toggle.onclick=()=>view(box.hidden);
+  return {
+    show(active){
+      toggle.hidden=!active;
+      view(active);
+    },
+    update(distance){
+      if(!panel.open || box.hidden || Math.abs(previous-distance)<.12)return;
+      previous=distance;
+      const [x,y]=project(ship.position.x,ship.position.z);
+      marker.setAttribute('transform','translate('+x+' '+y+')');
+      const progress=clamp((distance+approachLength)/(finish+approachLength),0,1);
+      trail.setAttribute('stroke-dasharray',(total*progress)+' '+(total+1));
+      readout.textContent=distance<0 ? Math.ceil(-distance)+' m to entrance' :
+        (distance<rotunda-20?'Houchins’ Narrows':distance<rotunda+20?'Rotunda':'Broadway')+
+        ' · '+Math.round(distance)+' m';
+    }
+  };
+}
+
+export function createMammoth(panel){
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(65,1,.035,125);
   scene.background=new THREE.Color(0x090706);
   scene.fog=new THREE.FogExp2(0x110e0c,.027);
@@ -322,8 +377,10 @@ export function createMammoth(){
   timber.forEach((m,i)=>vats.setMatrixAt(i,m));scene.add(vats);
   const exterior=buildEntrance(scene,map,positions);
   const sky=new THREE.Color(0xc4deee),dark=new THREE.Color(0x090706),haze=new THREE.Color(0x110e0c);
+  const chart=caveMap(panel,scene.getObjectByName("Nautilus"));
   let distance=-approachLength, lateral=0, lift=0, speed=0;
   return {
+    showMap:chart.show,
     get distance(){return distance;},
     get length(){return finish;},
     reset(){distance=-approachLength;lateral=lift=speed=0;},
@@ -377,6 +434,7 @@ export function createMammoth(){
       }
       const aim=pos(distance+12,lateral*.8+(automatic?.36*Math.sin(distance*.09):0),.25+lift*.7);
       escort(camera,aim,1.72,true,headlights,.55+1.3*adapted,undefined,undefined,undefined,.38);
+      chart.update(distance);
       renderer.render(scene,camera);
       return distance>=finish;
     }
