@@ -1,7 +1,7 @@
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=1';
-import { landforms } from './surfaces/landforms.js?v=3';
+import { landforms } from './surfaces/landforms.js?v=4';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
@@ -646,7 +646,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || (anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1037,6 +1037,16 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.viewAngle)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const close = Math.sin(Math.PI * t) ** 2;
+    if (anchor.landscapeNote) {
+      // Approach, then continue around the feature at inspection range.
+      const approach = THREE.MathUtils.smootherstep(t, 0, .59);
+      pose.azimuth = anchor.viewAngle + 1.24 * (t - .5);
+      pose.elevation = THREE.MathUtils.lerp(.85, anchor.closeElevation, approach);
+      const range = THREE.MathUtils.lerp(1.09, .75, approach);
+      pose.distance = anchor.span / anchor.terrainScale * range * Math.max(1, .70 / camera.aspect);
+      aim.set(0,.04,0);
+      return;
+    }
     pose.azimuth = anchor.viewAngle + .85 * (t - .5);
     pose.elevation = THREE.MathUtils.lerp(.77, anchor.closeElevation ?? .6, close);
     pose.distance = anchor.span / (anchor.terrainScale || 340) * (1.08 - (anchor.terrainScale > 500 ? .17 : .35) * close);

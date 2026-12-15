@@ -1,4 +1,194 @@
 export const landforms = {
+  "1100": {
+    "lat": -22.94944,
+    "lon": -43.15556,
+    "basis": "Sugarloaf Mountain · Rio de Janeiro",
+    "span": 1300,
+    "viewAngle": 1.25,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1100.f32",
+      "width": 221,
+      "height": 221,
+      "west": -43.18611111111111,
+      "south": -22.98,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.43,
+    "landscapeNote": "Follow the steep rock face of Sugarloaf down to the wooded slopes at the entrance to Guanabara Bay."
+  },
+  "1000": {
+    "lat": -3.8533,
+    "lon": -32.4415,
+    "basis": "Fernando de Noronha · northwestern cliffs",
+    "span": 1450,
+    "viewAngle": -1.5,
+    "terrainScale": 362,
+    "elevationGrid": {
+      "url": "surfaces/landform-1000.f32",
+      "width": 221,
+      "height": 221,
+      "west": -32.471944444444446,
+      "south": -3.883888888888889,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.85,
+    "landscapeNote": "Look down along the indented coast, where small offshore rocks rise from the shallow water."
+  },
+  "1": {
+    "lat": -0.286,
+    "lon": -90.556,
+    "basis": "Bartolomé Island · Galápagos",
+    "span": 850,
+    "viewAngle": 1.58,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1.f32",
+      "width": 221,
+      "height": 221,
+      "west": -90.58666666666666,
+      "south": -0.31666666666666665,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.89,
+    "landscapeNote": "Compare the narrow strip between two bays with the higher volcanic ground to the east."
+  },
+  "820": {
+    "lat": 5.524444,
+    "lon": -87.08,
+    "basis": "Cocos Island · high ridge",
+    "span": 2700,
+    "viewAngle": -1.2,
+    "terrainScale": 675,
+    "elevationGrid": {
+      "url": "surfaces/landform-820.f32",
+      "width": 221,
+      "height": 221,
+      "west": -87.11055555555555,
+      "south": 5.493888888888889,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.5,
+    "landscapeNote": "Trace the drainage channels from the high ridge through the forest toward the ocean."
+  },
+  "1386": {
+    "lat": 7.16111,
+    "lon": 134.37611,
+    "basis": "Jellyfish Lake · Palau",
+    "span": 1060,
+    "viewAngle": 2.45,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1386.f32",
+      "width": 221,
+      "height": 221,
+      "west": 134.34555555555553,
+      "south": 7.130555555555556,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 1.04,
+    "landscapeNote": "Look for the lake enclosed by forested ridges and the narrow channels just beyond them."
+  },
+  "740": {
+    "lat": -40.302222,
+    "lon": -9.963333,
+    "basis": "Edinburgh Peak · Gough Island",
+    "span": 2800,
+    "viewAngle": -1.6,
+    "terrainScale": 700,
+    "elevationGrid": {
+      "url": "surfaces/landform-740.f32",
+      "width": 221,
+      "height": 221,
+      "west": -9.99388888888889,
+      "south": -40.33277777777778,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.45,
+    "landscapeNote": "Follow the steep ridges away from the summit toward the Atlantic."
+  },
+  "629": {
+    "lat": -54.4945,
+    "lon": 158.942,
+    "basis": "Macquarie Island · northern isthmus",
+    "span": 1500,
+    "viewAngle": 2.4,
+    "terrainScale": 375,
+    "elevationGrid": {
+      "url": "surfaces/landform-629.f32",
+      "width": 221,
+      "height": 221,
+      "west": 158.89624999999998,
+      "south": -54.525,
+      "lonStep": 0.00041666666666666664,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.71,
+    "landscapeNote": "Look for the low neck of land joining the northern headland to the main island."
+  },
+  "877": {
+    "lat": -52.570833,
+    "lon": 169.165833,
+    "basis": "Mount Honey · Campbell Island",
+    "span": 2400,
+    "viewAngle": 0.65,
+    "terrainScale": 600,
+    "elevationGrid": {
+      "url": "surfaces/landform-877.f32",
+      "width": 221,
+      "height": 221,
+      "west": 169.11999999999998,
+      "south": -52.601388888888884,
+      "lonStep": 0.00041666666666666664,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.43,
+    "landscapeNote": "Follow the rounded summit ridge down toward the deeply indented coastline."
+  },
+  "577": {
+    "lat": -53.103611,
+    "lon": 73.5175,
+    "basis": "Big Ben · Heard Island",
+    "span": 3300,
+    "viewAngle": 1.15,
+    "terrainScale": 825,
+    "elevationGrid": {
+      "url": "surfaces/landform-577.f32",
+      "width": 221,
+      "height": 221,
+      "west": 73.47166666666666,
+      "south": -53.134166666666665,
+      "lonStep": 0.00041666666666666664,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.69,
+    "landscapeNote": "Look for the summit rising above the ice and the channels that radiate down the volcano."
+  },
+  "487": {
+    "lat": -24.3395,
+    "lon": -128.332,
+    "basis": "Henderson Island · northern shore",
+    "span": 1640,
+    "viewAngle": 3.02,
+    "terrainScale": 410,
+    "elevationGrid": {
+      "url": "surfaces/landform-487.f32",
+      "width": 221,
+      "height": 221,
+      "west": -128.3625,
+      "south": -24.37,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.61,
+    "landscapeNote": "Compare the low coastal strip with the raised limestone plateau behind it."
+  },
   "403": {
     "lat": -3.065,
     "lon": 37.36,
