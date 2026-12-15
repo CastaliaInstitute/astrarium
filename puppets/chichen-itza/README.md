@@ -118,3 +118,9 @@ The set sits within a 16 × 16 km satellite map with Copernicus GLO-30 elevation
 The embedded map uses reprojected and color-adjusted [EOXCloudless 2016](https://cloudless.eox.at/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Elevation data produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+## Printed cast
+
+The show uses the print-in-place STL meshes by default. Add `?style=felt` to compare the earlier cast, or append `&style=felt` to a URL with a view selected. Painted details, blinking, stage sizing and turns toward the audience are theatrical choices. The hinge animation does not predict string tension or printed joint friction.
+
+After changing the print files, run `uv run scripts/pack_puppet_stls.py`, then `node scripts/build_nautilus_puppets.cjs --check`, `node scripts/build_chichen_voyage.cjs` and `node scripts/check_chichen_voyage.cjs`. The journey check compares all seven embedded source hashes and triangle counts with the STL files.
