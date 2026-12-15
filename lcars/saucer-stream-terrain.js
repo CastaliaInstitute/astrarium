@@ -131,12 +131,25 @@ function makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unl
   return { mesh, height, grid };
 }
 
-function demSampler(pixels, size) {
+// Terrarium RGB encodes signed metres with a 32768 offset. Preserve
+// below-sea-level relief, rejecting transparent and impossible heights.
+function validHeight(pixels, i) {
+  return pixels[i+3] === 255 && pixels[i] >= 81 && pixels[i] < 166;
+}
+
+function demSampler(pixels, size, fallback) {
   return (u, v) => {
     const x = clamp(u * size - .5, 0, size - 1), y = clamp(v * size - .5, 0, size - 1);
     const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(size - 1, x0 + 1), y1 = Math.min(size - 1, y0 + 1);
     const decode = (column, row) => {
       const i = (row * size + column) * 4;
+      // Replace a void before interpolation. Otherwise one missing corner
+      // can pull both the mesh and the flight clearance down kilometres.
+      if (!validHeight(pixels, i)) {
+        const height = fallback?.((column+.5)/size, (row+.5)/size);
+        if (!Number.isFinite(height)) throw new Error('Missing terrain height');
+        return height;
+      }
       return pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256 - 32768;
     };
     return THREE.MathUtils.lerp(
@@ -170,29 +183,64 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
     return tile;
   }
 
+  function readPixels(dem) {
+    try {
+      raw.width = raw.height = dem.width;
+      ctx.drawImage(dem, 0, 0);
+      return ctx.getImageData(0, 0, raw.width, raw.height).data;
+    } finally {
+      dem.close?.();
+    }
+  }
+
+  // Refined tiles already have a complete parent mesh. Only the outermost
+  // level needs to fetch an extra DEM if it contains missing samples.
+  async function rootSampler(z, x, y, pixels, size) {
+    if (z > rootZoom - 5) {
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (validHeight(pixels, i)) continue;
+        const col = Math.floor(x/2), row = Math.floor(y/2);
+        const dem = await imageAt(terrariumOrigin + tileKey(z-1, col, row) + '.png');
+        const width = dem.width;
+        const parent = await rootSampler(z-1, col, row, readPixels(dem), width);
+        return demSampler(pixels, size, (u,v) => parent((x%2+u)/2, (y%2+v)/2));
+      }
+    }
+    return demSampler(pixels, size);
+  }
+
   function request(tile, now, parent) {
     if (tile.mesh || tile.loading || now < (tile.retryAfter ?? 0) || pending >= 6) return;
     tile.loading = true;
     pending++;
+    const coarse = cache.get(tileKey(tile.z-1, Math.floor(tile.x/2), Math.floor(tile.y/2)));
     Promise.all([
-      parent ? null : imageAt(terrariumOrigin + tile.key + '.png'),
+      parent ? null : imageAt(terrariumOrigin + tile.key + '.png').catch(() => null),
       imageAt(imageryRoot + tile.z + '/' + tile.y + '/' + tile.x).catch(() => null)
-    ]).then(([dem, photo]) => {
+    ]).then(async ([dem, photo]) => {
       if (requireImagery && !photo) {
         dem?.close?.();
         throw new Error('Waiting for terrain imagery');
       }
+      if (!parent && !dem) {
+        photo?.close?.();
+        throw new Error('Waiting for elevation');
+      }
+      const source = parent || coarse;
+      const inherit = source?.height && ((u,v) => tileElevation(source,
+        (tile.x % 2 + u) / 2, (tile.y % 2 + v) / 2));
       let readHeight;
       if (parent) {
         if (!photo) throw new Error('No higher-resolution imagery for this terrain tile');
-        readHeight = (u, v) => tileElevation(parent,
-          (tile.x % 2 + u) / 2, (tile.y % 2 + v) / 2);
+        readHeight = inherit;
       } else {
         const size = dem.width;
-        raw.width = raw.height = size;
-        ctx.drawImage(dem, 0, 0);
-        dem.close?.();
-        readHeight = demSampler(ctx.getImageData(0, 0, size, size).data, size);
+        const pixels = readPixels(dem);
+        readHeight = inherit ? demSampler(pixels, size, inherit) :
+          await rootSampler(tile.z, tile.x, tile.y, pixels, size).catch(error => {
+            photo?.close?.();
+            throw error;
+          });
       }
       let texture = null;
       if (photo) {
@@ -208,7 +256,13 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
       // Each imagery child covers half of the parent's width. Keep the same elevation
       // cell spacing and inherit the same triangle diagonals when there is no new DEM.
       const grid = parent && reuseElevationGrid ? Math.max(1, parent.grid / 2) : elevationGrid;
-      Object.assign(tile, makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unlitImagery), { photo });
+      try {
+        Object.assign(tile, makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unlitImagery), { photo });
+      } catch (error) {
+        texture?.dispose();
+        photo?.close?.();
+        throw error;
+      }
       if (texture && !texture.flipY) {
         const uv = tile.mesh.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
