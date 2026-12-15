@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=karnak-1';
+import { createEarthApproach } from './earth-approach.js?v=angkor-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -283,6 +283,7 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  668: [13.412452,103.866935,'Angkor Wat · Bakan',-1.57,'Follow the western approach past the libraries to the five towers. The central sanctuary rises above four corner towers. The enclosing galleries preserve scenes from Hindu epics.'],
   87: [25.718578,32.657928,'Karnak · Great Hypostyle Hall',-2.029,'Look along the twelve open papyrus capitals. The 122 shorter columns have closed buds. Together they supported a high central roof with windows above the lower aisles.'],
   192: [15.92668,48.6261,'Shibam · walled city',0.4,'Compare the tightly clustered mud-brick towers with the low wall around them. Tower heights are estimated at five to eight storeys.'],
   1437: [36.1912,44.0094,'Erbil · citadel',-0.23,'Trace the oval edge of the raised citadel and the irregular lanes inside the perimeter.'],
@@ -761,7 +762,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1174,6 +1175,15 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='668'){
+      const close=Math.sin(Math.PI*t);
+      const sweep=THREE.MathUtils.smootherstep(t,.02,.97);
+      pose.azimuth=-1.79+2.34*sweep;
+      pose.elevation=.63-.36*close+.51*sweep*sweep;
+      pose.distance=(260-128*close-31*t)/scale*Math.max(1,.82/camera.aspect);
+      aim.set((-57+61*THREE.MathUtils.smootherstep(t,0,.54))/scale,(11+24*close)/scale,0);
+      return;
+    }
     if(anchor.blocks==='87'){
       const close=Math.sin(Math.PI*t)**2;
       const along=-98+132*t-19*THREE.MathUtils.smootherstep(t,.6,1);

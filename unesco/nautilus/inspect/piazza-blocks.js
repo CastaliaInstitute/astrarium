@@ -1,9 +1,14 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 
 export async function streetData(id, signal) {
-  const response = await fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'});
+  const [response,temple]=await Promise.all([
+    fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'}),
+    String(id)==='668' ? import('./angkor.js?v=1') : null
+  ]);
   if (!response.ok) throw new Error('Missing surrounding buildings');
-  return response.json();
+  const data=await response.json();
+  if(temple)data.build=temple.angkor;
+  return data;
 }
 
 function pattern(roof, style) {
@@ -131,6 +136,7 @@ export function releaseBlocks(group) {
 // Coordinates are local metres east and south. Split work across frames and
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
+  if(data.site==='Angkor Wat')return data.build(data,metres,sample);
   if(data.hall==='Karnak')return karnak(data,metres,sample);
   if(data.peaks)return forest(data.peaks,metres,sample,site);
   const trees=data.trees;

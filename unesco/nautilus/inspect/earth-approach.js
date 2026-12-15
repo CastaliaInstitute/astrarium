@@ -1,5 +1,5 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=karnak-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=angkor-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -423,7 +423,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { geometry, positions, uv, west, south, eastBound, northBound } = grid;
     const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
     // At an overhang the airborne surface follows the rim, not the inhabited ledge.
-    const sampledCentre = anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
+    // The surface DEM includes temple roofs. Use the perimeter ground for
+    // the platform and blend back to the DEM beyond the enclosures.
+    const terrace=anchor.blocks==='668';
+    const apron=terrace ? [[-126,-61],[-126,61],[104,65],[104,-65],[0,-105],[0,105]]
+      .map(([x,z])=>sample(anchor.lon+x/(111195*Math.cos(degToRad(anchor.lat))),anchor.lat-z/111195))
+      .filter(Number.isFinite).sort((a,b)=>a-b) : [];
+    const sampledCentre = apron.length ? apron[Math.floor(apron.length/2)] : anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
     if (!Number.isFinite(sampledCentre)) return false;
     // Anchor narrow peaks to the mapped spot height. Taper only the local
     // residual so the regional relief and vertical scale remain unchanged.
@@ -457,6 +463,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
+      if(terrace){
+        const x=positions.getX(i)*modelMetres,z=positions.getZ(i)*modelMetres;
+        const margin=Math.min(Math.max(Math.abs(x+13)-122,Math.abs(z)-100),Math.max(Math.abs(x+138)-24,Math.abs(z)-24));
+        relief*=smoothstep(margin,0,45);
+      }
       if (anchor.court) {
         // Carry the same recessed floor into preloaded and direct visits.
         const court = anchor.court;
@@ -737,7 +748,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         }
         // Roof positions are in local metres, with +z pointing south. Reuse the
         // terrain mosaics, preserving the procedural tiles outside their bounds.
-        const roof = group.children[1].material;
+        const roof = group.userData.aerialCourt ? group.getObjectByName('Aerial courtyard').material : group.children[1].material;
         const projection = new THREE.Vector4(
           (anchor.lon-west)/(eastBound-west), (anchor.lat-south)/(northBound-south),
           1/(111195*Math.cos(degToRad(anchor.lat))*(eastBound-west)),
