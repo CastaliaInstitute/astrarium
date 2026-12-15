@@ -431,6 +431,8 @@ function virginia({parts,grade},lawn,ground){
 function forest(peaks,metres,sample,site){
   let seed=+site;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  // Keep the downstream inspection corridor open in the compressed forest.
+  if(+site===1496)peaks=peaks.filter(([x,z])=>z<21 || z>105 || x<-10 || x>25);
   const group=new THREE.Group();
   group.name='Surveyed canopy';
   group.userData.canopy=peaks.length;
@@ -514,6 +516,10 @@ function forest(peaks,metres,sample,site){
     crowns.setColorAt(i,color);
   });
   group.add(stems,crowns);
+  if(+site===1496){
+    const ground=(x,z)=>sample(x/metres,z/metres)*metres;
+    group.add(fallingwater(ground),bearRun(ground));
+  }
   if(+site===28)group.add(geyser(sample(0,0)*metres));
   return group;
 }
@@ -561,5 +567,141 @@ function geyser(grade){
   mesh.name='Old Faithful spray';
   mesh.position.y=grade;
   mesh.frustumCulled=false;
+  return mesh;
+}
+
+// OSM 354728127–9, rotated to the two terrace axes. The bare-earth grid
+// slopes under the building. Use a common floor datum for the cantilevers.
+function fallingwater(ground){
+  const values=[], axis=new THREE.Vector3(0,1,0),point=new THREE.Vector3();
+  const ochre=0xffe0a1, brick=0x873923, glass=0x344a48, rock=0xb39977;
+  const angle=.805, floor=ground(8,8)+1.24;
+  function box(x,y,z,w,h,d,tint,stone=false){
+    const shelf=stone && y< -3.6;
+    const shape=shelf?new THREE.DodecahedronGeometry(1,0).scale(w*.67,h*.87,d*.64):new THREE.BoxGeometry(w,h,d),color=new THREE.Color(tint);
+    if(shelf)shape.setIndex(Array.from({length:shape.attributes.position.count},(_,i)=>i));
+    for(let i=0;i<shape.index.count;i++){
+      point.fromBufferAttribute(shape.attributes.position,shape.index.getX(i));
+      point.x+=x;point.y+=y;point.z+=z;
+      const u=stone?(point.x+point.z)/4:.01,v=stone?point.y/2:.01;
+      point.applyAxisAngle(axis,angle);
+      values.push(point.x+8,point.y+floor,point.z+8,u,v,color.r,color.g,color.b);
+    }
+    shape.dispose();
+  }
+  function windows(x,y,z,w,d,h){
+    box(x,y+h/2,z,w,h,d,glass);
+    for(const s of [-1,1]){
+      for(let i=0;i<=Math.ceil(w/1.1);i++)
+        box(x+w*(i/Math.ceil(w/1.1)-.5),y+h/2,z+s*d/2,.085,h,.1,brick);
+      for(let j=0;j<=Math.ceil(d/1.1);j++)
+        box(x+s*w/2,y+h/2,z+d*(j/Math.ceil(d/1.1)-.5),.1,h,.085,brick);
+      for(const dy of [.19,h-.49]){
+        box(x,y+dy,z+s*d/2,w,.09,.1,brick);
+        box(x+s*w/2,y+dy,z,.1,.09,d,brick);
+      }
+    }
+  }
+  function slab(x,y,z,w,d,rail=true){
+    box(x,y-.18,z,w,.38,d,ochre);
+    if(!rail)return;
+    box(x,y+.38,z+d/2-.11,w,.78,.22,ochre);
+    for(const s of [-1,1])box(x+s*(w/2-.11),y+.38,z,.22,.78,d,ochre);
+  }
+  // Bedrock piers stop short of the slab edges.
+  for(const x of [-5.7,-1.3,3.3,7.8]){
+    box(x,-3.5,1.1,1.5,7,10.2,rock,true);
+    box(x,-.58,3.4,1.2,.68,14,ochre);
+  }
+  slab(1.6,0,3.6,19,18.5);
+  slab(-11.6,0,-4.1,11.3,4.7);
+  slab(12,0,1.4,11,5.3);
+  windows(1.4,0,.1,15,10.5,2.85);
+  slab(.4,2.88,3,14.2,17);
+  slab(11,2.88,1.5,12.8,5.6,false);
+  windows(1.4,2.9,-.45,11.6,9.8,2.62);
+  slab(1.3,5.55,.1,13.7,11.8,false);
+  slab(9.9,5.55,1.3,8.4,5.3,false);
+  windows(.5,5.55,-2.4,8.5,5.4,2.04);
+  slab(.6,7.6,-2,10.2,6.8,false);
+  box(-3.35,2.45,-.2,2.7,13.3,4.6,rock,true);
+  box(4.85,1,-4.22,2.4,12,3.4,rock,true);
+  box(-7.3,1,-3.7,1.5,9,4.3,rock,true);
+  // Guest wing and service wing sit further up the hill.
+  for(const [x,z,w,d] of [[8.7,-28.6,19.6,7.4],[-5.8,-34,9.2,12.8]]){
+    const v=new THREE.Vector3(x,0,z).applyAxisAngle(axis,angle);
+    const y=ground(v.x+8,v.z+8)-floor;
+    box(x,y-2,z,w,5,d,rock,true);
+    windows(x,y+.5,z,w,d,2.6);
+    slab(x,y+3.1,z,w+.95,d+.95,false);
+  }
+  // Thin, irregular shelves flank the two channels below the house.
+  for(const [cx,cz,w,d] of [[-7,9,6,4],[1,15,2.4,3.6],[5,16,5.4,4.4],[-4,14,2,2.5]]){
+    const v=new THREE.Vector3(cx,0,cz).applyAxisAngle(axis,angle);
+    const lip=ground(v.x+8,v.z+8)-floor+.72;
+    const bed=-11.4;
+    box(cx,(lip+bed)/2,cz,w,Math.max(1.4,lip-bed),d,0x736b59,true);
+    box(cx+.21,lip-.5,cz+.12,w+.45,1.4,d+.27,0x988771,true);
+  }
+  const map=pattern(false,'sandstone');
+  const mesh=landmark(values,map);
+  mesh.name='Fallingwater';
+  return mesh;
+}
+
+// Cross-sections in metres along the surveyed ledge and plunge pool.
+// The animated whitewater is illustrative, not a hydraulic simulation.
+function bearRun(ground){
+  const cuts=[[4,23,4],[10,21,5],[15,18,5],[17,17,5.4],[19,17,5.2],
+    [21,16,5.2],[25,14,6.5],[33,10,7.2],[42,8,6],[52,5,4.5],[61,2,3]];
+  const pos=[],uv=[],indices=[];
+  let row=0;
+  for(let k=1;k<cuts.length;k++){
+    const [z0,x0,w0]=cuts[k-1], [z1,x1,w1]=cuts[k];
+    for(let z=z0;z<z1;z+=.5,row++){
+      const t=(z-z0)/(z1-z0);
+      for(let j=0;j<=24;j++){
+        const u=j/12-1;
+        const x=x0+(x1-x0)*t+u*(w0+(w1-w0)*t+.64*Math.sin(z*1.34)+.37*Math.cos(z*.57));
+        const edge=THREE.MathUtils.smoothstep(Math.abs(u),.74,1);
+        const crest=THREE.MathUtils.smoothstep(z,15,18)*(1-THREE.MathUtils.smoothstep(z,20,22));
+        const y=ground(x,z)+.18+crest*.57-edge*1.3+.09*Math.sin(x*2.71+z);
+        pos.push(x,y,z);
+        uv.push(u,z);
+        const a=row*25+j;
+        if(row && j)indices.push(a-26,a-1,a,a-26,a,a-25);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);
+  const mat=new THREE.ShaderMaterial({
+    uniforms:{seconds:{value:0}},side:THREE.DoubleSide,
+    vertexShader:`varying vec2 p;
+      void main(){p=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float seconds; varying vec2 p;
+      float rand(vec2 q){return fract(sin(dot(q,vec2(37.2,91.7)))*7841.7);}
+      float noise(vec2 v){
+        vec2 a=floor(v), b=smoothstep(vec2(0.),vec2(1.),fract(v));
+        return mix(mix(rand(a),rand(a+vec2(1,0)),b.x),mix(rand(a+vec2(0,1)),rand(a+1.),b.x),b.y);
+      }
+      void main(){
+        float z=p.y;
+        float fall=smoothstep(15.5,18.,z+noise(p*4.))*(1.-smoothstep(21.,26.,z));
+        float jet=noise(vec2(p.x*16.,z*.15));
+        float ripple=noise(vec2(p.x*42.,z*(2.-fall*1.52)-seconds*3.));
+        float streak=noise(vec2(p.x*107.,z*.39-seconds*2.7));
+        float white=fall*(.07+jet*.37+ripple*.32+streak*.41);
+        white*=smoothstep(.03,.43,jet+.24*streak);
+        white+=smoothstep(20.,22.,z)*(1.-smoothstep(22.,29.,z))*ripple*.5;
+        vec3 water=vec3(.022,.066,.059)*(.62+ripple*.72);
+        gl_FragColor=vec4(mix(water,vec3(.89,.94,.9),clamp(white,0.,1.)),1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.name='Bear Run';
   return mesh;
 }

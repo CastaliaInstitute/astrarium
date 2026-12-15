@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=va-1';
+import { districts } from './surfaces/districts.js?v=fw-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=forest-1';
+import { createEarthApproach } from './earth-approach.js?v=fw-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1254,6 +1254,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='1496'){
+      pose.azimuth=-.16+.15*pass;
+      pose.elevation=.91-.76*close;
+      pose.distance=THREE.MathUtils.lerp(.53,.131,close)*Math.max(1,.87/camera.aspect);
+      aim.set(.027,-.017,.029);
+      return;
+    }
     if(anchor.precinct==='442' || anchor.precinct==='4421'){
       const lawn=anchor.precinct==='4421';
       pose.azimuth=(lawn?-.40:-1.17)+1.12*(pass-.5);
@@ -1618,7 +1625,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + .055 - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
@@ -1811,6 +1818,10 @@ function render(now) {
     animation.rate = THREE.MathUtils.lerp(animation.rate ?? 1, rate, 1 - Math.exp(-dt / .6));
     animation.elapsed += dt * (waiting ? Math.min(rate, animation.rate) : animation.rate);
     const elapsed = animation.elapsed;
+    if(anchor?.precinct==='1496'){
+      const falls=earth.ground.getObjectByName('Bear Run');
+      if(falls)falls.material.uniforms.seconds.value=elapsed;
+    }
     if(anchor?.park==='28'){
       const spray=earth.ground.getObjectByName('Old Faithful spray');
       if(spray)spray.material.uniforms.seconds.value=elapsed;
@@ -2641,6 +2652,21 @@ async function start() {
       Object.assign(placements[file],{park:id,blocks:id,canopy:true,note,rimGrid:true,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat,grid.lon-(id==='134'?175:0)*grid.lonStep,null,520)});
+      delete placements[file].elevationMetres;
+    }
+  }
+  if(simulator){
+    const file='fallingwater-usgs-terrain-1m.glb',grid=districts['1496'];
+    const model=catalog.get('1496')?.models.find(m=>m.filename===file);
+    if(model && grid && placements[file]){
+      const note='Follow Bear Run upstream to the stacked terraces of Fallingwater. Look beneath the projecting concrete slabs for the stone supports set back from the edges.';
+      model.regionalGround=true;
+      model.name='Fallingwater · Bear Run';
+      model.coverage=note+' Mapped footprint and USGS lidar on one-metre terrain. Floor levels, façade details, trees and water are approximate. The downstream view is cleared for inspection.';
+      model.credit+=' · OpenStreetMap contributors, ODbL · USGS Western Pennsylvania 2019';
+      Object.assign(placements[file],{precinct:'1496',blocks:'1496',rimGrid:true,surveyGround:true,note,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat,grid.lon,null,260)});
       delete placements[file].elevationMetres;
     }
   }

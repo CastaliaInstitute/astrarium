@@ -166,5 +166,20 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_ChesapeakeBaySouth_2015/TIFF/USGS_one_meter_x71y422_VA_ChesapeakeBaySouth_2015.tif"
     ]
+  },
+  "1496": {
+    "lon": -79.4680632,
+    "lat": 39.9063115,
+    "url": "surfaces/district-1496.f32",
+    "west": -79.47509743407596,
+    "south": 39.900915577817656,
+    "lonStep": 1.1723723459930095e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/PA_WesternPA_2019_D20/TIFF/USGS_1M_17_x63y442_PA_WesternPA_2019_D20.tif"
+    ]
   }
 };
