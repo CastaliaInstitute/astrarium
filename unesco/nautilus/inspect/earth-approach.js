@@ -84,6 +84,18 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const regionalMap = { value: null };
   const regionalRect = { value: new THREE.Vector4() };
   const regionalEnabled = { value: false };
+  const aerialFragment = `
+        #ifdef USE_MAP
+          vec4 aerial = texture2D(map, vMapUv);
+          if (regionalEnabled) {
+            vec2 detailUv = (vMapUv - regionalRect.xy) / regionalRect.zw;
+            vec2 edge = min(detailUv, 1.0 - detailUv);
+            float blend = smoothstep(0.0, 0.12, min(edge.x, edge.y));
+            aerial = mix(aerial, texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
+          }
+          diffuseColor *= aerial;
+        #endif
+      `;
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
@@ -103,18 +115,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    all(lessThan(terrainPoint.xz, alcove.zw)) &&',
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
-      ].join('\n')).replace('#include <map_fragment>', `
-        #ifdef USE_MAP
-          vec4 aerial = texture2D(map, vMapUv);
-          if (regionalEnabled) {
-            vec2 detailUv = (vMapUv - regionalRect.xy) / regionalRect.zw;
-            vec2 edge = min(detailUv, 1.0 - detailUv);
-            float blend = smoothstep(0.0, 0.12, min(edge.x, edge.y));
-            aerial = mix(aerial, texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
-          }
-          diffuseColor *= aerial;
-        #endif
-      `);
+      ].join('\n')).replace('#include <map_fragment>', aerialFragment);
   };
 
   let anchor;
@@ -333,7 +334,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {
               surveyProjection: { value: scale }, surveyCentre: { value: centre },
-              surveyEdge: { value: edge },
+              surveyEdge: { value: edge }, regionalMap, regionalRect, regionalEnabled,
             });
             shader.vertexShader = `
               uniform vec4 surveyProjection, surveyEdge;
@@ -352,7 +353,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
                 min(min(edgeDistance.x, edgeDistance.y), min(edgeDistance.z, edgeDistance.w)));
               surveyOpacity = edgeBlend;
             `);
-            shader.fragmentShader = 'varying float surveyOpacity;\n' + shader.fragmentShader
+            shader.fragmentShader = 'varying float surveyOpacity; uniform vec4 regionalRect; uniform sampler2D regionalMap; uniform bool regionalEnabled;\n' + shader.fragmentShader
+              .replace('#include <map_fragment>', aerialFragment)
               .replace('#include <alphatest_fragment>', 'diffuseColor.a *= surveyOpacity;\n#include <alphatest_fragment>');
           };
           material.needsUpdate = true;

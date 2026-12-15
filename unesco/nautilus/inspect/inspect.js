@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=ground-guard-1';
+import { createEarthApproach } from './earth-approach.js?v=urban-survey-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -298,6 +298,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       if (exhibit.hidden) exhibit.open = false;
     }
   }
+  const streetView = $('museum-street-view');
+  if (streetView) streetView.hidden = id !== '1185';
   $('atlas').href = '/unesco/atlas.html#site-' + encodeURIComponent(id);
   const options = availableModels(id);
   modelList.replaceChildren(...options.map(model => new Option(model.name, model.filename)));
@@ -318,7 +320,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = model?.credit || '';
+  $('credit').textContent = [model?.credit, anchor?.regionalImagery?.credit].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -628,6 +630,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
   const sector = asset?.userData.inspectionSector;
+  if (asset?.userData.bareSurvey && anchor?.regionalImagery) {
+    const close = inspect * (1 - depart);
+    pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.34, close);
+    pose.distance = THREE.MathUtils.lerp(pose.distance, .88, close);
+    aim.multiplyScalar(1 - close);
+  }
   if (sector) {
     // Swing along the open face of the alcove and keep the aim on the scan.
     pose.azimuth = sector.azimuth + sector.sweep * (pass - .5);
