@@ -56,6 +56,38 @@ for i,(tag,p) in ways.items():
             clear.append(road.buffer(2.3))
             roads.append((road,.04 if width>4 else .02,'777873' if width>4 and i!=949472521 else 'd4bb90'))
 
+def rim_growth(c,raw,unit):
+    """Overhanging scrub interrupts the rim, with roots down the exposed faces."""
+    local=np.random.default_rng(1483)
+    rock=tm.creation.icosphere(subdivisions=1)
+    foliage=[];triangles=[];pigment=[]
+    def add(pts,faces,color):
+        triangles.extend(faces+len(foliage))
+        foliage.extend(pts)
+        pigment.extend(rgb(color)*local.uniform(.63,1.12,(len(pts),1)))
+    for k in range(len(raw)):
+        if unit[k,1]<-.76 or local.random()<.45:continue
+        overhang=local.uniform(1,5.8)
+        xy=c+unit[k]*(raw[k]+.8)
+        if np.linalg.norm(xy-[63,539])<6:continue
+        for j in range(7):
+            scale=local.uniform(.54,1.87)
+            p=rock.vertices*scale*local.uniform(.62,1.4,(len(rock.vertices),1))
+            p[:,:2]+=xy+local.normal(0,1.3,2)
+            p[:,2]+=local.uniform(.05,2.34)
+            add(p,rock.faces,local.choice(['476340','374d2c','607538','4e6134']))
+        root_start=np.r_[c+unit[k]*(raw[k]-.68),1.1]
+        for j in range(3):
+            start=root_start+local.normal(0,.32,3)
+            for segment in range(7):
+                end=start+np.r_[local.normal(0,.1,2),-overhang/5]
+                branch=tm.creation.cylinder(radius=local.uniform(.025,.066),segment=[start,end],sections=5)
+                add(branch.vertices,branch.faces,'594d37')
+                if local.random()<.48:
+                    add(rock.vertices*local.uniform(.26,.77)+end,rock.faces,'456031')
+                start=end
+    emit('Cenote | trailing roots and scrub',foliage,triangles,pigment)
+
 def cenote(i,name,depth,radius):
     # Periodic contours preserve the angular shoreline while constraining the rim span.
     c=center(i)
@@ -73,24 +105,38 @@ def cenote(i,name,depth,radius):
     z=np.array([.02,-.42,-1.2,-2.1,-3.6,-4.4,-5,-6.25,-8,-8.6,-10,-11.7,-12.4,-12.85,-14.6,-15.1,-15.8,-17,-18.5,-19.7,-20,-21.2,-22,-23])*depth/22
     offset=[0,-.15,.32,.43,-.28,.19,.86,1.3,1.1,.54,1.9,2.45,1.38,.89,.74,.92,.35,.29,1.06,.76,.2,.33,.22,.21]
     verts=[];colors=[];faces=[]
+    # Dissolution cavities follow the bedding irregularly. Keep both mapped
+    # rim and water elevations fixed, with undercuts beneath the rim.
+    pits=np.zeros((len(z),n))
+    erode=np.random.default_rng(i)
+    for _ in range(78):
+        k=erode.integers(n)
+        u=np.abs(np.arange(n)-k)
+        vdepth=erode.uniform(-20,-2)
+        pits+=np.exp(-((z[:,None]-vdepth)/erode.uniform(.48,1.44))**2
+                     -(np.minimum(u,n-u)/erode.uniform(1.3,6.4))**2)*erode.uniform(.6,2.4)
+    pits=np.minimum(pits,2.6)
+    if i==49475768:rim_growth(c,raw,unit)
     for j,(h,delta) in enumerate(zip(z,offset)):
-        r=raw+delta+.35*np.sin(6*theta+j*.28)+.12*rng.normal(size=n)
+        r=raw+delta*(.7+.3*np.cos(4*theta))+pits[j]+.39*np.sin(6*theta+j*.28)+.23*rng.normal(size=n)
         if not j:r=raw
         for k,xy in enumerate(c+r[:,None]*unit):
             hz=h if j in (0,len(z)-1) else h+.24*math.sin(theta[k]*5+j*.24)+rng.uniform(-.07,.07)
             verts.append([*xy,hz])
-            tint=rgb('b9aa88' if j<8 else '918974' if j<17 else '656c5d')
+            tint=rgb('aaa48c' if j<5 else 'c3bda7' if j<17 else '817e68')
+            tint*=math.exp(-pits[j,k]*.75)
+            if 2<j<21 and math.sin(theta[k]*29)+math.sin(theta[k]*7)>.93:tint*=np.array([.52,.6,.46])
             if j in (2,6,10,11,17,21):tint*=.64
             colors.append(tint*rng.uniform(.77,1.18))
             if j:
                 b=(j-1)*n+k; nxt=(j-1)*n+(k+1)%n
                 faces.extend([[b,nxt,nxt+n],[b,nxt+n,b+n]])
     emit(name+' | limestone',verts,faces,colors)
-    v=[[*c,-depth]];cols=[rgb('50968c')];f=[]
+    v=[[*c,-depth]];cols=[rgb('648d79')];f=[]
     for j,s in enumerate([.25,.52,.72,.88,1,1.14]):
         for k,xy in enumerate(c+unit*(raw*s)[:,None]):
             v.append([*xy,-depth])
-            cols.append(rgb('559989')*(1-.69*s**2)*rng.uniform(.99,1.01))
+            cols.append(rgb('648d79')*(1-.8*s**2)*rng.uniform(.99,1.01))
             b=1+j*n+k; nxt=1+j*n+(k+1)%n
             f.extend([[b-n,b,nxt],[b-n,nxt,nxt-n]] if j else [[0,b,nxt]])
     emit(name+' | water',v,f,cols)
@@ -120,6 +166,25 @@ class Masonry:
         self.f.extend(len(self.v)+np.arange(len(pts)).reshape(-1,3))
         self.v.extend(pts)
         self.col.extend(rgb(c)[None,:]*np.where(upper[:,None],1,.81)*rng.uniform(.91,1.035))
+    def ramp(self,side,face,d0,d1,width,length,height):
+        # Smooth sloping alfardas, with a vertical skirt instead of separate cubes.
+        pts=base.vertices[base.faces].reshape(-1,3).copy()
+        upper=pts[:,2]>0
+        pts[:,0]=pts[:,0]*width+side*length
+        fraction=pts[:,1]+.5
+        pts[:,1]=d0+(d1-d0)*fraction
+        pts[:,2]=np.where(upper,.52+(1-fraction)*height,0)
+        pts[:,:2]=pts[:,:2]@rotation(face).T@self.R.T+self.c
+        self.f.extend(len(self.v)+np.arange(len(pts)).reshape(-1,3))
+        self.v.extend(pts)
+        self.col.extend(rgb('d3cabb')[None,:]*np.where(upper[:,None],1,.61))
+    def sculpt(self,x,y,z,rx,ry,rz,color):
+        stone=tm.creation.icosphere(subdivisions=1)
+        pts=stone.vertices*[rx,ry,rz]+[x,y,z]
+        pts[:,:2]=pts[:,:2]@self.R.T+self.c
+        self.f.extend(len(self.v)+stone.faces)
+        self.v.extend(pts)
+        self.col.extend(rgb(color)[None,:]*(.88+stone.vertices[:,2,None]*.12))
     def finish(self):emit(self.name,self.v,self.f,self.col)
 def pyramid(i,name,w,h,tiers,angle,sides):
     m=Masonry(name,center(i),angle)
@@ -135,18 +200,43 @@ def pyramid(i,name,w,h,tiers,angle,sides):
             x,y=rotation(face)@[0,d]
             tip=h*(j+1)/count
             m.block(x,y,0,w*.15,(run+1.6)/count+.004,tip,turn=face)
-            for side in [-1,1]:
-                u,v=rotation(face)@[side*w*.084,d]
-                m.block(u,v,0,w*.018,(run+1.6)/count+.005,tip+.52,c='dfcfac',turn=face)
+        for side in [-1,1]:
+            m.ramp(side,face,w/2-run+1.9,w/2+3.5,w*.018,w*.084,h)
     if i==991787521:
-        # Recessed courses help distinguish the nine sloping terraces.
+        # Relief frames on the sloping terrace faces. Counts and wear are illustrative.
         for j in range(tiers):
             half=w/2-run*j/tiers
-            m.block(0,0,j*rise+rise-.47,2*half-1.21,2*half-1.21,.14,c='887758')
-        m.block(0,0,h,12.2,10.6,4.7,c='bda784')
-        for x in [-2.5,0,2.5]:m.block(x,5.32,h,1.91,.14,3.9,c='322b22')
-        for sign in [-1,1]:m.block(sign*6.12,0,h,.15,2.6,3.65,c='352d23')
-        for j in range(3):m.block(0,0,h+4.7+j*.43,13.1-j*.35,11.6-j*.35,.433)
+            m.block(0,0,j*rise+rise-.47,2*half-1.21,2*half-1.21,.14,c='8b8374')
+            for face in sides:
+                for sign in [-1,1]:
+                    n=max(1,round((half-6)/3.7))
+                    span=(half-6.1)/n
+                    for k in range(n):
+                        horizontal=sign*(5.36+(k+.5)*span)
+                        for u,z0,width,height in [(0,.44,span-.2,.13),(0,1.97,span-.2,.14),(-span/2+.19,.55,.18,1.42),(span/2-.19,.55,.18,1.42)]:
+                            x,y=rotation(face)@[horizontal+u,half-.3*z0]
+                            m.block(x,y,j*rise+z0,width,.23,height,c='b2a792',turn=face)
+        # Recess the northern portico and give the front lintel two freestanding columns.
+        m.block(0,-.94,h,12.2,8.72,4.26,c='b3a68e')
+        m.block(0,3.43,h,7.6,.07,3.79,c='443d34')
+        for s in [-1,1]:
+            m.block(s*4.96,4.3,h,2.28,2,4.29,c='bdb199')
+            m.block(s*6.12,0,h,.15,2.6,3.65,c='352d23')
+            m.block(s*1.25,4.84,h,.64,.65,4.25,c='b3a588')
+            m.block(s*1.25,4.84,h+3.81,.92,.92,.41,c='a49a89')
+            # Stylized paired heads at the foot of the principal staircase.
+            x=s*w*.084
+            m.block(x,31.75,0,1.43,2.45,.42,c='999078')
+            m.sculpt(x,31.35,.82,.8,1.21,.82,'bab299')
+            m.sculpt(x,32.24,.87,.81,.96,.41,'cdc4b0')
+            m.block(x,32.68,.52,1.18,.54,.16,c='534b3a')
+            m.sculpt(x+.63*s,31.83,1.13,.17,.23,.18,'595043')
+        m.block(0,0,h+4.22,13.18,11.53,.29,c='847969')
+        m.block(0,0,h+4.51,13.46,11.75,.25,c='c4b89e')
+        m.block(0,0,h+4.76,12.92,11.32,.94,c='928a79')
+        m.block(0,0,h+5.7,13.44,11.74,.30,c='bcb49d')
+        # Neutral limestone albedo, distinct from the warm sunset puppet stage.
+        m.col=np.array(m.col)*[.95,.995,1.085]
     else:
         for x in range(-5,6,2):
             for y in [-4,1,5]:m.block(x,y,h,.83,.83,2.9)
@@ -156,8 +246,14 @@ pyramid(99995083,'Templo de los Guerreros',39,12,4,-20,[90])
 pyramid(49475777,'El Osario',29,8,4,-18,[0,90,180,270])
 m=Masonry('Cenote | south terrace study',sink+[0,-35],-8)
 m.block(0,0,.01,18,7,.37,c='b1a18d')
-for u in (-8,8):m.block(u,0,.38,.8,6,.78,c='aa9574')
-for u in range(-7,8):m.block(u,2.7,.38,.96,.82,rng.uniform(.4,1.1))
+# Partial wall courses with a short flight across the clearing.
+for x in range(-8,9):
+    for j in range(1+(abs(x-2)<5)*3+(abs(x-2)<2)):
+        m.block(x+.12*(j%2),2.4,.38+j*.42,.978,.84,.409,c='aa9f88')
+for j in range(4):
+    m.block(-5,-3.3+.57*j,.38,3.25,.59,.27*(j+1),c='c1b599')
+for side in [-1,1]:
+    for j in range(6):m.block(8*side,j-2.65,.38,.8,.98,.38*(1+j%2),c='9f927c')
 m.finish()
 m=Masonry('Gran Juego de Pelota',center(49475769),-16)
 for sign in [-1,1]:

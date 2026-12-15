@@ -27,3 +27,25 @@ The [GLB](../artifacts/chichen/chichen-itza.glb) uses metres. East is +X, north 
 - Earth texture uses Astrarium’s existing Blue Marble asset. The viewer uses [Three.js](https://threejs.org/) under the MIT license.
 
 Build with `uv run scripts/build_chichen_grounds.py`, then `node scripts/build_chichen_voyage.cjs`. Run `node scripts/check_chichen_voyage.cjs` with Playwright and Chromium. The standalone file embeds the model and can open offline. The hosted version loads site.bin alongside index.html.
+
+## Photographic references and survey leads
+
+These image pages informed the independent reconstruction. No image pixels, meshes or textures from these sources are embedded. Fine relief, block sizes, erosion, vegetation and ruin outlines are artistic approximations. Keep the existing geographic constraints for horizontal positions and the INAH dimensions for height.
+
+| Reference | Observations used |
+|---|---|
+| [Sacred Cenote, rim view](https://commons.wikimedia.org/wiki/File:Sacred_Cenote_Chichen_Itza.JPG) | Sloping exposed stone, interrupted ledges, dark pockets, green water |
+| [Sacred Cenote, wall view](https://commons.wikimedia.org/wiki/File:Chichen_Itza_MX_-_Sacred_Cenote.jpg) | Pale limestone and greenery descending into shadow |
+| [Cenote Sagrado, ruins](https://commons.wikimedia.org/wiki/File:Cenote_Sagrado_-_Ruinen.jpg) | Surviving stepped masonry, partial walls and uneven courses |
+| [El Castillo, corner view](https://commons.wikimedia.org/wiki/File:Chichen_Itza_Pyramid.jpg) | Inclined panels, pale coping, continuous sloping stair borders and summit bands |
+| [El Castillo, wider context](https://commons.wikimedia.org/wiki/File:El_Castillo,_Chichen_Itza.jpg) | Contrast between sunlit and shaded stone in the plaza |
+| [El Castillo, staircase view](https://commons.wikimedia.org/wiki/File:Chichen_Itza-27527-5.jpg) | Stairway, paired forms at its base and dark openings above |
+
+### Candidate 3D datasets
+
+- [Open Heritage 3D, El Castillo, DOI 10.26301/qx4z-zw93](https://openheritage3d.org/project.php?id=qx4z-zw93) lists INAH and CHEI photogrammetry, mobile LiDAR and structured-light scans. CC BY-NC. Request access through the repository. The catalogue flags missing georeferencing. Full-site coverage should be checked before registration.
+- [Open Heritage 3D, Chichén Itzá, DOI 10.26301/2atk-cq42](https://www.openheritage3d.org/project.php?id=2atk-cq42) lists a 4.76 GB terrestrial LiDAR dataset. CC BY-NC-SA. The site name alone does not establish coverage of the cenote.
+- [Sowillo, photogrammetry of El Castillo](https://sketchfab.com/3d-models/temple-de-chichen-itza-66e8becd8b1c43279125c916e20c2e0d) provides a useful corner preview. The listing specifies CC BY-NC-ND. No model data was imported.
+- [Open Heritage 3D, Tzompantli](https://openheritage3d.org/project.php?id=D6D889) is a separate survey of the plaza structure, not a survey of the entire route.
+
+The old airstrip and water basin remain approximations. No verified, openly reusable 3D survey of these two features was established in this pass.
