@@ -139,6 +139,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const contactMap = { value: null }, contactScale = { value: 0 };
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
+  const lampGain = {value:1};
   const rakingLight = {value:false};
   const canyonScale = { value:0 };
   const cliffScale = { value:0 };
@@ -155,7 +156,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, rakingLight, lamps, lampAxes });
+    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -165,6 +166,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
+      uniform float lampGain;
       uniform bool rakingLight;
       uniform float contactScale, ledgeScale, cliffScale, canyonScale;
       float rockHash(vec2 p) {
@@ -267,7 +269,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           vec3 ray=terrainPoint-lamps[i].xyz;
           float dist=max(length(ray),.00001);
           float cone=smoothstep(cos(.18),cos(.048),dot(ray/dist,lampAxes[i]));
-          aerial.rgb += vec3(.065,.078,.086)*(rakingLight ? .23 : 1.)*cone*(1.-smoothstep(.8,1.4,dist/lamps[i].w));
+          aerial.rgb += vec3(.065,.078,.086)*lampGain*cone*(1.-smoothstep(.8,1.4,dist/lamps[i].w));
         }
         if (douroProjection.z > 0.) {
           vec2 metres = terrainPoint.xz * douroProjection.z;
@@ -421,7 +423,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { geometry, positions, uv, west, south, eastBound, northBound } = grid;
     const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
     // At an overhang the airborne surface follows the rim, not the inhabited ledge.
-    const centre = anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
+    const sampledCentre = anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
+    if (!Number.isFinite(sampledCentre)) return false;
+    // Anchor narrow peaks to the mapped spot height. Taper only the local
+    // residual so the regional relief and vertical scale remain unchanged.
+    const centre = local && Number.isFinite(anchor.summitMetres) ? anchor.summitMetres : sampledCentre;
+    const residual = centre - sampledCentre;
+    const radius = Math.max(95, Math.abs(residual)*2.1);
     if (!Number.isFinite(centre)) return false;
     // Keep the datum on this mesh, including meshes built for a future stop.
     // A scan uses the sampled centre even when its anchor has an elevation.
@@ -431,8 +439,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       if (i && i % 4096 === 0) yield;
       const lon = lerp(west, eastBound, uv.getX(i));
       const lat = lerp(south, northBound, uv.getY(i));
-      const height = sample(lon, lat);
+      let height = sample(lon, lat);
       if (height === null) continue;
+      if (residual) {
+        const r = Math.hypot(positions.getX(i),positions.getZ(i))*modelMetres/radius;
+        if (r < 1) height += residual*(1-r)*(1-r);
+      }
       let strength = 1;
       if (survey?.terrain) {
         const x = positions.getX(i), z = positions.getZ(i);
@@ -681,6 +693,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       });
     }
     rakingLight.value = Boolean(anchor.earthwork || anchor.park);
+    lampGain.value = rakingLight.value || geographic ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
