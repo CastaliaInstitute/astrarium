@@ -20,6 +20,18 @@ Mar is a fictional guide for the puppet story. She waves at 1:09, then leads the
 
 Narration uses the browser’s speech service. If it starts quietly, tap once to allow speech. Voices depend on the device. Use the silent link to supply live dialogue. Add `&lang=es` to another chapter link for Spanish. The dialogue draws on the [Smithsonian’s account of living Maya communities](https://maya.nmai.si.edu/the-maya/maya-people) and [research on pilgrimages and offerings](https://investigacion.inah.gob.mx/_flysystem/fedora/2024-11/peregrinaciones-mayas-hacia-las-cuevas-y-montanas.pdf).
 
+## Maaya t’aan · Yucatec Maya
+
+[Listen with Mar](https://astrarium.castalia.institute/puppets/chichen-itza/?view=guide&lang=yua) · [Open the adult language desk and printable cue sheet](https://astrarium.castalia.institute/puppets/chichen-itza/?studio=yua&view=guide)
+
+Both the English and Spanish journeys introduce two native-speaker recordings on the walk from the runway. The dedicated Yucatec Maya mode is a 24-cue vocabulary and listening activity. It includes questions, words and short phrases timed to the group’s gestures. It is not a complete translation of Mar’s commentary. Regional language review is still needed before classroom adoption.
+
+For a live telling, print the cue sheet before starting. Select **Con Mar** for the airport meeting at 1:09 or **Desde el inicio** for the full trip. Times on the sheet run from boarding. To use your own narration, choose short audio files next to the corresponding cues. Each clip must fit before the next cue. The files remain in the page until reload, and are neither stored nor uploaded. A locally chosen clip takes priority over an included recording, then a voice tagged yua by the browser. With no matching voice, unrecorded cues stay quiet for the adult. The language desk stays off the projection during playback.
+
+**Recording credits.** Aaron Tamay, [Chichén Itzá](https://commons.wikimedia.org/wiki/File:Chichen-itza_pronunciaci%C3%B3n.ogg) and [Maaya t’aan](https://commons.wikimedia.org/wiki/File:Maaya-t_aan.ogg), via Wikimedia Commons. Converted from Ogg to mono 24 kHz PCM. These audio files are released under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+**Text credits.** [YUA-ES Communicative Contexts Corpus](https://github.com/alemol/yua-es-ccc), Alejandro Molina-Villegas and contributors, CentroGeo and SEDECULTA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected or shortened entries 502, 7004, 10447, 10563, 10708, 10709, 10719, 10733 and 12872, with punctuation changes and English glosses. Vocabulary reference, Javier Abelardo Gómez Navarrete, [Diccionario introductorio español-maya, maya-español](https://www.uqroo.mx/libros/maya/diccionario.pdf), Universidad de Quintana Roo, 2009.
+
 ## The expedition crew
 
 | Friend | Role | Wordless invitation for a facilitator |
