@@ -6,6 +6,12 @@ The route leaves the simulator’s Colorado origin (40.3356, −105.585), flies 
 
 The 236-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
 
+## Cockpit flight
+
+[Start at the pilot’s seat](https://astrarium.castalia.institute/puppets/chichen-itza/?view=flight). From the beginning, the camera follows the boarding stairs up the ladder and into Astrarium’s four-seat cockpit. The camera stays with the ship through the globe and runway transitions. Drag to look around during flight. The flight path is automatic. The gauges and horizon follow the compressed animation and the moving map follows the great-circle track. The cockpit has no overhead fixtures.
+
+The flight uses Astrarium’s vehicle, window projection, Earth radius and scale in a guided Three.js scene. It does not run the full manual flight controls or stream continuous terrain between sites. Haze bridges the changes in terrain detail.
+
 ## The expedition crew
 
 | Friend | Role | Wordless invitation for a facilitator |
@@ -19,7 +25,7 @@ These are invitations for live play. The digital costumes attach to the existing
 
 ## Controls for adults
 
-Tap or press Space to pause or resume. Drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Use H for a clear projection with attribution provided alongside the installation.
+Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Use H for a clear projection with attribution provided alongside the installation.
 
 | Key | Camera |
 | --- | --- |
