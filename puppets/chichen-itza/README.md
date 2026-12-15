@@ -124,3 +124,11 @@ Elevation data produced using Copernicus WorldDEM-30 Â© DLR e.V. 2010-2014 and Â
 The show uses the print-in-place STL meshes by default. Add `?style=felt` to compare the earlier cast, or append `&style=felt` to a URL with a view selected. Painted details, blinking, stage sizing and turns toward the audience are theatrical choices. The hinge animation does not predict string tension or printed joint friction.
 
 After changing the print files, run `uv run scripts/pack_puppet_stls.py`, then `node scripts/build_nautilus_puppets.cjs --check`, `node scripts/build_chichen_voyage.cjs` and `node scripts/check_chichen_voyage.cjs`. The journey check compares all seven embedded source hashes and triangle counts with the STL files.
+
+## Physical shadow theatre
+
+[Open the stage](https://astrarium.castalia.institute/puppets/chichen-itza/?stage=1) on a TV or rear projector. Use rear projection mode on the projector if available. Otherwise [mirror the scenery in the browser](https://astrarium.castalia.institute/puppets/chichen-itza/?stage=1&mirror). Apply only one flip. M toggles the canvas flip. Check the view from the audience side.
+
+The five settings are Nautilus at the airfield, Sacred Cenote, ball court, El Castillo and equinox descent. Press 1 through 5 to choose one, or use the left and right arrows. Space plays, holds or replays motion within that setting. On a touch controller, tap the outer quarters to change settings or the centre to play or pause. F requests fullscreen and H reveals the source credits. Live performers supply the characters and voices. These cues are manual.
+
+For rear projection, use a taut translucent screen. Hold the cutouts near its back surface with rods from below. Mask the lower edge and keep performers' faces and hands out of the light path. Have an adult set up the projector and keep children away from the lens. For a TV, hold the figures in front with a gap to protect the panel. Test [Lula's broad wings](https://astrarium.castalia.institute/puppets/nautilus/shadow/broad.pdf) against the sky and the bright lower band from the farthest audience seat.
