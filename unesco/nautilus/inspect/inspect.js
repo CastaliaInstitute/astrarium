@@ -371,6 +371,9 @@ const streetInspections = {
   'chaco-canyon-usgs-terrain-1m.glb': {
     name: 'Pueblo Bonito', point: '36.06077,-107.96151', radius: 80, heading: 355, pitch: 5, fov: 66,
   },
+  'baku-958.glb': {
+    name: 'the west side of Maiden Tower', point: '40.36608,49.8369', radius: 30, heading: 74, pitch: 25, fov: 92,
+  },
   'castillo-483.glb': {
     name: 'El Castillo at Chichén Itzá', point: '20.68341,-88.56888', radius: 40, heading: 159, pitch: 11, fov: 92,
   },
@@ -680,6 +683,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       throw new Error('Model has empty bounds');
     }
     const normalized = new THREE.Group();
+    if (model.grounded) normalized.add(contactShadow(original, bounds));
     normalized.add(original);
     normalized.scale.setScalar(1 / sphere.radius);
     normalized.position.copy(sphere.center).multiplyScalar(-1 / sphere.radius);
@@ -776,6 +780,51 @@ function destination(id, filename) {
   const model = modelForStop(availableModels(id), filename);
   const stop = stops.find(item => String(item.id) === id);
   return sitePlacement(id, model, stop);
+}
+
+// Derive a soft contact shadow from the actual footprint. Keep it out of
+// the bounds used for terrain projection, inspection distance and prefetch.
+function contactShadow(object, bounds) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const centre = bounds.getCenter(new THREE.Vector3());
+  const width = Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) + 10;
+  const scale = 512 / width;
+  const v = new THREE.Vector3();
+  object.updateMatrixWorld(true);
+  ctx.beginPath();
+  object.traverse(node => {
+    if (!node.isMesh) return;
+    const { index, attributes: {position} } = node.geometry;
+    const points = [];
+    for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const k = index ? index.getX(i+j) : i+j;
+        v.fromBufferAttribute(position, k).applyMatrix4(node.matrixWorld);
+        points[j] = v.y - bounds.min.y;
+      }
+      if (Math.min(...points) > .1) continue;
+      for (let j = 0; j < 3; j++) {
+        const k = index ? index.getX(i+j) : i+j;
+        v.fromBufferAttribute(position, k).applyMatrix4(node.matrixWorld);
+        const x = 256 + (v.x-centre.x)*scale, y = 256 + (v.z-centre.z)*scale;
+        if (!j) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+    }
+  });
+  ctx.lineWidth = scale * .65;
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'black';
+  ctx.shadowBlur = scale * 2;
+  ctx.stroke();
+  const mat = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(canvas),
+    transparent: true, opacity: .54, depthWrite: false});
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(width,width), mat);
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.set(centre.x, bounds.min.y + .09, centre.z);
+  return shade;
 }
 
 function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSphere(new THREE.Sphere())) {
@@ -1615,6 +1664,18 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    const maiden = 'baku-958.glb';
+    previews[maiden] = 'surfaces/' + maiden;
+    // The bounds centre lies 3.35 metres east of the cylindrical drum.
+    placements[maiden] = {lat: 40.366148, lon: 49.837254, basis: 'OpenStreetMap footprint · way 299418016'};
+    catalog.get('958')?.models.push({
+      filename: maiden, name: 'Maiden Tower · architectural reconstruction',
+      metricScale: true, grounded: true,
+      coverage: 'Look for the projecting stone courses above the smooth lower drum and the long spur facing the Caspian Sea. This exterior uses the national UNESCO commission’s 28 m height and 16.5 m diameter. The Presidential Library gives 29.5 m. Openings, roof and masonry are illustrative.',
+      credit: 'Castalia Institute · footprint © OpenStreetMap contributors · ODbL',
+      source: 'https://unesco.az/en/articles/material_cultural_heritage/iceri-seher-qiz-qalasi-ve-sirvansahlar-saray-kompleksi',
+      licenseUrl: 'https://www.openstreetmap.org/copyright',
+    });
     // The catalogued aerial crop has a single long stairway under forest cover.
     // Use the four-stairway reconstruction in the open plaza for this flight.
     delete previews['chichen-itza-temple-aerial.glb'];
