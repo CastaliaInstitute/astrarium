@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=porto-1';
+import { createEarthApproach } from './earth-approach.js?v=ready-2';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1346,6 +1346,17 @@ function render(now) {
   }
   // Preserve the last landscape frame while the same-site object is decoding.
   if (pendingObject === loadId) return;
+  // Direct links have no preceding flight frame. Wait for the textured
+  // elevation grid before exposing the camera or advancing the approach.
+  if (firstFrame && anchor && !asset?.userData.specimen && !asset?.userData.caveCeiling &&
+      (!earth.ground.userData.localTerrainExpected || !earth.localTerrainReady())) {
+    if (animation) animation.previous = now;
+    if (holdUntil) {
+      holdUntil += Math.max(0, now - holdPrevious);
+      holdPrevious = now;
+    }
+    return;
+  }
   if (holdUntil) {
     // A direct site link has no preceding transit to wait for the local surface.
     // Start its inspection clock only once terrain and the imagery attempt settle.

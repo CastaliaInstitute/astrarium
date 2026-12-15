@@ -652,9 +652,23 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           onTextureReady();
         });
       }
-      base.then(canvas => {
+      // A temporary failure of both providers must not strand the flight.
+      // Each retry owns a fresh timeout and respects navigation cancellation.
+      const siteSignal = currentImages.signal;
+      function installBase(canvas) {
         if (current === request && canvas) useImagery(new THREE.CanvasTexture(canvas), 'esri');
-      }).catch(() => {});
+      }
+      function retryBase(delay) {
+        if (current !== request || siteSignal.aborted || ground.material.map) return;
+        setTimeout(() => {
+          if (current !== request || siteSignal.aborted || ground.material.map) return;
+          const retry = () => retryBase(Math.min(30000, delay * 2));
+          if (!navigator.onLine) return retry();
+          const signal = AbortSignal.any([siteSignal, AbortSignal.timeout(12000)]);
+          localWorldImagery(west, south, eastBound, northBound, {signal}).then(installBase).catch(retry);
+        }, delay);
+      }
+      base.then(installBase).catch(() => retryBase(1500));
     }
   }
 
