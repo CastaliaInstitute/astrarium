@@ -12,6 +12,14 @@ The 250-second sequence compresses flight and the aerial views of the walk. Trip
 
 The flight uses Astrarium’s vehicle, window projection, Earth radius and scale in a guided Three.js scene. It does not run the full manual flight controls or stream continuous terrain between sites. Haze bridges the changes in terrain detail.
 
+## Meet Mar at the old airstrip
+
+[English tour](https://astrarium.castalia.institute/puppets/chichen-itza/?view=guide) · [Recorrido en español](https://astrarium.castalia.institute/puppets/chichen-itza/?view=guide&lang=es) · [Silent tour](https://astrarium.castalia.institute/puppets/chichen-itza/?view=guide&silent)
+
+Mar is a fictional guide for the puppet story. She waves at 1:09, then leads the group along the path. Her questions leave time to answer with a glance, a gesture or a voice. Try following the pattern with your finger at the Tzompantli and again when the light moves down El Castillo.
+
+Narration uses the browser’s speech service. If it starts quietly, tap once to allow speech. Voices depend on the device. Use the silent link to supply live dialogue. Add `&lang=es` to another chapter link for Spanish. The dialogue draws on the [Smithsonian’s account of living Maya communities](https://maya.nmai.si.edu/the-maya/maya-people) and [research on pilgrimages and offerings](https://investigacion.inah.gob.mx/_flysystem/fedora/2024-11/peregrinaciones-mayas-hacia-las-cuevas-y-montanas.pdf).
+
 ## The expedition crew
 
 | Friend | Role | Wordless invitation for a facilitator |
@@ -25,7 +33,7 @@ These are invitations for live play. The digital costumes attach to the existing
 
 ## Controls for adults
 
-Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Map credits appear at the end and in manual map views. Press H to show or hide them during playback.
+Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press G for the airport greeting and V to toggle speech. Map credits appear at the end and in manual map views. Press H to show or hide them during playback.
 
 | Key | Camera |
 | --- | --- |
