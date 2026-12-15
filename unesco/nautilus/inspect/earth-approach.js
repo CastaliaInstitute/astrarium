@@ -2,7 +2,7 @@ import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
-import { localWorldImagery } from './earth-imagery.js?v=detail-2';
+import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=precision-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
@@ -84,8 +84,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const approachMap = { value: null };
   const approachRect = { value: new THREE.Vector4() };
   const approachEnabled = { value: false };
-  const approachUniforms = { approachMap, approachRect, approachEnabled };
+  const focusMap = { value: null };
+  const focusRect = { value: new THREE.Vector4() };
+  const focusEnabled = { value: false };
+  const approachUniforms = { focusMap, focusRect, focusEnabled, approachMap, approachRect, approachEnabled };
   const approachDeclarations = `
+    uniform sampler2D focusMap;
+    uniform vec4 focusRect;
+    uniform bool focusEnabled;
     uniform sampler2D approachMap;
     uniform vec4 approachRect;
     uniform bool approachEnabled;
@@ -107,6 +113,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             vec2 edge = min(detailUv, 1.0 - detailUv);
             float blend = smoothstep(0.0, 0.12, min(edge.x, edge.y));
             aerial = mix(aerial, texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
+          }
+          if (focusEnabled) {
+            vec2 uvFocus = (vMapUv - focusRect.xy) / focusRect.zw;
+            vec2 edge = min(uvFocus, 1.0 - uvFocus);
+            float weight = smoothstep(0., .15, min(edge.x, edge.y));
+            aerial = mix(aerial, texture2D(focusMap, clamp(uvFocus, 0., 1.)), weight);
           }
           diffuseColor *= aerial;
         #endif
@@ -306,13 +318,16 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
+    if (simulator && to.regionalImagery?.tiled) {
+      buffer.focus = buffer.ortho.then(image => image && inspectionImagery(to.regionalImagery, signal)).catch(() => null);
+    }
     nextRegional = buffer;
     const landscape = (geographic || prediction) && simulator && !to.elevationGrid?.compactTerrain
       ? prepareLandscape(buffer, signal, geographic, prediction) : null;
     // On timeout or failure let the arrival path retry missing resources.
     const finish = () => { buffer.settled = true; };
     signal.addEventListener('abort', finish, { once: true });
-    Promise.all([landscape, buffer.ortho, buffer.elevation]).then(finish, finish);
+    Promise.all([landscape, buffer.ortho, buffer.elevation, buffer.focus]).then(finish, finish);
   }
 
   function locate(value) {
@@ -324,6 +339,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ground.material.map = null;
     regionalMap.value?.dispose();
     regionalMap.value = null;
+    focusMap.value?.dispose();
+    focusMap.value = null;
+    focusEnabled.value = false;
+    ground.userData.focusPending = false;
+    ground.userData.focusLevel = null;
     approachMap.value?.dispose();
     approachMap.value = null;
     approachEnabled.value = false;
@@ -398,7 +418,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           return;
         }
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 4;
+        texture.anisotropy = 8;
         regionalMap.value?.dispose();
         regionalMap.value = texture;
         regionalRect.value.set(
@@ -414,6 +434,28 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         clearTimeout(timeout);
         settled();
       };
+      if (simulator && detail.tiled) {
+        ground.userData.focusPending = true;
+        const focus = buffered?.focus ?? inspectionImagery(detail,
+          AbortSignal.any([imageSignal, AbortSignal.timeout(5000)]));
+        focus.then(result => {
+          if (!result || current !== request) return;
+          const {area, image, level} = result;
+          const texture = new THREE.CanvasTexture(image);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 8;
+          focusMap.value = texture;
+          focusRect.value.set((area.west-west)/(eastBound-west), (area.south-south)/(northBound-south),
+            (area.east-area.west)/(eastBound-west), (area.north-area.south)/(northBound-south));
+          focusEnabled.value = true;
+          ground.userData.focusLevel = level;
+          onLocalImagery(true, 'esri');
+        }).catch(() => {}).finally(() => {
+          if (current !== request) return;
+          ground.userData.focusPending = false;
+          onTextureReady();
+        });
+      }
       const load = () => regionalImage(detail, imageSignal);
       Promise.resolve(buffered?.ortho).then(image => {
         if (current !== request) return null;
@@ -564,7 +606,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           if (current !== request || !canvas) return;
           const texture = new THREE.CanvasTexture(canvas);
           texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = 4;
+          texture.anisotropy = 8;
           approachMap.value = texture;
           approachRect.value.set(
             (area.west - west) / (eastBound - west), (area.south - south) / (northBound - south),
@@ -793,7 +835,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function localTerrainReady() {
     return !ground.userData.localTerrainExpected || Boolean(ground.visible && ground.material.map &&
-      ground.userData.hasElevation && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
+      ground.userData.hasElevation && !ground.userData.focusPending && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
   }
 
   return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };

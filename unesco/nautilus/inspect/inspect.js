@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=pnoa-1';
+import { createEarthApproach } from './earth-approach.js?v=precision-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -250,6 +250,12 @@ function siteImagery(lat, lon, model, span) {
 // Flight targets inside extensive properties. Preserve the catalog reference
 // point and prefer the survey origin whenever a registered model is available.
 const landmarks = {
+  // OpenStreetMap feature centres, © OpenStreetMap contributors (ODbL).
+  '500': [-12.045936, -77.030568, 'Plaza Mayor, Lima', 350], // way 172097116
+  '755': [41.14013, -8.609522, 'Luiz I Bridge, Porto', 520], // way 165660757
+  '1110': [22.197457, 113.54086, 'Ruins of St. Paul, Macao', 275], // way 192183185
+  '309': [-12.973124, -38.509905, 'Terreiro de Jesus, Salvador', 380], // way 1219372707
+  '863': [-2.897411, -79.00447, 'Parque Calderón and the cathedrals, Cuenca', 370], // way 302980838
   '64': [17.221944, -89.622778, 'Temple I and the Great Plaza', 420], // en.wikipedia.org/wiki/Tikal_Temple_I
   '252': [27.1751, 78.0421, 'Taj Mahal mausoleum', 410], // Agra Metro Heritage Impact Assessment, p. 31
   '274': [-13.16333, -72.54556, 'Machu Picchu citadel', 670], // en.wikipedia.org/wiki/Machu_Picchu
@@ -582,7 +588,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [model?.credit, anchor?.regionalImagery?.credit].filter(Boolean).join(' · ');
+  $('credit').textContent = [model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
