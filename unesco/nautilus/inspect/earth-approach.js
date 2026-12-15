@@ -1,3 +1,4 @@
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
@@ -186,6 +187,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let surfaceY = 0;
   let request = 0;
 
+  let neighbourhood;
   let nextRegional;
   let currentImages;
 
@@ -386,6 +388,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     const buffer = {
       anchor: to, controller, settled: false,
+      blocks: to.blocks && streetData(to.blocks, signal).catch(() => null),
       elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
@@ -400,10 +403,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     // On timeout or failure let the arrival path retry missing resources.
     const finish = () => { buffer.settled = true; };
     signal.addEventListener('abort', finish, { once: true });
-    Promise.all([landscape, buffer.ortho, buffer.elevation, buffer.focus]).then(finish, finish);
+    Promise.all([landscape, buffer.ortho, buffer.elevation, buffer.focus, buffer.blocks]).then(finish, finish);
   }
 
   function locate(value) {
+    releaseBlocks(neighbourhood);
+    neighbourhood = null;
+    ground.userData.blocksPending = false;
     currentImages?.abort();
     alcove.value.set(0, 0, -1, -1);
     alcoveHeight.value.set(1, -1);
@@ -492,6 +498,29 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     currentImages?.abort();
     currentImages = new AbortController();
     const imageSignal = AbortSignal.any([currentImages.signal, AbortSignal.timeout(12000)]);
+    const city = simulator && anchor.blocks;
+    const valid = () => current === request;
+    ground.userData.blocksPending = Boolean(city);
+    const blocks = city && Promise.resolve(buffered?.blocks)
+      .then(data => data || (valid() && streetData(city, imageSignal))).catch(() => null);
+    async function placeBlocks() {
+      if (!city) return;
+      try {
+        const data = await blocks;
+        if (!valid() || !data) return;
+        const group = await buildBlocks(data, modelMetres, inspectionGroundHeight, valid);
+        if (!valid() || !group) return releaseBlocks(group);
+        neighbourhood = group;
+        ground.add(group);
+      } catch (error) {
+        console.warn('Surrounding buildings unavailable', error.name);
+      } finally {
+        if (valid()) {
+          ground.userData.blocksPending = false;
+          onTextureReady();
+        }
+      }
+    }
     const detail = anchor.regionalImagery;
     if (detail && !crossesAntimeridian) {
       ground.userData.regionalImageryPending = true;
@@ -566,6 +595,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (prepared) {
       ground.userData.hasElevation = true;
       ground.userData.hasRegionalElevation = Boolean(anchor.elevationGrid);
+      placeBlocks();
     } else if (simulator) {
       const regional = anchor.elevationGrid
         ? Promise.resolve(buffered?.elevation).then(sample => sample ||
@@ -588,6 +618,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           if (!global || !finishGrid(applyHeights(grid, anchor, global, local, survey, modelMetres, y))) return retry();
           ground.userData.hasElevation = true;
           ground.userData.hasRegionalElevation = Boolean(local);
+          placeBlocks();
           onTextureReady();
         }).catch(retry);
       }
@@ -954,7 +985,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   function localTerrainReady() {
     return !ground.userData.localTerrainExpected || Boolean(ground.visible && ground.material.map &&
-      ground.userData.hasElevation && !ground.userData.focusPending && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
+      ground.userData.hasElevation && !ground.userData.blocksPending && !ground.userData.focusPending && !ground.userData.approachPending && !ground.userData.regionalImageryPending);
   }
 
   return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };

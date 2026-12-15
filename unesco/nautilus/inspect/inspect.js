@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=arena-1';
+import { createEarthApproach } from './earth-approach.js?v=blocks-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1979,6 +1979,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'florence' || slug === 'pisa') placements[filename].blocks = id;
       if (slug === 'arena') {
         placements[filename].bearing = {91:18.8, 38:-9.5, 829:60.9}[id];
         if (id === '829') Object.assign(placements[filename], {
@@ -2007,7 +2008,8 @@ async function start() {
         lat: lat - 2.42/111195, lon: lon + .30/85200, bearing: -7
       });
       catalog.get(id)?.models.push({filename,name:name + ' · architectural reconstruction',
-        source,coverage,metricScale:true,grounded:!['chankillo','machu'].includes(slug),monument:slug,
+        source,coverage: placements[filename].blocks ? coverage + ' Nearby buildings use OpenStreetMap footprints. Missing heights, roof forms and windows are estimated.' : coverage,
+        metricScale:true,grounded:!['chankillo','machu'].includes(slug),monument:slug,
         credit:'Castalia Institute · mapping © OpenStreetMap contributors · ODbL',
         licenseUrl:'https://www.openstreetmap.org/copyright'});
     }
