@@ -105,5 +105,35 @@ export const districts = {
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x54y326_TX_Central_B2_2017.tif",
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y326_TX_Central_B2_2017.tif"
     ]
+  },
+  "353": {
+    "lon": -107.9997,
+    "lat": 36.83512,
+    "url": "surfaces/district-353.f32",
+    "west": -108.00644183482852,
+    "south": 36.82972407781766,
+    "lonStep": 1.1236391380853064e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/NM_Animas_2014/TIFF/USGS_one_meter_x76y409_NM_Animas_2014.tif"
+    ]
+  },
+  "3531": {
+    "lon": -107.96161073,
+    "lat": 36.06065167,
+    "url": "surfaces/district-3531.f32",
+    "west": -107.96828559397606,
+    "south": 36.055255747817654,
+    "lonStep": 1.1124773293433121e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_CONMGaps_D24/TIFF/USGS_1M_13_x23y400_CO_CONMGaps_D24.tif"
+    ]
   }
 };

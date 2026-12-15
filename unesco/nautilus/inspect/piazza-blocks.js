@@ -15,7 +15,18 @@ function pattern(roof, style) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fffdf8',0,0,128,128);
-  if (style && roof) {
+  if(style==='sandstone'){
+    rect('#bbad97',0,0,128,128);
+    let seed=353;
+    for(let row=0;row<16;row++){
+      for(let x=-(row%2)*8;x<128;){
+        seed=seed*16807%2147483647;
+        const w=9+seed%17;
+        rect(['#f1eadd','#dcd2bc','#e7e1d5','#fffaf5'][seed%4],x,row*8,w-1,7);
+        x+=w;
+      }
+    }
+  }else if (style && roof) {
     // Fine plaster grain under the projected aerial image.
     for (let i=0;i<2048;i++) rect('#d9d3cb',(i*71)%128,(i*i*17+(i>>7)*29)%128,1,1);
   } else if (style==='tower') {
@@ -81,10 +92,11 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   let towerGrade, chapelGrade;
   const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
   // Illustrative finishes only. Positions and outlines come from the survey.
-  const style = +site===192 ? 'tower' : +site===1096 ? 'modern' :
+  const ruin=+site===353 || +site===3531;
+  const style = ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
-  const plaster=+site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
+  const plaster=ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
     [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
@@ -105,6 +117,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     const grade=Math.max(...base);
     if(id===335689529 || id===82291009) towerGrade=grade;
     if(id===chapel)chapelGrade=grade;
+    const gradeAt=i=>ruin && id!==182794442 ? base[i] : grade;
     const floors=Math.max(1,levels);
     color.set(id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
@@ -112,17 +125,17 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const a=ring[k], b=ring[(k+1)%ring.length];
         const [x,z,h]=points[a], [X,Z]=points[b];
         const length=Math.hypot(X-x,Z-z);
-        const n=id===chapel || id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
+        const n=ruin ? length/2.8 : id===chapel || id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
-          const y=high ? h+grade : base[i]-1.5;
-          put(walls,points[i][0],y,points[i][1],i===a?0:n,(y-grade)*floors/h,high?1:.52);
+          const y=high ? h+gradeAt(i) : base[i]-1.5;
+          put(walls,points[i][0],y,points[i][1],i===a?0:n,ruin ? y/2.3 : (y-grade)*floors/h,high?1:.52);
         }
       }
     }
     color.set(tiles[id%tiles.length]);
     for (const i of tris) {
       const [x,z,h]=points[i];
-      put(roofs,x,h+grade,z,x/3,z/3,1);
+      put(roofs,x,h+gradeAt(i),z,x/3,z/3,1);
     }
   }
   if (!valid()) return;

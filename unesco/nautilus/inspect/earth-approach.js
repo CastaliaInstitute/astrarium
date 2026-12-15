@@ -1,5 +1,5 @@
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=sa-2';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=nm-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -695,7 +695,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     rakingLight.value = anchor.bankView ? (["16892","16893","16894"].includes(anchor.earthwork) ? 14 : 5) : (anchor.earthwork || anchor.park) ? 3.6 : 0;
     lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
-    cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
+    cliffScale.value = (anchor.cliffPalace || anchor.precinct==='3531') ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
     if (anchor.douro) douroProjection.value.set(

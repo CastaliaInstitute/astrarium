@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=sa-2';
+import { districts } from './surfaces/districts.js?v=nm-1';
 import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=oh-1';
+import { createEarthApproach } from './earth-approach.js?v=nm-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1254,6 +1254,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='353' || anchor.precinct==='3531'){
+      const bonito=anchor.precinct==='3531';
+      pose.azimuth=(bonito?-.64:-.15)+1.13*pass;
+      pose.elevation=1.19-(bonito ? .46 : .66)*close;
+      pose.distance=THREE.MathUtils.lerp(.72,bonito ? .315 : .219,close)*Math.max(1,.8/camera.aspect);
+      aim.set((bonito?-35+58*pass:17*close)/400,.005,(bonito?10-21*pass:-13+23*close)/400);
+      return;
+    }
     if(anchor.missionView){
       const [x,z,bearing,range]=anchor.missionView;
       pose.azimuth=bearing+1.18*(pass-.5);
@@ -2561,6 +2569,22 @@ async function start() {
           grid.lon+bankView[0]/(111195*Math.cos(THREE.MathUtils.degToRad(grid.lat))),null,bankView[5]<.8?330:590)});
       delete placements[file].elevationMetres;
       ohio.push(...ohio.splice(ohio.indexOf(model),1));
+    }
+  }
+  if(simulator){
+    for(const [key,file,note] of [
+      ['353','aztec-ruins-usgs-terrain-1m.glb','Look for the reconstructed Great Kiva inside the plaza of Aztec West. The perimeter follows mapped outlines. Interior rooms are visible in the aerial photograph.'],
+      ['3531','chaco-canyon-usgs-terrain-1m.glb','Trace Pueblo Bonito’s arc of rooms around the plazas and compare the circular kivas with the rectangular rooms.']
+    ]){
+      const model=catalog.get('353')?.models.find(m=>m.filename===file),grid=districts[key];
+      if(!model || !placements[file] || !grid)continue;
+      model.regionalGround=true;
+      model.tourDetail=key==='3531';
+      model.coverage=note+' One-metre USGS terrain with mapped masonry. Wall heights, widths and finishes are illustrative.'+(key==='3531'?' Steep faces use illustrative sandstone.':'');
+      Object.assign(placements[file],{rimGrid:true,surveyGround:true,precinct:key,blocks:key,note,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat,grid.lon,null,340)});
+      delete placements[file].elevationMetres;
     }
   }
   anchors = placements;
