@@ -2,7 +2,7 @@ import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
-import { localWorldImagery } from './earth-imagery.js?v=landscape-1';
+import { localWorldImagery } from './earth-imagery.js?v=detail-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
@@ -125,10 +125,18 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let request = 0;
 
   let nextRegional;
+  let currentImages;
 
   function clearRegionalBuffer() {
     nextRegional?.controller.abort();
     nextRegional = null;
+  }
+
+  function regionalImage(detail, signal, priority) {
+    return detail.tiled
+      ? localWorldImagery(detail.west, detail.south, detail.east, detail.north,
+          { detail: true, signal, priority })
+      : landscapeImage(detail.url, signal, priority);
   }
 
   function bufferRegional(to) {
@@ -139,11 +147,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     nextRegional = {
       anchor: to, controller,
       elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
-      ortho: to.regionalImagery && landscapeImage(to.regionalImagery.url, signal, 'low').catch(() => null),
+      ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
   }
 
   function locate(value) {
+    currentImages?.abort();
     alcove.value.set(0, 0, -1, -1);
     alcoveHeight.value.set(1, -1);
     request++;
@@ -228,6 +237,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const current = request;
     const buffered = nextRegional?.anchor === anchor ? nextRegional : null;
     if (buffered) nextRegional = null;
+    currentImages?.abort();
+    currentImages = new AbortController();
+    const imageSignal = AbortSignal.any([currentImages.signal, AbortSignal.timeout(12000)]);
     const detail = anchor.regionalImagery;
     if (detail && !crossesAntimeridian) {
       ground.userData.regionalImageryPending = true;
@@ -237,36 +249,43 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       };
       const timeout = setTimeout(settled, 12000);
-      const loadDetail = location => {
-        const release = () => { if (location !== detail.url) URL.revokeObjectURL(location); };
-        new THREE.TextureLoader().load(location, texture => {
-          release();
-          clearTimeout(timeout);
-          if (current !== request) {
-            texture.dispose();
-            return;
-          }
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = 4;
-          regionalMap.value?.dispose();
-          regionalMap.value = texture;
-          regionalRect.value.set(
-            (detail.west - west) / (eastBound - west), (detail.south - south) / (northBound - south),
-            (detail.east - detail.west) / (eastBound - west), (detail.north - detail.south) / (northBound - south)
-          );
-          regionalEnabled.value = true;
-          ground.userData.hasRegionalImagery = true;
-          settled();
-        }, undefined, () => {
-          release();
-          clearTimeout(timeout);
-          settled();
-        });
+      const install = texture => {
+        clearTimeout(timeout);
+        if (current !== request) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        regionalMap.value?.dispose();
+        regionalMap.value = texture;
+        regionalRect.value.set(
+          (detail.west - west) / (eastBound - west), (detail.south - south) / (northBound - south),
+          (detail.east - detail.west) / (eastBound - west), (detail.north - detail.south) / (northBound - south)
+        );
+        regionalEnabled.value = true;
+        ground.userData.hasRegionalImagery = true;
+        if (detail.tiled) onLocalImagery(true, 'esri');
+        settled();
       };
-      Promise.resolve(buffered?.ortho ?? landscapeImage(detail.url, AbortSignal.timeout(12000)).catch(() => null)).then(blob => {
-        if (current === request) loadDetail(blob ? URL.createObjectURL(blob) : detail.url);
-        else clearTimeout(timeout);
-      });
+      const failed = () => {
+        clearTimeout(timeout);
+        settled();
+      };
+      const load = () => regionalImage(detail, imageSignal);
+      Promise.resolve(buffered?.ortho).then(image => {
+        if (current !== request) return null;
+        return image || load();
+      }).then(image => {
+        if (current !== request) return clearTimeout(timeout);
+        if (detail.tiled) return image ? install(new THREE.CanvasTexture(image)) : failed();
+        const url = image ? URL.createObjectURL(image) : detail.url;
+        const release = () => { if (image) URL.revokeObjectURL(url); };
+        new THREE.TextureLoader().load(url, texture => {
+          release();
+          install(texture);
+        }, undefined, () => { release(); failed(); });
+      }).catch(failed);
     }
     if (simulator) {
       const regional = anchor.elevationGrid
@@ -289,7 +308,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
             const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
             strength = smoothstep(margin, 0, 1.65);
           }
-          const elevationOffset = Number.isFinite(anchor.elevationMetres)
+          // Terrestrial crops have approximate vertical registration. Anchor their floor
+          // to the local DEM centre so datum differences cannot create a surrounding ridge.
+          const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
             ? (height - anchor.elevationMetres) / modelMetres - y
             : (height - centre) / modelMetres;
           positions.setY(i, positions.getY(i) + elevationOffset * strength);
@@ -363,7 +384,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       }
       previousImagery?.dispose();
       ground.material.needsUpdate = true;
-      onLocalImagery(true, provider);
+      onLocalImagery(true, detail?.tiled && regionalEnabled.value ? 'esri' : provider);
       onTextureReady();
     }
     if (!crossesAntimeridian) {
@@ -371,7 +392,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         imagery => useImagery(imagery, 'eox'), undefined, () => {});
     }
     if (simulator) {
-      localWorldImagery(west, south, eastBound, northBound)
+      localWorldImagery(west, south, eastBound, northBound, { signal: imageSignal })
         .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});
     }
   }

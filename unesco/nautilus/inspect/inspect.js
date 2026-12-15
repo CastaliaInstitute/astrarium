@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=horizon-2';
+import { createEarthApproach } from './earth-approach.js?v=detail-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -182,16 +182,16 @@ function availableModels(id) {
     (!simulator || ((!model.points || model.triangles) && !pointOnlyPreviews.has(model.filename))));
 }
 
-function urbanImagery(lat, lon) {
-  const dy = 420 / 111195;
+function urbanImagery(lat, lon, model) {
+  // Match the inset to the survey footprint and keep the request within six tiles per side.
+  const terrain = model?.terrain;
+  const surveySpan = Math.max(...(terrain?.window?.slice(2) || [0])) * (terrain?.resolutionMeters || 0);
+  const desired = model?.scanSurface ? 180 : Math.max(380, Math.min(2400, surveySpan));
+  const circumference = 40075017 * Math.cos(THREE.MathUtils.degToRad(lat));
+  const zoom = Math.min(19, Math.floor(Math.log2(5.8 * circumference / desired)));
+  const dy = 4.96 * circumference / (2 ** zoom) / (2 * 111195);
   const dx = dy / Math.cos(THREE.MathUtils.degToRad(lat));
-  const west = lon - dx, east = lon + dx, south = lat - dy, north = lat + dy;
-  const params = new URLSearchParams({
-    bbox: [west, south, east, north].join(','), bboxSR: 4326, imageSR: 4326,
-    size: '2048,2048', format: 'jpg', f: 'image'
-  });
-  const url = 'https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?' + params;
-  return { west, south, east, north, url };
+  return { west: lon - dx, south: lat - dy, east: lon + dx, north: lat + dy, tiled: true };
 }
 
 const urbanPlacements = new Map();
@@ -211,7 +211,7 @@ function sitePlacement(id, model, stop) {
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
   if (!urbanPlacements.has(key)) {
-    urbanPlacements.set(key, { ...location, regionalImagery: urbanImagery(location.lat, location.lon) });
+    urbanPlacements.set(key, { ...location, regionalImagery: urbanImagery(location.lat, location.lon, model) });
   }
   return urbanPlacements.get(key);
 }
@@ -516,6 +516,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     });
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
+    normalized.userData.scanSurface = Boolean(model.scanSurface);
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
     normalized.userData.inspectionDistance = model.alcove ? 1.85 : model.scanSurface ? 1.24 : 0;
     normalized.userData.inspectionSector = model.alcove && Number.isFinite(model.inspectionSector?.azimuth)
@@ -559,7 +560,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       const metric = surveyed || model.metricScale;
       earth.placeSurface(anchor?.metresPerUnit ?? (metric ? sphere.radius : null), floor,
         metric ? { terrain: (Boolean(terrain) || model.scanSurface) && !regionalGround, drape: bareSurvey,
-          regionalGround, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
+          regionalGround, scanSurface: model.scanSurface, alcove: model.alcove && !model.scanSurface, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
@@ -751,6 +752,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.34, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, .88, close);
     aim.multiplyScalar(1 - close);
+  }
+  if (asset?.userData.scanSurface && !sector) {
+    // Keep the scan and nearby streets in frame throughout the low pass.
+    const close = approach * (1 - depart);
+    pose.elevation += .23 * close;
+    aim.multiplyScalar(1 - .8 * close);
   }
   if (sector) {
     // Swing along the open face of the alcove and keep the aim on the scan.
