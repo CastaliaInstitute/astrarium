@@ -33,8 +33,13 @@ Tap or press Space to pause or resume. Outside flight, drag to orbit, pinch or s
 | 3, 4, 5 | Walk, cenote approach, final causeway |
 | 6 | Spring equinox and sunset |
 | 7 | Great Ball Court |
+| 8 | Rescue dogs on the causeway |
 | A, R, C, T | Aerial overview, runway, cenote, temple |
 | Left and right | Move five seconds |
+
+## Dogs on the causeway
+
+[Meet the two rescue dogs](https://astrarium.castalia.institute/puppets/chichen-itza/?view=dogs). The sandy dog and the smaller black-and-white dog join the crew after the Sacred Cenote. Both are fictional characters created for the story.
 
 ## Great Ball Court
 
