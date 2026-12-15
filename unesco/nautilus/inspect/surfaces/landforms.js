@@ -672,5 +672,176 @@ export const landforms = {
     "landscapeNote": "Trace the abrupt edge of the summit ridge and compare the forested slopes on either side. The summit is interpolated to a mapped elevation of 3,099 m within the 30 m terrain grid.",
     "summitMetres": 3099.0,
     "summitNode": 11640578125
+  },
+  "1076": {
+    "lat": 40.1125611,
+    "lon": 49.3818972,
+    "basis": "Gobustan · Boyukdash mountain",
+    "span": 850,
+    "viewAngle": 1.36,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1076.f32",
+      "width": 221,
+      "height": 221,
+      "west": 49.351388888888884,
+      "south": 40.081944444444446,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.61,
+    "landscapeNote": "Follow the edge of the rocky terrace above the plain. The park spans several separate hills. This pass visits Boyukdash, UNESCO component 1076rev-002."
+  },
+  "1382": {
+    "lat": 49.3339667,
+    "lon": 88.3953833,
+    "basis": "Tsagaan Salaa–Baga Oigor",
+    "span": 1180,
+    "viewAngle": 0.46,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1382.f32",
+      "width": 221,
+      "height": 221,
+      "west": 88.36472222222223,
+      "south": 49.303333333333335,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.66,
+    "landscapeNote": "Follow the valley between the mountain slopes. The UNESCO component reference locates this part of the valley. Individual engraved boulders are too small to resolve in the terrain grid."
+  },
+  "1743": {
+    "lat": 53.0437475,
+    "lon": 57.0651917,
+    "basis": "Shulgan-Tash · cave entrance",
+    "span": 325,
+    "viewAngle": -0.32,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1743.f32",
+      "width": 221,
+      "height": 221,
+      "west": 57.01916666666666,
+      "south": 53.01305555555556,
+      "lonStep": 0.00041666666666666664,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.63,
+    "landscapeNote": "Follow the slope down to the cave entrance. This surface survey shows the setting of the painted chambers, which lie underground. Entrance © OpenStreetMap contributors, ODbL · node 803980098."
+  },
+  "1740": {
+    "lat": 35.6038758,
+    "lon": 129.1778042,
+    "basis": "Bangucheon · Bangudae Terrace",
+    "span": 300,
+    "viewAngle": -2.15,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1740.f32",
+      "width": 221,
+      "height": 221,
+      "west": 129.1472222222222,
+      "south": 35.57333333333334,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.56,
+    "landscapeNote": "Trace the bend of the water beside the terrace. The engraved rock face sits at the water’s edge. Location © OpenStreetMap contributors, ODbL · node 5923867887."
+  },
+  "1145": {
+    "lat": 43.8039266,
+    "lon": 75.5342344,
+    "basis": "Tanbaly · Group IV",
+    "span": 320,
+    "viewAngle": 1.04,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1145.f32",
+      "width": 221,
+      "height": 221,
+      "west": 75.50361111111111,
+      "south": 43.77333333333333,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.7,
+    "landscapeNote": "Look for the dark outcrops along the ravine. The engravings are distributed among several groups. This pass focuses on Group IV. Location © OpenStreetMap contributors, ODbL · node 5587648323."
+  },
+  "94": {
+    "lat": 46.023408,
+    "lon": 10.348408,
+    "basis": "Valcamonica · Foppe di Nadro",
+    "span": 370,
+    "viewAngle": -1.72,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-94.f32",
+      "width": 221,
+      "height": 221,
+      "west": 10.317777777777778,
+      "south": 45.99277777777778,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.8,
+    "landscapeNote": "Follow the forested slopes above the valley floor. The incised panels lie among the trees. The flight centres on the area photographed by Luca Giarelli at Foppe di Nadro."
+  },
+  "912": {
+    "lat": 29.7546981,
+    "lon": 105.7934982,
+    "basis": "Dazu · Baodingshan",
+    "span": 345,
+    "viewAngle": -0.25,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-912.f32",
+      "width": 221,
+      "height": 221,
+      "west": 105.76305555555557,
+      "south": 29.724166666666665,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.83,
+    "landscapeNote": "Follow the curved cliff beside the temple buildings. The reliefs are carved into its face, below the tree canopy. Location © OpenStreetMap contributors, ODbL · way 739463157."
+  },
+  "1508": {
+    "lat": 22.2586678,
+    "lon": 107.0120701,
+    "basis": "Huashan · river cliff",
+    "span": 480,
+    "viewAngle": -1.85,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1508.f32",
+      "width": 221,
+      "height": 221,
+      "west": 106.98138888888889,
+      "south": 22.228055555555553,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.49,
+    "landscapeNote": "Look for the steep bank where the river cuts past the mountain. The paintings occupy a cliff face above the water. Location © OpenStreetMap contributors, ODbL · node 13602023364."
+  },
+  "1472": {
+    "lat": 28.0099492,
+    "lon": 40.9122395,
+    "basis": "Jubbah · Jabal Umm Sinman",
+    "span": 1250,
+    "viewAngle": 1.65,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1472.f32",
+      "width": 221,
+      "height": 221,
+      "west": 40.88166666666667,
+      "south": 27.979444444444443,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.52,
+    "landscapeNote": "Trace the edge of the sandstone outcrop where it meets the sand. The engraved panels are distributed around the mountain. Location © OpenStreetMap contributors, ODbL · node 8069353886."
   }
 };

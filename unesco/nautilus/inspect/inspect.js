@@ -7,8 +7,8 @@ import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=2';
-import { landforms } from './surfaces/landforms.js?v=5';
-import { createFossilViewer } from './fossils.js?v=cave-1';
+import { landforms } from './surfaces/landforms.js?v=rock-1';
+import { createFossilViewer } from './fossils.js?v=rock-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
@@ -796,7 +796,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.blocks==='514' ? 'Ring position © OpenStreetMap contributors · ODbL, way 189531266' : anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', ['119','1268'].includes(id) && 'Additional building outlines estimated by Microsoft Global ML Building Footprints · CDLA Permissive 2.0', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [id==='1076' ? 'Terrain © Mapzen, USGS, NASA · Terrain Tiles (Skadi)' : (Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.blocks==='514' ? 'Ring position © OpenStreetMap contributors · ODbL, way 189531266' : anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', ['119','1268'].includes(id) && 'Additional building outlines estimated by Microsoft Global ML Building Footprints · CDLA Permissive 2.0', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
