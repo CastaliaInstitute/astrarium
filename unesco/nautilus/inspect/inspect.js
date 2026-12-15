@@ -1,3 +1,4 @@
+import { landforms } from './surfaces/landforms.js?v=1';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
@@ -273,8 +274,8 @@ function sitePlacement(id, model, stop) {
   const object = !model && simulator && catalog.get(id)?.models.find(item =>
     objectViews[item.filename] && previews[item.filename]);
   const focus = simulator && !model && landmarks[id];
-  const placement = focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
-    anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename];
+  const placement = simulator && !model && landforms[id] || (focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
+    anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename]);
   const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
     Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const location = valid(placement?.lat, placement?.lon) ? placement :
@@ -596,7 +597,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [Number.isFinite(anchor?.viewAngle) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -611,7 +612,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   const specimen = Boolean(model?.specimen);
   // Fade distant terrain into the horizon before the edge of the local map.
   // Only use the daylight horizon for the metric, outdoor reconstructions.
-  const daylight = simulator && (model?.grounded || model?.douro);
+  const daylight = simulator && (model?.grounded || model?.douro || Number.isFinite(anchor?.viewAngle));
   scene.background.set(specimen ? 0x1b252d : daylight ? 0xb9d4e0 : 0x07111b);
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
@@ -983,11 +984,24 @@ function beginInspection(arrival = false) {
     animation.arrival = arrival;
   } else {
     holdPrevious = performance.now();
-    holdUntil = holdPrevious + (simulator ? 6500 : 3200);
+    holdUntil = holdPrevious + (simulator ? terrainDuration() : 3200);
   }
 }
 
+function terrainDuration() {
+  return Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
+}
+
 function terrainInspection(pose, aim, progress) {
+  if (Number.isFinite(anchor?.viewAngle)) {
+    const t = THREE.MathUtils.smoothstep(progress, 0, 1);
+    const close = Math.sin(Math.PI * t) ** 2;
+    pose.azimuth = anchor.viewAngle + .85 * (t - .5);
+    pose.elevation = .77 - .17 * close;
+    pose.distance = anchor.span / 340 * (1.08 - .35 * close);
+    aim.set(0, .04, 0);
+    return;
+  }
   pose.azimuth = .6 + .16 * THREE.MathUtils.clamp(progress, 0, 1);
   const close = Math.sin(Math.PI * THREE.MathUtils.clamp(progress, 0, 1)) ** 2;
   pose.elevation = .76 + .35 * close;
@@ -1455,7 +1469,7 @@ function render(now) {
   }
   if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible && !cityRenderer))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
-      terrainInspection(motion, target, 1 - (holdUntil - now) / 6500);
+      terrainInspection(motion, target, 1 - (holdUntil - now) / terrainDuration());
     } else {
       earth.draw(renderer, camera.aspect, holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
       tourFrameReady();
