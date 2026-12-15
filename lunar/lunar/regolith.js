@@ -1,72 +1,163 @@
 import * as T from '../vendor/three.module.js'
+import {grids} from './site-grids.js'
 
 export const gravity=1.62
-const span=128, size=512, step=span/size
-const wrap=x=>T.MathUtils.euclideanModulo(x+span/2,span)-span/2
+const radius=1737.4, width=1024, rows=384, spacing=.25, crossKm=.5
+const clamp=T.MathUtils.clamp
+const mix=T.MathUtils.lerp
+const smooth=T.MathUtils.smoothstep
 
-// Metre-scale simulation over the regional LRO surface. Crater centres and
-// dimensions are illustrative. The two off-centre large rims cross the route.
-export function regolith() {
-  const pixels=new Uint16Array(size*size)
-  const heights=new Float32Array(size*size)
-  const craters=[[20,4,9.5],[47,-8,6],[-43,-3,12],[-13,6,5],[5,-11,4],
-    [32,-13,7],[39,7,4],[-61,10,7],[11,18,9],[55,-27,12],[-23,-14,6]]
-  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
-    const x=i*step,z=j*step,k=2*Math.PI/span
-    let y=.72*Math.sin(k*(x*3+z))+.25*Math.sin(k*(x*5-z*4))+
-      .18*Math.cos(k*(x*7+z*5))+.05*Math.sin(k*(x*13-z*9))
-    for(const [cx,cz,r] of craters) {
-      const dx=wrap(x-cx),dz=wrap(z-cz)
-      if(Math.abs(dx)>1.7*r || Math.abs(dz)>1.7*r) continue
-      const d=Math.hypot(dx,dz)/r
-      y+=r*(.132*Math.exp(-((d-1)**2)/.047)-.215*Math.max(0,1-d*d)**1.5)
+function bilinear(pixels,w,x,z,base=0) {
+  const i=Math.floor(x),j=Math.floor(z)
+  const a=base+j*w+i,b=a+w
+  return mix(mix(pixels[a],pixels[a+1],x-i),mix(pixels[b],pixels[b+1],x-i),z-j)
+}
+
+// Global LRO grid plus local tangent planes sampled from LOLA and SLDEM2015.
+// Coordinates use the lunar mean-Earth frame, east longitude positive.
+export function elevationSource(image,samples) {
+  const {width:w,height:h}=image
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(image,0,0)
+  const rgba=ctx.getImageData(0,0,w,h).data
+  const global=new Uint8Array((w+1)*h)
+  for(let j=0;j<h;j++) {
+    for(let i=0;i<w;i++) global[j*(w+1)+i]=rgba[(j*w+i)*4]
+    global[j*(w+1)+w]=global[j*(w+1)]
+  }
+  canvas.width=canvas.height=1
+  return createSurvey(global,w,h,samples)
+}
+
+export function createSurvey(global,w,h,samples) {
+  const patches=Object.entries(grids).map(([name,[lat,lon,base,n]])=>{
+    const a=lat*Math.PI/180,b=lon*Math.PI/180
+    return {name,base,n,sa:Math.sin(a),ca:Math.cos(a),sb:Math.sin(b),cb:Math.cos(b)}
+  })
+  function height(x,y,z,near) {
+    let high=0,blend=0
+    for(const p of near) {
+      const meridian=x*p.sb+z*p.cb
+      const forward=p.ca*meridian+p.sa*y
+      if(forward<.99988) continue
+      const east=(x*p.cb-z*p.sb)*radius/forward
+      const south=(p.sa*meridian-p.ca*y)*radius/forward
+      const edge=Math.max(Math.abs(east),Math.abs(south))
+      if(edge>=15.5) continue
+      high=bilinear(samples,p.n,p.n*(.5+east/32),p.n*(.5+south/32),p.base)
+      blend=1-smooth(edge,10,15.5)
+      if(blend===1) return high
+      break
     }
-    const n=i+j*size
-    pixels[n]=T.DataUtils.toHalfFloat(y)
-    heights[n]=T.DataUtils.fromHalfFloat(pixels[n])
+    const u=(.5+Math.atan2(x,z)/(2*Math.PI))*w-.5
+    const v=clamp((.5-Math.asin(clamp(y,-1,1))/Math.PI)*h-.5,0,h-1.00001)
+    return mix(bilinear(global,w+1,u<0?u+w:u,v)*22000/255-11000,high,blend)
   }
-  const texture=new T.DataTexture(pixels,size,size,T.RedFormat,T.HalfFloatType)
-  texture.wrapS=texture.wrapT=T.RepeatWrapping
-  texture.magFilter=texture.minFilter=T.LinearFilter
-  texture.needsUpdate=true
-  function sample(x,z) {
-    const a=x/step,b=z/step
-    const i=Math.floor(a),j=Math.floor(b)
-    const row=(j&511)*size,next=((j+1)&511)*size,l=i&511,r=(i+1)&511
-    return T.MathUtils.lerp(T.MathUtils.lerp(heights[row+l],heights[row+r],a-i),
-      T.MathUtils.lerp(heights[next+l],heights[next+r],a-i),b-j)
+  return {height,patches}
+}
+
+// Preserve a slow local traverse at each endpoint and compress the intervening
+// distance in tour mode. The HUD and the sampled centreline use this same curve.
+export function traverseFraction(u,km,span) {
+  const edge=Math.min(.22,10/span)
+  const linear=Math.min(1,span*crossKm/Math.max(.001,km))
+  return mix(smooth(u,edge,1-edge),u,linear)
+}
+
+export function regolith(survey) {
+  const count=width*rows
+  const pixels=new Uint16Array(count)
+  const heights=new Float32Array(count)
+  const lightingData=new Uint8Array(count*4)
+  const texture=new T.DataTexture(pixels,width,rows,T.RedFormat,T.HalfFloatType)
+  const lighting=new T.DataTexture(lightingData,width,rows)
+  const vectors=new Float32Array(width*4)
+  const directionMap=new T.DataTexture(vectors,width,1,T.RGBAFormat,T.FloatType)
+  for(const t of [texture,lighting]) {
+    t.magFilter=T.LinearFilter
+    t.minFilter=T.LinearFilter
   }
-  // Shade the continuous height field rather than the triangles in the moving
-  // camera mesh. The same wrapped texels are used for suspension and lighting.
-  const pixelsRG=new Uint8Array(size*size*4)
-  const mask=size-1
-  const h=(i,j)=>heights[(i&mask)+size*(j&mask)]
-  const encode=x=>Math.round(255*T.MathUtils.clamp(x,0,1))
-  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
-    const index=(i+j*size)*4
-    const dx=(h(i+1,j)-h(i-1,j))/(2*step)
-    const dz=(h(i,j+1)-h(i,j-1))/(2*step)
-    const center=h(i,j)
-    let occlusion=0,horizon=0
-    for(let r=2;r<=64;r*=2) {
-      const curvature=(h(i-r,j)+h(i+r,j)+h(i,j+r)+h(i,j-r)-4*center)/(r*step)
-      occlusion+=Math.max(0,curvature)
-      // Direction toward the scene's key light (-.45, .65, -.65).
-      const upSun=h(i-Math.round(r*.45/.65),j-r)
-      horizon=Math.max(horizon,(upSun-center)/(step*r))
-    }
-    pixelsRG[index]=encode(.5+dx*.25)
-    pixelsRG[index+1]=encode(.5+dz*.25)
-    pixelsRG[index+2]=encode(1-Math.min(.5,occlusion*.068))
-    pixelsRG[index+3]=encode(1-T.MathUtils.smoothstep(horizon,.91,1.05))
-  }
-  const lighting=new T.DataTexture(pixelsRG,size,size)
-  lighting.wrapS=lighting.wrapT=T.RepeatWrapping
-  lighting.magFilter=T.LinearFilter
   lighting.minFilter=T.LinearMipmapLinearFilter
   lighting.generateMipmaps=true
-  lighting.needsUpdate=true
-  return {texture,sample,lighting}
+  const origin=new T.Vector2(-64,-rows*spacing/2)
+  function sample(x,z) {
+    return bilinear(heights,width,clamp((x-origin.x)/spacing,0,width-1.0001),
+      clamp((z-origin.y)/spacing,0,rows-1.0001))
+  }
+  function build(start,axis,angle,begin,end,approach,name) {
+    if(!survey) throw Error('Lunar elevation data required')
+    origin.x=begin-64
+    const span=end-begin, km=approach ? 22 : angle*radius
+    const center=new T.Vector3()
+    const away=axis.clone().negate()
+    const raw=new Float32Array(count)
+    for(let i=0;i<width;i++) {
+      const u=(i*spacing-64)/span
+      const along=traverseFraction(u,km,span)
+      const a=angle+(along-1)*km/radius
+      center.copy(start).applyAxisAngle(axis,a)
+      center.toArray(vectors,i*4)
+      // Widen the cross-track view during long time-compressed transits.
+      // Retain the common local scale inside each approach and parking area.
+      const scale=crossKm+Math.max(0,km/span-crossKm)*smooth(Math.min(u,1-u),.16,.47)
+      vectors[4*i+3]=scale
+      // Limit the high-resolution search to nearby survey squares.
+      const near=survey.patches.filter(p=>p.ca*(center.x*p.sb+center.z*p.cb)+p.sa*center.y>.99955)
+      near.sort((a,b)=>Number(b.name===name)-Number(a.name===name))
+      for(let j=0;j<rows;j++){
+        const d=(j-rows/2)*spacing*scale/radius
+        const r=1/Math.sqrt(1+d*d)
+        const metres=survey.height((center.x+away.x*d)*r,(center.y+away.y*d)*r,(center.z+away.z*d)*r,near)
+        raw[j*width+i]=metres/500
+      }
+    }
+    // Anti-alias compressed stretches of the route before sampling the wheels.
+    const filtered=new Float32Array(count)
+    for(let i=0;i<width;i++) {
+      const band=Math.min(9,Math.floor(vectors[4*i+3]*.35))
+      for(let j=0;j<rows;j++){
+        let total=0
+        for(let k=-band;k<=band;k++) total+=(band+1-Math.abs(k))*raw[clamp(j+k,0,rows-1)*width+i]
+        filtered[j*width+i]=total/((band+1)**2)
+      }
+    }
+    const encode=x=>Math.round(255*clamp(x,0,1))
+    const h=(i,j)=>heights[clamp(i,0,width-1)+width*clamp(j,0,rows-1)]
+    for(let j=0;j<rows;j++) for(let i=0;i<width;i++){
+      const index=i+j*width
+      const u=(i*spacing-64)/span
+      const compression=km*(traverseFraction(u+.01,km,span)-traverseFraction(u-.01,km,span))/(.02*span)
+      const band=Math.min(16,Math.floor(compression*.8))
+      let total=0,weights=0
+      for(let k=-band;k<=band;k++){
+        const weight=band+1-Math.abs(k)
+        total+=weight*filtered[j*width+clamp(i+k,0,width-1)]
+        weights+=weight
+      }
+      pixels[index]=T.DataUtils.toHalfFloat(total/weights)
+      heights[index]=T.DataUtils.fromHalfFloat(pixels[index])
+    }
+    for(let j=0;j<rows;j++) for(let i=0;i<width;i++){
+      const index=(i+j*width)*4
+      const dx=(h(i+1,j)-h(i-1,j))/(2*spacing)
+      const dz=(h(i,j+1)-h(i,j-1))/(2*spacing)
+      const y=h(i,j)
+      let occlusion=0,horizon=0
+      for(let r=2;r<=64;r*=2){
+        const curvature=(h(i-r,j)+h(i+r,j)+h(i,j+r)+h(i,j-r)-4*y)/(r*spacing)
+        occlusion+=Math.max(0,curvature)
+        horizon=Math.max(horizon,(h(i-Math.round(r*.45/.65),j-r)-y)/(spacing*r))
+      }
+      lightingData[index]=encode(.5+dx*.25)
+      lightingData[index+1]=encode(.5+dz*.25)
+      lightingData[index+2]=encode(1-Math.min(.5,occlusion*.068))
+      lightingData[index+3]=encode(1-smooth(horizon,.91,1.05))
+    }
+    texture.needsUpdate=lighting.needsUpdate=directionMap.needsUpdate=true
+  }
+  return {texture,lighting,directionMap,origin,sample,build}
 }
 
 // Ballistic motion in the rover's local metre frame, independent of the
@@ -100,7 +191,7 @@ export function suspension(sample) {
       if(y<=s.floor+.00008) {
         if(!state.contact) state.impact=Math.min(1,Math.max(0,slopeSpeed-state.vy)/3)
         state.y=s.floor
-        state.vy=slopeSpeed
+        state.vy=clamp(slopeSpeed,-2.6,2.6)
         state.contact=true
       } else {
         state.y=y

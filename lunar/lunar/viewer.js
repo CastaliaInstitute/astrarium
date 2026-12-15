@@ -1,3 +1,6 @@
+import {elevationSource,traverseFraction} from './regolith.js'
+import {grids} from './site-grids.js'
+import {isApollo} from './apollo-trails.js'
 import {surfaceScene} from './surface.js'
 import {createLunarRover} from '../models/lunar-rover.js'
 import * as THREE from '../vendor/three.module.js'
@@ -126,7 +129,7 @@ function leg(from,to) {
   duration=originIndex<0 ? touchdown+6 : 10+Math.min(13,length/230)
   legStart=odometer
   legEnd=legStart+driveSpeed*(duration-(originIndex<0 ? touchdown : 0))
-  surface.anchor(legEnd)
+  surface.anchor(legEnd,legStart,originIndex<0)
   elapsed=0
   complete=false
   select(false)
@@ -208,7 +211,7 @@ function tick(now) {
   const driveStart=approach ? touchdown : 0
   const u=Math.max(0,(t-driveStart)/(duration-driveStart))
   const landingFraction=approach ? 1-22/length : 0
-  const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*u*u*(3-2*u)
+  const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*traverseFraction(u,approach?22:length,legEnd-legStart)
   odometer=legStart+driveSpeed*Math.max(0,t-driveStart)
   const [y,x,air,grains]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight,dt,inspection)
   if(get('navigationDrawer').open) drawMap(y,x)
@@ -217,11 +220,13 @@ function tick(now) {
   document.body.classList.toggle('inspecting',Boolean(inspection))
   get('detailZoom').hidden=!inspection
   get('inspect').hidden=!arrived
+  get('boots').hidden=!arrived || !isApollo(sites[menu.selectedIndex][0])
+  get('boots').textContent=inspection?.boots?'Lander':'Bootprints'
   get('inspect').textContent=inspection?'Return to Nautilus':'Inspect lander'
   get('closeup').disabled=!arrived
   get('closeup').textContent=inspection?'Return to Nautilus':'Inspect at landing site'
   const destination=sites[menu.selectedIndex][0]
-  const phase=inspection?'Inspecting':flight ? flight.phase :
+  const phase=inspection?.boots?'Crew trail':inspection?'Inspecting':flight ? flight.phase :
     air>.12 ? 'Airborne' : arrived ? 'On site' : 'Driving'
   get('phase').textContent=phase+' · '+destination
   get('telemetry').textContent=inspection?'Drag to orbit · Scroll or use + / − to zoom':flight ? formatDistance(flight.height)+' altitude'+(flight.progress<1 ? ' · '+formatDistance(length*(1-frac)-22)+' downrange' : ' · Over landing zone') :
@@ -290,6 +295,9 @@ function select(center=true) {
   if (center && driving) stop()
   const [,,y,x,place,story] = sites[menu.selectedIndex]
   get('vehicle').textContent=driving ? surface.description() : sites[menu.selectedIndex][0]
+  const grid=grids[sites[menu.selectedIndex][0]]
+  get('survey').textContent='Landing site · '+grid[4].toLocaleString()+' m relative to the lunar mean radius · '+(grid[3]===512?'SLDEM2015 · 62.5 m grid':'LOLA · 125 m grid')
+  get('evaNote').hidden=!isApollo(sites[menu.selectedIndex][0])
   get('place').textContent = place
   get('story').textContent = story
   get('coords').textContent = Math.abs(y)+'°'+(y<0?'S':'N')+'  '+Math.abs(x)+'°'+(x<0?'W':'E')
@@ -360,6 +368,13 @@ get('inspect').onclick=get('closeup').onclick=()=>{
   pause()
   inspection=inspection ? null : {yaw:-.55,elevation:.36,zoom:1.04}
   get('detailZoom').hidden=!inspection
+  closePanels()
+  wake()
+}
+get('boots').onclick=()=>{
+  pause()
+  inspection=inspection?.boots ? {yaw:-.55,elevation:.36,zoom:1.04} :
+    {boots:true,yaw:-.34,elevation:1.01,zoom:1.09}
   closePanels()
   wake()
 }
@@ -454,8 +469,17 @@ async function init() {
     neutral.needsUpdate=true
     return neutral
   })
-  const [map,normalMap,displacementMap,soil] = await Promise.all([
-    ...['moon.jpg','slopes.webp','height.png'].map(file => loader.loadAsync(new URL(file,import.meta.url).href)),soilLayer])
+  const surveyData=fetch(new URL('sites.i16',import.meta.url)).then(async response=>{
+    if(!response.ok) throw Error('Lunar survey tiles unavailable')
+    const samples=new Int16Array(await response.arrayBuffer())
+    for(const [name,,lat,lon] of sites) {
+      const [y,x,base,n,height]=grids[name]
+      if(y!==lat || x!==lon || samples[base+(n*n+n)/2]!==height) throw Error('Invalid lunar grid: '+name)
+    }
+    return samples
+  })
+  const [map,normalMap,displacementMap,soil,samples] = await Promise.all([
+    ...['moon.jpg','slopes.webp','global-lola.png'].map(file => loader.loadAsync(new URL(file,import.meta.url).href)),soilLayer,surveyData])
   soil.flipY=false
   soil.wrapS=soil.wrapT=THREE.RepeatWrapping
   soil.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
@@ -465,7 +489,8 @@ async function init() {
     new THREE.MeshStandardMaterial({map,normalMap,displacementMap,
       displacementScale:relief, displacementBias:-relief/2,roughness:1}))
   scene.add(moon)
-  surface=surfaceScene({map,normalMap,displacementMap,soil},sites,label=>{
+  const survey=elevationSource(displacementMap.image,samples)
+  surface=surfaceScene({map,normalMap,displacementMap,soil,survey},sites,label=>{
     if(!driving) return
     get('vehicle').textContent=label
     if(paused) wake()

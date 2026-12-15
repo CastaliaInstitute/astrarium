@@ -57,12 +57,15 @@ button:disabled{opacity:.5}
 .inspecting #detailZoom{position:fixed;right:16px;top:105px;bottom:auto}
 .inspecting #driveHud{transform:none;left:0;right:0;margin:auto}
 @media(max-width:600px){.inspecting #driveHud{line-height:18px}}
+#boots{pointer-events:auto;padding:5px 9px;font-size:13px;color:#ffe4a4;border-color:#efc384}
+#boots:not([hidden]){position:absolute;bottom:calc(100% + 7px);left:0}
+.inspecting #boots:not([hidden]){bottom:calc(100% + 7px)}
 </style>
 <body id="world">
 <main>
 <header><small>Nautilus / Lunar tour</small><h1>The Moon</h1></header>
 <div id="status">Loading lunar terrain…</div>
-<div id="driveHud"><span id="position"></span><strong id="phase"></strong><progress id="track" max="1"></progress><span id="detailZoom" hidden><button id="detailOut" aria-label="Zoom out">−</button> <button id="detailIn" aria-label="Zoom in">+</button></span><button id="inspect" hidden>Inspect lander</button><span id="telemetry"></span></div>
+<div id="driveHud"><span id="position"></span><strong id="phase"></strong><progress id="track" max="1"></progress><span id="detailZoom" hidden><button id="detailOut" aria-label="Zoom out">−</button> <button id="detailIn" aria-label="Zoom in">+</button></span><button id="boots" hidden>Bootprints</button><button id="inspect" hidden>Inspect lander</button><span id="telemetry"></span></div>
 <footer><button id="rover">Rover</button><button id="near">Near side</button><button id="far">Far side</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></footer>
 </main>
 <details id="flightDrawer" class="ship-display front port">
@@ -106,10 +109,10 @@ button:disabled{opacity:.5}
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6m-5 0v6l-5 7.5a1.5 1.5 0 0 0 1.3 2.5h11.4a1.5 1.5 0 0 0 1.3-2.5L14 10V4M8 14h8"/></svg>
     </summary>
 <section class="display-panel"><small>Science</small>
-<h2 id="place"></h2><p id="vehicle"></p><button id="closeup" class="driveInfo" disabled>Inspect at landing site</button><p id="story"></p>
+<h2 id="place"></h2><p id="vehicle"></p><button id="closeup" class="driveInfo" disabled>Inspect at landing site</button><p id="story"></p><p id="survey"></p><p id="evaNote" hidden>At the site, choose Bootprints to examine the crew’s tread. Individual prints and paths are reconstructed. <a href="https://svs.gsfc.nasa.gov/10818/" target="_blank" rel="noopener">See orbital images of Apollo trails</a>.</p>
 <div class="mapOnly"><label>Sun angle <input type="range" min="-120" max="120" value="36" id="sun"></label></div>
 <p>Gravity · 1.62 m/s²</p>
-<p>Accelerated routes with enlarged vehicles. Spacecraft are illustrative reconstructions. Local craters, dust, tracks and equipment positions are simulated.</p>
+<p>LRO elevation data shapes the drive. Distances and relief are compressed for the tour. Footprints, fine soil, rocks, equipment positions and level display pads are simulated. <a href="https://svs.gsfc.nasa.gov/4720/">Global maps</a> · <a href="https://doi.org/10.1016/j.icarus.2015.07.039">SLDEM2015</a></p>
 <p>Models by NASA and Space Radar · <a href="./lunar/landers/credits.txt" target="_blank" rel="noopener">Credits and adaptations</a></p>
 <a href="https://science.nasa.gov/moon/missions/">NASA mission archive</a> · <a href="https://svs.gsfc.nasa.gov/4720/">LRO maps</a> · <a href="https://moonsnag.com/landing-sites">Landing coordinates</a>
 </section></details>
