@@ -350,7 +350,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           const material = node.material;
           material.map = imagery;
           material.transparent = true;
-          material.depthWrite = false;
+          material.depthWrite = Boolean(anchor.occludeSurvey);
           material.color.copy(ground.material.color);
           material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {

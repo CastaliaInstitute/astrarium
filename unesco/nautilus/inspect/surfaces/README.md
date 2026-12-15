@@ -8,3 +8,7 @@ The Taos and Mesa Verde GLBs are adaptations under [CC BY-NC-SA 4.0](https://cre
 ## Elephanta Caves
 
 [Realitycapture.in’s scan of the Main Cave panels](https://sketchfab.com/3d-models/elephanta-caves-mumbai-india-b3152003546c44e49b7e0d5bcedd6193) is distributed separately under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The preview averages vertex colours and shading normals over 28 neighbouring samples and uses meshopt compression. It retains the original 1,678,638 triangles. The simulator brightens the material for inspection.
+
+## Westminster
+
+The simulator uses a 600 × 700 sample crop from the [Environment Agency 2022 Lidar Composite via OpenTopography](https://doi.org/10.5069/G99K48GP), under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). The one-metre British National Grid surface is centred at easting 530300, northing 179550. The preview retains the full grid with meshopt compression. The simulator projects aerial imagery onto the surface at runtime.

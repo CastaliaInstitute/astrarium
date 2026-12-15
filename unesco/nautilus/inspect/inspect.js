@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=detail-1';
+import { createEarthApproach } from './earth-approach.js?v=bridge-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -303,22 +303,49 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetButton = $('street-view');
+let startBridgeView;
+let bridgeActive = false;
 if (simulator && streetButton) {
   const panel = $('street-panel');
   const panorama = $('street-panorama');
   let resumeFlight = false;
+  let autoReturn;
+  const stay = $('street-stay');
+  const close = $('street-close');
+  function cancelReturn() {
+    clearTimeout(autoReturn);
+    stay.hidden = true;
+  }
+  stay.addEventListener('click', cancelReturn);
+  startBridgeView = () => {
+    if (!navigator.onLine || !panel.hidden) return;
+    bridgeActive = true;
+    streetButton.click();
+    stay.hidden = false;
+    autoReturn = setTimeout(() => close.click(), 24000);
+  };
   streetButton.addEventListener('click', () => {
     if (!anchor || !navigator.onLine) return;
-    resumeFlight = Boolean(playlist);
-    stopMotion();
+    resumeFlight = !bridgeActive && Boolean(playlist);
+    if (!bridgeActive) stopMotion();
     const point = stopList.value === '1185' ? '51.21838,4.39835' : [anchor.lat, anchor.lon].join(',');
     const params = new URLSearchParams({ key: mapsKey, location: point, radius: '150' });
+    if (stopList.value === '426') {
+      // The bridge is a public vantage point. The property centroid lies inside the complex.
+      params.set('location', '51.50104,-0.12341');
+      params.set('radius', '30');
+      params.set('heading', '237');
+      params.set('pitch', '18');
+      params.set('fov', '76');
+    }
     if (stopList.value === '1185') params.set('heading', '260');
     panel.hidden = false;
     panorama.src = 'https://www.google.com/maps/embed/v1/streetview?' + params;
     $('street-close').focus();
   });
   $('street-close').addEventListener('click', () => {
+    cancelReturn();
+    bridgeActive = false;
     panel.hidden = true;
     panorama.src = 'about:blank';
     if (resumeFlight && paused) $('resume').click();
@@ -327,7 +354,10 @@ if (simulator && streetButton) {
   const updateConnection = () => {
     streetButton.disabled = !navigator.onLine;
     if (cityButton) cityButton.disabled = !navigator.onLine;
-    if (!navigator.onLine) exitCity();
+    if (!navigator.onLine) {
+      if (!panel.hidden) close.click();
+      exitCity();
+    }
   };
   window.addEventListener('online', updateConnection);
   window.addEventListener('offline', updateConnection);
@@ -435,7 +465,10 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   modelList.value = model?.filename || '';
   anchor = sitePlacement(id, model, stop);
   earth.locate(anchor);
-  if (streetButton) streetButton.hidden = !anchor;
+  if (streetButton) {
+    streetButton.hidden = !anchor;
+    streetButton.textContent = id === '426' ? 'Street View from Westminster Bridge' : 'Street View nearby';
+  }
   if (cityButton) cityButton.hidden = true;
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
   viewingEarth = Boolean(anchor);
@@ -493,6 +526,12 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       dispose(original);
       return;
     }
+    // Aerial photographs already include shadows. Avoid darkening steep lidar faces twice.
+    if (anchor?.occludeSurvey) original.traverse(node => {
+      if (!node.isMesh) return;
+      node.material.dispose();
+      node.material = new THREE.MeshBasicMaterial();
+    });
     if (model.objectView && id === '244') {
       original.traverse(node => {
         if (!node.isMesh) return;
@@ -680,6 +719,7 @@ function beginInspection(arrival = false) {
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
+  if (playlist?.control === 'simulator' && stopList.value === '426') startBridgeView?.();
   if (projectorControl && projection) projectorControl.disabled = false;
   if (asset) {
     flyBy();
@@ -929,7 +969,7 @@ function adaptResolution(now) {
 
 let fossilFrame;
 function render(now) {
-  if (fossils?.active) {
+  if (bridgeActive || fossils?.active) {
     if (holdUntil && fossilFrame) holdUntil += now - fossilFrame;
     fossilFrame = now;
     if (animation) animation.previous = now;
@@ -1338,6 +1378,23 @@ async function start() {
   ]);
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
+  if (simulator) {
+    // The drone reconstruction depicts Parliament but was registered over the Abbey.
+    // Keep it in the atlas only. The flight uses the actual OSGB survey window.
+    delete previews['westminster-abbey.glb'];
+    const filename = 'westminster-precinct-surface-1m.glb';
+    previews[filename] = 'surfaces/westminster.glb';
+    placements[filename] = {
+      lat: 51.49987907, lon: -.12417507, bearing: 1.4724, basis: 'Survey grid',
+      elevationMetres: 61.765, cityHeight: 107.72, cityDatum: 'Survey centre with EGM96 correction',
+      occludeSurvey: true, cityFocusMetres: [-26, -22, -100],
+    };
+    const precinct = catalog.get('426')?.models.find(model => model.filename === filename);
+    if (precinct) {
+      precinct.name = 'Palace of Westminster and Westminster Bridge';
+      precinct.terrain.window = [0, 100, 600, 700];
+    }
+  }
   if (simulator) {
     for (const site of properties) {
       for (const model of site.models) {
