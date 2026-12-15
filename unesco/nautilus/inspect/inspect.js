@@ -7,12 +7,12 @@ import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=2';
-import { landforms } from './surfaces/landforms.js?v=rock-1';
+import { landforms } from './surfaces/landforms.js?v=peaks-1';
 import { createFossilViewer } from './fossils.js?v=rock-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=brodgar-1';
+import { createEarthApproach } from './earth-approach.js?v=peaks-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1338,7 +1338,7 @@ function terrainInspection(pose, aim, progress) {
       // Approach, then continue around the feature at inspection range.
       const approach = THREE.MathUtils.smootherstep(t, 0, .59);
       pose.azimuth = anchor.viewAngle + 1.24 * (t - .5);
-      pose.elevation = THREE.MathUtils.lerp(.85, anchor.closeElevation, approach);
+      pose.elevation = THREE.MathUtils.lerp(anchor.approachElevation ?? .85, anchor.closeElevation, approach);
       const range = THREE.MathUtils.lerp(1.09, .75, approach);
       pose.distance = anchor.span / anchor.terrainScale * range * Math.max(1, .70 / camera.aspect);
       aim.set(0,.04,0);

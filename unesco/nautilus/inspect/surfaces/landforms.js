@@ -843,5 +843,251 @@ export const landforms = {
     },
     "closeElevation": 0.52,
     "landscapeNote": "Trace the edge of the sandstone outcrop where it meets the sand. The engraved panels are distributed around the mountain. Location © OpenStreetMap contributors, ODbL · node 8069353886."
+  },
+  "1012": {
+    "lat": 6.0750667,
+    "lon": 116.5587,
+    "basis": "Kinabalu · Low’s Peak",
+    "span": 1410,
+    "viewAngle": 1.37,
+    "terrainScale": 352,
+    "elevationGrid": {
+      "url": "surfaces/landform-1012.f32",
+      "width": 221,
+      "height": 221,
+      "west": 116.52805555555555,
+      "south": 6.044444444444444,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.46,
+    "landscapeNote": "Trace the edge of the granite summit plateau. Compare its smooth upper slopes with the abrupt drop into Low’s Gully. The summit is interpolated to a mapped elevation of 4,095 m within the 30 m terrain grid.",
+    "summitMetres": 4095.2,
+    "summitNode": 777468533
+  },
+  "1213": {
+    "lat": 31.1063572,
+    "lon": 102.9019889,
+    "basis": "Mount Siguniang · Yaomei Feng",
+    "span": 1840,
+    "viewAngle": -0.82,
+    "terrainScale": 460,
+    "elevationGrid": {
+      "url": "surfaces/landform-1213.f32",
+      "width": 221,
+      "height": 221,
+      "west": 102.87138888888889,
+      "south": 31.075833333333335,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.36,
+    "landscapeNote": "Trace the narrow crest south from the tallest of the four sister peaks. Snow fills the hollows below the ridge. The summit is interpolated to a mapped elevation of 6,250 m within the 30 m terrain grid.",
+    "summitMetres": 6250,
+    "summitNode": 3227322901
+  },
+  "1559": {
+    "lat": 27.9193854,
+    "lon": 108.6921395,
+    "basis": "Fanjingshan · summit ridge",
+    "span": 960,
+    "viewAngle": 0.81,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1559.f32",
+      "width": 221,
+      "height": 221,
+      "west": 108.66166666666668,
+      "south": 27.88888888888889,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.52,
+    "landscapeNote": "Look for the spine of exposed rock above the forest and follow the ridge south toward the second pinnacle. Location © OpenStreetMap contributors, ODbL · node 699700351."
+  },
+  "1403": {
+    "lat": 6.7400219,
+    "lon": 126.1818812,
+    "basis": "Mount Hamiguitan · summit",
+    "span": 1250,
+    "viewAngle": -0.9,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1403.f32",
+      "width": 221,
+      "height": 221,
+      "west": 126.15138888888889,
+      "south": 6.709444444444444,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.56,
+    "landscapeNote": "Follow the forested ridge. Compare the texture of the canopy on the exposed crest with the sheltered ravines below. The summit is interpolated to a mapped elevation of 1,620 m within the 30 m terrain grid.",
+    "summitMetres": 1620,
+    "summitNode": 332020283
+  },
+  "225": {
+    "lat": 41.7673317,
+    "lon": 23.3988444,
+    "basis": "Pirin · Vihren",
+    "span": 1470,
+    "viewAngle": 1.66,
+    "terrainScale": 368,
+    "elevationGrid": {
+      "url": "surfaces/landform-225.f32",
+      "width": 221,
+      "height": 221,
+      "west": 23.368333333333336,
+      "south": 41.73666666666667,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.39,
+    "landscapeNote": "Trace the pale marble ridge past the summit and compare the steep headwalls with the bowl-shaped glacial hollows. The summit is interpolated to a mapped elevation of 2,914 m within the 30 m terrain grid.",
+    "summitMetres": 2914,
+    "summitNode": 274078063
+  },
+  "100": {
+    "lat": 43.1281152,
+    "lon": 19.0346551,
+    "basis": "Durmitor · Bobotov Kuk",
+    "span": 1510,
+    "viewAngle": -0.58,
+    "terrainScale": 378,
+    "elevationGrid": {
+      "url": "surfaces/landform-100.f32",
+      "width": 221,
+      "height": 221,
+      "west": 19.004166666666666,
+      "south": 43.097500000000004,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.46,
+    "landscapeNote": "Look for steep ribs of limestone and the hollows between the ridges. The neighbouring summit to the northwest is Bezimeni vrh. The summit is interpolated to a mapped elevation of 2,523 m within the 30 m terrain grid.",
+    "summitMetres": 2523,
+    "summitNode": 26862595
+  },
+  "814": {
+    "lat": 15.3184146,
+    "lon": -61.2944251,
+    "basis": "Dominica · Boiling Lake",
+    "span": 370,
+    "viewAngle": -0.35,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-814.f32",
+      "width": 221,
+      "height": 221,
+      "west": -61.325,
+      "south": 15.287777777777777,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.92,
+    "landscapeNote": "Look for the pale pool in the volcanic basin. Steam rises where water is heated beneath the surface. Lake outline © OpenStreetMap contributors, ODbL · way 222116259."
+  },
+  "120": {
+    "lat": 27.9880614,
+    "lon": 86.92521,
+    "basis": "Sagarmatha · Mount Everest",
+    "span": 2120,
+    "viewAngle": -0.41,
+    "terrainScale": 530,
+    "elevationGrid": {
+      "url": "surfaces/landform-120.f32",
+      "width": 221,
+      "height": 221,
+      "west": 86.89472222222223,
+      "south": 27.9575,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.29,
+    "landscapeNote": "Follow the ridge from the South Summit to the main summit. Look down the southwest face toward the ice of the Western Cwm. The summit is interpolated to a mapped elevation of 8,849 m within the 30 m terrain grid.",
+    "approachElevation": 0.49,
+    "summitMetres": 8848.86,
+    "summitNode": 164979149
+  },
+  "335": {
+    "lat": 30.3760768,
+    "lon": 79.9701154,
+    "basis": "Nanda Devi · main summit",
+    "span": 1780,
+    "viewAngle": 2.1,
+    "terrainScale": 445,
+    "elevationGrid": {
+      "url": "surfaces/landform-335.f32",
+      "width": 221,
+      "height": 221,
+      "west": 79.93944444444445,
+      "south": 30.345555555555553,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.49,
+    "landscapeNote": "Look across the sharp crest into the glacial basin encircled by the mountains of the Nanda Devi Sanctuary. The summit is interpolated to a mapped elevation of 7,816 m within the 30 m terrain grid.",
+    "summitMetres": 7816,
+    "summitNode": 299492171
+  },
+  "765": {
+    "lat": 56.0564183,
+    "lon": 160.6422989,
+    "basis": "Kamchatka · Klyuchevskaya Sopka",
+    "span": 2320,
+    "viewAngle": 1.03,
+    "terrainScale": 580,
+    "elevationGrid": {
+      "url": "surfaces/landform-765.f32",
+      "width": 221,
+      "height": 221,
+      "west": 160.59666666666666,
+      "south": 56.02583333333334,
+      "lonStep": 0.00041666666666666664,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.66,
+    "landscapeNote": "Look into the crater and follow the channels radiating down the volcanic cone. Eruptions change the rim, so this view retains the elevation survey surface. Location © OpenStreetMap contributors, ODbL · node 244373306.",
+    "shadowLift": true
+  },
+  "701": {
+    "lat": 5.968829,
+    "lon": -62.5361495,
+    "basis": "Canaima · Angel Falls",
+    "span": 1240,
+    "viewAngle": 1.63,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-701.f32",
+      "width": 221,
+      "height": 221,
+      "west": -62.56666666666667,
+      "south": 5.938333333333333,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.34,
+    "landscapeNote": "Follow the stream to the brink of the table mountain and look down the cliff into the forest. The imagery records the landscape at one moment, including seasonal changes in flow. Location © OpenStreetMap contributors, ODbL · node 366604035."
+  },
+  "419": {
+    "lat": 49.5940076,
+    "lon": -57.7838788,
+    "basis": "Newfoundland · Gros Morne Mountain",
+    "span": 2100,
+    "viewAngle": -2.1,
+    "terrainScale": 525,
+    "elevationGrid": {
+      "url": "surfaces/landform-419.f32",
+      "width": 221,
+      "height": 221,
+      "west": -57.81444444444445,
+      "south": 49.56333333333333,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.48,
+    "landscapeNote": "Compare the broad flat mountaintop with the steep-sided valleys carved into the plateau by ice. The summit is interpolated to a mapped elevation of 806 m within the 30 m terrain grid.",
+    "summitMetres": 806,
+    "summitNode": 4207809160
   }
 };

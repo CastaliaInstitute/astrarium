@@ -140,6 +140,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const contactMap = { value: null }, contactScale = { value: 0 };
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
+  const shadowLift = {value:false};
   const lampGain = {value:1};
   const rakingLight = {value:0};
   const canyonScale = { value:0 };
@@ -158,7 +159,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { palace, contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
+    Object.assign(shader.uniforms, { shadowLift, palace, contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -168,6 +169,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
+      uniform bool shadowLift;
       uniform float lampGain;
       uniform float rakingLight;
       uniform float palace, contactScale, ledgeScale, cliffScale, canyonScale;
@@ -198,6 +200,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
       ].join('\n')).replace('#include <map_fragment>', aerialFragment.replace('diffuseColor *= aerial;', `
+        if (shadowLift) {
+          // Expose dark lava in the merged aerial mosaic. Retain the snow highlights.
+          float luma = dot(aerial.rgb,vec3(.2126,.7152,.0722));
+          float slope = dot(normalize(terrainNormal),normalize(vec3(.6,.7,-.4)));
+          aerial.rgb *= (1. + 20./(1.+luma*75.))*(.84+.29*slope);
+          aerial.rgb /= 1. + .46*aerial.rgb;
+        }
         if (contactScale > 0.) {
           vec2 local = terrainPoint.xz * vec2(1., -1.) * contactScale + .5;
           aerial.rgb *= 1. - .84 * texture2D(contactMap,local).r;
@@ -745,6 +754,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       });
     }
     rakingLight.value = anchor.bankView ? (["16892","16893","16894"].includes(anchor.earthwork) ? 14 : 5) : (anchor.earthwork || anchor.park) ? 3.6 : 0;
+    shadowLift.value = !!anchor.shadowLift;
     lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     palace.value = anchor.cliffPalace ? 1 : 0;
