@@ -275,6 +275,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
+      if (anchor.court) {
+        // Carry the same recessed floor into preloaded and direct visits.
+        const court = anchor.court;
+        const dx = Math.abs(positions.getX(i) * modelMetres - court.x);
+        const dz = Math.abs(positions.getZ(i) * modelMetres - court.z);
+        const edge = court.radius ? Math.hypot(dx,dz) - court.radius :
+          Math.max(dx - court.halfX, dz - court.halfZ);
+        relief -= (court.depth + .08) * (1 - smoothstep(edge, -.02, .65)) / modelMetres;
+      }
       if (survey?.scanSurface && Number.isFinite(anchor.ledgeMetres)) {
         // The occupation floor is above the apron. Lower the map beneath the
         // sloping scan so the floor plane cannot slice through the foreground.

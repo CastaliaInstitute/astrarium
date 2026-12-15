@@ -6,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=machu-1';
+import { createEarthApproach } from './earth-approach.js?v=courts-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -869,7 +869,7 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
   const floor = model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
-    model.douro ? min.y : model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
+    location?.court ? min.y + location.court.depth / sphere.radius : model.douro ? min.y : model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
   const metres = location?.metresPerUnit ?? (metric ? sphere.radius : 130);
@@ -1142,6 +1142,19 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'tiwanaku') {
+    const close = approach * (1 - depart);
+    const track = unit(local, 3, 15);
+    pose.azimuth = .82 + 1.2 * pass;
+    pose.elevation = .98 - .33 * close;
+    pose.distance = THREE.MathUtils.lerp(3.16, .69 - .16 * track, close) * Math.max(1, .8 / camera.aspect);
+    aim.set((.29 + .39 * track) * close, -.012, .01);
+  } else if (asset?.userData.monument === 'caral') {
+    const close = approach * (1 - depart);
+    pose.azimuth = -.83 + 1.68 * pass;
+    pose.elevation = .93 - .43 * close;
+    pose.distance = THREE.MathUtils.lerp(3.25, 1.17, close) * Math.max(1, .86 / camera.aspect);
+    aim.set(.07, -.052, close * (.42 - .54 * pass));
   } else if (asset?.userData.monument === 'paharpur') {
     const close = approach * (1 - depart);
     pose.azimuth = Math.PI + .22 - 1.45 * pass;
@@ -1854,6 +1867,10 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['567','tiwanaku','Tiwanaku · Kalasasaya and the sunken temple',-16.554772,-68.673215,'155719387 and 74154904','https://whc.unesco.org/en/list/567/',
+        'Follow the eastern steps at Kalasasaya, then look across to the lower court surrounded by 48 sandstone pillars. Mapped walls are aligned approximately to the aerial image. Pillar shapes, colours, elevations and the central stones are illustrative.'],
+      ['1269','caral','Caral · Great Pyramid and circular plaza',-10.890552,-77.521663,'184350535 and 551337981','https://www.gob.pe/10734-ciudad-sagrada-de-caral',
+        'Follow the stairs from the sunken circular plaza up the main pyramid. The central rise is about 29 m. This study uses the mapped footprint aligned approximately to the aerial image. Terraces, stair counts, summit rooms and finishes are illustrative.'],
       ['322','paharpur','Paharpur · Somapura Mahavihara',25.03122615,88.97689616,'397276965 and 1421924783','https://whc.unesco.org/en/list/322/',
         'Trace the cross-shaped shrine through three terraces, then look out to the enclosing ring of 177 cells. The shrine footprint and smaller ruins follow mapped outlines. The upper tiers, cell divisions, wall heights and brick colours are illustrative.'],
       ['1502','nalanda','Nalanda · monastery courtyards',25.137159,85.44298665,'76585088–76585106','https://www.isro.gov.in/media_isro/pdf/Publications/book/Atlasfinal28pril_2023spread.pdf#page=19',
@@ -1888,6 +1905,12 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'tiwanaku') Object.assign(placements[filename], {
+        surveyGround:true, court:{x:76.22,z:1,halfX:15,halfZ:17,depth:2.4}
+      });
+      if (slug === 'caral') Object.assign(placements[filename], {
+        bearing:26.3,surveyGround:true,court:{x:7.5,z:35.745,radius:14,depth:2.4}
+      });
       if (slug === 'machu') placements[filename] = machu;
       if (slug === 'chankillo') placements[filename] = ridge;
       if (slug === 'tikal') placements[filename].bearing = 8.5;
