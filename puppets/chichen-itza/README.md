@@ -6,6 +6,17 @@ The route leaves the simulator’s Colorado origin (40.3356, −105.585), flies 
 
 The 236-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
 
+## The expedition crew
+
+| Friend | Role | Wordless invitation for a facilitator |
+| --- | --- | --- |
+| Bruno | Field archaeologist | Look along a course of stones. Trace its shape in the air and wait for a child to find the next one. Leave the ruins untouched. |
+| Mimo | Natural scientist | Look closely through a hand lens. Compare the outline of a leaf with its shadow. |
+| Pip | Percussionist | Hold a hand above the drum and listen. Offer the next turn to a child. |
+| Lula | Aerial scout | Follow the dragonfly with one finger. Let the child point out where she settles. |
+
+These are invitations for live play. The digital costumes attach to the existing puppet pivots. The field brush, lens and tambourine are put away for the ball game. The printable kit covers the original puppets.
+
 ## Controls for adults
 
 Tap or press Space to pause or resume. Drag to orbit, pinch or scroll to zoom, and use Shift-drag or right-drag to pan. Tap to return to the sequence. Press V to toggle Spanish speech if the browser has a suitable voice. Use H for a clear projection with attribution provided alongside the installation.
