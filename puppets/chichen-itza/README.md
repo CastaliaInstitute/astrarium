@@ -4,7 +4,7 @@
 
 The route leaves the simulator’s Colorado origin (40.3356, −105.585), flies a great-circle arc to the [former MM74 airport](https://ourairports.com/airports/MM74/runways.html) (20.689730, −88.566817), and descends to its approximate historical location. The runway direction follows a present-day corridor. Its visible 800 × 28 m strip and connections to the entrance are illustrative. Modern structures across that strip are omitted. This blends historical and present-day geography for storytelling and is unsuitable for navigation.
 
-The 212-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
+The 236-second sequence compresses flight and the aerial views of the walk. Trip distance over a spherical Earth is approximately 2,715 km. The plotted 888 m path includes a detour to the southwest rim and continues along the causeway toward El Castillo. The group joins the marked route after leaving the ship. Character heights are artistic choices held constant. Nautilus uses the simulator’s 14.35 feet per model unit and existing length factor. Camera cuts, altitude and departure landscape are illustrative.
 
 ## Controls for adults
 
@@ -15,8 +15,13 @@ Tap or press Space to pause or resume. Drag to orbit, pinch or scroll to zoom, a
 | 0, 1, 2 | Boarding, flight, landing |
 | 3, 4, 5 | Walk, cenote approach, final causeway |
 | 6 | Spring equinox and sunset |
+| 7 | Great Ball Court |
 | A, R, C, T | Aerial overview, runway, cenote, temple |
 | Left and right | Move five seconds |
+
+## Great Ball Court
+
+[Watch the rally](https://astrarium.castalia.institute/puppets/chichen-itza/?view=ballgame). At 2:24 the camera cuts from the causeway to the court for 24 seconds. Pip, Mimo and Bruno pass a dark rubber ball with their hips while Lula follows it. The twelve passes, single bounces, slow motion and shared celebration are a cooperative children's interpretation. The staging, rings and playing surface are illustrative. The cutaway adds no distance to the plotted walk.
 
 ## March equinox
 
