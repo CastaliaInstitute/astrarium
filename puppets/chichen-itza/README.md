@@ -37,7 +37,7 @@ For a live telling, print the cue sheet before starting. Select **Con Mar** for 
 | Friend | Role | Wordless invitation for a facilitator |
 | --- | --- | --- |
 | Bruno | Field archaeologist | Look along a course of stones. Trace its shape in the air and wait for a child to find the next one. Leave the ruins untouched. |
-| Mimo | Natural scientist | Look closely through a hand lens. Compare the outline of a leaf with its shadow. |
+| Mimo | Robot natural scientist | Look closely through a hand lens. Compare the outline of a leaf with its shadow. |
 | Pip | Percussionist | Hold a hand above the drum and listen. Offer the next turn to a child. |
 | Lula | Aerial scout | Follow the dragonfly with one finger. Let the child point out where she settles. |
 

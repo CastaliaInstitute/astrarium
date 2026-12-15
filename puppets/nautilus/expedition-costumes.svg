@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190mm" height="248mm" viewBox="0 0 190 248" font-family="Arial,sans-serif" fill="#193a3a">
+<title>First Flights · Expedition costume templates</title>
+<rect width="190" height="248" fill="white"/>
+<text x="6" y="10" font-size="3.3" letter-spacing=".65">FIRST FLIGHTS   /   ADULT WORKSHOP</text>
+<text x="6" y="22" font-weight="bold" font-size="8">Expedition costumes</text>
+<g font-size="3.6">
+<text x="6" y="30">Print at actual size. Measure the bar first. Cut solid outlines from thin felt or paper.</text>
+<text x="6" y="36">Trace the dashed details in fabric colour. Keep adhesive clear of joints and suspension cords.</text>
+<path stroke="#193a3a" stroke-width=".45" d="M7 42v4m0-2h50m0-2v4"/>
+<text x="62" y="45">50 mm</text>
+<g stroke="#253c40" stroke-width=".32" stroke-linejoin="round">
+<g transform="translate(49 86) scale(1 -1)">
+<path id="bruno" fill="#dbac75" d="M-37 15 Q-40 16 -37 19 L-21 20 -17 33 Q-10 36 0 33 Q10 36 17 33 L21 20 37 19 Q40 16 37 15 Z"/>
+<path d="M-21 20 H21 M-19 24 H19" fill="none" stroke-dasharray="1 1"/>
+</g>
+<g transform="translate(49 128) scale(1 -1)">
+<path id="pip" fill="#e8876d" d="M-27 15 Q-33 24 -16 29 Q-4 33 1 28 L1 21 Q-2 16 -6 15 Z"/>
+<path d="M-27 18 L-5 18" fill="none" stroke-dasharray="1 1"/>
+</g>
+<g transform="translate(49 151) scale(1 -1)">
+<rect id="mimo" x="-23" y="-11" width="46" height="24" rx="12" fill="#155557"/>
+<rect x="-21" y="-9" width="42" height="20" rx="10" fill="#102e38"/>
+<g fill="#fff6cd" stroke="none"><rect x="-14" y="-2" width="6" height="10" rx="3"/><rect x="8" y="-2" width="6" height="10" rx="3"/></g>
+<path d="M-4 -3 Q0 -7 4 -3" stroke="#8edac4" stroke-width="1.45" fill="none"/>
+</g>
+<g transform="translate(25 187)">
+<path id="lula" fill="#99d6cd" d="M0 -3 Q14 -7 34 -4 Q40 0 34 4 Q14 7 0 3 Z"/>
+<path d="M0 0 H36 M8 0 L14 -4 M8 0 L14 4 M19 0 L25 -4 M19 0 L25 4" fill="none" stroke-dasharray="1 1"/>
+</g>
+</g>
+<g font-size="5" font-weight="bold">
+<text x="97" y="58">Bruno · Field hat</text>
+<text x="97" y="101">Pip · Percussionist’s beret</text>
+<text x="97" y="139">Mimo · Robot visor</text>
+<text x="97" y="177">Lula · Wing colour</text>
+</g>
+<text x="97" y="66">Centre the brim 12 mm above the eyes.</text>
+<text x="97" y="72">Keep both ear tips visible above the brim.</text>
+<text x="97" y="78">Leave the paired bridle holes free.</text>
+<text x="97" y="109">Fit on the fixed ear side only. Align the left</text>
+<text x="97" y="115">end about 27 mm left of the face centre.</text>
+<text x="97" y="121">Keep the movable ear’s swing clear.</text>
+<text x="97" y="147">Paint the raised panel deep teal. Centre</text>
+<text x="97" y="153">the cream eyes 22 mm apart. Leave both</text>
+<text x="97" y="159">suspension holes clear of paint.</text>
+<text x="97" y="185">Trace onto each of the four wing backs.</text>
+<text x="97" y="191">Start 8 mm out from the hinge centre.</text>
+<text x="97" y="197">Mirror left and right. Keep the tips clear.</text>
+<path d="M6 208H184" stroke="#88a7a2" stroke-width=".45"/>
+<text x="6" y="219" font-size="5" font-weight="bold">Rehearse with the costume fitted</text>
+<text x="6" y="227">Use removable fabric tabs on flat areas. Check the cords from both sides before lifting.</text>
+<text x="6" y="233">Balance over the table, repeat each gesture 20 times and record any rubbing or drift.</text>
+<text x="6" y="239">Adult-operated prototypes. Keep loose materials and strings out of children’s reach.</text>
+</g></svg>
