@@ -244,5 +244,36 @@ export const districts = {
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_12County_B22/TIFF/USGS_1M_16_x25y479_WI_12County_B22.tif",
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WI_12County_B22/TIFF/USGS_1M_16_x24y479_WI_12County_B22.tif"
     ]
+  },
+  "14965": {
+    "lon": -118.2944155,
+    "lat": 34.1000081,
+    "url": "surfaces/district-14965.f32",
+    "west": -118.30093184002163,
+    "south": 34.09461217781765,
+    "lonStep": 1.0860566702711704e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_LosAngeles_B23/TIFF/USGS_1M_11_x38y378_CA_LosAngeles_B23.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_LosAngeles_B23/TIFF/USGS_1M_11_x37y378_CA_LosAngeles_B23.tif"
+    ]
+  },
+  "14966": {
+    "lon": -111.8455594,
+    "lat": 33.6063894,
+    "url": "surfaces/district-14966.f32",
+    "west": -111.8520381902764,
+    "south": 33.60099347781765,
+    "lonStep": 1.0797983794010026e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/AZ_MaricopaPinal_2020_B20/TIFF/USGS_1M_12_x42y372_AZ_MaricopaPinal_2020_B20.tif"
+    ]
   }
 };

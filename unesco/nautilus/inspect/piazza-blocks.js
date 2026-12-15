@@ -15,7 +15,33 @@ function pattern(roof, style) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fffdf8',0,0,128,128);
-  if(style==='taliesin' && !roof){
+  if(style==='hollyhock'){
+    rect('#f6eee2',0,0,128,128);
+    rect('#b8aa9d',0,4,128,27);
+    for(let x=0;x<128;x+=32){
+      rect('#e4dac9',x+1,5,30,23);
+      rect('#b3a798',x+14,7,4,20);
+      for(let j=0;j<3;j++)rect('#c7bba7',x+6+j*2,8+j*5,20-j*4,3);
+      rect('#483b32',x+3,46,26,52);
+      rect('#404140',x+5,48,22,48);
+      rect('#8b775d',x+15,48,2,48);
+      rect('#8b775d',x+5,58,22,2);
+    }
+    rect('#b1a392',0,99,128,5);
+  }else if(style==='desert'){
+    if(roof){
+      for(let x=0;x<128;x+=32)rect('#954d37',x,0,3,128);
+      rect('#943b24',0,0,128,4);
+    }else{
+      rect('#d1bda6',0,0,128,128);
+      for(let i=0;i<125;i++){
+        ctx.fillStyle=['#886659','#a2806a','#8b7665','#d7b399'][i%4];
+        ctx.beginPath();ctx.ellipse(i*47%128,i*i*13%127,4+i%7,3+i%4,i*.3,0,Math.PI*2);ctx.fill();
+      }
+      rect('#75382b',0,0,128,46);
+      for(let x=0;x<128;x+=32)rect('#34383c',x+2,6,28,36);
+    }
+  }else if(style==='taliesin' && !roof){
     // Illustrative limestone base and timber-framed ribbon windows.
     for(let row=0;row<16;row++){
       for(let x=-(row%2)*12;x<128;x+=24)
@@ -112,7 +138,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   const chapel={14661:120248909,14662:120248309,14664:130922311,14665:92060042}[site];
   // Illustrative finishes only. Positions and outlines come from the survey.
   const ruin=+site===353 || +site===3531;
-  const style = ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
+  const style = +site===14966 ? 'desert' : ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
   const plaster=+site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
@@ -139,7 +165,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     if(parts)classical={parts,grade};
     const gradeAt=i=>estate ? 0 : ruin && id!==182794442 ? base[i] : grade;
     const floors=Math.max(1,levels);
-    color.set(estate ? 0xc49a68 : parts ? 0xb76c50 : id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
+    color.set(+site===14965 ? 0xe6cda3 : +site===14966 ? 0xffefde : estate ? 0xc49a68 : parts ? 0xb76c50 : id>=335689527 && id<=335689537 ? 0xb06650 : id===82291009 ? 0xe9d1ac : plaster[id%plaster.length]);
     for (const ring of rings) {
       for (let k=0;k<ring.length;k++) {
         const a=ring[k], b=ring[(k+1)%ring.length];
@@ -148,11 +174,15 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const n=ruin ? length/2.8 : id===chapel || id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
           const y=high ? (estate ? points[i][2] : h)+gradeAt(i) : base[i]-1.5;
-          put(walls,points[i][0],y,points[i][1],estate ? (points[i][0]+points[i][1])/3 : i===a?0:n,estate ? y/3 : ruin ? y/2.3 : (y-grade)*floors/h,high?1:.52);
+          const column=id===420183337 && Math.floor(z/3)!==Math.floor(Z/3);
+          const wallY=id===420183337 && !column && !high ? points[i][2]-.26 : y;
+          const v=id===6246565 || +site===14966 ? 1+(wallY-points[i][2])/Math.max(3,points[i][2]-base[i]) :
+            estate ? y/3 : ruin ? y/2.3 : (y-grade)*floors/h;
+          put(walls,points[i][0],wallY,points[i][1],estate ? (points[i][0]+points[i][1])/3 : i===a?0:n,v,high?1:.52);
         }
       }
     }
-    color.set(estate ? 0x716153 : tiles[id%tiles.length]);
+    color.set(+site===14965 ? 0xbba78b : +site===14966 ? 0xf0dbbf : estate ? 0x716153 : tiles[id%tiles.length]);
     for (const i of tris) {
       const [x,z,h]=points[i];
       put(roofs,x,h+gradeAt(i),z,x/3,z/3,1);
@@ -171,7 +201,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     }
     geometry.computeVertexNormals();
     group.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({
-      map:pattern(values===roofs,estate && values===walls ? "taliesin" : style),side:THREE.DoubleSide,vertexColors:true
+      map:pattern(values===roofs,+site===14965 && values===walls ? "hollyhock" : +site===14964 && values===walls ? "taliesin" : style),side:THREE.DoubleSide,vertexColors:true
     })));
   }
   if(trees){
@@ -491,7 +521,7 @@ function forest(peaks,metres,sample,site){
   // Each branch tier has a hanging, irregular lower margin.
   for(let layer=0;layer<9;layer++){
     const t=layer/9;
-    const profile=[150,14963,14964].includes(+site) ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
+    const profile=[150,14963,14964,14965,14966].includes(+site) ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
     const w=profile*(.91+.17*random());
     const start=vertices.length/3;
     for(let j=0;j<=12;j++){
