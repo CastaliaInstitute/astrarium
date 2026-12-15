@@ -254,6 +254,8 @@ function siteImagery(lat, lon, model, span) {
 // Flight targets inside extensive properties. Preserve the catalog reference
 // point and prefer the survey origin whenever a registered model is available.
 const landmarks = {
+  // UNESCO component 1723-003, https://whc.unesco.org/en/list/1723/maps/
+  '1723': [-29.522, 31.086, 'Sibhudu Cave', 395],
   '286': [41.90222, 12.45333, 'St Peter’s Basilica', 465],
   // OpenStreetMap feature centres, © OpenStreetMap contributors (ODbL).
   '278': [32.543706, 44.422544, 'Original Ishtar Gate site', 290], // way 1229757668
