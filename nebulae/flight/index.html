@@ -578,6 +578,8 @@ function start() {
     uniform vec2 focal;
     uniform float nearDistance;
     uniform mat3 modelRotation;
+    uniform highp int materialMode;
+    uniform sampler2D lunarHeight;
     uniform vec4 launchShadowPlane;
     uniform vec3 launchShadowSun;
     out vec3 rockSurface;
@@ -587,7 +589,14 @@ function start() {
     flat out vec3 viewDirection;
     flat out float radiusKm;
     void main() {
-      vec3 position = asteroid.xyz + modelRotation * surface * asteroid.w;
+      float radialScale = 1.0;
+      if (materialMode == 15) {
+        vec2 uv = vec2(0.5 + atan(surface.y, surface.x) / 6.2831853,
+                       0.5 - asin(clamp(surface.z, -1.0, 1.0)) / 3.14159265);
+        // LOLA height.png encodes -11 to +11 km around the mean radius.
+        radialScale += (textureLod(lunarHeight, uv, 0.0).r - 0.5) * 22.0 / 1737.4;
+      }
+      vec3 position = asteroid.xyz + modelRotation * surface * (asteroid.w * radialScale);
       if (launchShadowPlane.w != 0.0) {
         float above = dot(position, launchShadowPlane.xyz) - launchShadowPlane.w;
         position -= launchShadowSun * max(0.0, above);
@@ -612,8 +621,9 @@ function start() {
     flat in vec3 surfaceNormal;
     flat in vec3 viewDirection;
     flat in float radiusKm;
-    uniform int materialMode;
+    uniform highp int materialMode;
     uniform vec3 planetColor;
+    uniform sampler2D lunarSlopes;
     uniform sampler2D planetMap;
     uniform sampler2D earthObservationMap;
     uniform vec3 launchLight;
@@ -706,6 +716,18 @@ function start() {
           return;
         }
         vec3 normal = normalize(rockSurface);
+        if (materialMode == 15) {
+          vec2 uv = vec2(0.5 + atan(normal.y, normal.x) / 6.2831853,
+                         0.5 - asin(clamp(normal.z, -1.0, 1.0)) / 3.14159265);
+          vec3 east = normalize(vec3(-normal.y, normal.x, 0.000001));
+          vec3 north = cross(normal, east);
+          vec3 slope = texture(lunarSlopes, uv).rgb * 2.0 - 1.0;
+          vec3 n = normalize(modelRotation * mat3(east, north, normal) * slope);
+          float incidence = dot(modelRotation * normal, sunDirection);
+          float diffuse = max(0.0, dot(n, sunDirection)) * smoothstep(-0.025, 0.025, incidence);
+          color = vec4(texture(planetMap, uv).rgb * (0.10 + 1.05 * sqrt(diffuse)), 1.0);
+          return;
+        }
         if (materialMode == 3) {
           color = vec4(planetColor * (0.84 + 0.16 * abs(dot(normal, normalize(vec3(1.0, 0.45, 0.2))))), 1.0);
           return;
@@ -748,7 +770,7 @@ function start() {
   gl.useProgram(program);
   const uniforms = Object.fromEntries(
     ["right", "up", "forward", "camera", "focal", "nearDistance", "materialMode", "planetColor", "planetMap", "modelRotation", "launchLight",
-      "launchShadowPlane", "launchShadowSun", "earthRotation", "earthObservationMap", "engineOpacity"]
+      "launchShadowPlane", "launchShadowSun", "earthRotation", "earthObservationMap", "engineOpacity", "lunarHeight", "lunarSlopes"]
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
   const instances = gl.createBuffer();
@@ -1500,6 +1522,38 @@ function start() {
     });
     image.src = planetImages[planet.name];
   }
+  // Keep the small embedded disk until the Moon is large enough to resolve relief.
+  let lunarMaps, lunarGeometry, lunarRequested = false;
+  function loadLunarMaps() {
+    lunarRequested = true;
+    const root = location.pathname.startsWith('/nebulae/flight/')
+      ? '/lunar/lunar/' : 'https://astrarium.castalia.institute/lunar/lunar/';
+    Promise.all(['moon.jpg', 'slopes.webp', 'height.png'].map(async file => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.src = root + file;
+      await image.decode();
+      if (image.width > gl.getParameter(gl.MAX_TEXTURE_SIZE)) {
+        const small = document.createElement('canvas');
+        small.width = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        small.height = small.width / 2;
+        small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
+        return small;
+      }
+      return image;
+    })).then(images => {
+      lunarMaps = images.map(image => {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        return tex;
+      });
+      lunarGeometry = meshGeometry(sphereTriangles(6));
+      if (animation === undefined) draw();
+    }).catch(error => console.warn('Lunar relief unavailable', error));
+  }
   const earthObservationTexture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, earthObservationTexture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -2210,6 +2264,12 @@ function start() {
   }
 
   function livePose() {
+    if (mode.get("view") === "moon") {
+      const origin = center(moon.index);
+      const sunlight = unit(scale(origin, -1));
+      const radial = unit(add(sunlight, scale(cross([0,0,1], sunlight), 0.8)));
+      return {position: add(origin, scale(radial, 5500 / kmPerAu)), forward: scale(radial, -1)};
+    }
     const home = center(earth.index);
     const sunward = unit(scale(home, -1));
     const offset = scale(unit(add(sunward, [0, 0, 0.45])), 14000 / kmPerAu);
@@ -3409,7 +3469,23 @@ function start() {
       gl.drawArraysInstanced(gl.TRIANGLES, 0, shape.vertices.length / 3, shape.visible.length / 4);
     }
     for (const {planet, relative, radius} of planets) {
-      const geometry = planet.name === "earth" ? earthGlobeGeometry : planetGeometry;
+      const closeMoon = planet.name === "moon" && focal * radius / Math.hypot(...relative) >= 12;
+      if (closeMoon && !lunarRequested) loadLunarMaps();
+      const lunar = closeMoon && lunarGeometry;
+      const geometry = lunar || (planet.name === "earth" ? earthGlobeGeometry : planetGeometry);
+      if (lunar) {
+        // Approximate synchronous orientation in ecliptic coordinates.
+        const near = unit(subtract(center(earth.index), center(moon.index)));
+        const east = unit(cross([0,0,1], near));
+        gl.uniformMatrix3fv(uniforms.modelRotation, false, [...near, ...east, ...cross(near, east)]);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, lunarMaps[1]);
+        gl.uniform1i(uniforms.lunarSlopes, 2);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, lunarMaps[2]);
+        gl.uniform1i(uniforms.lunarHeight, 3);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       gl.bindVertexArray(geometry.vao);
       if (planet.name === "earth") {
         gl.uniform1f(uniforms.earthRotation, (earthRotationAtEpoch + days * 1.0027378) % 1);
@@ -3418,12 +3494,13 @@ function start() {
         gl.uniform1i(uniforms.earthObservationMap, 1);
         gl.activeTexture(gl.TEXTURE0);
       }
-      gl.uniform1i(uniforms.materialMode, planet.name === "earth" && planet.texture ? 12 :
+      gl.uniform1i(uniforms.materialMode, lunar ? 15 : planet.name === "earth" && planet.texture ? 12 :
         planet.name === "sun" ? 3 : planet.texture ? 2 : 1);
       gl.uniform3fv(uniforms.planetColor, planet.color);
-      gl.bindTexture(gl.TEXTURE_2D, planet.texture || baseTexture);
+      gl.bindTexture(gl.TEXTURE_2D, lunar ? lunarMaps[0] : planet.texture || baseTexture);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([...relative, radius]));
       gl.drawArraysInstanced(gl.TRIANGLES, 0, geometry.vertices.length / 3, 1);
+      if (lunar) gl.uniformMatrix3fv(uniforms.modelRotation, false, identityRotation);
     }
     gl.uniform1i(uniforms.materialMode, 4);
     for (const {station, state, relative} of stations) {
