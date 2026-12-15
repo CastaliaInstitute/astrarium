@@ -59,8 +59,16 @@ export function createLunarRover() {
   function rod(a,b,r,mat) {
     const start = new T.Vector3(...a), end = new T.Vector3(...b)
     const mid = start.clone().lerp(end,.5)
+    const length=start.distanceTo(end)
     const tube = part(chassis,new T.CylinderGeometry(r,r,start.distanceTo(end),12),mat,...mid)
-    tube.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize())
+    const up=new T.Vector3(0,1,0)
+    function connect(hub){
+      tube.position.copy(start).lerp(hub,.5)
+      tube.scale.y=start.distanceTo(hub)/length
+      tube.quaternion.setFromUnitVectors(up,mid.subVectors(hub,start).normalize())
+    }
+    connect(end)
+    return connect
   }
   // The two aft nacelles vector down for landing. Smaller forward jets balance the hull.
   const jets = []
@@ -125,8 +133,9 @@ export function createLunarRover() {
 
   for (const x of [-1.68,1.88]) for (const side of [-1,1]) {
     const z = side*1.42, y = -.83
-    for (const offset of [-.45,.45]) rod([x+offset,-.35,side*.52],[x,y,z],.072,silver)
-    rod([x,-.12,side*.75],[x,y,z],.095,copper)
+    const links=[]
+    for (const offset of [-.45,.45]) links.push(rod([x+offset,-.35,side*.52],[x,y,z],.072,silver))
+    links.push(rod([x,-.12,side*.75],[x,y,z],.095,copper))
     const wheel = new T.Group()
     wheel.name = 'Lunar tire'
     wheel.position.set(x,y,z)
@@ -152,19 +161,30 @@ export function createLunarRover() {
     }
     const fender=part(chassis,new T.CylinderGeometry(.83,.83,.55,48,1,true,-1.16,2.32),copper,x,y,z)
     fender.rotation.x=-Math.PI/2
-    wheels.push({wheel,fender,x,y,z})
+    wheels.push({wheel,fender,x,y,z,links})
   }
+  const mast=chassis.children.length
   rod([-2,.14,0],[-2,1.79,0],.043,silver)
   const dish = part(chassis,new T.LatheGeometry([0,.16,.32,.48,.64].map(r=>new T.Vector2(r,r*r*.58)),48),silver,-2,1.77,0)
   dish.rotation.z=.52
   part(dish,new T.CylinderGeometry(.017,.017,.48,10),dark,0,.24,0)
   part(dish,new T.SphereGeometry(.067),copper,0,.48,0)
+  const antenna=new T.Group()
+  antenna.add(...chassis.children.slice(mast))
+  chassis.add(antenna)
   body.setDrive = (extension, distance, offset=()=>0) => {
     chassis.visible = extension > 0
-    chassis.scale.y = Math.max(.001, extension)
-    for (const {wheel,fender,x,y,z} of wheels) {
+    antenna.position.y=-1.5*(1-T.MathUtils.smoothstep(extension,.5,1))
+    antenna.visible=extension>.5
+    const angle=(1-extension)*Math.PI/2
+    for (const {wheel,fender,x,y,z,links} of wheels) {
       wheel.rotation.z = -distance / .763
-      wheel.position.y=fender.position.y=y+offset(x,z)
+      const side=Math.sign(z)
+      wheel.position.set(x*(.64+.36*extension),.08+(y-.08)*extension+offset(x,z),side*(.55+.87*extension))
+      wheel.rotation.x=side*angle
+      fender.position.copy(wheel.position)
+      fender.rotation.x=side*angle-Math.PI/2
+      for(const connect of links) connect(wheel.position)
     }
   }
   return body

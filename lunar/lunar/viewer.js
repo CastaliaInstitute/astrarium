@@ -1,10 +1,10 @@
 import {equipment} from './locations.js'
-import {arrivalAltitude,fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js?v=416'
+import {arrivalAltitude,fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js?v=417'
 import {elevationSource} from './regolith.js?v=416'
 import {grids} from './site-grids.js?v=416'
 import {isApollo} from './apollo-trails.js'
-import {surfaceScene} from './surface.js?v=416'
-import {createLunarRover} from '../models/lunar-rover.js'
+import {surfaceScene} from './surface.js?v=417'
+import {createLunarRover} from '../models/lunar-rover.js?v=417'
 import * as THREE from '../vendor/three.module.js'
 
 // East-positive selenographic coordinates. Luna 9's location is approximate.

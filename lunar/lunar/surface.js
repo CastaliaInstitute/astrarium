@@ -4,9 +4,9 @@ import {crewTrails,untouched,isApollo,experiments,trailFocus} from './apollo-tra
 import {regolith,suspension,ejecta} from './regolith.js?v=416'
 import {landingHardware} from './hardware.js'
 import * as T from '../vendor/three.module.js'
-import {createLunarRover} from '../models/lunar-rover.js'
+import {createLunarRover} from '../models/lunar-rover.js?v=417'
 
-import {R,direction,routeGeometry,offset,separation} from './navigation.js?v=416'
+import {R,direction,routeGeometry,offset,separation} from './navigation.js?v=417'
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.
@@ -173,6 +173,7 @@ export function surfaceScene(maps,sites,refresh) {
   const {state}=suspensionModel
   const shade={value:0},parked={value:new T.Vector2(999,999)},departed={value:new T.Vector2(999,999)}
   const exhibits=new Map()
+  let landingRun=false
   let exhibit, destination, previous, arrivalNeighbour
   // Project the equipment shadow onto the local tangent plane.
   // Reuse the loaded geometry and one flat material, with no shadow-map pass.
@@ -320,6 +321,7 @@ export function surfaceScene(maps,sites,refresh) {
   function route(from,to){
     removeSite(previous)
     removeSite(destination)
+    landingRun=false
     currentIndex=to
     leg=routeGeometry(from,sites[to])
     const near=sites.map((site,index)=>({index,d:separation(direction(site),leg.start)}))
@@ -443,15 +445,18 @@ export function surfaceScene(maps,sites,refresh) {
         range=T.MathUtils.lerp(range,fit,approach)
       }
     }
-    // Rigid +X chase view until touchdown. Ease into the two-subject view
-    // over the first metres of driving, without changing the flight heading.
+    // Swing around the hull before gear deployment, then blend directly
+    // from this same angle into the parked view as the rover rolls forward.
+    if(flight) landingRun=true
+    const side=flight?flight.landingView:landingRun?1:0
     const lock=flight?1:T.MathUtils.smoothstep(remaining,49,67)
     if(lock>0){
-      const aft=new T.Vector3(-1,.32,0).normalize().applyQuaternion(ship.quaternion)
-      const nose=new T.Vector3(1.2,.22,0).applyQuaternion(ship.quaternion).add(ship.position)
+      const yaw=.81*side
+      const aft=new T.Vector3(-Math.cos(yaw),.32-.22*side,Math.sin(yaw)).normalize().applyQuaternion(ship.quaternion)
+      const nose=new T.Vector3(1.2-1.62*side,.22-.29*side,0).applyQuaternion(ship.quaternion).add(ship.position)
       focus.lerp(nose,lock)
       back.lerp(aft,lock).normalize()
-      range=T.MathUtils.lerp(range,17/Math.min(1,1.6*camera.aspect),lock)
+      range=T.MathUtils.lerp(range,(17-.5*side)/Math.min(1,(1.6-.2*side)*camera.aspect),lock)
     }
     camera.position.copy(focus).addScaledVector(back,range)
     // Rotate the chase view through nadir without a pole flip.

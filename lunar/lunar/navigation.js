@@ -96,10 +96,10 @@ export function planTrip(length,initial=false,airborne=0,elevation=()=>0) {
     const left=duration-t
     return {distance,flight:{
       t,height,elevation:h,velocity:v*(R+h)/R,verticalSpeed:w,forward,up,
-      extension:Math.max(initial?0:1-T.MathUtils.smoothstep(t,1,5),1-T.MathUtils.smoothstep(left,2,6)),
+      extension:Math.max(initial?0:1-T.MathUtils.smoothstep(t,1,5),1-T.MathUtils.smoothstep(left,1,4)),
       pitch:0,roll:0,vector:-Math.atan2(forward,up),
       lift:Math.max(0,up)/Math.max(.001,magnitude),power:Math.min(1,magnitude/4),
-      phase:left<=4?'Landing':t>=lead+span-ramp?'Braking burn':w>.1?'Ascent':w<-.1?'Descent':'Powered transfer'
+      phase:left<=1?'Landing':left<=4?'Deploying wheels':t>=lead+span-ramp?'Braking burn':w>.1?'Ascent':w<-.1?'Descent':'Powered transfer'
     }}
   }
   return {end,flightDistance,duration,total:duration+driveTime,sample}
@@ -110,14 +110,17 @@ export function planTrip(length,initial=false,airborne=0,elevation=()=>0) {
 export function fastFlight(plan){
   const seconds=plan.duration
   if(!seconds) return plan
-  const duration=Math.min(seconds,6+1.2*Math.log2(seconds/18))
+  // Reserve the final four seconds for visible wheel deployment at 1x.
+  const duration=Math.max(10,6+1.2*Math.log2(seconds/18))
+  const cruise=duration-4
   const extra=seconds-duration
   function sample(t){
     if(t>=duration) return plan.sample(seconds+(t-duration))
-    const u=t/duration
+    const u=Math.min(1,t/cruise)
     const progress=u**3*(10+u*(-15+6*u))
     const state=plan.sample(t+extra*progress)
-    state.flight.rate=1+extra/duration*30*u*u*(1-u)**2
+    state.flight.rate=1+extra/cruise*30*u*u*(1-u)**2
+    state.flight.landingView=1-T.MathUtils.smoothstep(duration-t,4,6)
     return state
   }
   return {...plan,duration,total:duration+(plan.total-seconds),sample}
