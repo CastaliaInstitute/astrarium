@@ -544,6 +544,13 @@ function fadeDrivewayFrame() {
     .finished.then(() => frame.remove(), () => frame.remove());
 }
 
+let firstFrame = simulator;
+function tourFrameReady() {
+  if (!firstFrame) return;
+  firstFrame = false;
+  document.dispatchEvent(new Event('nautilus-ready'));
+}
+
 function render(now) {
   if (launch) {
     const corridorReady = earth.prepareTransit(renderer, launch.flight, now, 1);
@@ -551,12 +558,14 @@ function render(now) {
       launch.previous = null;
       preflightStatus('Driveway terrain ready. Loading the textured departure corridor.');
       launch.scene.draw(renderer, camera.aspect, launch.elapsed);
+      tourFrameReady();
       return;
     }
     if (launch.elapsed < launch.scene.liftOff) preflightStatus('Preflight complete. Departure terrain is ready.');
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
     launch.previous = now;
     launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
+    tourFrameReady();
     if (launch.elapsed >= launch.scene.duration) {
       const { from } = launch.scene;
       const { departure } = launch.flight;
@@ -570,6 +579,7 @@ function render(now) {
   }
   if (paused?.launch && paused.loadId === loadId) {
     paused.launch.scene.draw(renderer, camera.aspect, paused.launch.elapsed);
+    tourFrameReady();
     return;
   }
   if (transit) {
@@ -588,6 +598,7 @@ function render(now) {
     transit.previous = now;
     const progress = transit.elapsed / transit.duration;
     navigation?.update(earth.drawTransit(renderer, camera.aspect, transit, progress));
+    tourFrameReady();
     if (transit.ready && progress >= 1) {
       transit = null;
       beginInspection(true);
@@ -623,6 +634,7 @@ function render(now) {
     if (elapsed < earthDuration) {
       status(simulator ? 'Descending toward the site' : 'Approaching the site from Earth orbit');
       earth.draw(renderer, camera.aspect, elapsed / earthDuration, simulator || animation.arrival ? .003 : 2.15);
+      tourFrameReady();
       return;
     }
     const local = elapsed - earthDuration;
@@ -649,6 +661,7 @@ function render(now) {
       target.set(0, 0, 0);
     } else {
       earth.draw(renderer, camera.aspect, holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
+      tourFrameReady();
       needsRender = false;
       return;
     }
@@ -660,6 +673,7 @@ function render(now) {
     asset?.userData.headlightPower, undefined, forward);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   renderer.render(scene, camera);
+  if (asset || anchor) tourFrameReady();
   if (!simulator) earth.drawLocator(renderer, canvas);
   needsRender = false;
 }

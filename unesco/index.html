@@ -8,8 +8,28 @@
   <link rel="stylesheet" href="inspect.css?v=unesco-blue">
   <link rel="stylesheet" href="/lcars/saucer-displays.css?v=3">
   <link rel="stylesheet" href="../music/tour.css">
+<style>
+#tour-startup:not([hidden]) {
+  position:fixed;inset:0;z-index:1;display:grid;place-items:center;text-align:center;
+  background:linear-gradient(#05192b77,#031828e8),#082a43 url(../earth.jpg) center/cover;
+  color:white;font:16px/1.45 system-ui,sans-serif;
+}
+#tour-startup div { max-width:min(420px,75vw);padding:16px }
+#tour-startup h2 { color:white;font:normal clamp(26px,5vw,42px)/1.12 Georgia,serif;margin:0 }
+#tour-startup p { color:#e2f5ff;margin:16px 0 }
+#tour-startup a:not([hidden]) { color:#a8e6ff;display:inline-block;padding:6px }
+</style>
 </head>
 <body class="simulator">
+<div id="tour-startup">
+  <div>
+    <h2>Nautilus · World Heritage</h2>
+    <p id="startup-message" role="status">Starting the 3D tour…</p>
+    <a id="skip-launch" href="/unesco/?site=426">Start at Westminster</a>
+    <a href="/unesco/atlas.html">Browse the atlas</a>
+    <a id="restart-tour" href="/unesco/" hidden>Retry</a>
+  </div>
+</div>
 <main id="world">
   <header>
     <a href="../">Nautilus · A World in Time</a>
@@ -149,8 +169,45 @@
   compactMonitors.addEventListener('change', arrangeMonitors);
   arrangeMonitors();
 </script>
+<script>
+(() => {
+  const panel = document.getElementById('tour-startup');
+  const message = document.getElementById('startup-message');
+  const retry = document.getElementById('restart-tour');
+  const phase = document.getElementById('phase');
+  const skip = document.getElementById('skip-launch');
+  if (new URLSearchParams(location.search).has('site')) {
+    skip.href = '/unesco/';
+    skip.textContent = 'Start from launch';
+  }
+  const fail = text => {
+    panel.hidden = false;
+    message.textContent = text;
+    retry.hidden = false;
+  };
+  const observer = new MutationObserver(() => {
+    if (phase.textContent) message.textContent = phase.textContent;
+    if (/could not|unavailable/i.test(phase.textContent)) retry.hidden = false;
+  });
+  observer.observe(phase, {childList:true});
+  document.addEventListener('nautilus-ready', () => {
+    observer.disconnect();
+    panel.hidden = true;
+  }, {once:true});
+  document.getElementById('scene').addEventListener('webglcontextlost', () => {
+    observer.disconnect();
+    fail('The browser lost its 3D graphics connection. Retry the tour or browse the atlas.');
+  });
+  window.addEventListener('error', event => {
+    if (!panel.hidden && (event.target?.tagName === 'SCRIPT' || event.filename?.includes('/inspect/'))) {
+      fail('The 3D tour could not start. Retry or browse the atlas.');
+    }
+  }, true);
+  setTimeout(() => { if (!panel.hidden) retry.hidden = false; }, 15000);
+})();
+</script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=specimen-preload-1"></script>
+<script type="module" src="inspect.js?v=visible-startup-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=music-default-1"></script>
 </body>
 </html>
