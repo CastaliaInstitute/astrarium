@@ -123,8 +123,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           diffuseColor *= aerial;
         #endif
       `;
+  const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
+    shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
@@ -132,6 +134,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
     shader.fragmentShader = approachDeclarations + `
+      uniform float ledgeScale;
       uniform vec3 douroProjection;
       varying vec3 terrainPoint;
       uniform vec4 alcove, regionalRect;
@@ -146,6 +149,17 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
       ].join('\n')).replace('#include <map_fragment>', aerialFragment.replace('diffuseColor *= aerial;', `
+        if (ledgeScale > 0.) {
+          // Overhead imagery sees the dark canopy and rim instead of the
+          // sandstone below. Match the apron tint across the scan feather.
+          vec2 p = terrainPoint.xz * ledgeScale;
+          float blend = (1. - smoothstep(18., 31., abs(p.x))) *
+                        (1. - smoothstep(35., 47., abs(p.y)));
+          float value = dot(aerial.rgb, vec3(.30,.59,.11));
+          float grain = fract(52.982 * fract(dot(floor(p * 14.), vec2(.06711,.00584))));
+          vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
+          aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
+        }
         if (douroProjection.z > 0.) {
           vec2 metres = terrainPoint.xz * douroProjection.z;
           float water = (1. - smoothstep(6., 13., abs(metres.x))) *
@@ -254,6 +268,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
+      if (survey?.scanSurface && Number.isFinite(anchor.ledgeMetres)) {
+        // The occupation floor is above the apron. Lower the map beneath the
+        // sloping scan so the floor plane cannot slice through the foreground.
+        const apron = (positions.getX(i) - survey.min.x) * modelMetres;
+        const drop = 3.7 - 3.7 * smoothstep(apron, 2, 19);
+        relief -= drop * (1 - strength) / modelMetres;
+      }
       if (anchor.douro) {
         // Keep the channel level and tie the embankments to the surveyed deck ends.
         const across = positions.getX(i) * modelMetres;
@@ -421,6 +442,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const prepared = matched ? buffered.surface : null;
     const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
     const { geometry, west, eastBound, south, northBound } = grid;
+    ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
     if (anchor.douro) douroProjection.value.set(
       26*Math.cos(bearing)/(111195*Math.cos(degToRad(anchor.lat))*(eastBound-west)),

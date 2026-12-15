@@ -4,7 +4,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=3dep-1';
+import { createEarthApproach } from './earth-approach.js?v=ledge-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1224,7 +1224,7 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     const close = approach * (1 - depart);
     pose.elevation = .42 - .35 * close;
     pose.distance = THREE.MathUtils.lerp(3.4, .59 * Math.max(1, .55 / camera.aspect), close);
-    aim.set(0, -.106 * close, .56 * (pass - .5));
+    aim.set(0, -.106 * close + .046 * (1 - close), .48 * (pass - .5));
   }
   if (asset?.userData.fossilBedding) {
     const close = inspect * (1 - depart);
@@ -1935,12 +1935,12 @@ async function start() {
       for (const name of names) {
         const model = catalog.get(id)?.models.find(item => item.filename === name + '-oh3d.glb');
         if (!model) continue;
-        previews[model.filename] = id === '27' ? 'surfaces/mesa-spruce-hd.glb' : 'surfaces/' + name + '.glb';
+        previews[model.filename] = id === '27' ? 'surfaces/mesa-ledge.glb' : 'surfaces/' + name + '.glb';
         delete model.points;
         model.scanSurface = true;
         model.credit += ' · Triangulated scan with filtered survey colours · CC BY-NC-SA 4.0';
         model.coverage = 'Partial reconstruction from a terrestrial laser scan. Survey colours are filtered and gaps interpolated. Placement is approximate.';
-        if (model.alcove) model.coverage += " The ledge, upper rock infill and dark recess behind the masonry are illustrative.";
+        if (model.alcove) model.coverage += " The ledge uses low survey returns on a 20 cm grid. Gaps, the sandstone edge tint, upper rock infill and the rear recess are illustrative.";
         if (model.alcove) {
           model.inspectionSector = {azimuth: -1.57, sweep: .34};
           // Open Heritage 3D 5vwp-yh91 boundingBox.min[2] + the crop offset.
