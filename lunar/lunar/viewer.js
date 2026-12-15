@@ -448,15 +448,24 @@ async function init() {
     scale(Math.exp(-e.deltaY*.0015))
   }
   const loader = new THREE.TextureLoader()
-  const [map,normalMap,displacementMap] = await Promise.all(
-    ['moon.jpg','slopes.webp','height.png'].map(file => loader.loadAsync(new URL(file,import.meta.url).href)))
+  const soilLayer=loader.loadAsync(new URL('soil.png',import.meta.url).href).catch(()=>{
+    // Keep the ride available when upgrading from an older offline cache.
+    const neutral=new THREE.DataTexture(new Uint8Array([128,128,140,255]),1,1)
+    neutral.needsUpdate=true
+    return neutral
+  })
+  const [map,normalMap,displacementMap,soil] = await Promise.all([
+    ...['moon.jpg','slopes.webp','height.png'].map(file => loader.loadAsync(new URL(file,import.meta.url).href)),soilLayer])
+  soil.flipY=false
+  soil.wrapS=soil.wrapT=THREE.RepeatWrapping
+  soil.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
   map.colorSpace = THREE.SRGBColorSpace
   const relief = 22/1737.4
   moon = new THREE.Mesh(new THREE.SphereGeometry(1,720,360),
     new THREE.MeshStandardMaterial({map,normalMap,displacementMap,
       displacementScale:relief, displacementBias:-relief/2,roughness:1}))
   scene.add(moon)
-  surface=surfaceScene(moon.material,sites,label=>{
+  surface=surfaceScene({map,normalMap,displacementMap,soil},sites,label=>{
     if(!driving) return
     get('vehicle').textContent=label
     if(paused) wake()

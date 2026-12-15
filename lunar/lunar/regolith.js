@@ -36,7 +36,37 @@ export function regolith() {
     return T.MathUtils.lerp(T.MathUtils.lerp(heights[row+l],heights[row+r],a-i),
       T.MathUtils.lerp(heights[next+l],heights[next+r],a-i),b-j)
   }
-  return {texture,sample}
+  // Shade the continuous height field rather than the triangles in the moving
+  // camera mesh. The same wrapped texels are used for suspension and lighting.
+  const pixelsRG=new Uint8Array(size*size*4)
+  const mask=size-1
+  const h=(i,j)=>heights[(i&mask)+size*(j&mask)]
+  const encode=x=>Math.round(255*T.MathUtils.clamp(x,0,1))
+  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
+    const index=(i+j*size)*4
+    const dx=(h(i+1,j)-h(i-1,j))/(2*step)
+    const dz=(h(i,j+1)-h(i,j-1))/(2*step)
+    const center=h(i,j)
+    let occlusion=0,horizon=0
+    for(let r=2;r<=64;r*=2) {
+      const curvature=(h(i-r,j)+h(i+r,j)+h(i,j+r)+h(i,j-r)-4*center)/(r*step)
+      occlusion+=Math.max(0,curvature)
+      // Direction toward the scene's key light (-.45, .65, -.65).
+      const upSun=h(i-Math.round(r*.45/.65),j-r)
+      horizon=Math.max(horizon,(upSun-center)/(step*r))
+    }
+    pixelsRG[index]=encode(.5+dx*.25)
+    pixelsRG[index+1]=encode(.5+dz*.25)
+    pixelsRG[index+2]=encode(1-Math.min(.5,occlusion*.068))
+    pixelsRG[index+3]=encode(1-T.MathUtils.smoothstep(horizon,.91,1.05))
+  }
+  const lighting=new T.DataTexture(pixelsRG,size,size)
+  lighting.wrapS=lighting.wrapT=T.RepeatWrapping
+  lighting.magFilter=T.LinearFilter
+  lighting.minFilter=T.LinearMipmapLinearFilter
+  lighting.generateMipmaps=true
+  lighting.needsUpdate=true
+  return {texture,sample,lighting}
 }
 
 // Ballistic motion in the rover's local metre frame, independent of the

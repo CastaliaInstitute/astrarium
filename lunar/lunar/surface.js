@@ -9,9 +9,9 @@ const direction = ([,,lat,lon]) => new T.Vector3().setFromSphericalCoords(
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.
-function terrain(maps, basis, travel, relief, shade, parked, departed) {
+function terrain(maps, basis, travel, relief, shade, parked, departed, lighting) {
   const vertices = [], indices = []
-  const sectors = 240, rings = 230
+  const sectors = 256, rings = 246
   for (let i=0;i<=rings;i++) {
     const angle = i<=122 ? i*.20/R : 24.4/R+(1.87-24.4/R)*((i-122)/(rings-122))**2.7
     for (let j=0;j<sectors;j++) {
@@ -26,14 +26,25 @@ function terrain(maps, basis, travel, relief, shade, parked, departed) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
   geo.setIndex(indices)
+  // Reuse a rotated, larger patch beyond the traversable foreground. Share
+  // the same blend and coordinates between vertex relief and surface normals.
+  const midField=`
+    const mat2 turn=mat2(.6,.8,-.8,.6);
+    vec2 middleUV(vec2 ground) {
+      return (turn*ground/4.3+vec2(-32.,8.))/128.+.5/512.;
+    }
+    float middleBlend(float radius) { return smoothstep(22.,64.,radius); }
+    float orbitalBlend(float radius) { return smoothstep(108.,310.,radius); }
+  `
   const mat = new T.ShaderMaterial({
-    uniforms:{basis:{value:basis},travel,relief:{value:relief},shade,parked,departed,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
+    uniforms:{basis:{value:basis},travel,relief:{value:relief},soil:{value:maps.soil},groundLight:{value:lighting},shade,parked,departed,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
     vertexShader:`
       uniform mat3 basis;
       uniform sampler2D heightMap, relief;
       uniform vec2 parked, departed;
       uniform float travel;
       varying vec3 local, radial;
+      ${midField}
       vec2 coords(vec3 n) {
         return vec2(.5+atan(n.x,n.z)/6.2831853,.5+asin(clamp(n.y,-1.,1.))/3.14159265);
       }
@@ -45,7 +56,10 @@ function terrain(maps, basis, travel, relief, shade, parked, departed) {
         vec2 ground=local.xz+vec2(travel,0.);
         float nearHeight=texture2D(relief,ground/128.+.5/512.).r;
         // Both pads are stationary in the same local frame as the regolith.
-        local.y=mix(nearHeight,local.y,smoothstep(22.,55.,length(local.xz)));
+        float radius=length(local.xz);
+        float middle=3.4*texture2D(relief,middleUV(ground)).r;
+        float heightHere=mix(nearHeight,middle,middleBlend(radius));
+        local.y=mix(heightHere,local.y,orbitalBlend(radius));
         for(int i=0;i<2;i++){
           vec2 pad=i==0 ? parked : departed;
           float level=texture2D(relief,(pad+vec2(travel,0.))/128.+.5/512.).r;
@@ -54,22 +68,13 @@ function terrain(maps, basis, travel, relief, shade, parked, departed) {
         gl_Position = projectionMatrix*modelViewMatrix*vec4(local,1.);
       }`,
     fragmentShader:`
-      uniform sampler2D albedo, slopes;
+      uniform sampler2D albedo, slopes, soil, groundLight;
       uniform float shade;
       uniform vec2 parked, departed;
       uniform mat3 basis;
       uniform float travel;
       varying vec3 local, radial;
-      float hash(vec2 p) {
-        vec3 v=fract(p.xyx*.1031);
-        v+=dot(v,v.yzx+33.33);
-        return fract((v.x+v.y)*v.z);
-      }
-      float noise(vec2 p) {
-        vec2 f=fract(p),i=floor(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-      }
+      ${midField}
       void main() {
         vec3 n=normalize(radial);
         vec2 uv=vec2(.5+atan(n.x,n.z)/6.2831853,.5+asin(clamp(n.y,-1.,1.))/3.14159265);
@@ -78,16 +83,40 @@ function terrain(maps, basis, travel, relief, shade, parked, departed) {
         vec3 normal=normalize(mat3(e,cross(n,e),n)*slope);
         vec3 sun=basis*normalize(vec3(-.45,.65,-.65));
         float light=max(0.,dot(normal,sun))*smoothstep(-.04,.04,dot(n,sun));
-        vec3 surfaceNormal=normalize(cross(dFdx(local),dFdy(local)));
-        float rimLight=max(0.,dot(surfaceNormal,normalize(vec3(-.45,.65,-.65))));
-        float detail=1.-smoothstep(22.,64.,length(local.xz));
-        light=mix(light,rimLight*(.77+.38*light),detail);
-        vec3 base=texture2D(albedo,uv).rgb;
         vec2 q=local.xz+vec2(travel,0.);
-        float dust=.66+.38*noise(q*2.)+.26*noise(q*14.)+.32*noise(q*67.);
-        float tracks=(1.-smoothstep(.12,.25,abs(abs(q.y)-1.42)))*step(local.x,0.)*smoothstep(0.,1.,q.x);
-        float nearField=1.-smoothstep(6.,65.,length(local.xz));
-        vec3 c=base*(.085+1.65*light)*mix(1.,dust*(1.-.28*tracks),nearField);
+        float radius=length(local.xz);
+        float detail=1.-orbitalBlend(radius);
+        float mid=middleBlend(radius);
+        vec4 terrainLight=texture2D(groundLight,q/128.+.5/512.);
+        vec4 middleLight=texture2D(groundLight,middleUV(q));
+        middleLight.rg=.5+transpose(turn)*(middleLight.rg-.5)*(3.4/4.3);
+        middleLight.a=1.;
+        terrainLight=mix(terrainLight,middleLight,mid);
+        float padDistance=min(distance(local.xz,parked),distance(local.xz,departed));
+        float reliefWeight=smoothstep(3.9,5.2,padDistance);
+        vec2 grade=(terrainLight.rg-.5)*4.*reliefWeight;
+        // Repeat at incommensurate scales and rotate the second sample.
+        // Mipmaps suppress grain shimmer at grazing angles and in flight.
+        mat2 twist=mat2(.8,.6,-.6,.8);
+        vec3 coarse=texture2D(soil,q/21.7).rgb;
+        vec3 grit=texture2D(soil,twist*q/6.3).rgb;
+        vec3 grains=texture2D(soil,q/1.71).rgb;
+        vec3 ejecta=texture2D(soil,turn*q/97.+.29).rgb;
+        grade+=((coarse.rg-.5)*.73+transpose(twist)*(grit.rg-.5)*.61+(grains.rg-.5)*.46
+          +transpose(turn)*(ejecta.rg-.5)*.92*mid)*2.5;
+        vec3 surfaceNormal=normalize(vec3(-grade.x,1.,-grade.y));
+        float rimLight=max(0.,dot(surfaceNormal,normalize(vec3(-.45,.65,-.65))));
+        float sunlight=mix(1.,terrainLight.a,reliefWeight);
+        float ambient=mix(1.,terrainLight.b,reliefWeight);
+        light=mix(light,rimLight*sunlight*ambient,detail);
+        vec3 base=texture2D(albedo,uv).rgb;
+        float dust=clamp(1.+dot(vec3(.8,.66,.48),vec3(coarse.b,grit.b,grains.b)-.55)+mid*(ejecta.b-.55),.28,1.53);
+        float lateral=abs(q.y)-1.42;
+        float tracks=(1.-smoothstep(.15,.23,abs(lateral)))*step(local.x,0.)*smoothstep(0.,1.,q.x);
+        float tread=1.-smoothstep(.06,.22,fwidth(q.x));
+        float grooves=cos(28.*(q.x-.48*abs(lateral)));
+        float soilTone=dust*(1.-tracks*(.23+.18*tread*grooves));
+        vec3 c=base*(mix(.085,.064*ambient,detail)+1.65*light)*mix(1.,soilTone,detail);
         float shadow=1.-smoothstep(.76,1.12,length((local.xz-vec2(.22,.48))/vec2(3.1,1.86)));
         float footprint=1.-smoothstep(.54,1.,length((local.xz-parked-vec2(.45,.5))/vec2(2.7,1.8)));
         footprint=max(footprint,1.-smoothstep(.54,1.,length((local.xz-departed-vec2(.45,.5))/vec2(2.7,1.8))));
@@ -106,7 +135,7 @@ export function surfaceScene(maps,sites,refresh) {
   scene.background = new T.Color(0x010205)
   const basis = new T.Matrix3(), travel = {value:0}
   const ship = createLunarRover()
-  const {sample,texture}=regolith()
+  const {sample,texture,lighting}=regolith()
   const suspensionModel=suspension(sample), dust=ejecta(sample)
   const {state}=suspensionModel
   const shade={value:0},parked={value:new T.Vector2(999,999)},departed={value:new T.Vector2(999,999)}
@@ -173,12 +202,20 @@ export function surfaceScene(maps,sites,refresh) {
   scene.add(dust.points)
   const sun = new T.DirectionalLight(0xfff6e3,3.6)
   sun.position.set(-.45,.65,-.65)
-  scene.add(terrain(maps,basis,travel,texture,shade,parked,departed),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
+  scene.add(terrain(maps,basis,travel,texture,shade,parked,departed,lighting),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
   const points = []
   for (let i=0;i<1400;i++) points.push(...new T.Vector3().randomDirection().multiplyScalar(9000))
   scene.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),
     new T.PointsMaterial({color:0x9097a7,size:1,sizeAttenuation:false})))
-  const rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x746f69,flatShading:true}),180)
+  const basalt=new T.DodecahedronGeometry(1,1)
+  const pointsRock=basalt.attributes.position
+  for(let i=0;i<pointsRock.count;i++){
+    const x=pointsRock.getX(i),y=pointsRock.getY(i),z=pointsRock.getZ(i)
+    const r=1+.12*Math.sin(5*x+3*z)*Math.cos(7*y-2*x)
+    pointsRock.setXYZ(i,x*r,y*r,z*r)
+  }
+  basalt.computeVertexNormals()
+  const rocks = new T.InstancedMesh(basalt,new T.MeshStandardMaterial({color:0x625f5b,flatShading:true}),180)
   rocks.frustumCulled=false
   const pebble=new T.Object3D()
   const field=Array.from({length:180},()=>[Math.random()*56,(Math.random()-.5)*38,.045+Math.random()**4*.46])
