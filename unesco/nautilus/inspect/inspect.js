@@ -253,6 +253,9 @@ function siteImagery(lat, lon, model, span) {
 const landmarks = {
   '286': [41.90222, 12.45333, 'St Peter’s Basilica', 465],
   // OpenStreetMap feature centres, © OpenStreetMap contributors (ODbL).
+  '278': [32.543706, 44.422544, 'Original Ishtar Gate site', 290], // way 1229757668
+  '114': [29.935294, 52.88939, 'Apadana terrace, Persepolis', 310], // way 95531802
+  '1455': [32.1917078, 48.2483228, 'Apadana ruins, Susa', 360], // node 6390306285
   '500': [-12.045936, -77.030568, 'Plaza Mayor, Lima', 350], // way 172097116
   '755': [41.14013, -8.609522, 'Luiz I Bridge, Porto', 520], // way 165660757
   '1110': [22.197457, 113.54086, 'Ruins of St. Paul, Macao', 275], // way 192183185
@@ -597,7 +600,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [Number.isFinite(anchor?.viewAngle) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [Number.isFinite(anchor?.viewAngle) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -1137,6 +1140,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'olympia') {
+    const close = inspect * (1 - depart);
+    pose.azimuth = 1.68 - 1.48 * pass;
+    pose.distance = THREE.MathUtils.lerp(4.1, 1.76, close) * Math.max(1, .86 / camera.aspect);
+    pose.elevation = .58 - .39 * close;
+    aim.set(.53 * close * (1 - pass), .02, 0);
   } else if (asset?.userData.monument === 'chengqi') {
     // Rise over the earthen wall to reveal the interior galleries.
     const close = approach * (1 - depart);
@@ -1791,6 +1800,8 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['517','olympia','Temple of Zeus at Olympia',37.637928,21.63031,146770889,'https://www.fhw.gr/olympics/ancient/en/topo_templeofzeus.html',
+        'Historical exterior on the temple ruins. Count six Doric columns across each end and thirteen along each flank. The 10.53 m columns taper towards their capitals. Roof pitch, colours and cell walls are interpretive. The pediment sculptures are omitted.'],
       ['880','foxiang','Tower of Buddhist Incense',39.9978268,116.2679821,43977851,'https://www.unesco-hist.org/uploads/files/20160125/Fo%20Xiangge-Summer%20Palace.pdf',
         'Look for four sets of eaves on the three-storey octagonal pavilion. Its 20 m granite platform raises it above the slopes of Longevity Hill. The mapped stair runs guide the approach. Step heights, brackets and colours are approximate.'],
       ['1334','leifeng','Leifeng Pagoda',30.2338842,120.145013,229726934,'https://www.scirp.org/pdf/oalib2024%2011null_1111937.pdf',
@@ -1807,6 +1818,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'olympia') placements[filename].bearing = -7.3;
       // The southern stairs move the bounds centre 2.44 m from the tower.
       if (slug === 'foxiang') Object.assign(placements[filename], {
         lat: lat - 2.42/111195, lon: lon + .30/85200, bearing: -7
