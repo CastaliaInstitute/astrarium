@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=rw-1';
+import { createEarthApproach } from './earth-approach.js?v=forest-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1295,7 +1295,7 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     const portrait = Math.max(1,.67/camera.aspect);
     pose.azimuth = -.75 + 1.44*pass;
     pose.elevation = .91 - .28*close;
-    if(anchor.canopy){
+    if(anchor.park==="134" || anchor.park==="1341"){
       const fern=anchor.park==='134';
       pose.azimuth=(fern?-1.85:2.75)+.97*pass;
       pose.elevation=1.01-(fern?.17:.46)*close;
@@ -1307,13 +1307,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
       aim.set(0,0,0);
     } else if (anchor.park === '28') {
       pose.distance = THREE.MathUtils.lerp(1.27,.32,close)*portrait;
-      aim.set(.065*(pass-.5),0,0);
+      aim.set(.065*(pass-.5),.041*close,0);
     } else if (anchor.park === '150') {
       pose.distance = THREE.MathUtils.lerp(1.41,.52,close)*portrait;
       aim.set(.59,-.12,.12*(pass-.5));
     } else {
-      pose.distance = THREE.MathUtils.lerp(1.91,.95,close)*portrait;
-      aim.set(.52*(pass-.5),0,0);
+      pose.distance = THREE.MathUtils.lerp(1.74,.75,close)*portrait;
+      aim.set(.52*(pass-.5),.05,0);
     }
   } else if (anchor?.earthwork) {
     const close = approach * (1 - depart);
@@ -1811,6 +1811,10 @@ function render(now) {
     animation.rate = THREE.MathUtils.lerp(animation.rate ?? 1, rate, 1 - Math.exp(-dt / .6));
     animation.elapsed += dt * (waiting ? Math.min(rate, animation.rate) : animation.rate);
     const elapsed = animation.elapsed;
+    if(anchor?.park==='28'){
+      const spray=earth.ground.getObjectByName('Old Faithful spray');
+      if(spray)spray.material.uniforms.seconds.value=elapsed;
+    }
     const earthDuration = anchor && !simulator ? 2.8 : 0;
     if (elapsed < earthDuration) {
       status(simulator ? 'Descending toward the site' : 'Approaching the site from Earth orbit');
@@ -2494,9 +2498,9 @@ async function start() {
   if (simulator) {
     for (const [id,filename,east,span,description] of [
       ['28','yellowstone-old-faithful-1m.glb',0,230,
-        'Look for the pale mineral deposits around Old Faithful within the boardwalk loop.'],
+        'Look for the pale mineral deposits around Old Faithful. The simulated eruption is compressed in time and rises about 40 metres.'],
       ['151','olympic-hoh-rain-forest-1m.glb',0,720,
-        'Follow the edge of the Hoh rain forest where the river shifts between gravel bars. The image shows the canopy over bare-earth elevations.'],
+        'Follow the edge of the Hoh rain forest where the river shifts between gravel bars. Compare tall crowns along the bank with the open river channel.'],
       ['354','glacier-wild-goose-island-usgs-terrain-1m.glb',0,140,
         'Wild Goose Island in Saint Mary Lake. The USGS grid treats this islet as water. Its shoreline and spot elevation come from OpenStreetMap, with an approximate slope to the lake.'],
       ['150','mammoth-cave-historic-entrance-usgs-terrain-1m.glb',237,330,
@@ -2506,9 +2510,11 @@ async function start() {
       if (!model || !placements[filename]) continue;
       const grid = parks[id];
       model.regionalGround = true;
-      model.coverage = description + ' USGS 3DEP terrain at one-metre spacing in the inspection area.';
+      model.coverage = description + ' One-metre USGS terrain with canopy peaks estimated from airborne lidar. Tree forms and colours are illustrative.';
+      if(id==='150'||id==='28')model.credit+=' · Building exclusion masks © OpenStreetMap contributors, ODbL';
+      if(id==='151')model.credit+=' · River boundary © OpenStreetMap contributors, ODbL';
       if (id==='354') model.credit += ' · Shoreline © OpenStreetMap contributors, ODbL, way 82796236';
-      Object.assign(placements[filename], {rimGrid:true, park:id, bearing:0, elevationGrid:grid, metresPerUnit:400,
+      Object.assign(placements[filename], {rimGrid:true, park:id, canopy:true, blocks:id, bearing:0, elevationGrid:grid, metresPerUnit:400,
         lat:grid.lat, lon:grid.lon, regionalImagery:siteImagery(grid.lat,
           grid.lon+east/(111195*Math.cos(THREE.MathUtils.degToRad(grid.lat))),null,span)});
       delete placements[filename].elevationMetres;

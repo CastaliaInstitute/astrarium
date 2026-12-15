@@ -464,7 +464,9 @@ function forest(peaks,metres,sample,site){
   const vertices=[],colors=[],triangles=[],uv=[];
   // Each branch tier has a hanging, irregular lower margin.
   for(let layer=0;layer<9;layer++){
-    const t=layer/9, w=(1-.76*t)*(.91+.17*random());
+    const t=layer/9;
+    const profile=+site===150 ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
+    const w=profile*(.91+.17*random());
     const start=vertices.length/3;
     for(let j=0;j<=12;j++){
       const angle=j*Math.PI/6+layer*1.7;
@@ -492,7 +494,7 @@ function forest(peaks,metres,sample,site){
   const crowns=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({
     map:leaves,alphaTest:.36,vertexColors:true,side:THREE.DoubleSide}),peaks.length);
   const transform=new THREE.Object3D(),color=new THREE.Color();
-  const center=+site===134?-175:0;
+  const center=+site===134?-175:+site===150?210:0;
   peaks.forEach(([x,z,height,width],i)=>{
     const y=sample(x/metres,z/metres)*metres;
     const fade=1-THREE.MathUtils.smoothstep(Math.hypot(x-center,z),232,315);
@@ -503,14 +505,61 @@ function forest(peaks,metres,sample,site){
     transform.rotation.y=random()*Math.PI*2;
     transform.updateMatrix();
     stems.setMatrixAt(i,transform.matrix);
-    const start=.16+.32*random();
+    const start=+site===150 ? .49+.19*random() : .16+.32*random();
     transform.position.y=y+h*start;
     transform.scale.set(r,h*(1-start),r*(.8+.37*random()));
     transform.updateMatrix();
     crowns.setMatrixAt(i,transform.matrix);
-    color.setHSL(.244+random()*.104,.16+random()*.18,.335+random()*.18,THREE.SRGBColorSpace);
+    color.setHSL((+site===150?.17:.244)+random()*.104,.16+random()*.18,.335+random()*.18,THREE.SRGBColorSpace);
     crowns.setColorAt(i,color);
   });
   group.add(stems,crowns);
+  if(+site===28)group.add(geyser(sample(0,0)*metres));
   return group;
+}
+
+// NPS reports an average jet height of 40 m. The tour compresses the event.
+// Animate in the shader so the preloaded geometry and camera stay independent.
+function geyser(grade){
+  const geometry=new THREE.PlaneGeometry(1,1);
+  const material=new THREE.ShaderMaterial({
+    uniforms:{seconds:{value:0}},transparent:true,depthWrite:false,
+    vertexShader:`
+      uniform float seconds;
+      varying vec2 coord;
+      varying float opacity;
+      float hash(float x){return fract(sin(x*45.71)*2483.8);}
+      void main(){
+        float id=float(gl_InstanceID)+1.;
+        float mist=step(145.,id);
+        float burst=smoothstep(2.,5.,seconds)*(1.-smoothstep(13.,17.,seconds));
+        float t=fract(hash(id)+seconds*mix(.52,.18,mist)*(.8+.3*hash(id+5.)));
+        float angle=hash(id+1.)*6.28318;
+        float arc=4.*t*(1.-t);
+        float height=mix(arc*(.45+.55*hash(id+8.)),t,mist);
+        float radius=t*mix(3.+hash(id+6.)*8.,16.,mist);
+        float size=mix(1.8+arc*3.,5.+t*17.,mist);
+        vec3 p=vec3(cos(angle)*radius,height*(3.+37.*burst),sin(angle)*radius);
+        p.x+=mist*t*t*17.;
+        p.xz*=.18+.82*burst;
+        vec4 eye=modelViewMatrix*vec4(p,1.);
+        eye.xy+=position.xy*size*vec2(1.,mix(1.8,1.,mist))*length(modelViewMatrix[0].xyz);
+        gl_Position=projectionMatrix*eye;
+        coord=uv*2.-1.;
+        opacity=mix(.64*burst,.21*(.4+.6*burst),mist)*(1.-smoothstep(.65,1.,t));
+      }`,
+    fragmentShader:`
+      varying vec2 coord;
+      varying float opacity;
+      void main(){
+        float density=max(0.,1.-dot(coord,coord));
+        gl_FragColor=vec4(.9,.96,1.,opacity*density*density);
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.InstancedMesh(geometry,material,220);
+  mesh.name='Old Faithful spray';
+  mesh.position.y=grade;
+  mesh.frustumCulled=false;
+  return mesh;
 }
