@@ -1,3 +1,4 @@
+import {normals} from './cave-build.js?v=1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import {createNautilusEscort} from './nautilus-escort.js?v=mounds-1';
 
@@ -66,7 +67,7 @@ function seeded(seed){
   return ()=>((seed=seed*16807%2147483647)/2147483647);
 }
 // Periodic limestone grain, bedding fractures and fine mineral speckle.
-export function limestone(){
+export function* limestone(){
   const rand=seeded(891),n=512,noise=Float32Array.from({length:65536},rand);
   const value=(x,y,m,mx=m)=>{
     const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
@@ -75,6 +76,7 @@ export function limestone(){
   };
   const pixels=new Uint8Array(n*n*4);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(x===0&&y%4===0)yield;
     const u=x/n,v=y/n,grain=value(u*32,v*32,31);
     const warp=value(u*8,v*8,7)*.038+grain*.008;
     const bed=value(u*8,(v+warp)*64,63,7);
@@ -96,7 +98,7 @@ export function limestone(){
 const approachLength=38;
 const grade=z=>.35*(Math.sqrt(z*z+16)-4);
 const bend=z=>2.35*(1-Math.cos(.137*z))*smoothstep(z,0,14);
-function buildEntrance(scene,map,positions){
+function* buildEntrance(scene,map,positions){
   const root=new THREE.Group(), {side,dir}=section(0);
   root.name='Historic Entrance';
   root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,new V(0,1,0),
@@ -104,9 +106,10 @@ function buildEntrance(scene,map,positions){
   scene.add(root);
   const rand=seeded(3091), sin=Math.sin, cos=Math.cos;
   const stone=new THREE.Color(0x99866d),moss=new THREE.Color(0x73862e);
-  function terrain(cols,rows,vertex){
+  function* terrain(cols,rows,vertex){
     const p=[],uv=[],c=[],idx=[];
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      if(!i&&j%4===0)yield;
       const [x,y,z,g,u,v]=vertex(i,j);
       p.push(x,y,z);uv.push(u/3,v/3);
       const color=stone.clone().lerp(moss,clamp(g,0,1)).multiplyScalar(.8+.4*rand());
@@ -126,12 +129,12 @@ function buildEntrance(scene,map,positions){
     return grade(z)-.35+smoothstep(d,1.7,12)*(5.8+.72*sin(z*.36+x*.6)+.32*sin(x*4+z*3))
       +smoothstep(d,9,30)*4;
   };
-  terrain(240,156,(i,j)=>{
+  yield* terrain(240,156,(i,j)=>{
     const x=(i-120)*.32,z=j*.32-.7;
     return [x,ground(x,z),z,.44+.55*sin(x*1.5+z)*cos(z*.7)+.3*rand(),x,z];
   });
   // Fan the actual rim out to the wooded bluff. Keep the inner edge exact.
-  terrain(60,55,(i,j)=>{
+  yield* terrain(60,55,(i,j)=>{
     const pt=new V().fromArray(positions,3*(20+i)),t=j/55;
     const x0=pt.dot(side), y0=pt.y;
     const x=lerp(x0,i<20?39:i>40?-39:39-(i-20)*3.9,t);
@@ -140,7 +143,7 @@ function buildEntrance(scene,map,positions){
     const z=smoothstep(t,0,.16)*(1+shelf+.27*sin(x*.85)+.5*sin(y));
     return [x,y,z,.2+.7*smoothstep(y,10,17)+.6*shelf,x,y];
   });
-  terrain(160,48,(i,j)=>{
+  yield* terrain(160,48,(i,j)=>{
     const x=(i-80)*.48,z=3-j*.65;
     return [x,17.3+.4*sin(x*.8)+.18*sin(z*3+x),z,.92,x,z];
   });
@@ -202,6 +205,7 @@ function buildEntrance(scene,map,positions){
   const crown=(p,r)=>leaves.add(p,p.clone().add(new V(r*.24,.08,r)),r*1.2,r*.74,
     [0x628d26,0x8caa33,0x49741f,0x34531e,0x9db836][Math.floor(rand()*5)]);
   for(let i=0;i<310;i++){
+    if(i%16===0)yield;
     const x=64*rand()-32,z=rand()*69-26;
     if(z>0 && Math.abs(x-bend(z))<6.7)continue;
     const a=new V(x,(z>0?ground(x,z):17)-.7,z);
@@ -214,6 +218,7 @@ function buildEntrance(scene,map,positions){
     }
   }
   for(let i=0;i<2600;i++){
+    if(i%64===0)yield;
     const x=rand()*44-22,z=rand()*42;
     if(Math.abs(x-bend(z))>2.2)crown(new V(x,ground(x,z)+.13,z),.2+rand()*.96);
     if(i<550)crown(new V(x,17.55+.35*sin(x*.8),rand()*2),.45+rand()*1.6);
@@ -222,6 +227,7 @@ function buildEntrance(scene,map,positions){
   // Small compound leaves break up the silhouette of the forest floor.
   const fronds=[],tones=[];
   for(let i=0;i<2800;i++){
+    if(i%64===0)yield;
     const z=rand()*42,x=bend(z)+(i%2?1:-1)*(1.78+rand()*7);
     const y=ground(x,z)+.12;
     const tone=new THREE.Color([0x537525,0x75a329,0x365318,0x96b93e][i%4]);
@@ -326,12 +332,12 @@ export function caveMap(panel,ship,finish,geology,custom){
   };
 }
 
-export function createMammoth(panel){
+export function* createMammoth(panel){
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(65,1,.035,125);
   scene.background=new THREE.Color(0x090706);
   scene.fog=new THREE.FogExp2(0x110e0c,.027);
   const escort=createNautilusEscort(scene);
-  const rand=seeded(1704), map=limestone();
+  const rand=seeded(1704), map=yield* limestone();
   const mat=new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.075,
     vertexColors:true,roughness:1,side:THREE.DoubleSide});
   const stone=new THREE.MeshLambertMaterial({map,color:0xa49785});
@@ -345,10 +351,14 @@ export function createMammoth(panel){
   for(let i=0;i<4;i++){
     const l=new THREE.PointLight(0xffb769,0,27,1.7);lamps.push(l);scene.add(l);
   }
-  const positions=[],colors=[],uv=[],indices=[],stride=81,rows=Math.ceil(length/.45);
+  const stride=81,rows=Math.ceil(length/.45),countVertices=stride*(rows+1);
+  const rimPoints=new Float64Array(stride*3),positions=new Float32Array(3*countVertices),colors=new Float32Array(3*countVertices);
+  const uv=new Float32Array(2*countVertices),indices=new Uint32Array(rows*80*6);
+  let ix=0;
   const grit=(x,z)=>.06*Math.sin(x*3.1+z*.8)+.035*Math.sin(z*4-x*2);
   const bank=(u,w)=>smoothstep(Math.abs(u)*w,1.2,w*.96);
   for(let i=0;i<=rows;i++){
+    if(i%8===0)yield;
     const s=i*length/rows, {p,side,w,h}=section(s);
     const bed=.24*Math.sin(.29*s)+.14*Math.sin(.65*s);
     const nearest=Math.round((s-9)/19);
@@ -374,29 +384,32 @@ export function createMammoth(panel){
         y*(bed+.055*h*Math.sin(.35*s+u*6)-1.1*Math.abs(u)**4+.28*irregular+.12*Math.sin(.94*s+u*12))+
         grit(lateral,s)*(floor?.4:1);
       const point=p.clone().addScaledVector(side,lateral);
-      positions.push(point.x,point.y+local,point.z);
+      const q=i*stride+k;
+      if(!i)rimPoints.set([point.x,point.y+local,point.z],3*q);
+      positions.set([point.x,point.y+local,point.z],3*q);
       const occlusion=1-.45*rim*(1-smoothstep(y,0,.26)+smoothstep(y,.79,1));
       const tone=(.58+.12*Math.cos(layer*3.8)+.075*irregular)*occlusion;
       const pool=glow*(.18+.95*Math.max(0,u*(nearest%2?1:-1)))*(1-.54*y);
       const light=tone+pool;
       const dim=1-.93*pit*(1-y);
-      colors.push(dim*light*(floor?.82:1),dim*(tone*.88+pool*.62),dim*(tone*.79+pool*.32));
-      uv.push((s+vertical*.65)/5.6,(floor||k>=40&&k<=60?lateral:local)/4.7);
+      colors.set([dim*light*(floor?.82:1),dim*(tone*.88+pool*.62),dim*(tone*.79+pool*.32)],3*q);
+      uv.set([(s+vertical*.65)/5.6,(floor||k>=40&&k<=60?lateral:local)/4.7],2*q);
       if(i && k){
-        const q=i*stride+k;
-        indices.push(q-stride-1,q-1,q,q-stride-1,q,q-stride);
+        indices.set([q-stride-1,q-1,q,q-stride-1,q,q-stride],ix);ix+=6;
       }
     }
   }
   const geo=new THREE.BufferGeometry();
   for(const [name,values,n] of [['position',positions,3],['color',colors,3],['uv',uv,2]])
-    geo.setAttribute(name,new THREE.Float32BufferAttribute(values,n));
-  geo.setIndex(indices);geo.computeVertexNormals();
+    geo.setAttribute(name,new THREE.BufferAttribute(values,n));
+  geo.setIndex(new THREE.BufferAttribute(indices,1));
+  geo.setAttribute("normal",new THREE.BufferAttribute(yield* normals(geo),3));
   const shell=new THREE.Mesh(geo,mat);shell.name='Historic Route limestone';scene.add(shell);
   // Talus along the shoulders. Keep an unobstructed corridor for manual flight.
   const count=7800,rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),stone,count);
   const obj=new THREE.Object3D();
   for(let i=0;i<count;i++){
+    if(i%64===0)yield;
     const s=rand()*length,{p,side,w}=section(s);
     const f=.63+.34*rand(), r=(.08+.62*rand()**3)*Math.min(1.6,w/6);
     obj.position.copy(p).addScaledVector(side,(i%2?1:-1)*w*f);
@@ -467,7 +480,7 @@ export function createMammoth(panel){
     specular:0xaadadd,shininess:35,bumpMap:map,bumpScale:.025,side:THREE.DoubleSide})));
   const vats=new THREE.InstancedMesh(new THREE.BoxGeometry(),wood,timber.length);
   timber.forEach((m,i)=>vats.setMatrixAt(i,m));scene.add(vats);
-  const exterior=buildEntrance(scene,map,positions);
+  const exterior=yield* buildEntrance(scene,map,rimPoints);
   const domeLight=new THREE.PointLight(0xffe3bd,360,45,1.55);
   domeLight.position.copy(section(dome).p);
   domeLight.position.y+=22;

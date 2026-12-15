@@ -1,3 +1,4 @@
+import {caveBuffer} from './cave-build.js?v=1';
 import { districts } from './surfaces/districts.js?v=karnak-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
@@ -581,9 +582,14 @@ let cavern, underground=false, guided=true, caveClock=0;
 const geologyLink=new URLSearchParams(location.search).get('cave')==='geology';
 let directCave=geologyLink||new URLSearchParams(location.search).get('cave')==='1';
 const caveModules={
-  150:()=>import('./mammoth.js?v=carlsbad-1'),
-  721:()=>import('./carlsbad.js?v=2')
+  150:()=>import('./mammoth.js?v=buffer-1'),
+  721:()=>import('./carlsbad.js?v=buffer-1')
 };
+function releaseCave(cave){
+  cave.scene.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
+  dispose(cave.scene);
+}
+const preparedCave=caveBuffer(caveModules,$('navigationDrawer'),releaseCave);
 let caveSite;
 function caveControls(){
   const carlsbad=caveSite==='721';
@@ -690,16 +696,17 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   if(cavern && caveSite!==String(id)){
     $('switch-map').onclick=null;
     $('cave-locator').onclick=null;
-    cavern.scene.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
-    dispose(cavern.scene);
+    releaseCave(cavern);
     cavern=null;caveSite=null;
   }
   if($('cave-actions'))$('cave-actions').hidden=true;
+  if(!caveModules[id] || caveSite===String(id))preparedCave.discard();
   if(simulator && $('cave-actions') && caveModules[id])try{
-    const module=await caveModules[id]();
-    if(requestId!==loadId)return;
     if(caveSite!==String(id)){
-      cavern=(module.createCarlsbad??module.createMammoth)($('navigationDrawer'));
+      const ready=await preparedCave.take(id,()=>requestId===loadId);
+      if(requestId!==loadId)return;
+      if(!ready)throw new Error('No cave scene');
+      cavern=ready;
       caveSite=String(id);
     }
     $('cave-actions').hidden=false;
@@ -1135,7 +1142,8 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && caveModules[item?.[0]])caveModules[item[0]]().catch(()=>{});
+  if(simulator && item && String(item[0])!==caveSite)preparedCave.prepare(item[0]);
+  else preparedCave.discard();
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
@@ -1385,7 +1393,7 @@ function warmNextLeg(now) {
   const direct = nextIndex === playlist.index + 1;
   const departure = direct ? plannedExit() : null;
   const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now, 1);
-  const canAdvance = !upcoming?.waitingForObject && (!direct || (ready && earth.landscapeBuffered(to)));
+  const canAdvance = !preparedCave.waiting() && !upcoming?.waitingForObject && (!direct || (ready && earth.landscapeBuffered(to)));
   playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, canAdvance };
   return canAdvance;
 }

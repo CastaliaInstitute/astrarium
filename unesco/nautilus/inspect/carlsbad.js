@@ -1,6 +1,7 @@
+import {normals} from './cave-build.js?v=1';
 import * as T from '/lcars/vendor/three.module.js';
 import {createNautilusEscort} from './nautilus-escort.js?v=mounds-1';
-import {caveMap,limestone} from './mammoth.js?v=carlsbad-1';
+import {caveMap,limestone} from './mammoth.js?v=buffer-1';
 
 // Simplified aerial line based on NMGS guidebook 57, figs 1–6.
 // Local east, height and south in metres. Depth controls are approximate.
@@ -56,11 +57,11 @@ function chamber(z){
 }
 const pit=(x,z)=>smoothstep(Math.hypot(x+69,z-484),10,16)-1;
 const rough=(x,z)=>.43*sin(x*.35+z*.11)+.24*cos(z*.87-x*.13)+.14*sin(x*2+z);
-export function createCarlsbad(panel){
+export function* createCarlsbad(panel){
   let seed=721;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.04,220);
-  const escort=createNautilusEscort(scene),map=limestone();
+  const escort=createNautilusEscort(scene),map=yield* limestone();
   scene.fog=new T.FogExp2(0x160f0b,.013);
   const dark=new T.Color(0x120d0b),sky=new T.Color(0xb6ddf8);
   scene.background=sky.clone();
@@ -69,9 +70,15 @@ export function createCarlsbad(panel){
   sun.position.set(-2,6,4);
   scene.add(ambient,sun);
   const rock=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.16,vertexColors:true,roughness:1,side:T.DoubleSide});
-  const vertices=[],uv=[],colors=[],faces=[],ring=144,rows=Math.ceil(at(17));
+  const ring=144,rows=Math.ceil(at(17)),countVertices=(rows+556)*(ring+1);
+  // Preserve full precision where hanging formations attach to the ceiling.
+  const roots=new Float64Array((rows+556)*28*3);
+  const vertices=new Float32Array(countVertices*3),uv=new Float32Array(countVertices*2);
+  const colors=new Float32Array(countVertices*3),faces=new Uint32Array((rows+555)*ring*6);
+  let ix=0;
   const tint=new T.Color(),warm=new T.Color(0xe7cca4);
   for(let i=0;i<=rows+555;i++){
+    if(i%4===0)yield;
     const room=i>=rows,s=Math.min(i/rows,1)*at(17),z=i-rows;
     const {p,side,w}=sample(s),ch=chamber(z);
     if(room){p.set(ch.center,-228-smoothstep(z,0,28),z);side.set(-1,0,0)}
@@ -94,21 +101,23 @@ export function createCarlsbad(panel){
       const y=(1-v)*(bank*(height*.15+flute)+drop)+v*((height-21*open)*(1-.23*edge**3)+flute*1.6)
         +rough(pos.x,pos.z)+(roof?-.42*Math.abs(sin(x*1.7+q)):0);
       pos.y+=y;
-      vertices.push(pos.x,pos.y,pos.z);
+      const n=i*(ring+1)+j;
+      if(j>=76&&j<104)roots.set([pos.x,pos.y,pos.z],(i*28+j-76)*3);
+      vertices.set([pos.x,pos.y,pos.z],3*n);
       const pocket=.55+.4*sin(q*.083+v*2+u*2)+.18*flute;
       tint.set(0x897462).lerp(warm,clamp(pocket,0,1));
       const value=(1.08-.39*bank+.09*flute+v*(room?1.5:.5)+.3*room)*(drop<0?1+.021*drop*(1-v):1);
-      colors.push(tint.r*value,tint.g*value,tint.b*value);
-      uv.push((i+drop*.7*(1-v))/7,(j<=36||roof?x:y)/6);
+      colors.set([tint.r*value,tint.g*value,tint.b*value],3*n);
+      uv.set([(i+drop*.7*(1-v))/7,(j<=36||roof?x:y)/6],2*n);
       if(!i||!j)continue;
       if(!room&&s<45 && j>72&&j<=108)continue;
-      const n=i*(ring+1)+j;
-      faces.push(n-ring-2,n-1,n,n-ring-2,n,n-ring-1);
+      faces.set([n-ring-2,n-1,n,n-ring-2,n,n-ring-1],ix);ix+=6;
     }
   }
   const shell=new T.BufferGeometry();
-  for(const [name,values,size] of [['position',vertices,3],['uv',uv,2],['color',colors,3]])shell.setAttribute(name,new T.Float32BufferAttribute(values,size));
-  shell.setIndex(faces);shell.computeVertexNormals();
+  for(const [name,values,size] of [['position',vertices,3],['uv',uv,2],['color',colors,3]])shell.setAttribute(name,new T.BufferAttribute(values,size));
+  shell.setIndex(new T.BufferAttribute(faces.subarray(0,ix),1));
+  shell.setAttribute("normal",new T.BufferAttribute(yield* normals(shell),3));
   const totalIndices=shell.index.count;
   scene.add(new T.Mesh(shell,rock));
   const obj=new T.Object3D();
@@ -122,8 +131,9 @@ export function createCarlsbad(panel){
         if(!groups.has(cell))groups.set(cell,[]);
         groups.get(cell).push([obj.matrix.clone(),new T.Color(c)]);
       },
-      add(){
+      *add(){
         for(const parts of groups.values()){
+        yield;
         const mesh=new T.InstancedMesh(geo,material,parts.length);
         parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
         scene.add(mesh);
@@ -168,6 +178,7 @@ export function createCarlsbad(panel){
   for(let s=0;s<length;s+=2)clearance.push(sample(s).p);
   function free(x,z,r){return !clearance.some(p=>(p.x-x)**2+(p.z-z)**2<r*r)}
   for(let i=0;i<2100;i++){
+    if(i%32===0)yield;
     const s=random()*at(17),{p,w,side}=sample(s);
     const sign=i%2?1:-1,off=sign*w*(.58+.35*random());
     p.addScaledVector(side,off);
@@ -206,7 +217,7 @@ export function createCarlsbad(panel){
     }
     last=p;
   }
-  walk.add();
+  yield* walk.add();
   const ice=sample(at(12));
   ice.p.addScaledVector(ice.side,14);
   blocks.put(ice.p.x,ice.p.y+5,ice.p.z,22,10,9,0xcbaf8d,.22,.32);
@@ -217,6 +228,7 @@ export function createCarlsbad(panel){
     pillars.put(p.x,p.y+28,p.z,1.12,-(17+sin(i*.18)*3),.5,0xffdeb0,.36,.04);
   }
   for(let i=0;i<5100;i++){
+    if(i%32===0)yield;
     const z=random()*537,{center,width,height}=chamber(z),u=random()*1.85-.925;
     const x=center+width*u,r=.12+random()**3*2.2;
     needles.put(x,-229+height*(1-.23*Math.abs(u)**3)+3,z,r,-(6+random()**3*height*.41),r,0xe2bd89);
@@ -227,6 +239,7 @@ export function createCarlsbad(panel){
     else spires.put(x,lake?-240:-230,z,r,1.25+random()**3*8,r,0xcaa575,random()*5,.09*random());
   }
   for(let i=0;i<640;i++){
+    if(i%32===0)yield;
     const x=24+random()*42,z=120+random()*58,r=.15+random()*.51;
     if(free(x,z,6))spires.put(x,-230,z,r,1.6+random()**2*6,r,0xf8d7a4,random()*6,.05);
   }
@@ -278,6 +291,7 @@ export function createCarlsbad(panel){
     return true;
   }
   for(let s=69;s<finish;s+=2.8+random()*3.5){
+    yield;
     const {p,side,w}=sample(s);
     const big=s>=at(17);
     const sideSign=random()<.5?-1:1;
@@ -320,9 +334,10 @@ export function createCarlsbad(panel){
   // Overhead fringes grow from actual mesh vertices. The shorter tips
   // over the flight lane leave room for manual climb and steering.
   for(let i=60;i<rows+535;i+=3){
+    if(i%12===0)yield;
     const j=76+Math.floor(random()*28);
-    const k=((ring+1)*i+j)*3;
-    const x=vertices[k],y=vertices[k+1],z=vertices[k+2];
+    const k=(i*28+j-76)*3;
+    const x=roots[k],y=roots[k+1],z=roots[k+2];
     const floor=i<rows?sample(i/rows*at(17)).p.y:-229;
     const limit=y-floor-12;
     if(limit<2)continue;
@@ -333,8 +348,8 @@ export function createCarlsbad(panel){
       needles.put(X,y+2,Z,r,-2-len*(m===0?1:.3+.65*random()),r*.86,0xffedce,random()*6);
     }
   }
-  lobes.add();towers.add();pendants.add();
-  blocks.add();pillars.add();needles.add();spires.add();
+  yield* lobes.add();yield* towers.add();yield* pendants.add();
+  yield* blocks.add();yield* pillars.add();yield* needles.add();yield* spires.add();
   function pool(x,y,z,w,d){
     const basin=new T.CircleGeometry(1,96);
     const rim=basin.attributes.position;
@@ -383,7 +398,7 @@ export function createCarlsbad(panel){
   surface.setAttribute('uv',new T.Float32BufferAttribute(deckUV,2));
   surface.setIndex(deckIndices);surface.computeVertexNormals();
   trail.side=T.DoubleSide;scene.add(new T.Mesh(surface,trail));
-  posts.add();
+  yield* posts.add();
   for(const edge of edges)scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(edge),edge.length,.045,5),rail));
   const lamps=Array.from({length:6},()=>{const l=new T.PointLight(0xffffff,1,46,1.72);scene.add(l);return l});
   // Keep the same lights on a given formation as it enters and leaves view.
