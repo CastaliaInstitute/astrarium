@@ -635,6 +635,14 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       node.material.dispose();
       node.material = new THREE.MeshBasicMaterial();
     });
+    if (model.filename === 'mesa-verde-spruce-tree-house-masonry-oh3d.glb' && simulator) {
+      original.traverse(node => {
+        if (!node.isMesh) return;
+        node.material.transparent = false;
+        node.material.alphaHash = true;
+        node.material.depthWrite = true;
+      });
+    }
     if (model.filename.startsWith('ellora-c32-elephant')) {
       original.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), .26);
     }
@@ -832,7 +840,7 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
-  const floor = model.scanSurface && model.alcove ? min.y + 4.25 / sphere.radius :
+  const floor = model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
     model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
@@ -1134,9 +1142,9 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     // Follow the open face and keep the masonry above the cockpit.
     pose.azimuth = sector.azimuth + sector.sweep * (pass - .5);
     const close = approach * (1 - depart);
-    pose.elevation = .48 - .40 * close;
-    pose.distance = THREE.MathUtils.lerp(3.4, .61 * Math.max(1, .55 / camera.aspect), close);
-    aim.set(0, -.071 * close, .72 * (pass - .5));
+    pose.elevation = .42 - .35 * close;
+    pose.distance = THREE.MathUtils.lerp(3.4, .59 * Math.max(1, .55 / camera.aspect), close);
+    aim.set(0, -.106 * close, .56 * (pass - .5));
   }
   if (asset?.userData.fossilBedding) {
     const close = inspect * (1 - depart);
@@ -1755,12 +1763,12 @@ async function start() {
       for (const name of names) {
         const model = catalog.get(id)?.models.find(item => item.filename === name + '-oh3d.glb');
         if (!model) continue;
-        previews[model.filename] = 'surfaces/' + name + '.glb';
+        previews[model.filename] = id === '27' ? 'surfaces/mesa-spruce-hd.glb' : 'surfaces/' + name + '.glb';
         delete model.points;
         model.scanSurface = true;
         model.credit += ' · Triangulated scan with filtered survey colours · CC BY-NC-SA 4.0';
         model.coverage = 'Partial reconstruction from a terrestrial laser scan. Survey colours are filtered and gaps interpolated. Placement is approximate.';
-        if (model.alcove) model.coverage += " The dark recess behind the masonry is illustrative.";
+        if (model.alcove) model.coverage += " The ledge, upper rock infill and dark recess behind the masonry are illustrative.";
         if (model.alcove) model.inspectionSector = {azimuth: -1.57, sweep: .34};
       }
     }
