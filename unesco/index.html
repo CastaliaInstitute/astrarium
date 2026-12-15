@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=elevation-parent-1">
+  <link rel="modulepreload" href="inspect.js?v=unesco-imagery-grid-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -69,6 +69,9 @@
   .simulator .ship-display { --handle-width:62px }
   .simulator .ship-display > .display-handle { font-size:10px }
 }
+    .science-specimens figure { margin: .65rem 0; }
+    .science-specimens img { display: block; width: 100%; height: auto; max-height: 16rem; object-fit: contain; }
+    .science-specimens figcaption { margin-top: .4rem; }
 </style>
 </head>
 <body class="simulator">
@@ -179,6 +182,32 @@
             <a id="site-unesco">UNESCO site profile</a> ·
             <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
           </p>
+          <details class="science-specimens" data-specimen-site="304" hidden>
+            <summary>Burgess Shale fossils</summary>
+            <p><a href="https://sketchfab.com/3d-models/marrella-splendens-walcott-1912-b6d0f25cd13c4fdd839dc3a24ce996d4" target="_blank" rel="noopener">View a Burgess Pass <i>Marrella</i> scan in 3D</a> · University of Arizona</p>
+            <figure>
+              <a href="specimens/marrella-splendens-ypm-5861.jpg" target="_blank" rel="noopener">
+                <img src="specimens/marrella-splendens-ypm-5861.jpg" width="937" height="1177" loading="lazy" alt="Marrella splendens preserved as a dark film against shale">
+              </a>
+              <figcaption>
+                <i>Marrella splendens</i> from Walcott Quarry. Look for the long curved head spines.
+                Yale Peabody Museum, YPM 5861.
+                <a href="https://www.flickr.com/photos/jsjgeology/15113446627/">Photo by James St. John</a> ·
+                <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/walcott-quarry-arthropods.jpg" target="_blank" rel="noopener">
+                <img src="specimens/walcott-quarry-arthropods.jpg" width="2729" height="3686" loading="lazy" alt="Walcott Quarry shale slab with two fossils outlined in white">
+              </a>
+              <figcaption>
+                <i>Habelia optata</i> and <i>Naraoia compacta</i>. The circles on the slab mark both fossils.
+                Redpath Museum, McGill University.
+                <a href="https://commons.wikimedia.org/wiki/File:Habelia_optata_and_Naraoia_compacta,_Walcott%27s_Quarry,_Burgess_Shale,_found_by_T._H._Clark,_1924_-_Redpath_Museum_-_McGill_University_-_Montreal,_Canada_-_DSC07928.jpg">Photo by Daderot</a> ·
+                <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>
+              </figcaption>
+            </figure>
+          </details>
           <label for="models">Model</label>
           <select id="models" disabled></select>
           <p id="model-placement" class="hint" hidden></p>
@@ -257,7 +286,7 @@
 })();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=elevation-parent-1"></script>
+<script type="module" src="inspect.js?v=unesco-imagery-grid-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 </body>
 </html>

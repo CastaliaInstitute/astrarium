@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=elevation-parent-1';
+import { createEarthApproach } from './earth-approach.js?v=unesco-imagery-grid-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=fossil-close-1';
@@ -195,6 +195,7 @@ function flightControls() {
 
 function stopMotion() {
   clearUpcoming();
+  earth.clearRegionalBuffer();
   window.tourMusic?.motion(false);
   if (playlist?.control === 'simulator') {
     paused = { ...playlist, transit, holdUntil, animation, launch, loadId, time: performance.now() };
@@ -265,6 +266,10 @@ async function selectStop(id, filename, fly = true) {
     description.hidden = !description.textContent;
     $('site-description-source').hidden = !stop?.unesco;
     if (stop?.unesco) $('site-unesco').href = stop.unesco;
+    for (const exhibit of document.querySelectorAll('[data-specimen-site]')) {
+      exhibit.hidden = exhibit.dataset.specimenSite !== String(id);
+      if (exhibit.hidden) exhibit.open = false;
+    }
   }
   $('atlas').href = '/unesco/atlas.html#site-' + encodeURIComponent(id);
   const options = availableModels(id);
@@ -354,10 +359,14 @@ async function selectStop(id, filename, fly = true) {
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
     normalized.userData.inspectionDistance = model.alcove ? 1.85 : 0;
-    const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
+    normalized.userData.inspectionSector = model.alcove && Number.isFinite(model.inspectionSector?.azimuth)
+      && Number.isFinite(model.inspectionSector?.sweep) && model.inspectionSector.sweep > 0
+      ? model.inspectionSector : null;
+    const regionalGround = Boolean(simulator && model.regionalGround && anchor?.elevationGrid && anchor?.regionalImagery);
+    const bareSurvey = !regionalGround && anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
-    normalized.visible = !bareSurvey;
+    normalized.visible = !bareSurvey && !regionalGround;
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
@@ -384,13 +393,17 @@ async function selectStop(id, filename, fly = true) {
     } else if (!specimen) {
       const metric = surveyed || model.metricScale;
       earth.placeSurface(metric ? sphere.radius : null, floor,
-        metric ? { terrain: Boolean(terrain), drape: bareSurvey, alcove: model.alcove, root: normalized, min, max } : null);
+        metric ? { terrain: Boolean(terrain) && !regionalGround, drape: bareSurvey,
+          regionalGround, alcove: model.alcove, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
     target.set(0, 0, 0);
     Object.assign(motion, caveCeiling ? { azimuth: .5, elevation: -.54, distance: 1.45 } :
       { azimuth: .7 + normalized.userData.inspectionAzimuth, elevation: .42, distance: 3.2 });
+    if (normalized.userData.inspectionSector) {
+      Object.assign(motion, { azimuth: normalized.userData.inspectionSector.azimuth, elevation: .30, distance: 1.65 });
+    }
     if (fossilBedding) inspectionPose(12, false, false, motion, target);
     for (const button of cameraControls) button.disabled = button.id === 'pause';
     if (fly) flyBy();
@@ -447,7 +460,11 @@ async function loadModel(url) {
 }
 
 function beginInspection(arrival = false) {
-  if (playlist?.control === 'simulator') bufferModel(playlist.items[playlist.index + 1]);
+  if (playlist?.control === 'simulator') {
+    const next = playlist.items[playlist.index + 1];
+    bufferModel(next);
+    earth.bufferRegional(next && destination(...next));
+  }
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
@@ -463,12 +480,9 @@ function beginInspection(arrival = false) {
 
 function approachPose() {
   if (!asset || asset.userData.caveCeiling || asset.userData.specimen) return null;
-  const aim = new THREE.Vector3(-.28, .08, .22);
-  const horizontal = 5.4 * Math.cos(.59);
-  const azimuth = -.9 + asset.userData.inspectionAzimuth;
-  const eye = aim.clone().add(new THREE.Vector3(horizontal * Math.sin(azimuth), 5.4 * Math.sin(.59),
-    horizontal * Math.cos(azimuth)));
-  return earth.worldPose(eye, aim);
+  inspectionPose(0, asset.userData.terrain, false, trackingPose, trackingAim);
+  placeCamera(trackingCamera, trackingPose, trackingAim);
+  return earth.worldPose(trackingCamera.position, trackingAim);
 }
 
 async function playStop(from, departure = null) {
@@ -489,7 +503,9 @@ async function playStop(from, departure = null) {
     if (flight.loadId !== loadId) return;
     if (!asset && anchor) earth.placeSurface(340, 0, null, true);
     flight.arrival = approachPose();
-    flight.ready = true;
+    flight.modelReady = true;
+    flight.needsLocalTerrain = Boolean(simulator && anchor &&
+      !asset?.userData.caveCeiling && !asset?.userData.specimen);
     return;
   }
   await selectStop(id, filename, false);
@@ -544,6 +560,15 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   const closeDistance = asset?.userData.inspectionDistance || (terrain ? 1.88 : 1.52);
   pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
+  const sector = asset?.userData.inspectionSector;
+  if (sector) {
+    // Swing along the open face of the alcove and keep the aim on the scan.
+    pose.azimuth = sector.azimuth + sector.sweep * (pass - .5);
+    const close = approach * (1 - depart);
+    pose.elevation = .58 - .28 * close;
+    pose.distance = 3.4 - 1.75 * close;
+    aim.set(0, 0, 0);
+  }
   if (asset?.userData.fossilBedding) {
     const close = inspect * (1 - depart);
     pose.azimuth = THREE.MathUtils.lerp(pose.azimuth, .08 + .18 * pass, close);
@@ -626,7 +651,7 @@ function adaptResolution(now) {
 }
 
 function render(now) {
-  if (simulator && (transit || animation || launch?.previous != null)) adaptResolution(now);
+  if (simulator && (transit?.elapsed > 0 || animation || launch?.previous != null)) adaptResolution(now);
   if (launch) {
     if (launch.waiting && !needsRender && now < launch.nextCheck) return;
     const corridorReady = launch.elapsed >= launch.scene.liftOff ||
@@ -665,23 +690,27 @@ function render(now) {
     return;
   }
   if (transit) {
+    const arrivalReady = transit.modelReady && (!transit.needsLocalTerrain || earth.localTerrainReady());
     if (transit.previous !== null) {
       const elapsed = Math.min(.3, (now - transit.previous) / 1000);
       const phase = transit.elapsed / transit.duration;
-      const limit = transit.ready ? 1 : .78;
+      const limit = arrivalReady ? 1 : .78;
       const next = earth.advanceTransit(renderer, transit, phase, limit, elapsed, now);
-      const holding = next === phase && limit > phase;
+      const holding = !arrivalReady && phase >= .77 ? 'Preparing textured terrain at ' + transit.destination :
+        next === phase && limit > phase ? 'Holding for textured terrain' : '';
       if (holding !== transit.holding) {
         transit.holding = holding;
-        status(holding ? 'Holding for textured terrain' : 'In flight to ' + transit.destination);
+        status(holding || 'In flight to ' + transit.destination);
       }
       transit.elapsed = next * transit.duration;
     }
     transit.previous = now;
     const progress = transit.elapsed / transit.duration;
+    // Keep presenting the last inspection frame while the departure corridor loads.
+    if (progress === 0) return;
     navigation?.update(earth.drawTransit(renderer, camera.aspect, transit, progress));
     tourFrameReady();
-    if (transit.ready && progress >= 1) {
+    if (arrivalReady && progress >= 1) {
       transit = null;
       beginInspection(true);
     }
@@ -700,7 +729,7 @@ function render(now) {
   }
   if (paused?.transit && paused.loadId === loadId && !asset) {
     const flight = paused.transit;
-    earth.drawTransit(renderer, camera.aspect, flight, flight.elapsed / flight.duration);
+    if (flight.elapsed > 0) earth.drawTransit(renderer, camera.aspect, flight, flight.elapsed / flight.duration);
     return;
   }
   const projectorMode = projectorControl?.value ?? 'off';
@@ -779,6 +808,7 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
     const arc = flightArc(scene.from, to);
     const departure = earth.drivewayPose(scene.from, scene.handoff);
     bufferModel(route.items[route.index]);
+    earth.bufferRegional(to);
     launch = { scene, flight: { arc, distance: arc.angle / Math.PI, departure }, elapsed: 0, previous: null };
     flightControls();
   } catch (error) {

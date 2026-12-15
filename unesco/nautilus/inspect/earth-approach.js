@@ -1,8 +1,8 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
-import { elevationSampler } from './earth-elevation.js?v=elevation-parent-1';
+import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=regional-prebuffer-1';
 import { localWorldImagery } from './earth-imagery.js?v=wrap-1';
-import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
+import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=unesco-imagery-grid-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
 
@@ -48,7 +48,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   streamScene.scale.set(1 / radiusMetres, 1 / radiusMetres, -1 / radiusMetres);
   space.add(streamScene);
   const noCutout = new THREE.Vector4(1, 1, -1, -1);
-  const streamedTerrain = simulator ? createStreamTerrain(streamScene, noCutout, noCutout, { requireImagery: true }) : null;
+  const streamedTerrain = simulator ? createStreamTerrain(streamScene, noCutout, noCutout, { requireImagery: true, unlitImagery: true, reuseElevationGrid: true }) : null;
   if (escort) {
     space.add(new THREE.HemisphereLight(0xe5f5ff, 0x54697c, 2));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
@@ -80,19 +80,40 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   ground.renderOrder = -1;
   const alcove = { value: new THREE.Vector4(0, 0, -1, -1) };
   const alcoveHeight = { value: new THREE.Vector2(1, -1) };
+  const regionalMap = { value: null };
+  const regionalRect = { value: new THREE.Vector4() };
+  const regionalEnabled = { value: false };
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
+    Object.assign(shader.uniforms, { regionalMap, regionalRect, regionalEnabled });
     shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
-    shader.fragmentShader = 'varying vec3 terrainPoint;\nuniform vec4 alcove;\nuniform vec2 alcoveHeight;\n' +
+    shader.fragmentShader = `
+      varying vec3 terrainPoint;
+      uniform vec4 alcove, regionalRect;
+      uniform vec2 alcoveHeight;
+      uniform sampler2D regionalMap;
+      uniform bool regionalEnabled;
+    ` +
       shader.fragmentShader.replace('#include <clipping_planes_fragment>', [
         '#include <clipping_planes_fragment>',
         'bool alcoveBackdrop = all(greaterThan(terrainPoint.xz, alcove.xy)) &&',
         '    all(lessThan(terrainPoint.xz, alcove.zw)) &&',
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
-      ].join('\n'));
+      ].join('\n')).replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          vec4 aerial = texture2D(map, vMapUv);
+          if (regionalEnabled) {
+            vec2 detailUv = (vMapUv - regionalRect.xy) / regionalRect.zw;
+            vec2 edge = min(detailUv, 1.0 - detailUv);
+            float blend = smoothstep(0.0, 0.12, min(edge.x, edge.y));
+            aerial = mix(aerial, texture2D(regionalMap, clamp(detailUv, 0.0, 1.0)), blend);
+          }
+          diffuseColor *= aerial;
+        #endif
+      `);
   };
 
   let anchor;
@@ -101,21 +122,54 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let surfaceY = 0;
   let request = 0;
 
+  let nextRegional;
+
+  function clearRegionalBuffer() {
+    nextRegional?.controller.abort();
+    nextRegional = null;
+  }
+
+  async function fetchOrtho(url, signal) {
+    const response = await fetch(url, { signal, priority: 'low' });
+    if (!response.ok) throw new Error('Regional imagery HTTP ' + response.status);
+    return response.blob();
+  }
+
+  function bufferRegional(to) {
+    clearRegionalBuffer();
+    if (!to || navigator.connection?.saveData || !(to.elevationGrid || to.regionalImagery)) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+    nextRegional = {
+      anchor: to, controller,
+      elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
+      ortho: to.regionalImagery && fetchOrtho(to.regionalImagery.url, signal).catch(() => null),
+    };
+  }
+
   function locate(value) {
     alcove.value.set(0, 0, -1, -1);
     alcoveHeight.value.set(1, -1);
     request++;
     ground.material.map?.dispose();
     ground.material.map = null;
+    regionalMap.value?.dispose();
+    regionalMap.value = null;
+    regionalEnabled.value = false;
+    ground.userData.hasRegionalImagery = false;
+    ground.userData.regionalImageryPending = false;
     ground.material.color.set(0x243540);
     ground.material.needsUpdate = true;
     onLocalImagery(false);
+    if (value !== nextRegional?.anchor) clearRegionalBuffer();
     anchor = value;
     modelMetres = 130;
     surfaceY = 0;
     axes = value ? frame(value) : null;
     ground.visible = false;
     ground.userData.hasElevation = false;
+    ground.userData.localTerrainExpected = false;
+    ground.userData.hasRegionalElevation = false;
     ground.userData.imagery = null;
     if (!axes) return;
     pin.position.copy(axes.up).multiplyScalar(1.0002);
@@ -137,8 +191,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { up, east, north } = axes;
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = survey || geographic ? 16 : 46;
-    const geometry = new THREE.PlaneGeometry(span, span, 64, 64);
+    const span = survey?.regionalGround ? 5 : survey || geographic ? 16 : 46;
+    const segments = survey?.regionalGround ? 512 : anchor.elevationGrid ? 256 : 64;
+    const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
     const uv = geometry.attributes.uv;
@@ -164,6 +219,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ground.geometry.dispose();
     ground.geometry = geometry;
     if (south < -85 || northBound > 85) return;
+    ground.userData.localTerrainExpected = simulator;
     const crossesAntimeridian = west < -180 || eastBound > 180;
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
@@ -174,9 +230,56 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       WIDTH: survey || geographic ? '2048' : '1024', HEIGHT: survey || geographic ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
     const current = request;
-    if (simulator) {
-      elevationSampler(west, south, eastBound, northBound).then(sample => {
+    const buffered = nextRegional?.anchor === anchor ? nextRegional : null;
+    if (buffered) nextRegional = null;
+    const detail = anchor.regionalImagery;
+    if (detail && !crossesAntimeridian) {
+      ground.userData.regionalImageryPending = true;
+      const settled = () => {
         if (current !== request) return;
+        ground.userData.regionalImageryPending = false;
+        onTextureReady();
+      };
+      const timeout = setTimeout(settled, 12000);
+      const loadDetail = location => {
+        const release = () => { if (location !== detail.url) URL.revokeObjectURL(location); };
+        new THREE.TextureLoader().load(location, texture => {
+          release();
+          clearTimeout(timeout);
+          if (current !== request) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 4;
+          regionalMap.value?.dispose();
+          regionalMap.value = texture;
+          regionalRect.value.set(
+            (detail.west - west) / (eastBound - west), (detail.south - south) / (northBound - south),
+            (detail.east - detail.west) / (eastBound - west), (detail.north - detail.south) / (northBound - south)
+          );
+          regionalEnabled.value = true;
+          ground.userData.hasRegionalImagery = true;
+          settled();
+        }, undefined, () => {
+          release();
+          clearTimeout(timeout);
+          settled();
+        });
+      };
+      Promise.resolve(buffered?.ortho).then(blob => {
+        if (current === request) loadDetail(blob ? URL.createObjectURL(blob) : detail.url);
+        else clearTimeout(timeout);
+      });
+    }
+    if (simulator) {
+      const regional = anchor.elevationGrid
+        ? Promise.resolve(buffered?.elevation).then(sample => sample ||
+          (current === request ? regionalElevationSampler(anchor.elevationGrid).catch(() => null) : null))
+        : null;
+      Promise.all([elevationSampler(west, south, eastBound, northBound), regional]).then(([global, local]) => {
+        if (current !== request) return;
+        const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
         const centre = sample(anchor.lon, anchor.lat);
         if (centre === null) return;
         for (let i = 0; i < positions.count; i++) {
@@ -198,6 +301,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         positions.needsUpdate = true;
         geometry.computeVertexNormals();
         ground.userData.hasElevation = true;
+        ground.userData.hasRegionalElevation = Boolean(local);
         onTextureReady();
       }).catch(() => {});
     }
@@ -454,5 +558,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
-  return { ground, locate, placeSurface, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
+  function localTerrainReady() {
+    return !ground.userData.localTerrainExpected || Boolean(ground.visible && ground.material.map &&
+      ground.userData.hasElevation && !ground.userData.regionalImageryPending);
+  }
+
+  return { ground, locate, placeSurface, localTerrainReady, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
 }

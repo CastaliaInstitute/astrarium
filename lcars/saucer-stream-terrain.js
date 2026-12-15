@@ -4,7 +4,7 @@ const radius = 6371000;
 const rootZoom = 8;
 const elevationZoom = 14;
 const imageryZoom = 18;
-const grid = 32;
+const elevationGrid = 32;
 const tileKey = (z, x, y) => z + '/' + x + '/' + y;
 const clamp = THREE.MathUtils.clamp;
 const wrap = THREE.MathUtils.euclideanModulo;
@@ -42,6 +42,7 @@ async function imageAt(url) {
 }
 
 function tileElevation(tile, u, v) {
+  const grid = tile.grid;
   const gx = clamp(u, 0, 1) * grid, gy = clamp(v, 0, 1) * grid;
   const col = Math.min(grid - 1, Math.floor(gx)), row = Math.min(grid - 1, Math.floor(gy));
   const dx = gx - col, dy = gy - row, offset = row * (grid + 1) + col;
@@ -50,7 +51,7 @@ function tileElevation(tile, u, v) {
   return dx + dy <= 1 ? a + dx * (b - a) + dy * (c - a) : d + (1 - dx) * (c - d) + (1 - dy) * (b - d);
 }
 
-function makeMesh(tile, readHeight, texture, detailBounds, reefBounds) {
+function makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unlitImagery) {
   const centres = [];
   const height = new Float32Array((grid + 1) ** 2);
   const color = new THREE.Color();
@@ -106,8 +107,10 @@ function makeMesh(tile, readHeight, texture, detailBounds, reefBounds) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: texture, roughness: 1 });
+  const unlit = unlitImagery && Boolean(texture);
+  if (!unlit) geometry.computeVertexNormals();
+  const material = unlit ? new THREE.MeshBasicMaterial({ vertexColors: true, map: texture }) :
+    new THREE.MeshStandardMaterial({ vertexColors: true, map: texture, roughness: 1 });
   material.onBeforeCompile = shader => {
     shader.uniforms.localTerrainCutout = { value: detailBounds };
     shader.uniforms.reefCutout = { value: reefBounds };
@@ -124,8 +127,8 @@ function makeMesh(tile, readHeight, texture, detailBounds, reefBounds) {
   mesh.name = `Earth tile ${tile.key}`;
   mesh.position.copy(origin);
   mesh.visible = false;
-  mesh.receiveShadow = true;
-  return { mesh, height };
+  mesh.receiveShadow = !unlit;
+  return { mesh, height, grid };
 }
 
 function demSampler(pixels, size) {
@@ -142,7 +145,7 @@ function demSampler(pixels, size) {
   };
 }
 
-export function createStreamTerrain(scene, detailBounds, reefBounds, { requireImagery = false } = {}) {
+export function createStreamTerrain(scene, detailBounds, reefBounds, { requireImagery = false, unlitImagery = false, reuseElevationGrid = false } = {}) {
   const earth = new THREE.Group();
   earth.name = 'Streamed Earth terrain';
   earth.matrixAutoUpdate = false;
@@ -202,7 +205,10 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
         texture.anisotropy = 4;
         texture.needsUpdate = true;
       }
-      Object.assign(tile, makeMesh(tile, readHeight, texture, detailBounds, reefBounds), { photo });
+      // Each imagery child covers half of the parent's width. Keep the same elevation
+      // cell spacing and inherit the same triangle diagonals when there is no new DEM.
+      const grid = parent && reuseElevationGrid ? Math.max(1, parent.grid / 2) : elevationGrid;
+      Object.assign(tile, makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unlitImagery), { photo });
       if (texture && !texture.flipY) {
         const uv = tile.mesh.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));

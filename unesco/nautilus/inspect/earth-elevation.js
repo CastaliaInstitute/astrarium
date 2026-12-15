@@ -72,3 +72,32 @@ export async function elevationSampler(west, south, east, north) {
     return red * 256 + green + blue / 256 - 32768;
   };
 }
+
+export async function regionalElevationSampler(grid, signal = AbortSignal.timeout(9000)) {
+  const { url, width, height, west, south, lonStep, latStep, blendCells = 24 } = grid;
+  const blendWidth = Math.max(1, Math.min(blendCells, (Math.min(width, height) - 1) / 2));
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error('Regional elevation grid HTTP ' + response.status);
+  const data = new DataView(await response.arrayBuffer());
+  if (data.byteLength !== width * height * 4) throw new Error('Invalid regional elevation grid');
+
+  return (lon, lat, background) => {
+    const x = (lon - west) / lonStep;
+    const y = (lat - south) / latStep;
+    const margin = Math.min(x, y, width - 1 - x, height - 1 - y);
+    if (margin <= 0) return background;
+    const column = Math.floor(x), row = Math.floor(y);
+    const offset = 4 * (row * width + column);
+    const leftBottom = data.getFloat32(offset, true);
+    const rightBottom = data.getFloat32(offset + 4, true);
+    const leftTop = data.getFloat32(offset + width * 4, true);
+    const rightTop = data.getFloat32(offset + (width + 1) * 4, true);
+    if (![leftBottom, rightBottom, leftTop, rightTop].every(Number.isFinite)) return background;
+    const bottom = leftBottom + (rightBottom - leftBottom) * (x - column);
+    const top = leftTop + (rightTop - leftTop) * (x - column);
+    const local = bottom + (top - bottom) * (y - row);
+    if (background === null) return local;
+    const t = Math.min(1, margin / blendWidth);
+    return background + (local - background) * t * t * (3 - 2 * t);
+  };
+}
