@@ -1,3 +1,4 @@
+import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
@@ -9,6 +10,7 @@ import { createScienceProjector, projectorFeatures, projectorSurface } from './s
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const simulator = document.body.classList.contains('simulator');
+const fossils = simulator && createFossilViewer();
 const navigation = simulator ? createNavigationMap($('navigationDrawer')) : null;
 let constructionDates = {};
 let siteDescriptions = {};
@@ -389,6 +391,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   needsRender = true;
   for (const button of cameraControls) button.disabled = true;
   stopList.value = id;
+  if (fossils) fossils.prepare(id);
   if (!transit) window.tourMusic?.select(id);
   const site = catalog.get(id);
   const stop = stops.find(candidate => String(candidate.id) === id);
@@ -728,7 +731,9 @@ async function playStop(from, departure = null) {
   if (playlist === route) beginInspection();
 }
 
-function advanceRoute() {
+function advanceRoute(afterPlate = false) {
+  if (!afterPlate && playlist?.control === 'simulator' && fossils &&
+      fossils.present(modelList.value, () => advanceRoute(true))) return;
   if (playlist && playlist.index + 1 < playlist.items.length) {
     playlist.index++;
     const from = playlist.control === 'simulator' ? anchor : null;
@@ -922,7 +927,17 @@ function adaptResolution(now) {
   }
 }
 
+let fossilFrame;
 function render(now) {
+  if (fossils?.active) {
+    if (holdUntil && fossilFrame) holdUntil += now - fossilFrame;
+    fossilFrame = now;
+    if (animation) animation.previous = now;
+    if (transit) transit.previous = now;
+    if (playlist && !transit) warmNextLeg(now);
+    return;
+  }
+  fossilFrame = null;
   if (simulator && (transit?.elapsed > 0 || animation || launch?.previous != null)) adaptResolution(now);
   if (launch) {
     if (launch.waiting && !needsRender && now < launch.nextCheck) return;

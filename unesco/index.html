@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=artifact-1">
+  <link rel="modulepreload" href="inspect.js?v=fossil-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -72,6 +72,22 @@
     .science-specimens figure { margin: .65rem 0; }
     .science-specimens img { display: block; width: 100%; height: auto; max-height: 16rem; object-fit: contain; }
     .science-specimens figcaption { margin-top: .4rem; }
+    #fossil-viewer { width: min(92vw, 1150px); height: min(88dvh, 940px); max-width: 96vw; max-height: 94dvh; box-sizing: border-box; margin: auto; padding: 12px; background: #f8fcff; color: #103854; border: 1px solid #69bada; border-radius: 14px; }
+    #fossil-viewer[open] { display: flex; flex-direction: column; gap: 9px; }
+    #fossil-viewer::backdrop { background: #031d34c9; }
+    #fossil-viewer header { margin:0; padding:0; width:100%; border:0; display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+    #fossil-viewer strong { margin-right:auto; }
+    @media (max-width: 570px) {
+      #fossil-viewer strong { flex-basis:100%; }
+      #fossil-viewer header { justify-content:space-between; }
+      #fossil-viewer { width:96vw; padding:9px; }
+    }
+    #fossil-viewer button { width:auto; min-width:38px; min-height:38px; padding:6px 10px; background:#00679a; color:white; border:0; border-radius:8px; cursor:pointer; }
+    #fossil-viewer [hidden] { display:none; }
+    #fossil-viewer .plate-stage { flex:1; min-height:0; background:#081d2b; overflow:hidden; display:grid; place-items:center; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); touch-action:none; cursor:grab; }
+    #fossil-viewer img { max-width:none; max-height:none; pointer-events:none; user-select:none; }
+    #fossil-viewer figcaption { font: 15px/1.35 system-ui; max-height:22vh; overflow:auto; }
+    #fossil-viewer a { color:#005d8b; }
 </style>
 </head>
 <body class="simulator">
@@ -182,7 +198,48 @@
             <a id="site-unesco">UNESCO site profile</a> ·
             <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
           </p>
-          <details class="science-specimens" data-specimen-site="304" hidden>
+          <details class="science-specimens" data-specimen-site="1388" hidden>
+            <summary>Chengjiang trilobite</summary>
+            <figure>
+              <a href="specimens/chengjiang-trilobite.jpg" target="_blank" rel="noopener">
+                <img src="specimens/chengjiang-trilobite.jpg" loading="lazy" alt="Chengjiang trilobite · Yunnanocephalus yunnanensis">
+              </a>
+              <figcaption><i>Yunnanocephalus yunnanensis</i>. Trace the ribs along this roughly two-centimetre trilobite from the Chengjiang biota. Chengjiang Fossil Site Museum.
+                <a href="https://commons.wikimedia.org/wiki/File:Yunnanocephalus_yunnanensis%2C_Chengjiang_biota.jpg">Woudloper</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+              </figcaption>
+            </figure>
+          </details>
+          <details class="science-specimens" data-specimen-site="686" hidden>
+            <summary>Miguasha fossil fish</summary>
+            <figure>
+              <a href="specimens/miguasha-fish.jpg" target="_blank" rel="noopener">
+                <img src="specimens/miguasha-fish.jpg" loading="lazy" alt="Miguasha fossil fish · Eusthenopteron foordi">
+              </a>
+              <figcaption><i>Eusthenopteron foordi</i>. Look for the fins along the body of this Devonian fish from the Escuminac Formation. Royal Tyrrell Museum, TMP 2000.042.0010.
+                <a href="https://commons.wikimedia.org/wiki/File:Eusthenopteron_foordi_%28fossil_lobe-finned_fish%29.jpg">Bloopityboop</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+              </figcaption>
+            </figure>
+          </details>
+          <details class="science-specimens" data-specimen-site="720" hidden>
+            <summary>Messel primate</summary>
+            <figure>
+              <a href="specimens/messel-slabs.jpg" target="_blank" rel="noopener">
+                <img src="specimens/messel-slabs.jpg" loading="lazy" alt="Messel primate · Darwinius masillae">
+              </a>
+              <figcaption><i>Darwinius masillae</i>. Follow the tail across the left slab. The two slabs preserve opposite sides of the same skeleton.
+                <a href="https://commons.wikimedia.org/wiki/File:Darwinius_masillae_holotype_slabs.jpg">Jens L. Franzen, Philip D. Gingerich, Jörg Habersetzer, Jørn H. Hurum, Wighart von Koenigswald, B. Holly Smith</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/messel-xray.jpg" target="_blank" rel="noopener">
+                <img src="specimens/messel-xray.jpg" loading="lazy" alt="Messel primate · Darwinius masillae X-ray">
+              </a>
+              <figcaption><i>Darwinius masillae</i>. Compare the X-rays with the visible slabs. The right slab includes reconstructed regions where the bones do not appear in the X-ray.
+                <a href="https://commons.wikimedia.org/wiki/File:Darwinius_radiographs.jpg">Jens L. Franzen, Philip D. Gingerich, Jörg Habersetzer, Jørn H. Hurum, Wighart von Koenigswald, B. Holly Smith</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>
+              </figcaption>
+            </figure>
+          </details>
+          <details class="science-specimens" data-specimen-site="304" data-after-model="walcott-quarry-textured-terrain.glb" hidden>
             <summary>Burgess Shale fossils</summary>
             <p><a href="https://sketchfab.com/3d-models/marrella-splendens-walcott-1912-b6d0f25cd13c4fdd839dc3a24ce996d4" target="_blank" rel="noopener">View a Burgess Pass <i>Marrella</i> scan in 3D</a> · University of Arizona</p>
             <figure>
@@ -208,7 +265,7 @@
               </figcaption>
             </figure>
           </details>
-          <details class="science-specimens" data-specimen-site="1029" hidden>
+          <details class="science-specimens" data-specimen-site="1029" data-after-model="monmouth-beach-pavement-terrain.glb" hidden>
             <summary>Ammonite Pavement</summary>
             <figure>
               <a href="specimens/monmouth-beach-fossils.jpg" target="_blank" rel="noopener">
@@ -302,8 +359,17 @@
 
 })();
 </script>
+<dialog id="fossil-viewer" aria-labelledby="plate-title">
+  <header>
+    <strong id="plate-title"></strong>
+    <button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button>
+    <button data-next>Next</button><button data-pause>Pause</button><button data-close>Close</button>
+  </header>
+  <div class="plate-stage"></div>
+  <figcaption></figcaption>
+</dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=artifact-1"></script>
+<script type="module" src="inspect.js?v=fossil-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <button id="street-close" type="button" style="height:48px;width:100%;background:#fff;color:#075883;border:0;font-size:16px">Return to Nautilus</button>

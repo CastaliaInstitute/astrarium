@@ -1,0 +1,119 @@
+// Photographs stay separate from the landscape mesh. Only decode this stop's plates.
+export function createFossilViewer() {
+  const dialog = document.getElementById('fossil-viewer');
+  if (!dialog) return;
+  const find = selector => dialog.querySelector(selector);
+  const stage = find('.plate-stage'), caption = find('figcaption');
+  const next = find('[data-next]'), pause = find('[data-pause]');
+  let plates = [], title, index, timer, done, scale, x, y, drag, image, inspected;
+  function stop() {
+    clearTimeout(timer);
+    timer = null;
+    pause.textContent = 'Play';
+  }
+  function transform() {
+    const box = stage.getBoundingClientRect();
+    const fit = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
+    const width = image.naturalWidth * fit * scale, height = image.naturalHeight * fit * scale;
+    const limit = (value, extent) => Math.sign(value) * Math.min(Math.abs(value), Math.max(0, extent / 2));
+    x = limit(x, width - box.width);
+    y = limit(y, height - box.height);
+    image.style.width = width + 'px';
+    image.style.height = height + 'px';
+    image.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  }
+  function zoom(factor) {
+    stop();
+    scale = Math.max(1, Math.min(10, scale * factor));
+    transform();
+  }
+  function show(i, play) {
+    stop();
+    index = i;
+    const plate = plates[i];
+    image = plate.image;
+    scale = 1;
+    x = y = 0;
+    stage.replaceChildren(image);
+    caption.replaceChildren(...Array.from(plate.caption.childNodes, node => node.cloneNode(true)));
+    caption.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+    find('strong').textContent = title + (plates.length > 1 ? ' · ' + (i + 1) + ' / ' + plates.length : '');
+    next.hidden = plates.length < 2;
+    transform();
+    if (play) {
+      pause.textContent = 'Pause';
+      timer = setTimeout(() => {
+        const following = plates.findIndex((item, n) => n > index && item.ready);
+        if (following < 0) dialog.close();
+        else show(following, true);
+      }, 10000);
+    }
+  }
+  function open(i, onClose) {
+    if (dialog.open || !plates[i]?.ready) return false;
+    inspected = true;
+    done = onClose;
+    pause.hidden = !done;
+    dialog.showModal();
+    show(i, Boolean(done));
+    return true;
+  }
+  dialog.addEventListener('close', () => {
+    stop();
+    stage.replaceChildren();
+    image = drag = null;
+    const resume = done;
+    done = null;
+    resume?.();
+  });
+  find('[data-close]').onclick = () => dialog.close();
+  pause.onclick = () => timer ? stop() : show(index, true);
+  next.onclick = () => {
+    stop();
+    const i = (index + 1) % plates.length;
+    if (plates[i].ready) show(i, false);
+    else window.open(plates[i].image.src, '_blank', 'noopener');
+  };
+  find('[data-in]').onclick = () => zoom(1.5);
+  find('[data-out]').onclick = () => zoom(1 / 1.5);
+  caption.onclick = stop;
+  stage.onwheel = event => { event.preventDefault(); zoom(event.deltaY > 0 ? .85 : 1.18); };
+  stage.onpointerdown = event => {
+    stop();
+    stage.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX - x, y: event.clientY - y };
+  };
+  stage.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    x = event.clientX - drag.x;
+    y = event.clientY - drag.y;
+    transform();
+  };
+  stage.onlostpointercapture = () => { drag = null; };
+  new ResizeObserver(() => { if (image && dialog.open) transform(); }).observe(stage);
+  return {
+    get active() { return dialog.open; },
+    prepare(id) {
+      inspected = false;
+      const group = document.querySelector('[data-specimen-site="' + id + '"]');
+      title = group?.querySelector('summary').textContent;
+      plates = Array.from(group?.querySelectorAll('figure') || [], (figure, i) => {
+        const link = figure.querySelector('a');
+        const picture = new Image();
+        picture.alt = link.querySelector('img').alt;
+        picture.fetchPriority = 'low';
+        picture.src = link.href;
+        const item = { image: picture, caption: figure.querySelector('figcaption'), ready: false };
+        picture.decode().then(() => { item.ready = true; }).catch(() => {});
+        link.onclick = event => { if (open(i)) event.preventDefault(); };
+        return item;
+      });
+    },
+    present(filename, onClose) {
+      // Multi-location properties visit a separate quarry or pavement after the main survey.
+      const group = document.querySelector('[data-specimen-site]:not([hidden])');
+      if (group?.dataset.afterModel && group.dataset.afterModel !== filename) return false;
+      return !inspected && open(plates.findIndex(item => item.ready), onClose);
+    }
+  };
+}
