@@ -677,7 +677,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   cavern?.showMap(false);
   if($('cave-actions'))$('cave-actions').hidden=true;
   if(simulator && $('cave-actions') && String(id)==='150')try{
-    const module=await import('./mammoth.js?v=geology-2');
+    const module=await import('./mammoth.js?v=locator-1');
     if(requestId!==loadId)return;
     cavern ??= module.createMammoth($('navigationDrawer'));
     $('cave-actions').hidden=false;
@@ -1113,7 +1113,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
-  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=geology-2').catch(()=>{});
+  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=locator-1').catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
