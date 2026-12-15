@@ -11,11 +11,10 @@ function markings(ship) {
   ctx.fillRect(0,0,1024,184)
   ctx.fillStyle='#c82028'
   ctx.fillRect(0,166,1024,18)
-  ctx.font='900 148px Arial'
-  ctx.fillText('NASA',16,139,417)
   ctx.fillStyle='#10233a'
-  ctx.font='bold 95px Arial'
-  ctx.fillText('NAUTILUS',460,121,535)
+  ctx.font='bold 144px Arial'
+  ctx.textAlign='center'
+  ctx.fillText('NAUTILUS',512,135,950)
   const map=new T.CanvasTexture(label)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
