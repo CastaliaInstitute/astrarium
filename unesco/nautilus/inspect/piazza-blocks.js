@@ -5,7 +5,7 @@ export async function streetData(id, signal) {
     fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'}),
     String(id)==='668' ? import('./angkor.js?v=1') : ['231','232','251','252','255'].includes(String(id)) ? import('./mughal.js?v=2') : null,
     String(id)==='232' ? loadLattice().catch(()=>null) : null,
-    String(id)==='116' ? import('./djenne.js?v=1') : null
+    [116,119,1268].includes(+id) ? import('./djenne.js?v=sahel-1') : null
   ]);
   if (!response.ok) throw new Error('Missing surrounding buildings');
   const data=await response.json();
@@ -164,13 +164,13 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   const ruin=+site===353 || +site===3531;
   const style = +site===14966 ? 'desert' : ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
-    [116,331,188].includes(+site) ? 'earth' : null;
+    [116,119,1268,331,188].includes(+site) ? 'earth' : null;
   const plaster=+site===14967 ? [0xbd9479,0xcbb9a3,0xcaac8f,0x99604c,0xddd0bf] : +site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
     [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
-    style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
+    +site===119 ? [0xd5b18a,0xd6b794,0xc79b76,0xdcc4a8] : style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
   const tiles=[442,4421,14961,14962,14967].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
@@ -233,7 +233,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     group.userData.canopy=trees.length;
     group.add(...woods.children);
   }
-  if(mosque)group.add(addMosque(mosque,sample(0,0)*metres));
+  if(mosque)group.add(addMosque(mosque,sample(0,0)*metres,+site));
   if(+site===14967)group.add(guggenheim(sample(0,0)*metres));
   if(+site===14963)group.add(wrightHouse(false,sample(7/metres,103/metres)*metres,true));
   if(+site===14961 || +site===14962)group.add(wrightHouse(+site===14961,sample(0,0)*metres));

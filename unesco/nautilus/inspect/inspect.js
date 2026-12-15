@@ -12,7 +12,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=djenne-1';
+import { createEarthApproach } from './earth-approach.js?v=sahel-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -283,6 +283,8 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  119: [16.771627,-3.010087,'Timbuktu · Djingareyber Mosque',1.57,'Find the open court beside the square minaret. Compare it with the smaller pointed tower on the east wall, which marks the prayer niche. The outline follows OpenStreetMap relation 6859531. The towers and finishes are reconstructed.'],
+  1268: [16.974147,7.988348,'Agadez · Great Mosque',1.57,'Look for the small windows between the projecting timbers on the tapering minaret. They light the staircase inside. The tower rises above low earthen buildings at this historic caravan crossroads. Footprint from OpenStreetMap way 322793854. The 22 m profile follows Cressier and Bernus (1984).'],
   116: [13.905099,-4.55544,'Djenné · Great Mosque',1.57,'Follow the three towers on the east wall. The projecting palm beams support workers during the annual replastering. Look over the roof for the open court and the densely built earthen town beyond. The footprint follows OpenStreetMap relation 11916275. The terrace, towers, timbers and roof vents are interpretive.'],
   124: [-20.385414,-43.503625,'Ouro Preto · Praça Tiradentes',0,'Follow the long square along the ridge. Watch how the streets bend away from its edges to descend the steep slopes of the mining town.'],
   189: [-8.013827,-34.849104,'Olinda · Alto da Sé',1.57,'Approach the cathedral from the east. Compare the broad hilltop church precinct with the narrow house lots descending the hill.'],
@@ -793,7 +795,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', ['119','1268'].includes(id) && 'Additional building outlines estimated by Microsoft Global ML Building Footprints · CDLA Permissive 2.0', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -1238,6 +1240,19 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(['119','1268'].includes(anchor.blocks)){
+      const agadez=anchor.blocks==='1268';
+      const near=Math.sin(t*Math.PI)**2;
+      const aspect=Math.max(1,.70/camera.aspect);
+      const range=(108-40*t-51*near)*aspect;
+      const height=(69-53*near)*aspect;
+      pose.azimuth=1.08+1.16*t;
+      pose.distance=Math.hypot(range,height)/scale;
+      pose.elevation=Math.atan2(height,range);
+      const sweep=70*Math.min(1,camera.aspect);
+      aim.set((agadez?-1:12)/scale,(agadez?12:8)/scale,(-8+sweep*(.5-t))/scale);
+      return;
+    }
     if(anchor.blocks==='116'){
       const close=Math.sin(Math.PI*t)**2;
       const aspect=Math.max(1,.73/camera.aspect);
@@ -2111,7 +2126,7 @@ function render(now) {
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
   }
-  const separation=holdUntil && ['116','231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
+  const separation=holdUntil && ['119','1268','116','231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
     ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
