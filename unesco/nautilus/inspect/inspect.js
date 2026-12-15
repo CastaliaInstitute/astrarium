@@ -326,6 +326,7 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  '492': { name: 'Taos Pueblo plaza', point: '36.43855,-105.54529', heading: 6, pitch: 2, fov: 36, radius: 40 },
   '857': { name: 'Grand-Place', point: '50.8466759,4.352423', heading: 222, pitch: 18, fov: 90 },
   '1298': { name: 'Avenue de Tervueren', point: '50.8351155,4.4162229', heading: 222, pitch: 14, fov: 90 },
   'horta-house-and-studio-brussels-urbis-lidar-2021.glb': {
@@ -375,7 +376,7 @@ if (simulator && streetButton) {
     if (view) {
       params.set('location', view.point);
       const belgium = ['1005', '857', '1298'].includes(stopList.value);
-      params.set('radius', belgium ? '60' : '30');
+      params.set('radius', view.radius ?? (belgium ? 60 : 30));
       if (belgium) params.set('source', 'outdoor');
       params.set('heading', view.heading);
       params.set('pitch', view.pitch);
