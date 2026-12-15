@@ -277,6 +277,16 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  95: [42.641,18.109,'Dubrovnik · Stradun',0.3,'Follow the long straight street through the blocks of red roofs to the harbour.'],
+  97: [43.5084,16.4403,'Split · palace district',-0.4,'Find the tall bell tower and trace the rectangular plan of the palace through the surrounding streets.'],
+  217: [42.659,27.736,'Nessebar · peninsula',0.6,'Follow the lanes through the closely packed houses between the two shores.'],
+  125: [41.1125,20.795,'Ohrid · lakeside quarter',-0.5,'Trace the lanes that climb away from the lake above the waterfront houses.'],
+  733: [44.8365,11.6194,'Ferrara · cathedral district',0.4,'Trace the long cathedral roof and the open squares beside the markets.'],
+  401: [47.9991,19.588126,'Hollókő · village',-0.7,'Compare the narrow houses facing the village road and the long garden plots behind them.'],
+  618: [48.4595,18.893,'Banská Štiavnica · centre',0.6,'Look for the triangular square formed where the streets converge on the slope.'],
+  942: [37.309,26.5475,'Patmos · Chora',-0.4,'Follow the winding lanes between the white roofs on the hill.'],
+  569: [40.705,19.949,'Berat · Mangalem',0.4,'Look for the rows of houses stepping up the hillside from the river.'],
+  1245: [43.9355,12.447,'San Marino · ridge',-0.3,'Trace the streets that follow the ridge between the steep slopes.'],
   819: [12.1067,-68.9332,'Punda · Willemstad',0.45,'Compare the long row of buildings on the water with the narrow streets behind them.'],
   940: [5.827,-55.153,'Paramaribo city centre',-0.4,'Look for detached buildings separated by gardens within the long street blocks.'],
   1376: [13.097,-59.616,'Bridgetown centre',0.7,'Follow the bends in the streets where the commercial blocks approach the harbour.'],
