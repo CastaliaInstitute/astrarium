@@ -22,7 +22,33 @@ const worldHeritageCriteria = {
 };
 // These captures document individual objects or panels. Their property coordinates
 // identify the landscape to visit first, not a surveyed object position.
+const carvingBase = 'https://raw.githubusercontent.com/CastaliaInstitute/astrarium/2ae7937cf0e33143ed6d45976a0fc2e66db4a4cc/';
+const carvingViews = {
+  'ellora-c1016-floor2-dancing-shiva-photogrammetry.glb': [0.76, 2.42, 0, 2],
+  'ellora-c16-creature-photogrammetry.glb': [0.98, 2.34, 0, 2],
+  'ellora-c16-floor2-figures-left-of-saptamatrika-photogrammetry.glb': [0.55, 1.88, 0.04, 2.94],
+  'ellora-c16-floor2-figures-right-of-saptamatrika-photogrammetry.glb': [0.93, 1.92, 0.05, 2.43],
+  'ellora-c16-floor2-saptamatrika-photogrammetry.glb': [0.75, 2.12, -0.06, 1.88],
+  'ellora-c21-bracket-yaksha-photogrammetry.glb': [0.82, 2.46, 0, 1.75],
+  'ellora-c21-dwarapala-photogrammetry.glb': [0.87, 2.32, 0, 1.54],
+  'ellora-c29-dwarapala-photogrammetry.glb': [0.81, 2.26, 0, 1.62],
+  'ellora-c29-shiva-photogrammetry.glb': [0.81, 2.18, 0, 2.19],
+  'ellora-c29-shrine-photogrammetry.glb': [0.9, 1.79, 0, 2.65],
+  'ellora-c29-south-entrance-left-lion-photogrammetry.glb': [0.42, 2.45, 0, 2.17],
+  'ellora-c29-south-entrance-right-lion-photogrammetry.glb': [1, 2.46, 0, 2.04],
+  'ellora-c32-elephant-and-surround-photogrammetry.glb': [1.42, 2.22, 0, 2.45],
+  'ellora-c32-elephant-photogrammetry.glb': [1.24, 2.24, 0, 1.96],
+  'ellora-c32-floor2-ambika-photogrammetry.glb': [0.79, 2.33, 0, 1.83],
+  'ellora-c32-floor2-ceiling-lotus-photogrammetry.glb': [0, 2.95, 0, 2.62],
+  'ellora-c32-floor2-pillar-photogrammetry.glb': [0.83, 2.03, 0, 1.64],
+  'ellora-c32-floor2-sarvanubhuti-photogrammetry.glb': [0.78, 2.38, 0, 1.83],
+  'ellora-c33-floor2-ambika-photogrammetry.glb': [0.82, 2.55, 0, 1.86],
+  'ellora-c33-floor2-sarvanubhuti-photogrammetry.glb': [0.84, 2.45, 0, 1.89],
+  'cyrene-temple-of-aphrodite-portrait-photogrammetry.glb': [0, 3.04, 0, 1.19],
+  'ephesus-column-photogrammetry.glb': [0.63, 1.78, 0.02, 2.3],
+};
 const objectViews = {
+  ...carvingViews,
   'aphrodisias-theatre-aphrodite-relief-photogrammetry.glb': [0, 2.75, .03],
   'cyrene-temple-of-apollo-statue-photogrammetry.glb': [0, 2.85, .04],
   'tierradentro-statue-scan.glb': [0, 2.15, .05],
@@ -38,7 +64,7 @@ const inspectionFeatures = {
   '190': 'Inspect the reassembled statue from the Temple of Apollo. The scan was made at the British Museum.',
   '743': 'Look at the upright figure against the stone behind it. Its exact survey position is unknown.',
   '1018': 'Follow the folds of the drapery and the wings on the relief of Nike.',
-  '243': 'Look closely at the guardian figure and the carved surface beside it.',
+  '243': 'Compare the guardians in Caves 21 and 29. Follow the paired lions at the entrance to Cave 29, then examine the carved elephant and ceiling lotus in Cave 32.',
   '592': 'Look for the projecting stone spout among the carved horizontal bands.',
   '244': 'Compare the central face of the Trimurti with the profiles on either side.',
   '27': 'At Spruce Tree House, look for rooms tucked under the sandstone roof. From the Cliff Palace overlook, follow the line of masonry along the alcove and look for circular kivas below.',
@@ -589,6 +615,12 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       node.material.dispose();
       node.material = new THREE.MeshBasicMaterial();
     });
+    if (model.filename.startsWith('ellora-c32-elephant')) {
+      original.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), .26);
+    }
+    if (model.filename === 'ellora-c32-floor2-ceiling-lotus-photogrammetry.glb') {
+      original.traverse(node => { if (node.isMesh) node.material.color.setScalar(3.2); });
+    }
     if (model.objectView && id === '244') {
       original.traverse(node => {
         if (!node.isMesh) return;
@@ -820,7 +852,11 @@ function bufferModel(item) {
     .then(response => response.ok ? response.arrayBuffer() : null)
     .catch(() => null)
     .finally(() => clearTimeout(timeout));
-  upcoming = {url, controller, bytes};
+  const pending = { url, controller, bytes, waitingForObject: Boolean(model?.specimen) };
+  upcoming = pending;
+  // Keep inspecting the current object while the next compressed scan arrives.
+  // The fetch timeout also releases this gate so the ordinary loader can retry.
+  bytes.then(() => { pending.waitingForObject = false; });
 }
 
 async function loadModel(url) {
@@ -934,12 +970,12 @@ function warmNextLeg(now) {
     to = destination(...playlist.items[nextIndex]);
     if (to && (anchor.lat !== to.lat || anchor.lon !== to.lon)) break;
   }
-  if (nextIndex === playlist.items.length) return true;
+  if (nextIndex === playlist.items.length) return !upcoming?.waitingForObject;
   const arc = flightArc(anchor, to);
   const direct = nextIndex === playlist.index + 1;
   const departure = direct ? plannedExit() : null;
   const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now, 1);
-  const canAdvance = !direct || (ready && earth.landscapeBuffered(to));
+  const canAdvance = !upcoming?.waitingForObject && (!direct || (ready && earth.landscapeBuffered(to)));
   playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, canAdvance };
   return canAdvance;
 }
@@ -959,12 +995,14 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
   const objectView = asset?.userData.objectView;
   if (objectView) {
-    const [front, distance, height] = objectView;
+    const [front, distance, height, width] = objectView;
     const close = approach * (1 - depart);
     // Keep the carved face visible, even on one-sided relief scans.
     pose.azimuth = front + .64 * (pass - .5);
     pose.elevation = .1 - .08 * pass;
-    pose.distance = (distance + 1.5 * (1 - close)) * Math.max(1, .83 / camera.aspect);
+    // A wide relief needs space across the screen. Tall figures can fill a portrait view.
+    pose.distance = width ? Math.max(distance, width / camera.aspect) + 1.5 * (1 - close)
+      : (distance + 1.5 * (1 - close)) * Math.max(1, .83 / camera.aspect);
     aim.set(0, height * close, 0);
     return;
   }
@@ -1583,6 +1621,10 @@ async function start() {
         if (!view) continue;
         model.specimen = true;
         model.objectView = view;
+        if (carvingViews[model.filename]) {
+          previews[model.filename] = carvingBase + model.filename;
+          model.credit += ' · Mesh compression, original color image, auxiliary maps omitted · ' + model.license;
+        }
         if (model.filename === 'elephanta-main-cave-trimurti-photogrammetry.glb') {
           previews[model.filename] = 'surfaces/elephanta.glb';
           model.credit += ' · Filtered lighting normals and colours, compressed preview · CC BY 4.0';
