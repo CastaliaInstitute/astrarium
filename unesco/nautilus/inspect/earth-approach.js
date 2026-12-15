@@ -139,16 +139,125 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       : landscapeImage(detail.url, signal, priority);
   }
 
-  function bufferRegional(to) {
+  // Direct visits consume the same projection as a buffered arrival.
+  function* projectGrid(anchor, modelMetres, y, survey, geographic) {
+    const bearing = degToRad(anchor.bearing || 0);
+    const { up, east, north } = frame(anchor);
+    const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
+    const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
+    const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
+    const segments = survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
+    geometry.rotateX(-Math.PI / 2);
+    const positions = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
+    const centreU = (anchor.lon + 180) / 360;
+    let west = Infinity, eastBound = -Infinity, south = Infinity, northBound = -Infinity;
+    const point = new THREE.Vector3();
+    for (let i = 0; i < positions.count; i++) {
+      if (i && i % 4096 === 0) yield;
+      const x = positions.getX(i) * modelMetres;
+      const z = positions.getZ(i) * modelMetres;
+      point.copy(up).multiplyScalar(radiusMetres).addScaledVector(xAxis, x)
+        .addScaledVector(zAxis, z).normalize();
+      const lon = Math.atan2(-point.z, point.x);
+      const u = (lon + Math.PI) / (2 * Math.PI);
+      const longitude = (u + Math.round(centreU - u)) * 360 - 180;
+      const latitude = THREE.MathUtils.radToDeg(Math.asin(point.y));
+      uv.setXY(i, longitude, latitude);
+      west = Math.min(west, longitude);
+      eastBound = Math.max(eastBound, longitude);
+      south = Math.min(south, latitude);
+      northBound = Math.max(northBound, latitude);
+      const curvature = -(x * x + z * z) / (2 * radiusMetres * modelMetres);
+      positions.setY(i, y + curvature);
+    }
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
+    }
+    return { geometry, positions, uv, west, south, eastBound, northBound };
+  }
+
+  function finishGrid(iterator) {
+    let step;
+    do { step = iterator.next(); } while (!step.done);
+    return step.value;
+  }
+
+  function* applyHeights(grid, anchor, global, local, survey, modelMetres, y) {
+    const { geometry, positions, uv, west, south, eastBound, northBound } = grid;
+    const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
+    const centre = sample(anchor.lon, anchor.lat);
+    if (!Number.isFinite(centre)) return false;
+    for (let i = 0; i < positions.count; i++) {
+      if (i && i % 4096 === 0) yield;
+      const lon = lerp(west, eastBound, uv.getX(i));
+      const lat = lerp(south, northBound, uv.getY(i));
+      const height = sample(lon, lat);
+      if (height === null) continue;
+      let strength = 1;
+      if (survey?.terrain) {
+        const x = positions.getX(i), z = positions.getZ(i);
+        const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
+        strength = smoothstep(margin, 0, 1.65);
+      }
+      // Terrestrial crops have approximate vertical registration. Anchor their floor
+      // to the local DEM centre so datum differences cannot create a surrounding ridge.
+      const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
+        ? (height - anchor.elevationMetres) / modelMetres - y
+        : (height - centre) / modelMetres;
+      positions.setY(i, positions.getY(i) + elevationOffset * strength);
+    }
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+    return true;
+  }
+
+  // Limit projection and elevation sampling to one batch per frame during inspection.
+  async function prepareLandscape(buffer, signal) {
+    const run = async iterator => {
+      while (true) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (signal.aborted || buffer !== nextRegional) return null;
+        const step = iterator.next();
+        if (step.done) return step.value;
+      }
+    };
+    const grid = await run(projectGrid(buffer.anchor, 340, 0, null, true));
+    if (!grid || grid.south < -85 || grid.northBound > 85) return;
+    const { west, south, eastBound, northBound } = grid;
+    buffer.image = localWorldImagery(west, south, eastBound, northBound, { signal, priority: 'low' })
+      .catch(() => null);
+    const [global, local] = await Promise.all([elevationSampler(west, south, eastBound, northBound), buffer.elevation]);
+    if (global && (!buffer.anchor.elevationGrid || local) &&
+        await run(applyHeights(grid, buffer.anchor, global, local, null, 340, 0))) {
+      // Never hand off a partially elevated mesh if navigation interrupts the work.
+      buffer.surface = grid;
+    }
+    buffer.canvas = await buffer.image;
+  }
+
+  function landscapeBuffered(to) {
+    return !nextRegional || nextRegional.anchor !== to || nextRegional.settled;
+  }
+
+  function bufferRegional(to, geographic = false) {
     clearRegionalBuffer();
     if (!to || navigator.connection?.saveData || !(to.elevationGrid || to.regionalImagery)) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
-    nextRegional = {
-      anchor: to, controller,
+    const buffer = {
+      anchor: to, controller, settled: false,
       elevation: to.elevationGrid && regionalElevationSampler(to.elevationGrid, signal).catch(() => null),
       ortho: to.regionalImagery && regionalImage(to.regionalImagery, signal, 'low').catch(() => null),
     };
+    nextRegional = buffer;
+    const landscape = geographic && simulator && !to.elevationGrid?.compactTerrain
+      ? prepareLandscape(buffer, signal) : null;
+    // On timeout or failure let the arrival path retry missing resources.
+    const finish = () => { buffer.settled = true; };
+    signal.addEventListener('abort', finish, { once: true });
+    Promise.all([landscape, buffer.ortho, buffer.elevation]).then(finish, finish);
   }
 
   function locate(value) {
@@ -193,50 +302,22 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     }
     surfaceY = y;
     const bearing = degToRad(anchor.bearing || 0);
-    const { up, east, north } = axes;
-    const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
-    const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
-    const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
-    geometry.rotateX(-Math.PI / 2);
-    const positions = geometry.attributes.position;
-    const uv = geometry.attributes.uv;
-    const centreU = (anchor.lon + 180) / 360;
-    let west = Infinity, eastBound = -Infinity, south = Infinity, northBound = -Infinity;
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i) * modelMetres;
-      const z = positions.getZ(i) * modelMetres;
-      const point = up.clone().multiplyScalar(radiusMetres).addScaledVector(xAxis, x)
-        .addScaledVector(zAxis, z).normalize();
-      const lon = Math.atan2(-point.z, point.x);
-      const u = (lon + Math.PI) / (2 * Math.PI);
-      const longitude = (u + Math.round(centreU - u)) * 360 - 180;
-      const latitude = THREE.MathUtils.radToDeg(Math.asin(point.y));
-      uv.setXY(i, longitude, latitude);
-      west = Math.min(west, longitude);
-      eastBound = Math.max(eastBound, longitude);
-      south = Math.min(south, latitude);
-      northBound = Math.max(northBound, latitude);
-      const curvature = -(x * x + z * z) / (2 * radiusMetres * modelMetres);
-      positions.setY(i, y + curvature);
-    }
+    const buffered = nextRegional?.anchor === anchor ? nextRegional : null;
+    if (buffered) nextRegional = null;
+    const prepared = geographic && !survey && modelMetres === 340 && y === 0 ? buffered?.surface : null;
+    const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
+    const { geometry, west, eastBound, south, northBound } = grid;
     ground.geometry.dispose();
     ground.geometry = geometry;
     if (south < -85 || northBound > 85) return;
     ground.userData.localTerrainExpected = simulator;
     const crossesAntimeridian = west < -180 || eastBound > 180;
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
-    }
     const params = new URLSearchParams({
       SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', SRS: 'EPSG:4326',
       BBOX: [west, south, eastBound, northBound].map(degrees => degrees.toFixed(7)).join(','),
       WIDTH: survey || geographic ? '2048' : '1024', HEIGHT: survey || geographic ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
     const current = request;
-    const buffered = nextRegional?.anchor === anchor ? nextRegional : null;
-    if (buffered) nextRegional = null;
     currentImages?.abort();
     currentImages = new AbortController();
     const imageSignal = AbortSignal.any([currentImages.signal, AbortSignal.timeout(12000)]);
@@ -287,7 +368,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         }, undefined, () => { release(); failed(); });
       }).catch(failed);
     }
-    if (simulator) {
+    if (prepared) {
+      ground.userData.hasElevation = true;
+      ground.userData.hasRegionalElevation = Boolean(anchor.elevationGrid);
+    } else if (simulator) {
       const regional = anchor.elevationGrid
         ? Promise.resolve(buffered?.elevation).then(sample => sample ||
           (current === request ? regionalElevationSampler(anchor.elevationGrid).catch(() => null) : null))
@@ -303,31 +387,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       function loadHeights() {
         if (current !== request) return;
         if (delay > 1500 && !navigator.onLine) return retry();
-        Promise.all([elevationSampler(west, south, eastBound, northBound), regional]).then(([global, local]) => {
+        const load = () => elevationSampler(west, south, eastBound, northBound);
+        Promise.all([load(), regional]).then(([global, local]) => {
           if (current !== request) return;
-          const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
-          const centre = sample(anchor.lon, anchor.lat);
-          if (!Number.isFinite(centre)) return retry();
-          for (let i = 0; i < positions.count; i++) {
-            const lon = lerp(west, eastBound, uv.getX(i));
-            const lat = lerp(south, northBound, uv.getY(i));
-            const height = sample(lon, lat);
-            if (height === null) continue;
-            let strength = 1;
-            if (survey?.terrain) {
-              const x = positions.getX(i), z = positions.getZ(i);
-              const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
-              strength = smoothstep(margin, 0, 1.65);
-            }
-            // Terrestrial crops have approximate vertical registration. Anchor their floor
-            // to the local DEM centre so datum differences cannot create a surrounding ridge.
-            const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
-              ? (height - anchor.elevationMetres) / modelMetres - y
-              : (height - centre) / modelMetres;
-            positions.setY(i, positions.getY(i) + elevationOffset * strength);
-          }
-          positions.needsUpdate = true;
-          geometry.computeVertexNormals();
+          if (!global || !finishGrid(applyHeights(grid, anchor, global, local, survey, modelMetres, y))) return retry();
           ground.userData.hasElevation = true;
           ground.userData.hasRegionalElevation = Boolean(local);
           onTextureReady();
@@ -423,13 +486,16 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       onLocalImagery(true, detail?.tiled && regionalEnabled.value ? 'esri' : provider);
       onTextureReady();
     }
-    if (!crossesAntimeridian) {
+    if (!crossesAntimeridian && !buffered?.canvas) {
       new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
         imagery => useImagery(imagery, 'eox'), undefined, () => {});
     }
     if (simulator) {
-      localWorldImagery(west, south, eastBound, northBound, { signal: imageSignal })
-        .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});
+      const loadBase = () => localWorldImagery(west, south, eastBound, northBound, { signal: imageSignal });
+      const base = geographic && buffered?.image ? buffered.image.then(canvas => canvas || (current === request && loadBase())) : loadBase();
+      base.then(canvas => {
+        if (current === request && canvas) useImagery(new THREE.CanvasTexture(canvas), 'esri');
+      }).catch(() => {});
     }
   }
 
@@ -645,5 +711,5 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       ground.userData.hasElevation && !ground.userData.regionalImageryPending);
   }
 
-  return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
+  return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, landscapeBuffered, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
 }

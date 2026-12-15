@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=basque-1';
+import { createEarthApproach } from './earth-approach.js?v=landscape-2';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -750,7 +750,7 @@ function beginInspection(arrival = false) {
   if (playlist?.control === 'simulator') {
     const next = playlist.items[playlist.index + 1];
     bufferModel(next);
-    earth.bufferRegional(next && destination(...next));
+    earth.bufferRegional(next && destination(...next), Boolean(next && !modelForStop(availableModels(next[0]), next[1])));
   }
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
@@ -851,7 +851,7 @@ function warmNextLeg(now) {
   const direct = nextIndex === playlist.index + 1;
   const departure = direct ? plannedExit() : null;
   const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now, 1);
-  const canAdvance = !direct || ready;
+  const canAdvance = !direct || (ready && earth.landscapeBuffered(to));
   playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, canAdvance };
   return canAdvance;
 }
@@ -1223,7 +1223,7 @@ async function prepareDriveway(route, validRoute, shortRoute, prepared) {
     const arc = flightArc(scene.from, to);
     const departure = earth.drivewayPose(scene.from, scene.handoff);
     bufferModel(route.items[route.index]);
-    earth.bufferRegional(to);
+    earth.bufferRegional(to, !modelForStop(availableModels(route.items[route.index][0]), route.items[route.index][1]));
     launch = { scene, flight: { arc, distance: arc.angle / Math.PI, departure }, elapsed: 0, previous: null };
     flightControls();
   } catch (error) {
