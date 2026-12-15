@@ -558,12 +558,66 @@ if (simulator && streetButton) {
   updateConnection();
 }
 
+let cavern, underground=false, guided=true, caveClock=0;
+let directCave=new URLSearchParams(location.search).get('cave')==='1';
+function caveControls(){
+  $('enter-mammoth').textContent=underground?'Restart cave flight':'Fly through Mammoth Cave';
+  $('leave-mammoth').hidden=!underground;
+  $('pause').disabled=underground?!guided:!animation;
+  flightControls();
+}
+function enterCave(){
+  if(!cavern || transit || stopList.value!=='150')return;
+  releaseThrust();
+  if(!underground)fadeSceneFrame();
+  underground=guided=true;
+  if(animation)animation.caveVisited=true;
+  caveClock=0;
+  cavern.reset();
+  $('flightDrawer').open=false;
+  canvas.focus({preventScroll:true});
+  caveControls();
+}
+function leaveCave(finish){
+  if(!underground)return;
+  fadeSceneFrame();
+  underground=false;
+  releaseThrust();
+  if(animation && !finish){
+    flyBy();
+    animation.caveVisited=true;
+  }
+  needsRender=true;
+  caveControls();
+  if(finish && playlist){
+    // Direct cave starts skip the surface pass. Depart from its normal exit.
+    inspectionPose(19,asset.userData.terrain,false,motion,target);
+    placeCamera(camera,motion,target);
+    animation=null;
+    advanceRoute();
+  }
+}
+function holdFlight(){
+  if(!underground)return stopMotion();
+  guided=false;
+  caveControls();
+}
+if($('cave-actions')){
+  $('enter-mammoth').onclick=enterCave;
+  $('leave-mammoth').onclick=()=>leaveCave(false);
+}
 function flightControls() {
+  if(underground){
+    $('manual').disabled=!guided;
+    $('resume').disabled=guided;
+    return;
+  }
   $('manual').disabled = !playlist;
   $('resume').disabled = !paused;
 }
 
 function stopMotion() {
+  if(underground)leaveCave(false);
   clearUpcoming();
   earth.clearRegionalBuffer();
   window.tourMusic?.motion(false);
@@ -596,6 +650,18 @@ function flyBy() {
 
 async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   exitCity();
+  underground=false;
+  if($('cave-actions'))$('cave-actions').hidden=true;
+  if(simulator && $('cave-actions') && String(id)==='150')try{
+    const module=await import('./mammoth.js?v=1');
+    if(requestId!==loadId)return;
+    cavern ??= module.createMammoth();
+    $('cave-actions').hidden=false;
+    caveControls();
+  }catch(error){
+    if(requestId!==loadId)return;
+    console.warn('Cave unavailable',error);
+  }
   releaseThrust();
   manualHeading = null;
   animation = null;
@@ -1019,6 +1085,7 @@ function terrainOnlyLayout(model, location) {
 }
 
 function bufferStop(item) {
+  if(simulator && String(item?.[0])==='150')import('./mammoth.js?v=1').catch(()=>{});
   if (fossils) fossils.preload(item?.[0]);
   const to = item && destination(...item);
   const model = item && modelForStop(availableModels(item[0]), item[1]);
@@ -1087,6 +1154,10 @@ function beginInspection(arrival = false) {
   if (asset) {
     flyBy();
     animation.arrival = arrival;
+    if(directCave && cavern && stopList.value==='150'){
+      directCave=false;
+      enterCave();
+    }
   } else {
     holdPrevious = performance.now();
     holdUntil = holdPrevious + (simulator ? terrainDuration() : 3200);
@@ -1702,6 +1773,16 @@ function render(now) {
     return;
   }
   fossilFrame = null;
+  if(underground){
+    const dt=caveClock && !document.hidden ? Math.min(.1,(now-caveClock)/1000) : 0;
+    caveClock=now;
+    if(playlist)warmNextLeg(now);
+    adaptResolution(now);
+    const complete=cavern.draw(renderer,camera.aspect,dt,guided,flightKeys,stick,headlights.checked);
+    tourFrameReady();
+    if(complete && guided)leaveCave(true);
+    return;
+  }
   if (simulator && (transit?.elapsed > 0 || animation || launch?.previous != null)) adaptResolution(now);
   if (launch) {
     if (launch.waiting && !needsRender && now < launch.nextCheck) return;
@@ -1852,6 +1933,11 @@ function render(now) {
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 15 ? 'Inspecting details' : 'Leaving the site');
     if (animation.exitRendered) {
+      if(cavern && stopList.value==='150' && !animation.caveVisited){
+        animation.caveVisited=true;
+        enterCave();
+        return;
+      }
       animation = null;
       advanceRoute();
       return;
@@ -1962,7 +2048,7 @@ if (simulator) {
     if (!command || !canPilot()) return;
     event.preventDefault();
     if (!event.repeat) {
-      stopMotion();
+      holdFlight();
       flightKeys.add(command);
     }
   });
@@ -1973,14 +2059,14 @@ if (simulator) {
     button.style.touchAction = 'none';
     button.addEventListener('pointerdown', event => {
       if (!canPilot()) return;
-      stopMotion();
+      holdFlight();
       button.setPointerCapture(event.pointerId);
       flightKeys.add(button.dataset.flight);
     });
     button.addEventListener('lostpointercapture', () => flightKeys.delete(button.dataset.flight));
     button.addEventListener('click', event => {
       if (event.detail || !canPilot()) return;
-      stopMotion();
+      holdFlight();
       flightKeys.add(button.dataset.flight);
       setTimeout(() => flightKeys.delete(button.dataset.flight), 250);
     });
@@ -1989,13 +2075,13 @@ if (simulator) {
 
 function zoom(scale) {
   if (!asset) return;
-  stopMotion();
+  holdFlight();
   motion.distance = THREE.MathUtils.clamp(motion.distance * scale, .28, 10);
   needsRender = true;
 }
 
 function orbit(dx, dy) {
-  stopMotion();
+  holdFlight();
   motion.azimuth -= dx * .009;
   motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009,
     asset?.userData.caveCeiling ? -.75 : outdoorView() ? .22 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
@@ -2004,7 +2090,7 @@ function orbit(dx, dy) {
 
 canvas.addEventListener('pointerdown', event => {
   if (pointer || event.button !== 0 || (simulator ? !canPilot() : !asset)) return;
-  stopMotion();
+  holdFlight();
   canvas.setPointerCapture(event.pointerId);
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
 });
@@ -2053,7 +2139,7 @@ $('view-earth').addEventListener('click', () => {
   viewingEarth = true;
   status('Site location on Earth');
 });
-$('pause').addEventListener('click', stopMotion);
+$('pause').addEventListener('click', holdFlight);
 if (!simulator) $('closer').addEventListener('click', () => zoom(.8));
 if (!simulator) $('farther').addEventListener('click', () => zoom(1.25));
 $('next').addEventListener('click', () => {
@@ -2074,8 +2160,16 @@ function playList(control, items, stopLabel) {
 $('demo').addEventListener('click', () => playList('demo', DEMO, 'Stop inspection demo'));
 $('tour').addEventListener('click', () => playList('tour', modeledStops.map(stop => [stop.id]), 'Stop modeled route'));
 
-$('manual').addEventListener('click', stopMotion);
+$('manual').addEventListener('click', holdFlight);
 $('resume').addEventListener('click', () => {
+  if(underground){
+    releaseThrust();
+    guided=true;
+    caveClock=0;
+    $('navigationDrawer').open=false;
+    caveControls();
+    return;
+  }
   if (!paused) return;
   window.tourMusic?.motion(true);
   releaseThrust();
@@ -2523,7 +2617,7 @@ async function start() {
       ['354','glacier-wild-goose-island-usgs-terrain-1m.glb',0,140,
         'Wild Goose Island in Saint Mary Lake. The USGS grid treats this islet as water. Its shoreline and spot elevation come from OpenStreetMap, with an approximate slope to the lake.'],
       ['150','mammoth-cave-historic-entrance-usgs-terrain-1m.glb',237,330,
-        'Follow the wooded hollow by the historic entrance to Mammoth Cave. Open the underground photographs in Science to inspect the formations and fossils below.'],
+        'Follow the Historic Entrance into Houchins’ Narrows, the Rotunda and Broadway. The underground flight is a reconstruction based on the USGS route map and published chamber dimensions.'],
     ]) {
       const model = catalog.get(id)?.models.find(item => item.filename === filename);
       if (!model || !placements[filename]) continue;

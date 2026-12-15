@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=chi-1">
+  <link rel="modulepreload" href="inspect.js?v=maca-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -138,6 +138,11 @@
             <button type="button" data-flight="forward">Forward</button>
             <button type="button" data-flight="right">Right</button>
           </div>
+          <div id="cave-actions" hidden>
+            <button id="enter-mammoth" type="button">Fly through Mammoth Cave</button>
+            <button id="leave-mammoth" type="button" hidden>Return to surface</button>
+            <p class="hint">Hold Forward or drag up to fly. Left and Right steer across the passage. Release to hover.</p>
+          </div>
           <label class="headlights"><input id="headlights" type="checkbox" checked> Nautilus headlights</label>
           <p class="hint">Hold forward to fly. Drag left or right to steer. Release to hover.</p>
         </div>
@@ -200,6 +205,8 @@
           </p>
           <details class="science-specimens" data-specimen-site="150" hidden>
             <summary>Mammoth Cave · Underground</summary>
+            <p>The flight follows part of the <a href="https://pubs.usgs.gov/sir/2008/5023/44toomey.htm" target="_blank" rel="noopener">USGS Historic Route map</a> through Houchins’ Narrows, the Rotunda and Broadway. The Rotunda spans about 42 metres. Look for the timber vats used to process cave sediment.</p>
+            <p>The walls, lighting and historic structures are interpretive. Chamber dimensions follow the <a href="https://npshistory.com/publications/geology/state/ky/kgs-sp-7/sec3.htm" target="_blank" rel="noopener">Kentucky Geological Survey</a>.</p>
             <figure>
               <a href="specimens/mammoth-entrance.jpg" target="_blank" rel="noopener">
                 <img src="specimens/mammoth-entrance.jpg" loading="lazy" decoding="async" alt="Staircase descending beneath the forest into the historic entrance of Mammoth Cave">
@@ -945,7 +952,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=chi-1"></script>
+<script type="module" src="inspect.js?v=maca-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">
