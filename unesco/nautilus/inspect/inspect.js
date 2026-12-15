@@ -1267,10 +1267,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   }
   if (asset?.userData.plazaFace) {
     const close = approach * (1 - depart);
-    pose.azimuth = .22 - .68 * pass;
-    pose.elevation = .46 - .24 * close;
-    pose.distance = THREE.MathUtils.lerp(3.5, 1.44 * Math.max(1, .68 / camera.aspect), close);
-    aim.set(.48 * (pass - .5), -.03, .10);
+    // Establish the terraces first, then travel parallel to the plaza facade.
+    const detail = unit(local, 4.2, 8.5) * (1 - unit(local, 13, 15));
+    pose.azimuth = .22 - .68 * pass + .54 * (pass - .5) * detail;
+    pose.elevation = .46 - .24 * close - .135 * detail;
+    const range = THREE.MathUtils.lerp(1.44, .86, detail);
+    pose.distance = THREE.MathUtils.lerp(3.5, range * Math.max(1, .68 / camera.aspect), close);
+    aim.set((.48 + .36 * detail) * (pass - .5), -.03, .10);
   }
   if (sector) {
     // Follow the open face and keep the masonry above the cockpit.
