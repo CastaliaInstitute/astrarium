@@ -343,19 +343,18 @@ export function surfaceScene(maps,sites,refresh) {
     }
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    // A side chase tracks the horizon, then swings aft for the drive.
     const high=T.MathUtils.smoothstep(Math.log1p(altitude),2,11)
-    const sweep=0
     const landing=1-T.MathUtils.smoothstep(altitude,0,30)
-    const show=1-T.MathUtils.smoothstep(remaining,12,40)
-    const range=(16+4*high-2.6*landing+5*show)/Math.min(1,camera.aspect)
-    const az=orbit+1.17-.7*sweep+.27-.6*landing+.57*show
-    const pitch=.18+.5*high+.19*landing
     const follow=ship.position.y-.55*state.air
-    camera.position.set(-range*Math.cos(az)*Math.cos(pitch),follow+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
-    camera.lookAt(2.25-.75*landing-1.05*high+1.75*show,follow+.66-2.5*high,-2.6*show)
+    const approach=1-T.MathUtils.smoothstep(remaining,250,600)
+    const close=1-T.MathUtils.smoothstep(remaining,12,65)
+    const az=orbit+T.MathUtils.lerp(1.44-.6*landing,.14+.51*close,approach)
+    const pitch=T.MathUtils.lerp(.18+.5*high+.19*landing,.14+.23*close,approach)
+    const back=new T.Vector3(-Math.cos(az)*Math.cos(pitch),Math.sin(pitch),Math.sin(az)*Math.cos(pitch))
+    const focus=new T.Vector3(2.25-.75*landing-1.05*high,follow+.66-2.5*high,0)
+    let range=(16+4*high-2.6*landing)/Math.min(1,camera.aspect)
     ship.visible=!inspection
-    if(inspection) {
+    if(inspection || approach>0) {
       if(!exhibit.userData.bounds){
         const position=exhibit.position.clone()
         exhibit.position.set(0,0,0)
@@ -365,6 +364,29 @@ export function surfaceScene(maps,sites,refresh) {
         exhibit.userData.bounds=bounds
         exhibit.position.copy(position)
       }
+      const bounds=exhibit.userData.bounds
+      const target=bounds.getCenter(new T.Vector3()).add(exhibit.position)
+      if(!inspection){
+        // Fit both subjects to the narrower viewport axis with room for the HUD.
+        const rover=new T.Vector3(0,follow+1.4,0)
+        const aim=rover.clone().lerp(target,.12+.35*close)
+        const right=new T.Vector3(back.z,0,-back.x).normalize()
+        const vertical=new T.Vector3().crossVectors(back,right)
+        const tan=Math.tan(camera.fov*Math.PI/360)
+        let fit=0
+        for(const [center,radius] of [[rover,3.9],[target,bounds.getSize(new T.Vector3()).length()*.51]]){
+          const v=center.clone().sub(aim)
+          for(const [axis,k] of [[right,tan*camera.aspect*.88],[vertical,tan*.62]]){
+            fit=Math.max(fit,v.dot(back)+(Math.abs(v.dot(axis))+radius*Math.hypot(1,k))/k)
+          }
+        }
+        focus.lerp(aim,approach)
+        range=T.MathUtils.lerp(range,fit,approach)
+      }
+    }
+    camera.position.copy(focus).addScaledVector(back,range)
+    camera.lookAt(focus)
+    if(inspection) {
       const bounds=exhibit.userData.bounds
       const target=bounds.getCenter(new T.Vector3()).add(exhibit.position)
       if(inspection.boots) target.fromArray(trailFocus).add(exhibit.position)
