@@ -231,6 +231,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
     const centre = sample(anchor.lon, anchor.lat);
     if (!Number.isFinite(centre)) return false;
+    // Keep the datum on this mesh, including meshes built for a future stop.
+    // A scan uses the sampled centre even when its anchor has an elevation.
+    const absolute = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres);
+    geometry.userData.zeroMetres = absolute ? anchor.elevationMetres : centre - y * modelMetres;
     for (let i = 0; i < positions.count; i++) {
       if (i && i % 4096 === 0) yield;
       const lon = lerp(west, eastBound, uv.getX(i));
@@ -245,7 +249,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       }
       // Terrestrial crops have approximate vertical registration. Anchor their floor
       // to the local DEM centre so datum differences cannot create a surrounding ridge.
-      const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
+      const elevationOffset = absolute
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
       let relief = elevationOffset * strength;
@@ -673,6 +677,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   }
 
   function draw(renderer, aspect, phase, startHeight = 2.15) {
+    distantCamera.near = .00001;
     if (!axes) return;
     distantCamera.fov = 38;
     streamScene.visible = false;
@@ -703,14 +708,16 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const bearing = degToRad(anchor.bearing || 0);
     const metre = modelMetres / radiusMetres;
     function transform(point, cameraPoint) {
-      const metres = Number.isFinite(anchor.elevationMetres)
-        ? anchor.elevationMetres + point.y * modelMetres : (point.y - surfaceY) * modelMetres;
-      const height = THREE.MathUtils.clamp(metres / radiusMetres, cameraPoint ? .00002 : 0, flightCeiling);
+      const zero = ground.userData.hasElevation ? ground.geometry.userData.zeroMetres : undefined;
+      const metres = (zero ?? anchor.elevationMetres ?? -surfaceY * modelMetres) + point.y * modelMetres;
+      const height = THREE.MathUtils.clamp(metres / radiusMetres, cameraPoint ? 16 / radiusMetres : 0, flightCeiling);
       return up.clone().multiplyScalar(1 + height)
         .addScaledVector(east, (point.x * Math.cos(bearing) - point.z * Math.sin(bearing)) * metre)
         .addScaledVector(north, (-point.x * Math.sin(bearing) - point.z * Math.cos(bearing)) * metre);
     }
-    return { eye: transform(eye, true), aim: transform(aim, false) };
+    const agl = (eye.y - inspectionGroundHeight(eye.x, eye.z)) * modelMetres;
+    return { eye: transform(eye, true), aim: transform(aim, false),
+      clearance: THREE.MathUtils.clamp(agl, 16, 160), fov: 37 };
   }
 
   function drivewayPose(location, pose) {
@@ -805,7 +812,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       return 1 + Math.max(0, Number.isFinite(elevation) ? elevation : 0) / radiusMetres;
     }
 
-    const clearance = 160 / radiusMetres;
+    // Taper the cruise margin only at a verified local camera endpoint.
+    // Keep the streamed terrain floor active throughout the handoff.
+    function margin(t) {
+      const exit = 1 - smoothstep(t, 0, .12);
+      const entry = smoothstep(t, .88, 1);
+      return (160 + ((flight.departure?.clearance ?? 160) - 160) * exit +
+        ((flight.arrival?.clearance ?? 160) - 160) * entry) / radiusMetres;
+    }
+    const clearance = margin(phase);
     const terrainRadius = groundRadius(eye);
     const departure = flight.departure;
     const weight = departure?.ship ? 1 - smoothstep(phase, 0, .12) : 0;
@@ -816,7 +831,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     for (let sample = 1; sample <= 8; sample++) {
       const fraction = sample / 8;
       const ahead = transitPose(flight, Math.min(1, phase + routeStep * fraction)).eye;
-      const shortfall = groundRadius(ahead) + clearance - ahead.length();
+      const shortfall = groundRadius(ahead) + margin(phase + routeStep * fraction) - ahead.length();
       lift = Math.max(lift, shortfall * (1 - weight) * (1 - smoothstep(fraction, 0, 1)));
     }
     const now = performance.now();
@@ -828,7 +843,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     flight.clearanceLift = { value: lift, phase, time: now };
     eye.setLength(Math.min(1 + flightCeiling, height + lift));
     distantCamera.aspect = aspect;
-    distantCamera.fov = weight ? lerp(38, departure.fov, weight) : 38;
+    distantCamera.near = Math.min(.00001, clearance * .125);
+    distantCamera.fov = lerp(lerp(38, departure?.fov ?? 38, 1 - smoothstep(phase, 0, .12)),
+      flight.arrival?.fov ?? 38, smoothstep(phase, .88, 1));
     distantCamera.position.copy(eye);
     const localUp = eye.clone().normalize();
     distantCamera.up.copy(localUp);

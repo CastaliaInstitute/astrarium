@@ -3,7 +3,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=wide-1';
+import { createEarthApproach } from './earth-approach.js?v=datum-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1038,7 +1038,6 @@ async function playStop(from, departure = null) {
     status('In flight to ' + destination);
     await load;
     if (flight.loadId !== loadId) return;
-    flight.arrival = approachPose();
     flight.modelReady = true;
     flight.needsLocalTerrain = Boolean(simulator && anchor &&
       !asset?.userData.caveCeiling && !asset?.userData.specimen);
@@ -1380,6 +1379,9 @@ function render(now) {
   }
   if (transit) {
     const arrivalReady = transit.modelReady && (!transit.needsLocalTerrain || earth.localTerrainReady());
+    // The model can finish before the ground. Resolve the local camera only
+    // after terrain is ready, before the last 22 percent of the approach.
+    if (arrivalReady && transit.arrival === undefined) transit.arrival = approachPose();
     if (transit.previous !== null) {
       const elapsed = Math.min(.3, (now - transit.previous) / 1000);
       const phase = transit.elapsed / transit.duration;
