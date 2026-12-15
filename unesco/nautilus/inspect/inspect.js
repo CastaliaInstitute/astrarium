@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=urban-1';
+import { createEarthApproach } from './earth-approach.js?v=ground-guard-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -438,6 +438,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     }
     const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
     const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
+    normalized.userData.roof = max.y;
     const floor = min.y - .025;
     const surveyed = anchor?.basis === 'Survey grid';
     if (caveCeiling) {
@@ -663,10 +664,34 @@ function inspectionTrack(time, terrain, cave, position) {
   return escortPosition(trackingCamera, trackingPose.distance, position);
 }
 
+function outdoorView() {
+  return simulator && anchor && !asset?.userData.caveCeiling && !asset?.userData.specimen;
+}
+
 function placeCamera(view, { distance, elevation, azimuth }, aim) {
+  const outside = outdoorView();
+  if (outside) {
+    elevation = Math.max(.22, elevation);
+    aim.y = Math.max(aim.y, earth.inspectionGroundHeight(aim.x, aim.z));
+  }
   const radius = distance * Math.cos(elevation);
   offset.set(radius * Math.sin(azimuth), distance * Math.sin(elevation), radius * Math.cos(azimuth));
   view.position.copy(aim).add(offset);
+  if (outside) {
+    const { x, z } = view.position;
+    // Keep the eye and the near portion of the viewing ray above ridgelines.
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 12;
+      const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
+        THREE.MathUtils.lerp(z, aim.z, t));
+      view.position.y = Math.max(view.position.y, (ground + .055 - aim.y * t) / (1 - t));
+    }
+    if (asset) {
+      const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
+      const clearance = Math.max(0, asset.userData.roof + .06 - view.position.y);
+      view.position.y += near * clearance;
+    }
+  }
   view.lookAt(aim);
   view.updateMatrixWorld();
 }
@@ -890,7 +915,7 @@ function orbit(dx, dy) {
   stopMotion();
   motion.azimuth -= dx * .009;
   motion.elevation = THREE.MathUtils.clamp(motion.elevation + dy * .009,
-    asset?.userData.caveCeiling ? -.75 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
+    asset?.userData.caveCeiling ? -.75 : outdoorView() ? .22 : -1.45, asset?.userData.caveCeiling ? -.12 : 1.45);
   needsRender = true;
 }
 
@@ -911,6 +936,7 @@ canvas.addEventListener('pointermove', event => {
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
     target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+    if (outdoorView()) target.clampScalar(-1, 1);
     needsRender = true;
   } else orbit(dx, dy);
 });

@@ -554,10 +554,27 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderer.setViewport(0, 0, w, h);
   }
 
+  function inspectionGroundHeight(x, z) {
+    if (!axes) return -Infinity;
+    const { width, height, widthSegments, heightSegments } = ground.geometry.parameters;
+    const column = (x / width + .5) * widthSegments;
+    const row = (z / height + .5) * heightSegments;
+    if (column < 0 || row < 0 || column >= widthSegments || row >= heightSegments) return surfaceY;
+    const left = Math.floor(column), top = Math.floor(row);
+    const stride = widthSegments + 1;
+    const index = top * stride + left;
+    const positions = ground.geometry.attributes.position;
+    const u = column - left, v = row - top;
+    // Follow the actual PlaneGeometry diagonal on steep slopes.
+    const right = positions.getY(index + 1), bottom = positions.getY(index + stride);
+    if (u + v <= 1) return positions.getY(index) * (1 - u - v) + right * u + bottom * v;
+    return positions.getY(index + stride + 1) * (u + v - 1) + right * (1 - v) + bottom * (1 - u);
+  }
+
   function localTerrainReady() {
     return !ground.userData.localTerrainExpected || Boolean(ground.visible && ground.material.map &&
       ground.userData.hasElevation && !ground.userData.regionalImageryPending);
   }
 
-  return { ground, locate, placeSurface, localTerrainReady, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
+  return { ground, locate, placeSurface, localTerrainReady, inspectionGroundHeight, bufferRegional, clearRegionalBuffer, draw, drawTransit, drawLocator, worldPose, drivewayPose, advanceTransit, prepareTransit };
 }
