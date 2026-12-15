@@ -28,5 +28,21 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/PA_Northcentral_2019_B19/TIFF/USGS_1M_18_x46y450_PA_Northcentral_2019_B19.tif"
     ]
+  },
+  "1466": {
+    "lon": -98.4800001,
+    "lat": 29.3616706,
+    "url": "surfaces/district-1466.f32",
+    "west": -98.48619133584431,
+    "south": 29.35627467781765,
+    "lonStep": 1.0318726407178393e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x55y325_TX_Central_B2_2017.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B2_2017/TIFF/USGS_one_meter_x54y325_TX_Central_B2_2017.tif"
+    ]
   }
 };

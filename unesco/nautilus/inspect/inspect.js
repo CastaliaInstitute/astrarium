@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js';
+import { districts } from './surfaces/districts.js?v=sa-1';
 import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=pa-1';
+import { createEarthApproach } from './earth-approach.js?v=sa-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1254,6 +1254,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='1466'){
+      pose.azimuth=-1.47+1.32*pass;
+      pose.elevation=.86-.55*close;
+      pose.distance=THREE.MathUtils.lerp(.87,.19,close)*Math.max(1,.92/camera.aspect);
+      aim.set(.037,.023,-.195);
+      return;
+    }
     const hall = anchor.precinct==='78';
     pose.azimuth = (hall ? -.65 : -.54) + 1.24*pass;
     pose.elevation = .78 - .46*close;
@@ -2474,6 +2481,8 @@ async function start() {
     for (const [id,file,note] of [
       ['78','independence-hall-precinct-usgs-terrain-1m.glb',
         'Compare the lower wings with the central hall. The south tower rises to a white clock stage and steeple. Overall tower height follows the National Park Service measurement of 51.39 m.'],
+      ['1466','mission-san-jose-usgs-terrain-1m.glb',
+        'Follow the low residential quarters around the plaza to the bell tower of Mission San José. The church dome marks the crossing. The church is reconstructed from its mapped footprint and National Park Service dimensions.'],
       ['1468','bethlehem-moravian-settlement-usgs-terrain-1m.glb',
         'Look for the round cupola above the long gabled roof of Central Moravian Church. Follow the slope towards the buildings along the creek.'],
     ]) {

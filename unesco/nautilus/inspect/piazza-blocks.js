@@ -81,10 +81,10 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   let towerGrade;
   // Illustrative finishes only. Positions and outlines come from the survey.
   const style = +site===192 ? 'tower' : +site===1096 ? 'modern' :
-    [1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
+    [1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
   const plaster=+site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
-    [1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
+    [1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
@@ -110,7 +110,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
         const a=ring[k], b=ring[(k+1)%ring.length];
         const [x,z,h]=points[a], [X,Z]=points[b];
         const length=Math.hypot(X-x,Z-z);
-        const n=id===205174843 || length<1.85 ? .06 : Math.round(length/3.25);
+        const n=id===205174843 || (+site===1466 && h===2.4) || length<1.85 ? .06 : Math.round(length/3.25);
         for (const [i,high] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]) {
           const y=high ? h+grade : base[i]-1.5;
           put(walls,points[i][0],y,points[i][1],i===a?0:n,(y-grade)*floors/h,high?1:.52);
@@ -140,6 +140,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     })));
   }
   if(towerGrade!==undefined)group.add(tower(+site===78,towerGrade));
+  if(+site===1466)group.add(mission(sample(.037,-.195)*metres));
   return group;
 }
 
@@ -228,10 +229,70 @@ function tower(hall, grade) {
     }
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  return landmark(values,map);
+}
+
+function landmark(values,map){
   const geometry=new THREE.BufferGeometry();
   const buffer=new THREE.InterleavedBuffer(new Float32Array(values),8);
   for(const [key,count,offset] of [['position',3,0],['uv',2,3],['color',3,5]])
     geometry.setAttribute(key,new THREE.InterleavedBufferAttribute(buffer,count,offset));
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map,vertexColors:true,side:THREE.DoubleSide}));
+}
+
+// OSM 368488495. NPS reports 110 by 33 feet. Vertical details are estimates.
+function mission(grade){
+  const values=[], stone=0xc9a781, trim=0xefd4ae, shadow=0x46352c;
+  const pt=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+  function put(shape,x,y,z,color){
+    const c=new THREE.Color(color);
+    for(let i=0;i<shape.index.count;i++){
+      pt.fromBufferAttribute(shape.attributes.position,shape.index.getX(i));
+      pt.x+=x;pt.y+=y;pt.z+=z;
+      const u=(pt.x+pt.z)/5,v=(pt.y+.09*pt.z)/5;
+      pt.applyAxisAngle(axis,-.475);
+      values.push(pt.x+1.7,pt.y+grade,pt.z-84.5,u,v,c.r,c.g,c.b);
+    }
+    shape.dispose();
+  }
+  const box=(x,y,z,w,h,d,c=stone)=>put(new THREE.BoxGeometry(w,h,d),x,y,z,c);
+  const dome=(x,y,z,r,c)=>put(new THREE.SphereGeometry(r,32,12,0,Math.PI*2,0,Math.PI/2),x,y,z,c);
+  box(16.75,4,0,33.5,12,10);
+  box(25,3.8,3,15,11.5,15);
+  box(16.75,10,0,34,.5,10.6,trim);
+  put(new THREE.CylinderGeometry(4.4,4.4,32,32).rotateZ(Math.PI/2).scale(1,.65,1),16.75,9.9,0,trim);
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+    box(1+5*i,4,side*5.2,1.2,10,1.6);
+    box(3.45+5*i,7.6,side*5.02,1,2,.14,shadow);
+  }
+  put(new THREE.CylinderGeometry(5,5.2,4,12),26,12,0,stone);
+  dome(26,14,0,5.05,0xe5c9a0);
+  box(26,19,0,1.35,2,1.35,trim);
+  dome(26,20,0,.85,stone);
+  box(3,5,7,6,14,5.8);
+  for(const h of [12,16,20])box(3,h,7,6.6,.55,6.4,trim);
+  for(const x of [.75,5.25])for(const z of [4.85,9.15])box(x,16,z,1.5,8,1.5);
+  for(const h of [14,18])put(new THREE.CylinderGeometry(.55,.9,1.55,12),3,h,7,shadow);
+  dome(3,20,7,2.85,trim);
+  box(-.1,5,0,.5,10,6.5,trim);
+  for(const z of [-2.8,-1.85,1.85,2.8])box(-.5,4.8,z,.5,9.6,.45);
+  box(-.4,2,0,.4,4,2.8,shadow);
+  put(new THREE.CylinderGeometry(1.4,1.4,.45,24).rotateZ(Math.PI/2),-.4,4,0,shadow);
+  box(-.42,7.4,0,.3,1.8,1.45,shadow);
+  for(const y of [5.8,9.5])box(-.55,y,0,.65,.36,6.8);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#b9afa0';ctx.fillRect(0,0,256,256);
+  let seed=1466;
+  for(let y=0;y<256;y+=16)for(let x=-32+(y%32);x<256;x+=32){
+    seed=seed*16807%2147483647;
+    const l=210+seed%46;
+    ctx.fillStyle='rgb('+[l,l,l]+')';ctx.fillRect(x,y,31,15);
+  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.colorSpace=THREE.SRGBColorSpace;
+  return landmark(values,map);
 }
