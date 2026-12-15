@@ -7,18 +7,21 @@
   const quick = document.getElementById('music-toggle');
   host.innerHTML = `
     <label><input type="checkbox" checked> Tour music</label>
-    <input type="range" min="0" max="100" value="35" aria-label="Music volume">
+    <input type="range" min="0" max="100" value="55" aria-label="Music volume">
     <button type="button" disabled>Preview</button>
-    ${quick ? '<span>Music starts at the first site</span>' : '<a target="_blank" rel="noopener">Music atlas</a>'}`;
+    ${quick ? '<span>Preparing music…</span>' : '<a target="_blank" rel="noopener">Music atlas</a>'}`;
   const [toggle, volume, preview, link] = host.children;
   const enabled = toggle.firstElementChild;
   let context, master, voice, current, running = false, previewing = false;
 
   function updateToggle() {
     if (!quick) return;
-    quick.setAttribute('aria-pressed', String(enabled.checked));
+    const audible = context?.state === 'running' && voice && Number(volume.value) > 0;
+    quick.setAttribute('aria-pressed', String(Boolean(audible)));
     quick.textContent = !enabled.checked ? '♫ Music off' :
-      context?.state === 'running' ? '♫ Music on' : '♫ Tap for sound';
+      !Number(volume.value) ? '♫ Unmute music' :
+      context?.state !== 'running' ? '♫ Tap for sound' :
+      audible ? '♫ Music on' : '♫ Play music';
   }
 
   function unlock() {
@@ -36,14 +39,18 @@
     updateToggle();
   }
   volume.oninput = () => {
+    if (enabled.checked && context?.state !== 'running') unlock();
+    updateToggle();
     if (master) master.gain.setTargetAtTime(volume.value / 100, context.currentTime, .02);
   };
   function silence() {
     previewing = false;
     preview.textContent = 'Preview';
+    updateToggle();
     if (!voice) return;
     const old = voice;
     voice = null;
+    updateToggle();
     old.gain.setTargetAtTime(0, context.currentTime, .018);
     old.sources.forEach(node => node.stop(context.currentTime + .09));
   }
@@ -57,6 +64,7 @@
     group.connect(master);
     group.sources = [];
     voice = group;
+    updateToggle();
     let t = context.currentTime + .02;
     for (const [pitch, beats] of work.notes) {
       const end = t + beats * 60 / work.bpm;
@@ -113,8 +121,17 @@
   if (quick) {
     quick.hidden = false;
     quick.onclick = () => {
-      if (enabled.checked && context?.state !== 'running') unlock();
-      else enabled.click();
+      if (!Number(volume.value)) {
+        volume.value = '55';
+        volume.oninput();
+      } else if (enabled.checked && voice && context?.state === 'running') {
+        enabled.click();
+        return;
+      }
+      enabled.checked = true;
+      unlock();
+      play(!running);
+      updateToggle();
     };
     quick.title = 'Volume and music details are in Navigation';
   }
@@ -134,7 +151,21 @@
   };
   window.tourMusic = { select, motion };
   window.addEventListener('pagehide', () => motion(false));
+  if (quick) {
+    // Resolve the opening cue before the terrain and route are ready.
+    const site = new URLSearchParams(location.search).get('site');
+    running = true;
+    if (byId.has(site)) select(site);
+    else {
+      const opening = works.spring;
+      current = [0, null, 'spring', 'Launch'];
+      link.textContent = 'Launch · ' + opening.title + ' · ' + opening.credit;
+      link.title = opening.score;
+      preview.disabled = false;
+    }
+  }
   unlock();
+  if (quick && context.state === 'running' && !voice) play();
   if (!film) return;
 
   function sync() {
