@@ -10,7 +10,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=continuous-1';
+import { createEarthApproach } from './earth-approach.js?v=asia-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -281,6 +281,16 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  948: [15.8775,108.328,'Hội An · riverside quarter',2.83,'Follow the narrow houses back from the river and look for open courtyards between roof sections.'],
+  1223: [5.4163,100.3377,'George Town · shophouses',-0.51,'Compare the narrow street fronts with the long roofs stretching back into each block.'],
+  479: [19.8924,102.138,'Luang Prabang · peninsula',0.62,'Look for the long streets running along the peninsula between the rivers.'],
+  502: [17.5724,120.388,'Vigan · historic centre',0.36,'Trace the regular street grid around the squares and the rows of houses along the streets.'],
+  1541: [24.4453,118.068,'Kulangsu · harbour quarter',-0.75,'Compare the winding streets between villas with the more closely packed roofs near the harbour.'],
+  1671: [-7.805,110.364,'Yogyakarta · northern square',3.1,'Look along the axis across the northern square towards the palace courtyards.'],
+  1324: [36.5388,128.518,'Hahoe · village',0.47,'Look for groups of roofs enclosing yards and paths curving around the compounds.'],
+  450: [7.294,80.641,'Kandy · lakeside quarter',-0.75,'Follow the edge of the lake and trace the streets leading towards the temple precinct.'],
+  1605: [26.9238,75.8267,'Jaipur · bazaar streets',0.35,'Look for the broad market streets meeting at right angles and the finer lanes behind them.'],
+  1551: [23.023,72.591,'Ahmadabad · old city',-0.55,'Trace the narrow residential lanes branching off the commercial streets.'],
   498: [35.827,10.638,'Sousse · medina',0.35,'Follow the winding lanes between the flat roofs and look for small courtyard openings.'],
   1769: [36.8705,10.3478,'Sidi Bou Saïd · hilltop',-0.45,'Look for the white houses separated by gardens on the steep hillside above the sea.'],
   565: [36.784,3.059,'Algiers · Kasbah',0.4,'Trace the stepped terraces down the slope and compare the narrow lanes with the wider streets below.'],

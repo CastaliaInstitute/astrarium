@@ -70,9 +70,12 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   // Illustrative finishes only. Positions and outlines come from the survey.
   const style = [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
-  const plaster=style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
+  const plaster=+site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
+    +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
+    [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
+    style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  const tiles=+site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
