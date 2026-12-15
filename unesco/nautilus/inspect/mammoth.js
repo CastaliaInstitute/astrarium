@@ -15,12 +15,12 @@ const route=[[50,26],[60,38],[79,54],[101,67],[130,76],[151,83],[168,96],
   // excursion into a through-flight so the ship need not reverse.
   ...[
     [351,221,-5],[377,226,-5],[402,239,-5],[430,254,-5],[455,266,-5],
-    [472,284,-5],[465,295,-10],[452,278,-16],[447,253,-19],[434,241,-19],
+    [475,286,-5],[458,300,-10],[445,282,-16],[447,253,-19],[434,241,-19],
     [416,247,-19],[405,225,-20],[395,198,-21],[376,196,-21],[356,199,-22],
     [336,208,-24],[317,200,-26],[304,218,-30],[288,213,-34],[263,206,-34],
     [244,202,-35],[234,218,-40],[241,237,-47],[230,252,-52],[242,269,-56],
-    [237,291,-57],[215,291,-57],[204,272,-57],[214,249,-52],[221,228,-44],
-    [222,207,-37],[211,218,-35],[189,231,-35],[161,243,-35],[143,235,-35],
+    [237,291,-57],[215,291,-57],[204,272,-57],[214,249,-52],[219,229,-44],
+    [213,214,-37],[201,221,-35],[189,231,-35],[161,243,-35],[143,235,-35],
     [121,244,-35],[101,261,-35],[93,249,-27],[102,224,-19],[106,197,-12],[123,173,-6]
   ].map(([x,z,h])=>[x*1.28,z*1.28,h])];
 const path=new THREE.CatmullRomCurve3(route.map(([x,z,h],i)=>new V((x-50)*scale,
@@ -467,7 +467,7 @@ export function createMammoth(panel){
       const turn=clamp(stick.turn+Number(keys.has('right'))-Number(keys.has('left')),-1,1);
       const throttle=clamp(stick.thrust+Number(keys.has('forward')),0,1);
       const rise=Number(keys.has('up'))-Number(keys.has('down'));
-      const slow=geology?Math.max(...[rotunda,coffin,shaft,at(39),river,dome].map(c=>bell(distance,c-5,22))):bell(distance,rotunda,23);
+      const slow=geology?Math.max(...[rotunda,coffin,at(28),shaft,at(39),river,at(52),dome].map(c=>bell(distance,c-5,22))):bell(distance,rotunda,23);
       if(automatic){
         speed=lerp(speed,lerp(3.1,6.4,smoothstep(distance,0,28))-3.9*slow,1-Math.exp(-dt*2.4));
         lateral=lerp(lateral,.14*Math.sin(distance*.045),1-Math.exp(-dt*1.35));
