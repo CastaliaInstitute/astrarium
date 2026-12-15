@@ -1,9 +1,9 @@
-import { landforms } from './surfaces/landforms.js?v=1';
+import { landforms } from './surfaces/landforms.js?v=2';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=ready-2';
+import { createEarthApproach } from './earth-approach.js?v=wide-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -631,7 +631,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   }
   if (!model) {
     if (simulator && anchor) {
-      earth.placeSurface(340, 0, null, true);
+      earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
       status('Inspecting the site terrain');
       return;
     }
@@ -793,7 +793,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     if (requestId === loadId) {
       if (!playlist) stopMotion();
       if (simulator && anchor && !asset) {
-        earth.placeSurface(340, 0, null, true);
+        earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
         status('Inspecting the site terrain');
         return;
       }
@@ -998,7 +998,7 @@ function terrainInspection(pose, aim, progress) {
     const close = Math.sin(Math.PI * t) ** 2;
     pose.azimuth = anchor.viewAngle + .85 * (t - .5);
     pose.elevation = .77 - .17 * close;
-    pose.distance = anchor.span / 340 * (1.08 - .35 * close);
+    pose.distance = anchor.span / (anchor.terrainScale || 340) * (1.08 - (anchor.terrainScale > 500 ? .17 : .35) * close);
     aim.set(0, .04, 0);
     return;
   }

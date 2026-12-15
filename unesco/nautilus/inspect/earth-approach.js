@@ -187,7 +187,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const segments = anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
@@ -302,7 +302,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
 
   // Limit projection and elevation sampling to one batch per frame during inspection.
   async function prepareLandscape(buffer, signal, geographic, prediction) {
-    const layout = geographic ? { metres: 340, floor: 0, survey: null } : await prediction;
+    const layout = geographic ? { metres: buffer.anchor.terrainScale || 340, floor: 0, survey: null } : await prediction;
     if (!layout || signal.aborted || buffer !== nextRegional) return;
     const { metres, floor, survey } = layout;
     buffer.layout = { metres, floor, survey, geographic };
