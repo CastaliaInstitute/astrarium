@@ -701,6 +701,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     });
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
+    normalized.userData.plazaFace = model.plazaFace;
     normalized.userData.scanSurface = Boolean(model.scanSurface);
     normalized.userData.bridgeSpan = Boolean(model.bridgeSpan);
     normalized.userData.surfaceWidth = model.surfaceWidth;
@@ -1121,6 +1122,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, .57, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, 1.95 * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  }
+  if (asset?.userData.plazaFace) {
+    const close = approach * (1 - depart);
+    pose.azimuth = .22 - .68 * pass;
+    pose.elevation = .46 - .24 * close;
+    pose.distance = THREE.MathUtils.lerp(3.5, 1.44 * Math.max(1, .68 / camera.aspect), close);
+    aim.set(.48 * (pass - .5), -.03, .10);
   }
   if (sector) {
     // Follow the open face and keep the masonry above the cockpit.
@@ -1755,6 +1763,23 @@ async function start() {
         if (model.alcove) model.coverage += " The dark recess behind the masonry is illustrative.";
         if (model.alcove) model.inspectionSector = {azimuth: -1.57, sweep: .34};
       }
+    }
+  }
+  if (simulator) {
+    const pueblo = catalog.get('492');
+    const north = pueblo?.models.find(m => m.filename === 'taos-pueblo-north-house-oh3d.glb');
+    if (north) {
+      // Retain the original crop at its own anchor. Its walls match the west
+      // side of the plaza, outside the mapped Hlauuma footprint.
+      const west = 'taos-west-plaza.glb';
+      previews[west] = previews[north.filename];
+      placements[west] = placements[north.filename];
+      pueblo.models.push({...north, filename: west, name: 'Taos Pueblo · western plaza buildings'});
+      previews[north.filename] = 'surfaces/taos-hlauuma.glb';
+      placements[north.filename] = {lat: 36.439540, lon: -105.545063, bearing: .37,
+        basis: 'Approximate alignment to plaza buildings'};
+      north.plazaFace = true;
+      north.coverage = 'The stepped adobe terraces of Hlauuma face south across the plaza. This partial surface uses the Open Heritage 3D laser survey at approximately 7.7 cm nominal spacing. Survey colours are filtered. Roofs and rear walls have gaps and the map alignment is approximate.';
     }
   }
   // The original quarry/shore export requests frequently outlasted the approach.
