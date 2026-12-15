@@ -123,13 +123,16 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           diffuseColor *= aerial;
         #endif
       `;
+  const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
+    shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
     shader.uniforms.alcoveHeight = alcoveHeight;
     Object.assign(shader.uniforms, approachUniforms, { regionalMap, regionalRect, regionalEnabled });
     shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
     shader.fragmentShader = approachDeclarations + `
+      uniform vec3 douroProjection;
       varying vec3 terrainPoint;
       uniform vec4 alcove, regionalRect;
       uniform vec2 alcoveHeight;
@@ -142,7 +145,18 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    all(lessThan(terrainPoint.xz, alcove.zw)) &&',
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
-      ].join('\n')).replace('#include <map_fragment>', aerialFragment);
+      ].join('\n')).replace('#include <map_fragment>', aerialFragment.replace('diffuseColor *= aerial;', `
+        if (douroProjection.z > 0.) {
+          vec2 metres = terrainPoint.xz * douroProjection.z;
+          float water = (1. - smoothstep(6., 13., abs(metres.x))) *
+            (1. - smoothstep(66., 78., abs(metres.y - 29.3)));
+          vec2 riverUv = vMapUv + douroProjection.xy;
+          vec4 river = texture2D(map, riverUv);
+          if (regionalEnabled) river = texture2D(regionalMap, (riverUv-regionalRect.xy)/regionalRect.zw);
+          aerial = mix(aerial,river,water);
+        }
+        diffuseColor *= aerial;
+      `));
   };
 
   let anchor;
@@ -173,7 +187,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const segments = anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
@@ -234,7 +248,21 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
         ? (height - anchor.elevationMetres) / modelMetres - y
         : (height - centre) / modelMetres;
-      positions.setY(i, positions.getY(i) + elevationOffset * strength);
+      let relief = elevationOffset * strength;
+      if (anchor.douro) {
+        // Keep the channel level and tie the embankments to the surveyed deck ends.
+        const across = positions.getX(i) * modelMetres;
+        const along = positions.getZ(i) * modelMetres;
+        const bank = Math.abs(along - 29.3);
+        relief *= lerp(smoothstep(bank, 69, 102), 1, smoothstep(Math.abs(across), 45, 145));
+        const approach = along < 29.3 ? 139 : 80;
+        const grade = Math.max(0, Math.min(1, (bank-81)/approach));
+        const target = (grade * 60 + smoothstep(bank, 69, 83) * (1-grade) * 8.55) / modelMetres;
+        const influence = (1-smoothstep(Math.abs(across), 10, 68)) *
+          (1-smoothstep(Math.abs(along), 198, 229));
+        relief = lerp(relief, target, influence);
+      }
+      positions.setY(i, positions.getY(i) + relief);
     }
     positions.needsUpdate = true;
     geometry.computeVertexNormals();
@@ -388,6 +416,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const prepared = matched ? buffered.surface : null;
     const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
     const { geometry, west, eastBound, south, northBound } = grid;
+    douroProjection.value.set(0,0,0);
+    if (anchor.douro) douroProjection.value.set(
+      26*Math.cos(bearing)/(111195*Math.cos(degToRad(anchor.lat))*(eastBound-west)),
+      -26*Math.sin(bearing)/(111195*(northBound-south)), modelMetres);
     ground.geometry.dispose();
     ground.geometry = geometry;
     if (south < -85 || northBound > 85) return;

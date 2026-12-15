@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=precision-1';
+import { createEarthApproach } from './earth-approach.js?v=porto-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -361,6 +361,7 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  'porto-755.glb': {name: 'the Gaia riverfront', point: '41.13891,-8.61032', radius: 40, heading: 40, pitch: 15, fov: 92},
   'pnoa-tower-1312.glb': { name: 'the lighthouse path', point: '43.38549,-8.40638', radius: 50, heading: 345, pitch: 26, fov: 78 },
   'pnoa-theatre-664.glb': { name: 'the theatre seats', point: '38.91524,-6.33825', radius: 35, heading: 296, pitch: 6, fov: 88 },
   'pnoa-bridge-664.glb': { name: 'the Roman Bridge', point: '38.91420,-6.34950', radius: 50, heading: 240, pitch: -4, fov: 78 },
@@ -717,6 +718,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.plazaFace = model.plazaFace;
     normalized.userData.scanSurface = Boolean(model.scanSurface);
+    normalized.userData.douro = model.douro;
     normalized.userData.bridgeSpan = Boolean(model.bridgeSpan);
     normalized.userData.surfaceWidth = model.surfaceWidth;
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
@@ -734,7 +736,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
     normalized.userData.objectView = model.objectView;
-    normalized.userData.headlightPower = model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
+    normalized.userData.headlightPower = model.douro ? .11 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -847,7 +849,7 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
   const floor = model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
-    model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
+    model.douro ? min.y : model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
   const metres = location?.metresPerUnit ?? (metric ? sphere.radius : 130);
@@ -1107,6 +1109,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.douro) {
+    const close = approach * (1 - depart);
+    const scale = asset.scale.x;
+    pose.azimuth = -1.04 - pass * 1.06;
+    pose.elevation = .68 - .36 * close;
+    pose.distance = THREE.MathUtils.lerp(3.2, Math.max(237, (190 + 110 * Math.sin(Math.PI * pass)) / camera.aspect) * scale, close);
+    aim.set(0, 0, (59 - 60 * pass) * scale);
   } else if (asset?.userData.bridgeSpan) {
     // The surveyed tower pairs run diagonally across this grid.
     const close = approach * (1 - depart);
@@ -1686,6 +1695,18 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    const porto = 'porto-755.glb';
+    previews[porto] = 'surfaces/' + porto;
+    placements[porto] = {lat: 41.14013, lon: -8.60949, bearing: -13.5, douro: true,
+      basis: 'Deck alignment from OpenStreetMap ways 165660757 and 165660759'};
+    catalog.get('755')?.models.push({
+      filename: porto, name: 'Luiz I Bridge · architectural reconstruction',
+      metricScale: true, douro: true,
+      coverage: 'Follow the 172 m iron arch across the Douro. The lower deck hangs from the arch and the upper deck carries the metro. This reconstruction uses published deck lengths and heights. Lattice details, foundations and riverbank profiles are approximate.',
+      credit: 'Castalia Institute · alignment © OpenStreetMap contributors · ODbL',
+      source: 'https://www.ulmaconstruction.com/en/projects/restoration-maintenance-works/bridge-luis-oporto-portugal',
+      licenseUrl: 'https://www.openstreetmap.org/copyright',
+    });
     const maiden = 'baku-958.glb';
     previews[maiden] = 'surfaces/' + maiden;
     // The bounds centre lies 3.35 metres east of the cylindrical drum.
