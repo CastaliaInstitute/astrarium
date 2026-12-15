@@ -484,9 +484,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const viewportHeight = renderer.domElement.clientHeight;
     let safe = phase;
     let focus = start;
-    for (let checkpoint = 0; checkpoint <= 40; checkpoint++) {
-      const candidate = checkpoint === 0 ? phase : checkpoint === 40 ? horizon :
-        phaseAt(lerp(progress, nextProgress, checkpoint / 40));
+    // Cover camera motion as well as arc distance. Near departure and landing
+    // the camera blends between local and world poses while arc speed is low.
+    const samples = flight.duration ? 64 : 256;
+    for (let checkpoint = 0; checkpoint <= samples; checkpoint++) {
+      const candidate = checkpoint === samples ? horizon : lerp(phase, horizon, checkpoint / samples);
       const point = terrainPosition(transitPose(flight, candidate).eye);
       focus = point;
       if (!streamedTerrain.readyAt(...point, viewportHeight)) break;
@@ -504,7 +506,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     // Brake with the remaining buffer, then ease back to cruise as it refills.
     const goal = safe >= limit && limit === 1 ? cruise : Math.min(cruise, buffer / 1.1);
     const speed = lerp(flight.terrainSpeed ?? 0, goal, 1 - Math.exp(-elapsed / .65));
-    const step = Math.min(buffer, speed * elapsed);
+    // When the landing patch is still decoding, retain room to decelerate
+    // without ever exhausting the last verified section of the approach.
+    const step = Math.min(limit === 1 ? buffer : buffer * (1 - Math.exp(-elapsed / .85)), speed * elapsed);
     flight.terrainSpeed = elapsed > 0 ? step / elapsed : speed;
     return Math.min(limit, phase + step);
   }

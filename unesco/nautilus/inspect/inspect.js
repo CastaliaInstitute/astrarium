@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=bridge-1';
+import { createEarthApproach } from './earth-approach.js?v=corridor-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -117,6 +117,7 @@ let playlist = null;
 let paused = null;
 let transit = null;
 let holdUntil = 0;
+let holdPrevious = 0;
 let launch = null;
 let pointer = null;
 let needsRender = true;
@@ -725,7 +726,8 @@ function beginInspection(arrival = false) {
     flyBy();
     animation.arrival = arrival;
   } else {
-    holdUntil = performance.now() + (simulator ? 6500 : 3200);
+    holdPrevious = performance.now();
+    holdUntil = holdPrevious + (simulator ? 6500 : 3200);
   }
 }
 
@@ -785,6 +787,16 @@ function advanceRoute(afterPlate = false) {
   }
 }
 
+// Predict the same exit pose on every preload check, independent of the current
+// close-up. Re-evaluate against newly arrived elevations without moving the camera.
+function plannedExit() {
+  if (asset?.userData.caveCeiling || asset?.userData.specimen) return null;
+  if (asset) inspectionPose(19, asset.userData.terrain, false, trackingPose, trackingAim);
+  else terrainInspection(trackingPose, trackingAim, 1);
+  placeCamera(trackingCamera, trackingPose, trackingAim);
+  return earth.worldPose(trackingCamera.position, trackingAim);
+}
+
 function warmNextLeg(now) {
   if (playlist?.control !== 'simulator' || !anchor) return true;
   const cached = playlist.terrainBuffer;
@@ -800,9 +812,8 @@ function warmNextLeg(now) {
   if (nextIndex === playlist.items.length) return true;
   const arc = flightArc(anchor, to);
   const direct = nextIndex === playlist.index + 1;
-  const departure = direct && asset && !asset.userData.caveCeiling && !asset.userData.specimen
-    ? earth.worldPose(camera.position, target) : null;
-  const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now);
+  const departure = direct ? plannedExit() : null;
+  const ready = earth.prepareTransit(renderer, { arc, distance: arc.angle / Math.PI, departure }, now, 1);
   const canAdvance = !direct || ready;
   playlist.terrainBuffer = { index: playlist.index, nextCheck: now + 170, canAdvance };
   return canAdvance;
@@ -971,6 +982,7 @@ let fossilFrame;
 function render(now) {
   if (bridgeActive || fossils?.active) {
     if (holdUntil && fossilFrame) holdUntil += now - fossilFrame;
+    holdPrevious = now;
     fossilFrame = now;
     if (animation) animation.previous = now;
     if (transit) transit.previous = now;
@@ -1045,13 +1057,17 @@ function render(now) {
   if (pendingObject === loadId) return;
   if (holdUntil) {
     const nextLegReady = warmNextLeg(now);
-    if (now >= holdUntil) {
-      if (nextLegReady) {
-        holdUntil = 0;
-        advanceRoute();
-        return;
-      }
-      holdUntil = now + 170;
+    // Preserve forward progress on terrain-only passes. Resetting a short
+    // countdown here used to send the camera back over the same arc repeatedly.
+    const dt = Math.max(0, now - holdPrevious);
+    holdPrevious = now;
+    if (!nextLegReady) {
+      const remaining = Math.max(0, holdUntil - now + dt);
+      holdUntil = now + remaining * Math.exp(-Math.min(dt, 120) / Math.max(3200, remaining));
+    } else if (now >= holdUntil) {
+      holdUntil = 0;
+      advanceRoute();
+      return;
     }
   }
   if (paused?.transit && paused.loadId === loadId && !playlist) {
@@ -1069,10 +1085,14 @@ function render(now) {
   if (!cityRenderer && !animation && !needsRender && !holdUntil && projectorMode === 'off') return;
   let forward = manualHeading;
   if (animation) {
-    const inspecting = animation.elapsed <= 15;
-    animation.elapsed += Math.min(Math.max(now - animation.previous, 0) / 1000, 1);
+    const dt = Math.min(Math.max(now - animation.previous, 0) / 1000, .12);
     animation.previous = now;
-    if (inspecting && !warmNextLeg(now)) animation.elapsed = Math.min(animation.elapsed, 15);
+    const ready = warmNextLeg(now);
+    // Spend extra time following the inspection arc instead of freezing at its end.
+    const waiting = animation.elapsed < 15 && !ready;
+    const rate = waiting ? Math.min(1, (15 - animation.elapsed) / 7) : 1;
+    animation.rate = THREE.MathUtils.lerp(animation.rate ?? 1, rate, 1 - Math.exp(-dt / .6));
+    animation.elapsed += dt * (waiting ? Math.min(rate, animation.rate) : animation.rate);
     const elapsed = animation.elapsed;
     const earthDuration = anchor && !simulator ? 2.8 : 0;
     if (elapsed < earthDuration) {
@@ -1081,7 +1101,7 @@ function render(now) {
       tourFrameReady();
       return;
     }
-    const local = elapsed - earthDuration;
+    const local = Math.min(19, elapsed - earthDuration);
     const terrain = asset?.userData.terrain;
     const cave = asset?.userData.caveCeiling;
     inspectionPose(local, terrain, cave, motion, target);
@@ -1091,11 +1111,12 @@ function render(now) {
     forward = nextShip.sub(previousShip);
     status(local < 3.2 ? 'Approaching the model' : local < 6 ? 'Flying past the model' :
       local < 15 ? 'Inspecting details' : 'Leaving the site');
-    if (local > 19) {
+    if (animation.exitRendered) {
       animation = null;
       advanceRoute();
       return;
     }
+    animation.exitRendered = local >= 19;
   }
   if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible && !cityRenderer))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
@@ -1326,7 +1347,8 @@ $('resume').addEventListener('click', () => {
     transit = saved.transit;
     transit.previous = null;
   } else if (saved.loadId === loadId && saved.holdUntil) {
-    holdUntil = saved.holdUntil + performance.now() - saved.time;
+    holdPrevious = performance.now();
+    holdUntil = saved.holdUntil + holdPrevious - saved.time;
   } else if (saved.loadId === loadId && saved.animation && asset) {
     const elapsed = saved.animation.elapsed;
     animation = { ...saved.animation, previous: performance.now(),
@@ -1427,6 +1449,12 @@ async function start() {
         if (model.alcove) model.inspectionSector = {azimuth: -1.57, sweep: .34};
       }
     }
+  }
+  // The original quarry/shore export requests frequently outlasted the approach.
+  // Reuse the same regional grid extents with the bounded tile loader.
+  for (const name of ['walcott-quarry-textured-terrain.glb', 'monmouth-beach-pavement-terrain.glb']) {
+    const detail = placements[name]?.regionalImagery;
+    if (detail?.url?.includes('/World_Imagery/MapServer/export')) detail.tiled = true;
   }
   anchors = placements;
   constructionDates = built;
