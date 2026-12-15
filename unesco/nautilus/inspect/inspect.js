@@ -1,3 +1,4 @@
+import { parks } from './surfaces/parks.js';
 import { earthworks } from './surfaces/earthworks.js';
 import { grandCanyon } from './surfaces/grand-canyon.js';
 import { elCapitan } from './surfaces/el-capitan.js';
@@ -9,7 +10,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=mounds-1';
+import { createEarthApproach } from './earth-approach.js?v=parks-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1203,6 +1204,24 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.lerp(focus.multiplyScalar(asset.scale.x), close);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (anchor?.park) {
+    const close = approach * (1 - depart);
+    const portrait = Math.max(1,.67/camera.aspect);
+    pose.azimuth = -.75 + 1.44*pass;
+    pose.elevation = .91 - .28*close;
+    if (anchor.park === '354') {
+      pose.distance = THREE.MathUtils.lerp(.94,.28,close)*portrait;
+      aim.set(0,0,0);
+    } else if (anchor.park === '28') {
+      pose.distance = THREE.MathUtils.lerp(1.27,.32,close)*portrait;
+      aim.set(.065*(pass-.5),0,0);
+    } else if (anchor.park === '150') {
+      pose.distance = THREE.MathUtils.lerp(1.41,.52,close)*portrait;
+      aim.set(.59,-.12,.12*(pass-.5));
+    } else {
+      pose.distance = THREE.MathUtils.lerp(1.91,.95,close)*portrait;
+      aim.set(.52*(pass-.5),0,0);
+    }
   } else if (anchor?.earthwork) {
     const close = approach * (1 - depart);
     const portrait = Math.max(1,.69/camera.aspect);
@@ -1731,7 +1750,7 @@ function render(now) {
   const projecting = projectorMode !== 'off' && asset?.visible;
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset) && !asset.userData.specimen && headlights.checked,
-    asset?.userData.headlightPower, undefined, forward, undefined, anchor?.earthwork ? .27 : 1);
+    asset?.userData.headlightPower, undefined, forward, undefined, anchor?.earthwork || anchor?.park ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
@@ -2367,6 +2386,29 @@ async function start() {
       Object.assign(placements[filename], {rimGrid:true, earthwork:id, bearing:0, elevationGrid:earthworks[id], metresPerUnit:400,
         regionalImagery:siteImagery(placements[filename].lat-focus[1]/111195,
           placements[filename].lon+focus[0]/(111195*Math.cos(THREE.MathUtils.degToRad(placements[filename].lat))), null, 720)});
+      delete placements[filename].elevationMetres;
+    }
+  }
+  if (simulator) {
+    for (const [id,filename,east,span,description] of [
+      ['28','yellowstone-old-faithful-1m.glb',0,230,
+        'Look for the pale mineral deposits around Old Faithful within the boardwalk loop.'],
+      ['151','olympic-hoh-rain-forest-1m.glb',0,720,
+        'Follow the edge of the Hoh rain forest where the river shifts between gravel bars. The image shows the canopy over bare-earth elevations.'],
+      ['354','glacier-wild-goose-island-usgs-terrain-1m.glb',0,140,
+        'Wild Goose Island in Saint Mary Lake. The USGS grid treats this islet as water. Its shoreline and spot elevation come from OpenStreetMap, with an approximate slope to the lake.'],
+      ['150','mammoth-cave-historic-entrance-usgs-terrain-1m.glb',237,330,
+        'Follow the wooded hollow by the historic entrance to Mammoth Cave. This surface survey shows the ground above the cave.'],
+    ]) {
+      const model = catalog.get(id)?.models.find(item => item.filename === filename);
+      if (!model || !placements[filename]) continue;
+      const grid = parks[id];
+      model.regionalGround = true;
+      model.coverage = description + ' USGS 3DEP terrain at one-metre spacing in the inspection area.';
+      if (id==='354') model.credit += ' · Shoreline © OpenStreetMap contributors, ODbL, way 82796236';
+      Object.assign(placements[filename], {rimGrid:true, park:id, bearing:0, elevationGrid:grid, metresPerUnit:400,
+        lat:grid.lat, lon:grid.lon, regionalImagery:siteImagery(grid.lat,
+          grid.lon+east/(111195*Math.cos(THREE.MathUtils.degToRad(grid.lat))),null,span)});
       delete placements[filename].elevationMetres;
     }
   }
