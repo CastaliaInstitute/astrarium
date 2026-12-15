@@ -77,6 +77,23 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ color: 0x243540 }));
   ground.visible = false;
+  ground.renderOrder = -1;
+  const alcove = { value: new THREE.Vector4(0, 0, -1, -1) };
+  const alcoveHeight = { value: new THREE.Vector2(1, -1) };
+  ground.material.onBeforeCompile = shader => {
+    shader.uniforms.alcove = alcove;
+    shader.uniforms.alcoveHeight = alcoveHeight;
+    shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
+    shader.fragmentShader = 'varying vec3 terrainPoint;\nuniform vec4 alcove;\nuniform vec2 alcoveHeight;\n' +
+      shader.fragmentShader.replace('#include <clipping_planes_fragment>', [
+        '#include <clipping_planes_fragment>',
+        'bool alcoveBackdrop = all(greaterThan(terrainPoint.xz, alcove.xy)) &&',
+        '    all(lessThan(terrainPoint.xz, alcove.zw)) &&',
+        '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
+        'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
+      ].join('\n'));
+  };
 
   let anchor;
   let axes;
@@ -85,6 +102,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   let request = 0;
 
   function locate(value) {
+    alcove.value.set(0, 0, -1, -1);
+    alcoveHeight.value.set(1, -1);
     request++;
     ground.material.map?.dispose();
     ground.material.map = null;
@@ -107,6 +126,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   function placeSurface(metresPerUnit, y, survey, geographic = false) {
     if (!axes) return;
     modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
+    if (survey?.alcove) {
+      // The elevation raster bridges the overhang. Use the measured alcove over that section.
+      const { min, max } = survey;
+      alcove.value.set(min.x - .9, min.z - .12, max.x + .15, max.z + .12);
+      alcoveHeight.value.set(min.y - .28, max.y + .6);
+    }
     surfaceY = y;
     const bearing = degToRad(anchor.bearing || 0);
     const { up, east, north } = axes;

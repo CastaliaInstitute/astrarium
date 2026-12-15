@@ -19,6 +19,7 @@ const worldHeritageCriteria = {
   viii: 'Earth history, fossils, or geology', ix: 'Ecological and biological processes', x: 'Biodiversity and habitats',
 };
 const inspectionFeatures = {
+  '27': 'At Spruce Tree House, look for the masonry rooms, window openings, and circular ceremonial chambers beneath the sandstone overhang.',
   '404': 'Choose the choregic monuments scan to see the arched stone wall above the monument.',
   '492': 'Look for the adobe room blocks on either side of Red Willow Creek. Switch between North House and South House to compare their layouts.',
   '310': 'Look for the painted animals overhead in the ceiling replica.',
@@ -290,7 +291,7 @@ async function selectStop(id, filename, fly = true) {
   scene.background.set(specimen ? 0x1b252d : 0x07111b);
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen ? model.notes : model?.coverage || '';
+    : specimen || model?.alcove ? model.notes : model?.coverage || '';
   ambient.intensity = caveCeiling ? 1.25 : 2.1;
   sunlight.intensity = caveCeiling ? .3 : 2.4;
   link('source', model?.source);
@@ -338,6 +339,7 @@ async function selectStop(id, filename, fly = true) {
     const terrain = model.terrain;
     normalized.userData.terrain = Boolean(terrain);
     normalized.userData.inspectionAzimuth = model.inspectionAzimuth || 0;
+    normalized.userData.inspectionDistance = model.alcove ? 1.85 : 0;
     const bareSurvey = anchor?.basis === 'Survey grid' && terrain &&
       !terrain.textureRaster && !terrain.textureAsset;
     normalized.userData.bareSurvey = Boolean(bareSurvey);
@@ -367,7 +369,7 @@ async function selectStop(id, filename, fly = true) {
     } else if (!specimen) {
       const metric = surveyed || model.metricScale;
       earth.placeSurface(metric ? sphere.radius : null, floor,
-        metric ? { terrain: Boolean(terrain), drape: bareSurvey, root: normalized, min, max } : null);
+        metric ? { terrain: Boolean(terrain), drape: bareSurvey, alcove: model.alcove, root: normalized, min, max } : null);
     }
     viewingEarth = false;
     needsRender = true;
@@ -479,7 +481,8 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   pose.azimuth += asset?.userData.inspectionAzimuth || 0;
   pose.elevation = .59 - .31 * approach + (terrain ? .24 : .10) * inspect + .15 * depart;
   // Keep the camera outside the normalized model bounds while passing close enough for detail.
-  pose.distance = 5.4 - 2.5 * approach - (terrain ? 1.02 : 1.38) * inspect + 2.35 * depart;
+  const closeDistance = asset?.userData.inspectionDistance || (terrain ? 1.88 : 1.52);
+  pose.distance = 5.4 - 2.5 * approach - (2.9 - closeDistance) * inspect + 2.35 * depart;
   aim.set(-.28 + .64 * pass, .08 - .13 * inspect, .22 - .43 * pass);
   if (cave) {
     pose.azimuth = -.65 + 1.35 * pass;
