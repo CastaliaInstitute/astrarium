@@ -1,8 +1,8 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=urban-survey-1';
-import { createNautilusEscort, escortPosition } from './nautilus-escort.js';
+import { createEarthApproach } from './earth-approach.js?v=level-1';
+import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=level-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
 

@@ -14,7 +14,7 @@ export function escortPosition(camera, distance, position) {
   return camera.localToWorld(position);
 }
 
-export function createNautilusEscort(scene) {
+export function createNautilusEscort(scene, { globe = false } = {}) {
   const { ship, headlights, setUnderway, setPaint, updateLandingGear } = createAluminumSaucer();
   ship.name = 'Nautilus';
   setPaint(unescoLivery);
@@ -26,6 +26,7 @@ export function createNautilusEscort(scene) {
 
   const axis = new THREE.Vector3(0, -1, 0);
   const up = new THREE.Vector3();
+  const heading = new THREE.Vector3();
   const side = new THREE.Vector3();
   const orientation = new THREE.Matrix4();
   const direction = new THREE.Vector3();
@@ -85,7 +86,17 @@ export function createNautilusEscort(scene) {
       if (forward && forward.lengthSq() > 1e-18) direction.copy(forward).normalize();
       else direction.subVectors(target, ship.position).normalize();
       if (placement) direction.lerp(placement.forward, placement.weight).normalize();
-      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      // Keep the hull level relative to the ground even when the camera looks down.
+      if (globe) up.copy(ship.position).normalize();
+      else up.set(0, 1, 0);
+      const pitch = THREE.MathUtils.clamp(direction.dot(up), -1, 1) * .1;
+      direction.projectOnPlane(up);
+      if (direction.lengthSq() < 1e-6) direction.copy(heading).projectOnPlane(up);
+      if (direction.lengthSq() < 1e-6) {
+        direction.setFromMatrixColumn(camera.matrixWorld, 0).cross(up).negate();
+      }
+      heading.copy(direction).normalize();
+      direction.copy(heading).addScaledVector(up, pitch).normalize();
       side.crossVectors(direction, up).normalize();
       up.crossVectors(side, direction).normalize();
       orientation.makeBasis(direction, up, side);

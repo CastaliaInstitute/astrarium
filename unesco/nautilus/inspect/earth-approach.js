@@ -1,6 +1,6 @@
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
+import { createNautilusEscort } from './nautilus-escort.js?v=level-1';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
 import { localWorldImagery } from './earth-imagery.js?v=landscape-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
@@ -44,7 +44,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   texture.colorSpace = THREE.SRGBColorSpace;
   space.add(globe);
   const simulator = document.body.classList.contains('simulator');
-  const escort = simulator ? createNautilusEscort(space) : null;
+  const escort = simulator ? createNautilusEscort(space, { globe: true }) : null;
   const streamScene = new THREE.Group();
   streamScene.scale.set(1 / radiusMetres, 1 / radiusMetres, -1 / radiusMetres);
   space.add(streamScene);
