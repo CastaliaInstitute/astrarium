@@ -8,9 +8,9 @@ The 250-second story clock slows for about nine extra seconds of real time durin
 
 ## Boarding and seating
 
-[Watch Pip, Mimo and Bruno take their seats](https://astrarium.castalia.institute/puppets/chichen-itza/demo/?view=seats&silent). This view holds the seated pose. Tap to continue. [Board for the narrated tour](https://astrarium.castalia.institute/puppets/chichen-itza/demo/) to see the continuous move from the entrance to the row and pilot position.
+[Watch Pip, Mimo and Bruno take their seats](https://astrarium.castalia.institute/puppets/chichen-itza/demo/?view=seats&silent). This view holds the seated pose. Tap to continue. [Board for the narrated tour](https://astrarium.castalia.institute/puppets/chichen-itza/demo/) to see the continuous move from the entrance to both rows and the pilot position.
 
-The painted and shadow performances arrange three scaled passenger chairs behind the pilot. The digital knee hinges fold as each puppet settles. The felt and STL comparisons use their earlier cabin layout. Physical workshop and print files retain their original seats.
+The painted and shadow performances keep four chairs in two rows at the original deck positions. Mimo and Lula take the front seats. Pip and Bruno sit in the rear pair. The digital knee hinges fold as each puppet settles. The felt and STL comparisons use their earlier cabin layout. Physical workshop and print files retain their original seats.
 
 ## Cockpit flight
 
