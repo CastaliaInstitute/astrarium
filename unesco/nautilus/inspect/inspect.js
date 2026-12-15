@@ -1494,6 +1494,21 @@ async function start() {
       }
     }
   }
+  if (simulator) {
+    // D6N012 has a local origin and no CRS. The Tholos and adjacent foundations
+    // give a similarity fit to World Imagery. Scale and yaw are baked into the mesh.
+    const filename = 'delphi-athena-pronaia-tholos-cloud.glb';
+    const tholos = catalog.get('393')?.models.find(item => item.filename === filename);
+    if (tholos) {
+      previews[filename] = 'surfaces/tholos.glb';
+      placements[filename] = {lat: 38.4801721, lon: 22.5078874, basis: 'Approximate aerial alignment'};
+      delete tholos.points;
+      tholos.metricScale = true;
+      tholos.scanSurface = true;
+      tholos.coverage = 'Tholos of Athena Pronaia. Partial photogrammetry reconstructed from the Open Heritage 3D survey. Scale and position estimated from aerial imagery.';
+      tholos.credit += ' · Cropped, aligned and triangulated with filtered survey colours · CC BY-NC';
+    }
+  }
   // Use measured surface reconstructions in flight. Keep the original scan in the atlas.
   if (simulator) {
     for (const [id, names] of [
