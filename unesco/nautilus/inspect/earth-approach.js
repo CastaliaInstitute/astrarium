@@ -1,5 +1,6 @@
+import {shelf} from "./palace-frame.js?v=1";
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=sahel-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=palace-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -142,6 +143,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const lampGain = {value:1};
   const rakingLight = {value:0};
   const canyonScale = { value:0 };
+  const palace = {value:0};
   const cliffScale = { value:0 };
   const lamps = { value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)] };
   const lampAxes = { value:[new THREE.Vector3(),new THREE.Vector3()] };
@@ -156,7 +158,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
+    Object.assign(shader.uniforms, { palace, contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -168,7 +170,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       uniform sampler2D contactMap;
       uniform float lampGain;
       uniform float rakingLight;
-      uniform float contactScale, ledgeScale, cliffScale, canyonScale;
+      uniform float palace, contactScale, ledgeScale, cliffScale, canyonScale;
       float rockHash(vec2 p) {
         vec3 q = fract(p.xyx * .1031);
         q += dot(q, q.yzx + 33.33);
@@ -258,6 +260,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           vec3 p = terrainPoint * cliffScale;
           vec3 n = normalize(terrainNormal);
           float steep = 1. - smoothstep(.28,.72,abs(n.y));
+          if(palace>0.){
+            vec2 delta=p.xz-vec2(31.,-7.);
+            float u=380.+dot(delta,vec2(.209,.978))/.13;
+            float v=180.+dot(delta,vec2(-.978,.209))/.13;
+            float front=242.+.0005*(u-390.)*(u-390.)+164.*clamp((254.-u)/94.,0.,1.);
+            float pad=smoothstep(45.,103.,u)*(1.-smoothstep(661.,712.,u))*
+                      (1.-smoothstep(front,front+66.,v)) * smoothstep(9.,20.,p.y)*(1.-smoothstep(23.,30.,p.y));
+            aerial.rgb=mix(aerial.rgb,vec3(.48,.31,.17)*(.54+.38*rockNoise(p.xz*.6)+.22*rockNoise(p.xz*7.)),pad);
+          }
           float bed = p.y + .15*sin(p.x*.32) + .09*sin(p.z*.45);
           float seam = smoothstep(.35,.49,abs(fract(bed*.61)-.5));
           float grain = fract(52.982 * fract(dot(floor(p*9.),vec3(.06711,.00584,.036))));
@@ -512,6 +523,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           (1-smoothstep(Math.abs(along), 198, 229));
         relief = lerp(relief, target, influence);
       }
+      if(anchor.cliffPalace)relief=shelf(positions.getX(i)*modelMetres,positions.getZ(i)*modelMetres,relief*modelMetres)/modelMetres;
       positions.setY(i, positions.getY(i) + relief);
     }
     positions.needsUpdate = true;
@@ -729,6 +741,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     rakingLight.value = anchor.bankView ? (["16892","16893","16894"].includes(anchor.earthwork) ? 14 : 5) : (anchor.earthwork || anchor.park) ? 3.6 : 0;
     lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
+    palace.value = anchor.cliffPalace ? 1 : 0;
     cliffScale.value = (anchor.cliffPalace || anchor.precinct==='3531') ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);

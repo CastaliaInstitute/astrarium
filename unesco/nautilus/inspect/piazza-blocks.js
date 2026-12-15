@@ -1,6 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 
 export async function streetData(id, signal) {
+  if(String(id)==="27")return {build:(await import("./cliff-palace.js?v=1")).palace};
   const [response,temple,lattice,sahel]=await Promise.all([
     fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'}),
     String(id)==='668' ? import('./angkor.js?v=1') : ['231','232','251','252','255'].includes(String(id)) ? import('./mughal.js?v=2') : null,

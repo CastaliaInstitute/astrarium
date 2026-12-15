@@ -12,7 +12,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=sahel-1';
+import { createEarthApproach } from './earth-approach.js?v=palace-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1603,10 +1603,10 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   } else if (anchor?.cliffPalace) {
     // Approach from the canyon, then follow the west-facing cliff.
     const close = approach * (1 - depart);
-    pose.azimuth = -1.92 + .86 * pass;
-    pose.elevation = .84 - .24 * close;
-    pose.distance = THREE.MathUtils.lerp(1.58, .63, close) * Math.max(1, .72 / camera.aspect);
-    aim.set(.17, .16, -.15 + .18 * pass);
+    pose.azimuth = -1.52 + .38 * pass;
+    pose.elevation = .73 - .53 * close;
+    pose.distance = THREE.MathUtils.lerp(1.06, .208, close) * Math.max(1, .60 / camera.aspect);
+    aim.set(.10 + .07*pass, .118, -.166 + .24 * pass);
   } else if (asset?.userData.surfaceWidth) {
     // Roof imagery is most legible from above. Keep enough of the surrounding
     // street grid in frame to orient the visitor at very small building surveys.
@@ -1864,9 +1864,9 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
-    if (asset && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
+    if (asset && !anchor?.cliffPalace && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
       const clearance = Math.max(0, asset.userData.roof + .06 - view.position.y);
       view.position.y += near * clearance;
@@ -2759,14 +2759,14 @@ async function start() {
           // Radius of the original 279 m square survey in metres. Preserve
           // the camera scale independently of the optional atlas download.
           metresPerUnit:Math.hypot(65535,26023,65535)*.00425726734/2,
-          bearing:0, cliffPalace:true});
+          bearing:0, cliffPalace:true,blocks:'27'});
         delete placement.elevationMetres;
       }
       model.name = grid.landmark;
       model.credit += ' · ' + grid.sources.join(', ');
       model.coverage = grid.site === '353'
         ? 'One-metre USGS terrain with aerial photography of Pueblo Bonito. The photograph shows the rooms and plazas. Street View shows the standing walls.'
-        : 'One-metre USGS terrain of the canyon rim with illustrative sandstone textures on steep faces. The cliff dwellings are hidden beneath the overhang in the aerial survey. Open Street View to see them.';
+        : 'One-metre USGS terrain of the canyon rim with illustrative sandstone textures on steep faces. Cliff Palace is reconstructed from the Fuller ground plan (Fewkes, 1911, plate 8). The alcove, terraces, registration and surviving wall heights are approximate.';
     } else if (grid.site === '373' && Number.isFinite(grid.lat) && Number.isFinite(grid.lon)) {
       Object.assign(placement, { lat: grid.lat, lon: grid.lon });
       if (filename.startsWith('avebury-')) placement.overviewDistance = 2.18;
