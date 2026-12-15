@@ -371,6 +371,9 @@ const streetInspections = {
   'chaco-canyon-usgs-terrain-1m.glb': {
     name: 'Pueblo Bonito', point: '36.06077,-107.96151', radius: 80, heading: 355, pitch: 5, fov: 66,
   },
+  'castillo-483.glb': {
+    name: 'El Castillo at Chichén Itzá', point: '20.68341,-88.56888', radius: 40, heading: 159, pitch: 11, fov: 92,
+  },
   '492': { name: 'Taos Pueblo plaza', point: '36.43855,-105.54529', heading: 6, pitch: 2, fov: 36, radius: 40 },
   '857': { name: 'Grand-Place', point: '50.8466759,4.352423', heading: 222, pitch: 18, fov: 90 },
   '1298': { name: 'Avenue de Tervueren', point: '50.8351155,4.4162229', heading: 222, pitch: 14, fov: 90 },
@@ -712,7 +715,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
     normalized.userData.objectView = model.objectView;
-    normalized.userData.headlightPower = model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
+    normalized.userData.headlightPower = model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -780,12 +783,12 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
   const floor = model.scanSurface && model.alcove ? min.y + 4.25 / sphere.radius :
-    min.y - (model.scanSurface ? .001 : .025);
+    model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
   const metres = location?.metresPerUnit ?? (metric ? sphere.radius : 130);
   const survey = metric ? {
-    min, max, terrain: Boolean(model.terrain || model.scanSurface) && !regionalGround,
+    min, max, terrain: Boolean(model.terrain || model.scanSurface || model.grounded) && !regionalGround,
     regionalGround, scanSurface: Boolean(model.scanSurface),
   } : null;
   return { min, max, metres, floor, survey };
@@ -1612,6 +1615,19 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    // The catalogued aerial crop has a single long stairway under forest cover.
+    // Use the four-stairway reconstruction in the open plaza for this flight.
+    delete previews['chichen-itza-temple-aerial.glb'];
+    const castillo = 'castillo-483.glb';
+    previews[castillo] = 'surfaces/' + castillo;
+    placements[castillo] = { lat: 20.682989, lon: -88.568641, basis: 'OpenStreetMap footprint centre' };
+    catalog.get('483')?.models.push({
+      filename: castillo, name: 'El Castillo · architectural reconstruction',
+      metricScale: true, grounded: true,
+      coverage: 'Approximate reconstruction with nine terraces, four stairways and a summit temple. The limestone texture is illustrative.',
+      credit: 'Castalia Institute · footprint © OpenStreetMap contributors',
+      source: '/puppets/chichen-itza/?view=map', licenseUrl: 'https://www.openstreetmap.org/copyright',
+    });
     // The drone reconstruction depicts Parliament but was registered over the Abbey.
     // Keep it in the atlas only. The flight uses the actual OSGB survey window.
     delete previews['westminster-abbey.glb'];
