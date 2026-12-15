@@ -3,8 +3,8 @@ import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=for
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
-import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=void-1';
-import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=precision-1';
+import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=slices-1';
+import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=slices-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=void-1';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
@@ -554,14 +554,17 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   // A 512-segment surface needs over 128 batches. Tying each to a display
   // frame exhausts the preload deadline below 11 fps, even with cached tiles.
   // Leave time for input and drawing between short slices of terrain work.
-  async function prepareGrid(iterator, valid) {
+  async function prepareGrid(iterator, valid, foreground = false) {
     while (valid()) {
       const deadline = performance.now() + 3;
       do {
         const step = iterator.next();
         if (step.done) return step.value;
       } while (performance.now() < deadline);
-      await new Promise(resolve => setTimeout(resolve, 8));
+      // Foreground requests must let the browser paint between slices but
+      // should not accumulate the speculative preload delay on every yield.
+      if (foreground && globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+      else await new Promise(resolve => setTimeout(resolve, foreground ? 0 : 8));
     }
     return null;
   }
@@ -588,6 +591,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { west, south, eastBound, northBound } = grid;
     buffer.image = localWorldImagery(west, south, eastBound, northBound, { signal, priority: 'low' })
       .catch(() => null);
+    // The approach crop depends on projected bounds only. Start it alongside
+    // the base and DEM so a slow height grid cannot consume its entire deadline.
+    const area = approachExtent(grid, buffer.anchor);
+    const approach = area ? approachImage(area, signal).catch(() => null) : null;
     const [global, local] = await Promise.all([elevationSampler(west, south, eastBound, northBound), buffer.elevation]);
     if (global && (!buffer.anchor.elevationGrid || local) &&
         await run(applyHeights(grid, buffer.anchor, global, local, survey, metres, floor))) {
@@ -606,12 +613,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         buffer.district = group;
       }).catch(() => {}); // Arrival can still rebuild from the downloaded footprints.
     }
-    buffer.canvas = await buffer.image;
-    const area = approachExtent(grid, buffer.anchor);
-    if (area && !signal.aborted && buffer === nextRegional) {
-      buffer.approach = await approachImage(area, signal).catch(() => null);
-    }
-    await buffer.districtReady;
+    [buffer.canvas, buffer.approach] = await Promise.all([buffer.image, approach, buffer.districtReady]);
   }
 
   function landscapeBuffered(to) {
@@ -690,7 +692,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axes.up);
   }
 
-  function placeSurface(metresPerUnit, y, survey, geographic = false) {
+  async function placeSurface(metresPerUnit, y, survey, geographic = false) {
     if (!axes) return;
     modelMetres = metresPerUnit > 0 ? metresPerUnit : 130;
     if (survey?.alcove) {
@@ -706,7 +708,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const matched = sameLayout(buffered?.layout, modelMetres, y, survey, geographic);
     const prepared = matched ? buffered.surface : null;
     if (!prepared) releaseBlocks(buffered?.district);
-    const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
+    // A cold arrival, a missed prediction or a timed-out preload still needs
+    // the full grid. Cancel the iterator if navigation changes mid-build.
+    const current = request;
+    const valid = () => current === request;
+    ground.userData.localTerrainExpected = simulator;
+    const projection = prepared ? null : projectGrid(anchor, modelMetres, y, survey, geographic);
+    const grid = prepared || (simulator ? await prepareGrid(projection, valid, true) : finishGrid(projection));
+    if (!grid || !valid()) return;
     const { geometry, west, eastBound, south, northBound } = grid;
     if (anchor.contactMap) {
       const id = request;
@@ -728,20 +737,20 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       -26*Math.sin(bearing)/(111195*(northBound-south)), modelMetres);
     ground.geometry.dispose();
     ground.geometry = geometry;
-    if (south < -85 || northBound > 85) return;
-    ground.userData.localTerrainExpected = simulator;
+    if (south < -85 || northBound > 85) {
+      ground.userData.localTerrainExpected = false;
+      return;
+    }
     const crossesAntimeridian = west < -180 || eastBound > 180;
     const params = new URLSearchParams({
       SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', SRS: 'EPSG:4326',
       BBOX: [west, south, eastBound, northBound].map(degrees => degrees.toFixed(7)).join(','),
       WIDTH: survey || geographic ? '2048' : '1024', HEIGHT: survey || geographic ? '2048' : '1024', LAYERS: 's2cloudless', STYLES: '', FORMAT: 'image/jpeg',
     });
-    const current = request;
     currentImages?.abort();
     currentImages = new AbortController();
     const imageSignal = AbortSignal.any([currentImages.signal, AbortSignal.timeout(12000)]);
     const city = simulator && anchor.blocks;
-    const valid = () => current === request;
     ground.userData.blocksPending = Boolean(city);
     const blocks = city && Promise.resolve(buffered?.blocks)
       .then(data => data || (valid() && streetData(city, imageSignal))).catch(() => null);
@@ -876,7 +885,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     } else if (simulator) {
       const regional = anchor.elevationGrid
         ? Promise.resolve(buffered?.elevation).then(sample => sample ||
-          (current === request ? regionalElevationSampler(anchor.elevationGrid).catch(() => null) : null))
+          (current === request ? preloadElevation(anchor.elevationGrid, imageSignal) : null))
         : null;
       // A temporary network failure must not leave a direct visit or arrival
       // waiting forever on an already settled elevation request.
@@ -890,10 +899,14 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         if (current !== request) return;
         if (delay > 1500 && !navigator.onLine) return retry();
         const load = () => elevationSampler(west, south, eastBound, northBound);
-        Promise.all([load(), regional]).then(([global, local]) => {
+        Promise.all([load(), regional]).then(async ([global, local]) => {
           if (current !== request) return;
-          if (!global || !finishGrid(applyHeights(grid, anchor, global, local, survey, modelMetres, y))) return retry();
+          if (!global) return retry();
+          const elevated = await prepareGrid(applyHeights(grid, anchor, global, local, survey, modelMetres, y), valid, true);
+          if (!valid()) return;
+          if (!elevated) return retry();
           ground.userData.hasElevation = true;
+          ground.visible = Boolean(ground.material.map);
           ground.userData.hasRegionalElevation = Boolean(local);
           placeBlocks();
           onTextureReady();
@@ -912,7 +925,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       imagery.anisotropy = 4;
       ground.material.map = imagery;
       matchImagery();
-      ground.visible = true;
+      ground.visible = !simulator || ground.userData.hasElevation;
       ground.material.color.set(0xd8dedb);
       if (survey?.drape) {
         const { root, min, max } = survey;

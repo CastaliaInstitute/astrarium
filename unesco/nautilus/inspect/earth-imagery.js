@@ -18,11 +18,11 @@ async function unavailable(blob) {
 export async function localWorldImagery(west, south, east, north, options = {}) {
   const box = [(west + 180) / 360, mercatorY(north), (east + 180) / 360, mercatorY(south)];
   const span = Math.max(box[2] - box[0], box[3] - box[1]);
-  // Double the base resolution on ordinary connections. Keep a smaller
+  // Allow four to eight tiles across the base mosaic. Keep a smaller
   // request budget for metered devices and slow connections.
   const connection = navigator.connection;
   const limited = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
-  const budget = options.detail ? 6.5 : options.approach ? 4.9 : limited ? 3 : 6;
+  const budget = options.detail ? 6.5 : options.approach ? 4.9 : limited ? 3 : 8;
   const zoom = options.level ?? Math.min(19, Math.max(0, Math.floor(Math.log2(budget / span))));
   const count = 2 ** zoom;
   const [left, top, right, bottom] = box.map(point => point * count);

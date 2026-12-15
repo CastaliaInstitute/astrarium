@@ -70,13 +70,20 @@ export async function elevationSampler(west, south, east, north) {
   const pending = [];
   for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
     for (let x = Math.floor(x0); x <= Math.floor(x1); x++) {
-      pending.push(availableTile(x, y, zoom).then(tile => [`${x}/${y}`, tile]));
+      pending.push(availableTile(x, y, zoom));
     }
   }
-  const cache = new Map(await Promise.all(pending));
+  // The requested rectangle is dense and at most 16 tiles. Avoid string
+  // keys and temporary coordinate arrays for every vertex in a large mesh.
+  const cache = await Promise.all(pending);
+  const left = Math.floor(x0), top = Math.floor(y0), stride = Math.floor(x1) - left + 1;
   return (lon, lat) => {
-    const [x, y] = coordinates(lon, lat, count);
-    const layers = cache.get(`${Math.floor(x)}/${Math.floor(y)}`);
+    const x = ((lon + 180) / 360) * count;
+    const angle = clamp(lat, -85.05, 85.05) * Math.PI / 180;
+    const y = (.5 - Math.asinh(Math.tan(angle)) / (2 * Math.PI)) * count;
+    const i = Math.floor(x) - left;
+    if (i < 0 || i >= stride) return null;
+    const layers = cache[(Math.floor(y) - top) * stride + i];
     if (!layers) return null;
     for (const tile of layers) {
       const { image, scale } = tile;
@@ -109,7 +116,8 @@ export async function regionalElevationSampler(grid, signal = AbortSignal.timeou
     const rightBottom = data.getFloat32(offset + 4, true);
     const leftTop = data.getFloat32(offset + width * 4, true);
     const rightTop = data.getFloat32(offset + (width + 1) * 4, true);
-    if (![leftBottom, rightBottom, leftTop, rightTop].every(Number.isFinite)) return background;
+    if (!Number.isFinite(leftBottom) || !Number.isFinite(rightBottom) ||
+        !Number.isFinite(leftTop) || !Number.isFinite(rightTop)) return background;
     const bottom = leftBottom + (rightBottom - leftBottom) * (x - column);
     const top = leftTop + (rightTop - leftTop) * (x - column);
     const local = bottom + (top - bottom) * (y - row);

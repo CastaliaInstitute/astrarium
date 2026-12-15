@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=forts-1';
+import { createEarthApproach } from './earth-approach.js?v=slices-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -784,7 +784,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   }
   if (!model) {
     if (simulator && anchor) {
-      earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+      await earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+      if(requestId!==loadId)return;
       status('Inspecting the site terrain');
       return;
     }
@@ -801,7 +802,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     asset = new THREE.Object3D();
     asset.visible = false;
     asset.userData = {terrain:true, surveyVisible:false, headlightPower:.48, roof:grid.roof};
-    earth.placeSurface(grid.metres, grid.floor, grid.survey);
+    await earth.placeSurface(grid.metres, grid.floor, grid.survey);
+    if(requestId!==loadId)return;
     viewingEarth = false;
     needsRender = true;
     target.set(0,0,0);
@@ -943,10 +945,11 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       room.position.copy(sphere.center);
       normalized.add(room);
     } else if (!specimen) {
-      earth.placeSurface(surface.metres, surface.floor, surface.survey && {
+      await earth.placeSurface(surface.metres, surface.floor, surface.survey && {
         ...surface.survey, drape: bareSurvey, bridgeSpan: model.bridgeSpan,
         alcove: model.alcove && !model.scanSurface, root: normalized,
       });
+      if(requestId!==loadId)return;
     }
     viewingEarth = false;
     needsRender = true;
@@ -964,7 +967,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     if (requestId === loadId) {
       if (!playlist) stopMotion();
       if (simulator && anchor && !asset) {
-        earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+        await earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+        if(requestId!==loadId)return;
         status('Inspecting the site terrain');
         return;
       }
