@@ -443,6 +443,11 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   } catch {
     if (requestId === loadId) {
       if (!playlist) stopMotion();
+      if (simulator && anchor && !asset) {
+        earth.placeSurface(340, 0, null, true);
+        status('Inspecting the site terrain');
+        return;
+      }
       status('The model could not load. Try this stop again or open the model source.');
     }
   }
@@ -505,7 +510,6 @@ function beginInspection(arrival = false) {
     animation.arrival = arrival;
   } else {
     holdUntil = performance.now() + (simulator ? 6500 : 3200);
-    if (simulator && anchor && !arrival) earth.placeSurface(340, 0, null, true);
   }
 }
 
@@ -532,7 +536,6 @@ async function playStop(from, departure = null) {
     status('In flight to ' + destination);
     await load;
     if (flight.loadId !== loadId) return;
-    if (!asset && anchor) earth.placeSurface(340, 0, null, true);
     flight.arrival = approachPose();
     flight.modelReady = true;
     flight.needsLocalTerrain = Boolean(simulator && anchor &&
