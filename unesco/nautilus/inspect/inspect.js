@@ -250,6 +250,7 @@ function siteImagery(lat, lon, model, span) {
 // Flight targets inside extensive properties. Preserve the catalog reference
 // point and prefer the survey origin whenever a registered model is available.
 const landmarks = {
+  '286': [41.90222, 12.45333, 'St Peter’s Basilica', 465],
   // OpenStreetMap feature centres, © OpenStreetMap contributors (ODbL).
   '500': [-12.045936, -77.030568, 'Plaza Mayor, Lima', 350], // way 172097116
   '755': [41.14013, -8.609522, 'Luiz I Bridge, Porto', 520], // way 165660757
@@ -606,8 +607,8 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
     : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || '';
-  ambient.intensity = caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
-  sunlight.intensity = caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
+  ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
+  sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
   link('source', model?.source);
   link('license', model?.licenseUrl);
@@ -735,6 +736,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.caveCeiling = caveCeiling;
     normalized.userData.fossilBedding = fossilBedding;
     normalized.userData.specimen = specimen;
+    normalized.userData.sculpture = model.sculpture;
     normalized.userData.objectView = model.objectView;
     normalized.userData.headlightPower = model.douro ? .11 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey ? .48 : 4.2;
     asset = normalized;
@@ -1082,7 +1084,7 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     const [front, distance, height, width] = objectView;
     const close = approach * (1 - depart);
     // Keep the carved face visible, even on one-sided relief scans.
-    pose.azimuth = front + .64 * (pass - .5);
+    pose.azimuth = front + (asset.userData.sculpture ? 1.45 : .64) * (pass - .5);
     pose.elevation = .1 - .08 * pass;
     // A wide relief needs space across the screen. Tall figures can fill a portrait view.
     pose.distance = width ? Math.max(distance, width / camera.aspect) + 1.5 * (1 - close)
@@ -1696,6 +1698,30 @@ async function start() {
   catalog = new Map(properties.map(site => [String(site.id), site]));
   previews = library;
   if (simulator) {
+    // Keep these normalized studies separate from the georeferenced landscape.
+    for (const [id,key,name,file,author,view,notes] of [
+      ['286','pieta','Michelangelo’s Pietà','Piet%C3%A0_(Michelangelo)','Scan the World',[0,2.54,0,2.28],
+        'St Peter’s Basilica. Look at the folds that spread across Mary’s lap and support the figure of Christ. Michelangelo carved the group from a single block of marble.'],
+      ['286','torso','Belvedere Torso','Belvedere_Torso','Scan the World',[.63,3.15,0,1.85],
+        'Vatican Museums. Follow the twist from the seated legs through the ribs. The marble fragment bears the signature of Apollonios of Athens.'],
+      ['970','venus','Venus of Willendorf','Venus_of_Willendorf','Unknown author · Scan the World collection',[0,3.08,0,1.5],
+        'Found in 1908 at Willendorf II in the Wachau. The original is about 11 cm tall. Zoom in on the rows carved around the head of this limestone figure.'],
+    ]) {
+      const filename = 'study-' + key + '.glb';
+      const location = id === '286' ? landmarks[id] :
+        [48.323397,15.404266,'Willendorf findspot · OpenStreetMap node 1286265422'];
+      placements[filename] = {lat:location[0],lon:location[1],basis:location[2]};
+      previews[filename] = 'specimens/' + filename;
+      catalog.get(id)?.models.push({
+        filename, name, specimen:true, objectView:view, sculpture:true,
+        notes: notes + ' Enlarged inspection view. Stone colour and shading are illustrative.',
+        credit: author + ' · Wikimedia Commons · reoriented, shaded and compressed · CC BY-SA 4.0' +
+          (id === '970' ? ' · location © OpenStreetMap contributors · ODbL' : ''),
+        license:'CC BY-SA 4.0', licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
+        source:'https://commons.wikimedia.org/wiki/File:Scan_the_World_-_' + file + '.stl',
+        download:previews[filename],
+      });
+    }
     const porto = 'porto-755.glb';
     previews[porto] = 'surfaces/' + porto;
     placements[porto] = {lat: 41.14013, lon: -8.60949, bearing: -13.5, douro: true,
