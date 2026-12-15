@@ -1,3 +1,4 @@
+import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=1';
 import { landforms } from './surfaces/landforms.js?v=2';
@@ -5,7 +6,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=ledge-1';
+import { createEarthApproach } from './earth-approach.js?v=machu-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -602,7 +603,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.regionalImagery?.credit, !model && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -1141,6 +1142,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'machu') {
+    const close = approach * (1 - depart);
+    const track = unit(local, 1, 18);
+    pose.azimuth = .63 + .97 * track;
+    pose.elevation = .94 - .22 * close;
+    pose.distance = THREE.MathUtils.lerp(2.52, .56, close) * Math.max(1, .78 / camera.aspect);
+    aim.set(-.18 * track, .32 - .14 * track, (.34 - .76 * track) * close);
   } else if (asset?.userData.monument === 'chankillo') {
     const close = approach * (1 - depart);
     const track = unit(local, 2, 17);
@@ -1833,6 +1841,8 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['274','machu','Machu Picchu · citadel and terraces',machu.lat,machu.lon,null,'surfaces/machu-plan.json',
+        'Trace the long retaining walls around the narrower clusters of rooms. This partial reconstruction follows 93 mapped ruin outlines and 189 walls. Wall heights, stone courses and colours are illustrative. The 30 m elevation grid smooths the terraces. See Model source for the mapped plan.'],
       ['1624','chankillo','Chankillo · Thirteen Towers',ridge.lat,ridge.lon,157857600,'https://whc.unesco.org/document/177744#page=232',
         'From the west, follow the gaps between towers along the ridge. They let observers track where the Sun rose throughout the year. The reconstruction uses estimated dimensions within published ranges. Stair details, masonry and positions are approximate. The 30 m terrain grid smooths the crest.'],
       ['64','tikal','Tikal · Temples I and II',17.222132,-89.623610,'157387707 and 157387708','https://www.mesoweb.com/Simposio/pdf/11/Gomez.1998.pdf#page=7',
@@ -1861,6 +1871,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'machu') placements[filename] = machu;
       if (slug === 'chankillo') placements[filename] = ridge;
       if (slug === 'tikal') placements[filename].bearing = 8.5;
       if (slug === 'persepolis') placements[filename].bearing = -18.5;
@@ -1872,8 +1883,8 @@ async function start() {
         lat: lat - 2.42/111195, lon: lon + .30/85200, bearing: -7
       });
       catalog.get(id)?.models.push({filename,name:name + ' · architectural reconstruction',
-        source,coverage,metricScale:true,grounded:slug !== 'chankillo',monument:slug,
-        credit:'Castalia Institute · centre © OpenStreetMap contributors · ODbL',
+        source,coverage,metricScale:true,grounded:!['chankillo','machu'].includes(slug),monument:slug,
+        credit:'Castalia Institute · mapping © OpenStreetMap contributors · ODbL',
         licenseUrl:'https://www.openstreetmap.org/copyright'});
     }
     const maiden = 'baku-958.glb';

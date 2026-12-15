@@ -123,9 +123,11 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           diffuseColor *= aerial;
         #endif
       `;
+  const contactMap = { value: null }, contactScale = { value: 0 };
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { contactMap, contactScale });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -134,7 +136,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     shader.vertexShader = 'varying vec3 terrainPoint;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position;');
     shader.fragmentShader = approachDeclarations + `
-      uniform float ledgeScale;
+      uniform sampler2D contactMap;
+      uniform float contactScale, ledgeScale;
       uniform vec3 douroProjection;
       varying vec3 terrainPoint;
       uniform vec4 alcove, regionalRect;
@@ -149,6 +152,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
       ].join('\n')).replace('#include <map_fragment>', aerialFragment.replace('diffuseColor *= aerial;', `
+        if (contactScale > 0.) {
+          vec2 local = terrainPoint.xz * vec2(1., -1.) * contactScale + .5;
+          aerial.rgb *= 1. - .84 * texture2D(contactMap,local).r;
+        }
         if (ledgeScale > 0.) {
           // Overhead imagery sees the dark canopy and rim instead of the
           // sandstone below. Match the apron tint across the scan feather.
@@ -389,6 +396,9 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     alcove.value.set(0, 0, -1, -1);
     alcoveHeight.value.set(1, -1);
     request++;
+    contactMap.value?.dispose();
+    contactMap.value = null;
+    contactScale.value = 0;
     ground.material.map?.dispose();
     ground.material.map = null;
     regionalMap.value?.dispose();
@@ -442,6 +452,15 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const prepared = matched ? buffered.surface : null;
     const grid = prepared || finishGrid(projectGrid(anchor, modelMetres, y, survey, geographic));
     const { geometry, west, eastBound, south, northBound } = grid;
+    if (anchor.contactMap) {
+      const id = request;
+      new THREE.TextureLoader().load(anchor.contactMap, texture => {
+        if (id !== request) return texture.dispose();
+        contactMap.value = texture;
+        contactScale.value = modelMetres / 409.6;
+        onTextureReady();
+      });
+    }
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
     if (anchor.douro) douroProjection.value.set(
