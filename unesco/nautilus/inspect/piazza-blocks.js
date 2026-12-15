@@ -131,6 +131,7 @@ export function releaseBlocks(group) {
 // Coordinates are local metres east and south. Split work across frames and
 // batch the entire neighbourhood into one wall draw and one roof draw.
 export async function buildBlocks(data, metres, sample, valid, site) {
+  if(data.hall==='Karnak')return karnak(data,metres,sample);
   if(data.peaks)return forest(data.peaks,metres,sample,site);
   const trees=data.trees;
   const estate=Boolean(data.estate);
@@ -951,4 +952,106 @@ function guggenheim(grade){
   const mesh=landmark(values,pattern(false,'limewash'));
   mesh.name='Guggenheim rotunda and annex';
   return mesh;
+}
+
+// Transcribe the column centres in metres from the University of Memphis plan.
+// The OSM hall outline establishes the local axes, not the individual shafts.
+function karnak(hall,metres,sample){
+  const group=new THREE.Group();
+  group.name='Karnak Great Hypostyle Hall';
+  group.userData.ownMaterials=true;
+  group.scale.setScalar(1/metres);
+  const [east,south]=hall.aisle;
+  group.rotation.y=-Math.atan2(south,east);
+  const grade=(x,z)=>sample((east*x-south*z)/metres,(south*x+east*z)/metres)*metres;
+  const rand=(()=>{let seed=87;return ()=>((seed=seed*16807%2147483647)/2147483647);})();
+  const obj=new THREE.Object3D();
+  const stone=()=>{
+    const c=document.createElement('canvas');c.width=c.height=512;
+    const g=c.getContext('2d');
+    g.fillStyle='#f7dbad';g.fillRect(0,0,512,512);
+    for(let i=0;i<35000;i++){
+      g.fillStyle=rand()<.5?'#8e55251a':'#fff7e838';
+      g.fillRect(512*rand(),512*rand(),rand()*8,rand()*3);
+    }
+    for(let i=0;i<12;i++){
+      const y=Math.floor(i*512/12);
+      g.fillStyle='#875a38';g.fillRect(0,y,512,1);
+      g.fillStyle='#fff3d3';g.fillRect(0,y+1,512,1);
+      for(let j=0;j<4;j++){
+        g.fillStyle='#9a653f9c';g.fillRect((i%2)*64+128*j,y,1,43);
+      }
+    }
+    const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;
+    return new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide});
+  };
+  function batch(name,shape,items){
+    const mesh=new THREE.InstancedMesh(shape,stone(),items.length);
+    mesh.name=name;
+    items.forEach(([x,y,z,w,h,d],i)=>{
+      obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.updateMatrix();
+      mesh.setMatrixAt(i,obj.matrix);
+      mesh.setColorAt(i,new THREE.Color().setScalar(.59+.33*rand()));
+    });
+    group.add(mesh);
+  }
+  const large=[],small=[],beams=[];
+  function column(x,z,big){
+    const h=big?hall.naveHeight:hall.wingHeight;
+    (big?large:small).push([x,grade(x,z)-.55,z,1,h+.55,1]);
+    beams.push([x,grade(x,z)+h-.34,z,big?3.85:2.84,.7,big?3.85:2.84]);
+  }
+  for(const sign of [-1,1]){
+    for(let j=0;j<6;j++)column((j-2.5)*7.45,sign*4.86,true);
+    for(let j=0;j<9;j++){
+      const x=(j-4)*5.54;
+      for(let k=0;k<6;k++)column(x,sign*(19.3+k*5.87),false);
+      if(j<7)column(x,sign*13.31,false);
+    }
+    for(const z of [4.86,13.31]){
+      const y=z<10?20:14;
+      for(let j=-2;j<=2;j++){
+        const x=j*7.45;
+        beams.push([x,grade(x,z*sign)+y+.79,z*sign,7.51,1.58,2.52]);
+      }
+    }
+    // Perimeter masonry is partial to expose the interior during the pass.
+    for(const x of [-1,1])for(let i=0;i<6;i++){
+      const z=sign*(9+i*7.5),y=grade(x*26,z),h=5+rand()*4;
+      beams.push([x*26,y+h/2-1,z,3,h+2,7.55]);
+    }
+    for(const x of [-15,15])beams.push([x,grade(x,sign*51)+3,sign*51,22,9,2.6]);
+  }
+  const profile=rows=>{
+    const geo=new THREE.LatheGeometry(rows.map(([r,y])=>new THREE.Vector2(r,y)),48);
+    // The rings have uneven spacing. Map stone courses by height.
+    for(let i=0;i<geo.attributes.uv.count;i++){
+      geo.attributes.uv.setY(i,geo.attributes.position.getY(i));
+    }
+    return geo;
+  };
+  batch('Open papyrus',profile([[1.95,0],[1.95,.065],[1.65,.068],[1.72,.16],[1.48,.78],[1.52,.81],[1.57,.85],[1.83,.9],[2.5,.95],[3.05,.958],[3.05,.966],[0,.966]]),large);
+  batch('Closed buds',profile([[1.77,0],[1.77,.09],[1.47,.093],[1.55,.2],[1.23,.76],[1.34,.78],[1.37,.8],[1.28,.81],[1.58,.86],[1.55,.9],[1.27,.96],[0,.96]]),small);
+  batch('Abaci and lintels',new THREE.BoxGeometry(),beams);
+  // Reconstructed paving replaces stretched overhead shadows along the aisle.
+  const floor=[],tex=[],shade=[],indices=[];
+  for(let j=0;j<=20;j++)for(let i=0;i<=120;i++){
+    const x=(i-60)*.5,z=(j-10)*.52;
+    floor.push(x,grade(x,z)+.055,z);
+    tex.push(x/6,z/12);
+    const dx=x-7.45*(Math.round(x/7.45-.5)+.5);
+    const light=.46+.39*THREE.MathUtils.smoothstep(Math.hypot(dx,Math.abs(z)-4.86),1.5,4.8);
+    shade.push(light,light,light);
+    const a=j*121+i;
+    if(i*j)indices.push(a-122,a-1,a,a-122,a,a-121);
+  }
+  const slab=new THREE.BufferGeometry();
+  slab.setAttribute('position',new THREE.Float32BufferAttribute(floor,3));
+  slab.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));
+  slab.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
+  slab.setIndex(indices);slab.computeVertexNormals();
+  const paving=stone();paving.vertexColors=true;
+  group.add(new THREE.Mesh(slab,paving));
+  return group;
 }

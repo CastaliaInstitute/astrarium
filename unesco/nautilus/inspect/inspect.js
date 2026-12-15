@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=nyc-1';
+import { districts } from './surfaces/districts.js?v=karnak-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=nyc-1';
+import { createEarthApproach } from './earth-approach.js?v=karnak-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -282,6 +282,7 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  87: [25.718578,32.657928,'Karnak · Great Hypostyle Hall',-2.029,'Look along the twelve open papyrus capitals. The 122 shorter columns have closed buds. Together they supported a high central roof with windows above the lower aisles.'],
   192: [15.92668,48.6261,'Shibam · walled city',0.4,'Compare the tightly clustered mud-brick towers with the low wall around them. Tower heights are estimated at five to eight storeys.'],
   1437: [36.1912,44.0094,'Erbil · citadel',-0.23,'Trace the oval edge of the raised citadel and the irregular lanes inside the perimeter.'],
   1346: [38.08,46.293,'Tabriz · bazaar district',0.6,'Follow the long roof lines of the bazaar and look for the open trading courtyards between covered passages.'],
@@ -759,7 +760,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1172,6 +1173,17 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='87'){
+      const close=Math.sin(Math.PI*t)**2;
+      const along=-98+132*t-19*THREE.MathUtils.smootherstep(t,.6,1);
+      const high=82-78*close;
+      const range=16-10*THREE.MathUtils.smootherstep(t,.6,1)+89*(1-THREE.MathUtils.smootherstep(t,0,.47));
+      pose.azimuth=anchor.course;
+      pose.distance=Math.hypot(high,range)/scale;
+      pose.elevation=Math.atan2(high,range);
+      aim.set(-(along+range)*Math.sin(pose.azimuth)/scale,9/scale,-(along+range)*Math.cos(pose.azimuth)/scale);
+      return;
+    }
     const forward = (110 * t - 10) / scale;
     const range = (255 - 160 * t) / scale;
     const height = (190 - 55 * t - 93 * Math.sin(Math.PI * t) ** 2) / scale;
@@ -1979,9 +1991,19 @@ function render(now) {
   }
   placeCamera(camera, motion, target);
   const projecting = projectorMode !== 'off' && asset?.visible;
+  let passage;
+  if(anchor?.blocks==='87' && holdUntil){
+    // Move onto the nave centreline before reaching the projecting capitals.
+    const t=THREE.MathUtils.smoothstep(1-(holdUntil-now)/terrainDuration(),0,1);
+    const weight=THREE.MathUtils.smootherstep(t,.16,.36)*(1-THREE.MathUtils.smootherstep(t,.69,.96));
+    const framing=6/anchor.terrainScale;
+    const ship=camera.localToWorld(new THREE.Vector3(0,-.14*framing,-framing));
+    passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
+      scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
+  }
   positionNautilus(camera, target, motion.distance, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
-    anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, undefined, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
+    anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, passage, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
