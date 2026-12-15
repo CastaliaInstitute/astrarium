@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunar Atlas · Atlas Projector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05080d;color:#eef2f6;font:15px/1.5 system-ui;display:grid;grid-template-columns:1fr clamp(320px,28vw,430px)}
+main{position:relative;height:100dvh;overflow:hidden;background:radial-gradient(ellipse,#141d29,black 75%)}
+canvas{display:block;touch-action:none;cursor:grab}
+header,footer,#status{position:absolute;left:4%;right:4%;pointer-events:none}
+header{top:4%}footer{bottom:3%;display:flex;align-items:center;gap:12px;justify-content:center}
+footer>*{pointer-events:auto}#status{top:45%;text-align:center}
+aside{padding:clamp(18px,2vw,34px);background:#0e141c;height:100dvh;overflow:auto;border-left:1px solid #27303b}
+small,#coords{font:12px monospace;color:#efc384;letter-spacing:.12em;text-transform:uppercase}
+h1,h2,p{margin:6px 0 14px}h1{font:normal 42px Georgia}p,a,label{color:#b2c0cd}
+button,select{background:#17212c;color:inherit;border:1px solid #415061;border-radius:7px;padding:10px;cursor:pointer;font:inherit}
+select{width:100%;margin:10px 0 18px}
+button:hover{border-color:#efc384}
+input{accent-color:#efc384;vertical-align:middle}
+label{display:block;margin:14px 0}input[type=range]{display:block;width:100%}
+hr{border:0;border-top:1px solid #293441;margin:22px 0}
+.pin{position:absolute;transform:translate(-50%,-50%);padding:0;width:24px;height:24px;background:none;border:0}
+.pin:before{content:'';display:block;margin:auto;width:8px;height:8px;border-radius:50%;background:#9eeaff;box-shadow:0 0 0 2px #07101d,0 0 8px black}
+.crew:before{background:#ffc476}
+.pin:hover:before,.pin.active:before{outline:1px solid white;outline-offset:5px}
+.pin.active:after{content:attr(title);position:absolute;top:28px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#060c14dd;padding:3px 9px;border-radius:4px;font:12px monospace;pointer-events:none}
+@media(max-width:760px){body{display:block}main{height:59dvh}aside{height:auto}h1{font-size:25px}header{top:2%}footer{gap:6px}button{padding:7px}}
+nav{display:flex;gap:8px;margin-top:10px}#play{flex:1;background:#efc384;color:#16110c;font-weight:650}
+.pin.active{z-index:1}footer{z-index:2}
+@media(max-width:760px){main{height:46dvh}footer{gap:4px}footer button{font-size:13px}aside{padding:12px 18px}h2{font-size:19px;margin-bottom:4px}}
+</style>
+<main>
+<header><small>Nautilus / Lunar tour</small><h1>The Moon</h1></header>
+<div id="status">Loading lunar terrain…</div>
+<footer><button id="rover">Rover</button><button id="near">Near side</button><button id="far">Far side</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></footer>
+</main>
+<aside>
+<p id="concept" hidden>Nautilus · Lunar rover concept. Drag to inspect the four-wheel chassis. Select a landing to return to the Moon.</p><small id="progress"></small>
+<nav><button id="prev" aria-label="Previous landing">←</button><button id="play" disabled>Start tour</button><button id="next" aria-label="Next landing">→</button></nav>
+<select id="missions" aria-label="Choose a landing"></select>
+<div id="coords"></div>
+<h2 id="place"></h2><p id="story"></p>
+<button id="focus">Center on landing</button>
+<hr>
+<label><input type="checkbox" checked id="pins"> Show sites · <span style="color:#ffc476">Crewed</span> / <span style="color:#9eeaff">Robotic</span></label>
+<label>Sun angle <input type="range" min="-120" max="120" value="36" id="sun"></label>
+<p>Drag to rotate. Scroll or use + and − to zoom. Lighting is simulated.</p>
+<hr>
+<p>Surface and elevation from <a href="https://svs.gsfc.nasa.gov/4720/">NASA Goddard’s CGI Moon Kit</a> (LROC / LOLA). Slopes enhanced for visibility.</p>
+<p>Includes soft and surviving hard landings through March 2025. Crashes and deliberate impacts are excluded.</p>
+<a href="https://moonsnag.com/landing-sites">Landing coordinates</a> · <a href="../">Back to Astrarium</a>
+</aside>
+<script type="module" src="./lunar/viewer.js"></script>
+</html>
