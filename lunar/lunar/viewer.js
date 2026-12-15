@@ -44,6 +44,7 @@ const light = new THREE.DirectionalLight(0xfffaf4, 4)
 scene.add(light,new THREE.AmbientLight(0xb8d2ff,.055))
 let renderer, moon, zoom = 1, lat = 0, lon = 0
 const markers = sites.map(([name,year,y,x],index) => {
+  get("warpSite").add(new Option(name,index))
   menu.add(new Option(year+'  ·  '+name,index))
   const button = document.createElement('button')
   button.className = name.startsWith('Apollo') ? 'pin crew' : 'pin'
@@ -129,6 +130,7 @@ function start(from=-1,to=menu.selectedIndex) {
   if(inspecting) toggleRover()
   driving=true
   paused=false
+  surface.reset(0)
   odometer=0
   orbit=0
   lastTime=performance.now()
@@ -185,7 +187,7 @@ function approachState(t) {
 let frame
 function tick(now) {
   if(!driving) return
-  const dt=Math.min(.25,(now-lastTime)/1000)*Number(get('speed').value)
+  const dt=Math.min(.25,Math.max(0,now-lastTime)/1000)*Number(get('speed').value)
   lastTime=now
   const approach=originIndex<0
   const before=elapsed
@@ -198,14 +200,16 @@ function tick(now) {
   const landingFraction=approach ? 1-22/length : 0
   const frac=flight ? landingFraction*flight.progress : landingFraction+(1-landingFraction)*u*u*(3-2*u)
   odometer+=5.5*(Math.max(t,driveStart)-Math.max(Math.min(before,duration),driveStart))
-  const [y,x]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight)
+  const [y,x,air,grains]=surface.draw(renderer,stage.clientWidth,stage.clientHeight,frac,odometer,orbit,flight,dt)
+  if(get('navigationDrawer').open) drawMap(y,x)
+  get('jump').disabled=Boolean(flight)||air>0
   const arrived=elapsed>=duration
   const destination=sites[menu.selectedIndex][0]
   const phase=flight ? flight.phase :
-    arrived ? 'On site' : 'Driving'
+    air>.12 ? 'Airborne' : arrived ? 'On site' : 'Driving'
   get('phase').textContent=phase+' · '+destination
   get('telemetry').textContent=flight ? formatDistance(flight.height)+' altitude'+(flight.progress<1 ? ' · '+formatDistance(length*(1-frac)-22)+' downrange' : ' · Over landing zone') :
-    arrived ? 'Stop '+(menu.selectedIndex+1)+' of '+sites.length : formatDistance(length*(1-frac))+' remaining'
+    air>.12 ? air.toFixed(2)+' m clearance · lunar gravity' : arrived ? 'Stop '+(menu.selectedIndex+1)+' of '+sites.length : formatDistance(length*(1-frac))+' remaining'
   get('track').value=frac
   get('position').textContent=y.toFixed(2)+'° / '+x.toFixed(2)+'°'
   get('backward').disabled=get('forward').disabled=Boolean(flight)
@@ -216,7 +220,7 @@ function tick(now) {
       play.textContent='Replay'
     } else leg(menu.selectedIndex,menu.selectedIndex+1)
   }
-  if(!paused || directionHeld) frame=requestAnimationFrame(tick)
+  if(!paused || directionHeld || air>0 || grains>0) frame=requestAnimationFrame(tick)
 }
 function wake() {
   cancelAnimationFrame(frame)
@@ -224,7 +228,7 @@ function wake() {
   frame=requestAnimationFrame(tick)
 }
 play.onclick=()=>{
-  if(!driving || complete) return start(-1,complete?0:menu.selectedIndex)
+  if(!driving || complete) {closePanels();return start(-1,complete?0:menu.selectedIndex)}
   if(!paused) return pause()
   play.textContent='Pause'
   paused=false
@@ -232,6 +236,9 @@ play.onclick=()=>{
 }
 function hold(sign) {
   if(!driving || get('forward').disabled) return
+  if(sign===1 && elapsed>=duration && menu.selectedIndex+1<sites.length) {
+    leg(menu.selectedIndex,menu.selectedIndex+1)
+  }
   pause()
   complete=false
   directionHeld=sign
@@ -246,6 +253,7 @@ for(const [id,sign] of [['backward',-1],['forward',1]]) {
 window.addEventListener('keydown',e=>{
   if(!driving || e.target.matches('select,input') || !['ArrowUp','ArrowDown'].includes(e.key)) return
   e.preventDefault()
+  renderer.domElement.focus({preventScroll:true})
   if(!e.repeat) hold(e.key==='ArrowUp'?1:-1)
 })
 window.addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)) release()})
@@ -263,6 +271,7 @@ function select(center=true) {
   get('progress').textContent = 'Landing '+(menu.selectedIndex+1)+' / '+sites.length
   if (center && driving) stop()
   const [,,y,x,place,story] = sites[menu.selectedIndex]
+  get('vehicle').textContent=driving ? surface.description() : sites[menu.selectedIndex][0]
   get('place').textContent = place
   get('story').textContent = story
   get('coords').textContent = Math.abs(y)+'°'+(y<0?'S':'N')+'  '+Math.abs(x)+'°'+(x<0?'W':'E')
@@ -272,7 +281,7 @@ function select(center=true) {
     lon = x
     zoom = 2.4
   }
-  if(!driving) draw()
+  if(!driving) {draw();drawMap(y,x)}
 }
 menu.selectedIndex = 0
 select(false)
@@ -297,9 +306,76 @@ function scale(factor) {
 get('plus').onclick = () => scale(1.4)
 get('minus').onclick = () => scale(1/1.4)
 
+const panels=[...document.querySelectorAll('.ship-display')]
+function closePanels() { for(const panel of panels) panel.open=false }
+for(const panel of panels) panel.addEventListener('toggle',()=>{
+  if(panel.open && panel.id==='navigationDrawer' && driving) wake()
+  if(panel.open) for(const other of panels) if(other!==panel) other.open=false
+})
+stage.addEventListener('pointerdown',closePanels)
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closePanels()})
+const full=get('full')
+if(!document.fullscreenEnabled) full.hidden=true
+full.onclick=async()=>{
+  if(document.fullscreenElement) await document.exitFullscreen()
+  else await document.documentElement.requestFullscreen()
+}
+document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit full screen':'Full screen')
+get('replay').onclick=()=>{start();closePanels()}
+get('warpNow').onclick=()=>{
+  if(!surface) return
+  const i=get('warpSite').selectedIndex
+  start(-1,i)
+  elapsed=duration
+  odometer=33
+  surface.reset(odometer)
+  pause()
+  closePanels()
+}
+function jump(){
+  if(!driving || get('jump').disabled || !surface.jump()) return
+  wake()
+}
+get('jump').onclick=jump
+window.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||!driving||e.target.matches('select,input,summary')) return
+  if(e.target.matches('button') && !['forward','backward','jump'].includes(e.target.id) && e.target.matches(':focus-visible')) return
+  e.preventDefault()
+  if(!e.repeat) jump()
+})
+let chartBase
+function drawMap(y,x) {
+  const canvas=get('chart')
+  if(!moon) return
+  if(!chartBase) {
+    chartBase=document.createElement('canvas')
+    chartBase.width=512
+    chartBase.height=256
+    const c=chartBase.getContext('2d')
+    c.drawImage(moon.material.map.image,0,0,512,256)
+    c.fillStyle='#07111b66'
+    c.fillRect(0,0,512,256)
+    c.fillStyle='#b7e6ff'
+    for(const [,,lat,lon] of sites) c.fillRect(255+lon*512/360,127-lat*256/180,3,3)
+  }
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(chartBase,0,0)
+  const [,,a,b]=sites[menu.selectedIndex]
+  ctx.strokeStyle='#ffcd67'
+  ctx.lineWidth=2
+  ctx.beginPath()
+  ctx.arc(256+b*512/360,128-a*256/180,7,0,2*Math.PI)
+  ctx.stroke()
+  ctx.fillStyle='#7affee'
+  ctx.beginPath()
+  ctx.arc(256+x*512/360,128-y*256/180,4,0,2*Math.PI)
+  ctx.fill()
+}
+
 async function init() {
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true})
   const canvas = renderer.domElement
+  canvas.tabIndex=-1
   stage.prepend(canvas)
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   new ResizeObserver(() => {
@@ -339,8 +415,10 @@ async function init() {
   surface=surfaceScene(moon.material,sites)
   draw()
   get('status').hidden = true
+  drawMap(0,0)
   play.disabled = false
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.search.includes('manual')) play.click()
+  else get('flightDrawer').open=true
 }
 init().catch(error => {
   console.error(error)

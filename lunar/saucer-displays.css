@@ -1,0 +1,130 @@
+#world {
+  --display-left: env(safe-area-inset-left, 0px);
+  --display-right: env(safe-area-inset-right, 0px);
+}
+.ship-display {
+  --edge: var(--display-left);
+  --handle-width: 48px;
+  --handle-height: 46px;
+  --panel-width: min(360px, calc(50% - var(--handle-width) - var(--edge) - 8px));
+  --slide: -18px;
+  --line: #9cb2c75c;
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+}
+.ship-display.starboard {
+  --edge: var(--display-right);
+  --slide: 18px;
+}
+.ship-display.front { --dock: calc(max(8px, env(safe-area-inset-top)) + 32px); }
+.ship-display.rear { --dock: max(8px, env(safe-area-inset-bottom)); }
+
+.ship-display > .display-handle, .display-panel {
+  position: fixed;
+  inset-inline-start: var(--edge);
+  box-sizing: border-box;
+  background: linear-gradient(155deg, rgb(23 29 38 / 70%), rgb(9 14 22 / 76%));
+  -webkit-backdrop-filter: blur(5px) saturate(.78);
+  backdrop-filter: blur(5px) saturate(.78);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px rgb(237 248 252 / 12%), 0 5px 18px rgb(0 0 0 / 22%);
+  color: #edf8fc;
+}
+.starboard > :is(.display-handle, .display-panel) { inset-inline: auto var(--edge); }
+.front > :is(.display-handle, .display-panel) { top: var(--dock); }
+.rear > :is(.display-handle, .display-panel) { bottom: var(--dock); }
+
+.ship-display > .display-handle {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 7px;
+  align-items: center;
+  justify-items: center;
+  gap: 3px;
+  width: var(--handle-width);
+  height: var(--handle-height);
+  padding: 0 6px;
+  border-radius: 0 9px 9px 0;
+  list-style: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.starboard > .display-handle {
+  grid-template-columns: 7px 1fr;
+  border-radius: 9px 0 0 9px;
+}
+.display-handle::-webkit-details-marker { display: none; }
+.display-handle:focus-visible { outline: 2px solid #b9f2ff; outline-offset: -4px; }
+.display-handle svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.display-handle::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-block-start: 1.5px solid;
+  border-inline-end: 1.5px solid;
+  opacity: .75;
+  transform: rotate(45deg);
+}
+.starboard > .display-handle svg { grid-area: 1 / 2; }
+.starboard > .display-handle::after { grid-area: 1 / 1; transform: rotate(-135deg); }
+.ship-display[open] > .display-handle {
+  inset-inline-start: calc(var(--edge) + var(--panel-width) - 1px);
+  border-color: #8fc5dc9c;
+  color: #c0f2ff;
+  animation: ship-display-enter 180ms ease-out;
+}
+.ship-display.starboard[open] > .display-handle {
+  inset-inline: auto calc(var(--edge) + var(--panel-width) - 1px);
+}
+.ship-display[open] > .display-handle::after { rotate: 180deg; }
+
+.display-panel {
+  width: var(--panel-width);
+  min-height: var(--handle-height);
+  max-height: calc(50dvh - 52px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 8px;
+  padding: 10px 12px;
+  animation: ship-display-enter 180ms ease-out;
+}
+.front.port > .display-panel { border-start-end-radius: 0; }
+.rear.port > .display-panel { border-end-end-radius: 0; }
+.front.starboard > .display-panel { border-start-start-radius: 0; }
+.rear.starboard > .display-panel { border-end-start-radius: 0; }
+.ship-display .display-screen {
+  aspect-ratio: 2 / 1;
+  height: auto;
+  border: 1px solid #426078;
+  border-radius: 5px;
+  box-sizing: border-box;
+  background: #071522;
+  margin-bottom: 8px;
+}
+.display-panel [hidden] { display: none; }
+.display-panel select, .display-panel input { max-width: 100%; }
+.display-panel p:has(> output:empty) { display: none; }
+#warpDrive, #warpTimeline { margin-bottom: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+#warpTimeline p { margin-top: 8px; }
+#warpRouteSlot label { display: flex; align-items: center; gap: 8px; }
+#warpRouteSlot #bodySeek { flex: 1; min-width: 60px; }
+.projected-flight .ship-display { display: none; }
+@keyframes ship-display-enter {
+  from { transform: translateX(var(--slide)); opacity: 0; }
+}
+@media (max-width: 720px), (max-height: 530px) {
+  .ship-display { --panel-width: min(390px, calc(100% - var(--display-left) - var(--display-right) - 2 * var(--handle-width) - 8px)); }
+  .display-panel { max-height: calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-panel, .ship-display[open] > .display-handle { animation: none; }
+}

@@ -1,11 +1,45 @@
 import * as T from '../vendor/three.module.js'
 import {createAluminumSaucer,hullLengthScale} from './aluminum-saucer.js?v=337'
 
+// Conform the identification band to both sides of the lunar canopy.
+function markings(ship) {
+  const label=document.createElement('canvas')
+  label.width=1024
+  label.height=184
+  const ctx=label.getContext('2d')
+  ctx.fillStyle='#f8fbff'
+  ctx.fillRect(0,0,1024,184)
+  ctx.fillStyle='#c82028'
+  ctx.fillRect(0,166,1024,18)
+  ctx.font='900 148px Arial'
+  ctx.fillText('NASA',16,139,417)
+  ctx.fillStyle='#10233a'
+  ctx.font='bold 95px Arial'
+  ctx.fillText('NAUTILUS',460,121,535)
+  const map=new T.CanvasTexture(label)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  const paint=new T.MeshStandardMaterial({map,roughness:.55})
+  for (const side of [-1,1]) {
+    const band=new T.PlaneGeometry(1,1,48,8)
+    const p=band.attributes.position
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i)*side*1.88-.16,y=.79+p.getY(i)*.36
+      const z=1.16*Math.sqrt(1-((x+.04)/1.68)**2-((y-.22)/1.28)**2)
+      p.setXYZ(i,x,y,side*(z+.024))
+    }
+    band.computeVertexNormals()
+    ship.add(new T.Mesh(band,paint))
+  }
+}
+
 export function createLunarRover() {
   const body = new T.Group()
   body.name = 'Nautilus lunar rover'
   const craft = createAluminumSaucer()
-  craft.setPaint('nautilus')
+  craft.setPaint({hull:0xf6f8fc,underside:0x242935,trim:0x243042,fittings:0xd72530,
+    glass:0x102438,glassGlow:0x061525,metalness:.18,roughness:.34,stripe:0xc71924})
+  markings(craft.ship)
   craft.setUnderway(true)
   craft.updateLandingGear(false)
   craft.ship.scale.x = hullLengthScale
@@ -14,7 +48,7 @@ export function createLunarRover() {
   body.add(chassis)
   const wheels = []
   const metal = (color,metalness=.45) => new T.MeshStandardMaterial({color,metalness,roughness:.52,side:T.DoubleSide})
-  const silver = metal(0xc4c9ce), copper = metal(0xb76432), rubber = metal(0x222631,0)
+  const silver = metal(0xc4c9ce), copper = metal(0xc72c31), rubber = metal(0x222631,0)
   const dark = metal(0x454954,.18)
   function part(parent,geo,mat,x,y,z) {
     const mesh = new T.Mesh(geo,mat)
@@ -97,7 +131,7 @@ export function createLunarRover() {
     wheel.name = 'Lunar tire'
     wheel.position.set(x,y,z)
     chassis.add(wheel)
-    wheels.push(wheel)
+
     const tread = new T.InstancedMesh(lugGeometry,dark,64)
     wheel.add(tread)
     let index = 0
@@ -116,17 +150,22 @@ export function createLunarRover() {
       const a=i*Math.PI/4
       part(wheel,new T.CylinderGeometry(.035,.035,.06,6),dark,.237*Math.cos(a),.237*Math.sin(a),side*.17).rotation.x=Math.PI/2
     }
-    part(chassis,new T.CylinderGeometry(.83,.83,.55,48,1,true,-1.16,2.32),copper,x,y,z).rotation.x=-Math.PI/2
+    const fender=part(chassis,new T.CylinderGeometry(.83,.83,.55,48,1,true,-1.16,2.32),copper,x,y,z)
+    fender.rotation.x=-Math.PI/2
+    wheels.push({wheel,fender,x,y,z})
   }
   rod([-2,.14,0],[-2,1.79,0],.043,silver)
   const dish = part(chassis,new T.LatheGeometry([0,.16,.32,.48,.64].map(r=>new T.Vector2(r,r*r*.58)),48),silver,-2,1.77,0)
   dish.rotation.z=.52
   part(dish,new T.CylinderGeometry(.017,.017,.48,10),dark,0,.24,0)
   part(dish,new T.SphereGeometry(.067),copper,0,.48,0)
-  body.setDrive = (extension, distance) => {
+  body.setDrive = (extension, distance, offset=()=>0) => {
     chassis.visible = extension > 0
     chassis.scale.y = Math.max(.001, extension)
-    for (const wheel of wheels) wheel.rotation.z = -distance / .763
+    for (const {wheel,fender,x,y,z} of wheels) {
+      wheel.rotation.z = -distance / .763
+      wheel.position.y=fender.position.y=y+offset(x,z)
+    }
   }
   return body
 }

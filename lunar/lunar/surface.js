@@ -1,3 +1,5 @@
+import {regolith,suspension,ejecta} from './regolith.js'
+import {landingHardware} from './hardware.js'
 import * as T from '../vendor/three.module.js'
 import {createLunarRover} from '../models/lunar-rover.js'
 
@@ -7,11 +9,11 @@ const direction = ([,,lat,lon]) => new T.Vector3().setFromSphericalCoords(
 
 // Concentric rings concentrate vertices under the vehicle and reach past the limb.
 // Local +X follows the great circle, +Y is the radius and +Z is cross-track.
-function terrain(maps, basis, travel) {
+function terrain(maps, basis, travel, relief, shade, parked) {
   const vertices = [], indices = []
-  const sectors = 192, rings = 192
+  const sectors = 240, rings = 230
   for (let i=0;i<=rings;i++) {
-    const angle = 1.87*(i/rings)**3
+    const angle = i<=122 ? i*.20/R : 24.4/R+(1.87-24.4/R)*((i-122)/(rings-122))**2.7
     for (let j=0;j<sectors;j++) {
       const az = 2*Math.PI*j/sectors
       vertices.push(Math.sin(angle)*Math.cos(az), Math.cos(angle), Math.sin(angle)*Math.sin(az))
@@ -25,10 +27,12 @@ function terrain(maps, basis, travel) {
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
   geo.setIndex(indices)
   const mat = new T.ShaderMaterial({
-    uniforms:{basis:{value:basis},travel,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
+    uniforms:{basis:{value:basis},travel,relief:{value:relief},shade,parked,albedo:{value:maps.map},heightMap:{value:maps.displacementMap},slopes:{value:maps.normalMap}},
     vertexShader:`
       uniform mat3 basis;
-      uniform sampler2D heightMap;
+      uniform sampler2D heightMap, relief;
+      uniform vec2 parked;
+      uniform float travel;
       varying vec3 local, radial;
       vec2 coords(vec3 n) {
         return vec2(.5+atan(n.x,n.z)/6.2831853,.5+asin(clamp(n.y,-1.,1.))/3.14159265);
@@ -38,12 +42,18 @@ function terrain(maps, basis, travel) {
         float height = texture2D(heightMap,coords(radial)).r;
         float origin = texture2D(heightMap,coords(basis[1])).r;
         local = position*(1737.4+22.*(height-.5)) - vec3(0.,1737.4+22.*(origin-.5),0.);
-        // Smooth only the immediate wheel contact area at the exaggerated vehicle scale.
-        local.y *= smoothstep(2.7,8.,length(local.xz));
+        vec2 ground=local.xz+vec2(travel,0.);
+        float nearHeight=texture2D(relief,ground/128.+.5/512.).r;
+        // Conform a small footprint to the lander's feet, beyond the rover's path.
+        float level=texture2D(relief,(parked+vec2(travel,0.))/128.+.5/512.).r;
+        nearHeight=mix(level,nearHeight,smoothstep(4.,5.1,length(local.xz-parked)));
+        local.y=mix(nearHeight,local.y,smoothstep(22.,55.,length(local.xz)));
         gl_Position = projectionMatrix*modelViewMatrix*vec4(local,1.);
       }`,
     fragmentShader:`
       uniform sampler2D albedo, slopes;
+      uniform float shade;
+      uniform vec2 parked;
       uniform mat3 basis;
       uniform float travel;
       varying vec3 local, radial;
@@ -65,12 +75,19 @@ function terrain(maps, basis, travel) {
         vec3 normal=normalize(mat3(e,cross(n,e),n)*slope);
         vec3 sun=basis*normalize(vec3(-.45,.65,-.65));
         float light=max(0.,dot(normal,sun))*smoothstep(-.04,.04,dot(n,sun));
+        vec3 surfaceNormal=normalize(cross(dFdx(local),dFdy(local)));
+        float rimLight=max(0.,dot(surfaceNormal,normalize(vec3(-.45,.65,-.65))));
+        float detail=1.-smoothstep(22.,64.,length(local.xz));
+        light=mix(light,rimLight*(.77+.38*light),detail);
         vec3 base=texture2D(albedo,uv).rgb;
         vec2 q=local.xz+vec2(travel,0.);
         float dust=.66+.38*noise(q*2.)+.26*noise(q*14.)+.32*noise(q*67.);
         float tracks=(1.-smoothstep(.12,.25,abs(abs(q.y)-1.42)))*step(local.x,0.)*smoothstep(0.,1.,q.x);
         float nearField=1.-smoothstep(6.,65.,length(local.xz));
         vec3 c=base*(.085+1.65*light)*mix(1.,dust*(1.-.28*tracks),nearField);
+        float shadow=1.-smoothstep(.76,1.12,length((local.xz-vec2(.22,.48))/vec2(3.1,1.86)));
+        float footprint=1.-smoothstep(.54,1.,length((local.xz-parked-vec2(.45,.5))/vec2(2.7,1.8)));
+        c*=1.-max(shade*shadow,.65*footprint);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -85,29 +102,20 @@ export function surfaceScene(maps,sites) {
   scene.background = new T.Color(0x010205)
   const basis = new T.Matrix3(), travel = {value:0}
   const ship = createLunarRover()
+  const {sample,texture}=regolith()
+  const suspensionModel=suspension(sample), dust=ejecta(sample)
+  const {state}=suspensionModel
+  const shade={value:0},parked={value:new T.Vector2(999,999)}
+  const exhibits=new Map()
+  let exhibit
+  scene.add(dust.points)
   const sun = new T.DirectionalLight(0xfff6e3,3.6)
   sun.position.set(-.45,.65,-.65)
-  scene.add(terrain(maps,basis,travel),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
+  scene.add(terrain(maps,basis,travel,texture,shade,parked),ship,sun,new T.HemisphereLight(0xe5efff,0xab9986,1.55))
   const points = []
   for (let i=0;i<1400;i++) points.push(...new T.Vector3().randomDirection().multiplyScalar(9000))
   scene.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),
     new T.PointsMaterial({color:0x9097a7,size:1,sizeAttenuation:false})))
-  const shadow = new T.Mesh(new T.CircleGeometry(1,48),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.82}))
-  shadow.rotation.x=-Math.PI/2
-  shadow.scale.set(3.2,1.94,1)
-  shadow.position.set(.12,.018,.14)
-  scene.add(shadow)
-  // A survey marker identifies the stop without claiming to reconstruct lost hardware.
-  const beacon = new T.Group()
-  function marker(geo,color,x,y) {
-    const part = new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.6}))
-    part.position.set(x,y,0)
-    beacon.add(part)
-  }
-  marker(new T.CylinderGeometry(.32,.6,.42,8),0x535762,0,.21)
-  marker(new T.CylinderGeometry(.042,.06,3,12),0xeae8dd,0,1.8)
-  marker(new T.BoxGeometry(1.1,.64,.05),0xffaa38,.55,2.94)
-  scene.add(beacon)
   const rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x746f69,flatShading:true}),180)
   rocks.frustumCulled=false
   const pebble=new T.Object3D()
@@ -115,6 +123,12 @@ export function surfaceScene(maps,sites) {
   scene.add(rocks)
   let start,axis,angle,finish
   function route(from,to) {
+    if(exhibit) scene.remove(exhibit)
+    const name=sites[to][0]
+    if(!exhibits.has(name)) exhibits.set(name,landingHardware(name))
+    exhibit=exhibits.get(name)
+    scene.add(exhibit)
+
     finish=direction(sites[to])
     // A fixed angular arc keeps polar approaches as long as equatorial ones.
     const east=new T.Vector3().crossVectors(new T.Vector3(0,1,0),finish).normalize()
@@ -123,9 +137,10 @@ export function surfaceScene(maps,sites) {
       : direction(sites[from])
     angle=start.angleTo(finish)
     axis=new T.Vector3().crossVectors(start,finish).normalize()
+    if(angle<1e-7) axis.crossVectors(finish,east).normalize()
     return angle*R
   }
-  function draw(renderer,w,h,fraction,odometer,orbit,flight) {
+  function draw(renderer,w,h,fraction,odometer,orbit,flight,dt) {
     const altitude=flight?.height ?? 0
     const extension=flight?.extension ?? 1
     const up=start.clone().applyAxisAngle(axis,angle*fraction)
@@ -134,21 +149,30 @@ export function surfaceScene(maps,sites) {
     // Maintain surface parallax through the flare and stop during hover.
     const groundMotion=flight ? (flight.progress-1)*(angle*R-22) : odometer
     travel.value=groundMotion
-    ship.rotation.set(flight?.roll ?? 0,0,flight?.pitch ?? 0,'ZXY')
+    const speed=dt>0 ? (odometer-state.x)/dt : 0
+    if(flight) suspensionModel.reset(groundMotion)
+    else suspensionModel.update(odometer,dt)
+    const grains=dust.update(state,flight?0:speed,flight?0:dt)
+    const blend=flight ? T.MathUtils.smoothstep(flight.t,17,23) : 1
+    ship.rotation.set((flight?.roll??0)+state.roll*blend,0,(flight?.pitch??0)+state.pitch*blend,'ZXY')
     ship.setThrust(flight)
-    ship.setDrive(extension,odometer)
-    ship.position.y=1.595+altitude
-    shadow.visible=altitude<6
-    shadow.material.opacity=.66*Math.max(0,1-altitude/6)
+    ship.position.y=1.595+altitude+state.y*blend
+    ship.setDrive(extension,odometer,(x,z)=>blend*T.MathUtils.clamp(
+      sample(x+groundMotion,z)-state.y-x*Math.sin(state.pitch)+z*Math.sin(state.roll),-.18,.24))
+    shade.value=.79*Math.max(0,1-(altitude+state.air)/6)
     const remaining=angle*R*(1-fraction)
-    beacon.visible=remaining<12 && altitude<12
-    beacon.position.set(4.8+remaining,0,.55)
+    exhibit.visible=!flight && remaining<40
+    const ex=7.9+remaining,ez=-1
+    if(exhibit.visible) {
+      exhibit.position.set(ex,sample(ex+odometer,ez),ez)
+      parked.value.set(ex,ez)
+    } else parked.value.set(999,999)
     rocks.visible=altitude<50
     if(rocks.visible) {
       field.forEach(([seed,z,size],i)=>{
         const x=T.MathUtils.euclideanModulo(seed-groundMotion,56)-17
-        const r=size*T.MathUtils.smoothstep(Math.abs(z),2,3)*(1-T.MathUtils.smoothstep(Math.hypot(x,z),6,15))
-        pebble.position.set(x,0,z)
+        const r=size*T.MathUtils.smoothstep(Math.hypot(x-parked.value.x,z-parked.value.y),4,5)*T.MathUtils.smoothstep(Math.abs(z),2,3)*(1-T.MathUtils.smoothstep(Math.hypot(x,z),6,15))
+        pebble.position.set(x,sample(x+groundMotion,z),z)
         pebble.scale.set(r,r*.71,r*.95)
         pebble.rotation.set(seed,seed*.8,seed*.3)
         pebble.updateMatrix()
@@ -163,13 +187,19 @@ export function surfaceScene(maps,sites) {
     const high=T.MathUtils.smoothstep(altitude,5,180)
     const sweep=T.MathUtils.smoothstep(time,0,7)-T.MathUtils.smoothstep(time,8,14)
     const landing=T.MathUtils.smoothstep(time,16,24)
-    const range=(16+4*high-2.6*landing)/Math.min(1,camera.aspect)
-    const az=orbit+1.17-.7*sweep+.27*T.MathUtils.smoothstep(time,12,16)-.6*landing
-    const pitch=.18+.36*high+.1*landing
-    camera.position.set(-range*Math.cos(az)*Math.cos(pitch),ship.position.y+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
-    camera.lookAt(2.25-.75*landing-1.05*high,ship.position.y+.66-.85*high,0)
+    const show=flight ? 0 : 1-T.MathUtils.smoothstep(remaining,0,11)
+    const range=(16+4*high-2.6*landing+5*show)/Math.min(1,camera.aspect)
+    const az=orbit+1.17-.7*sweep+.27*T.MathUtils.smoothstep(time,12,16)-.6*landing+.57*show
+    const pitch=.18+.36*high+.19*landing
+    const follow=ship.position.y-.55*state.air
+    camera.position.set(-range*Math.cos(az)*Math.cos(pitch),follow+range*Math.sin(pitch),range*Math.sin(az)*Math.cos(pitch))
+    camera.lookAt(2.25-.75*landing-1.05*high+2.1*show,follow+.66-.85*high,0)
     renderer.render(scene,camera)
-    return [Math.asin(up.y)*180/Math.PI,Math.atan2(up.x,up.z)*180/Math.PI]
+    return [Math.asin(up.y)*180/Math.PI,Math.atan2(up.x,up.z)*180/Math.PI,state.air,grains]
   }
-  return {route,draw,position:()=>new T.Vector3().setFromMatrix3Column(basis,1)}
+  function reset(x) {
+    dust.clear()
+    suspensionModel.reset(x)
+  }
+  return {route,draw,reset,jump:suspensionModel.jump,description:()=>exhibit.userData.label,position:()=>new T.Vector3().setFromMatrix3Column(basis,1)}
 }
