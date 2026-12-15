@@ -1,7 +1,7 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
 import { elevationSampler } from './earth-elevation.js';
-import { localWorldImagery } from './earth-imagery.js';
+import { localWorldImagery } from './earth-imagery.js?v=wrap-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
 import { flightArc, coordinates } from './navigation-map.js';
 import { hullLengthScale } from '/lcars/models/aluminum-saucer.js';
@@ -163,7 +163,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     }
     ground.geometry.dispose();
     ground.geometry = geometry;
-    if (west < -180 || eastBound > 180 || south < -85 || northBound > 85) return;
+    if (south < -85 || northBound > 85) return;
+    const crossesAntimeridian = west < -180 || eastBound > 180;
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (uv.getX(i) - west) / (eastBound - west), (uv.getY(i) - south) / (northBound - south));
     }
@@ -263,8 +264,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       onLocalImagery(true, provider);
       onTextureReady();
     }
-    new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
-      imagery => useImagery(imagery, 'eox'), undefined, () => {});
+    if (!crossesAntimeridian) {
+      new THREE.TextureLoader().load('https://tiles.maps.eox.at/wms?' + params,
+        imagery => useImagery(imagery, 'eox'), undefined, () => {});
+    }
     if (simulator && (geographic || survey)) {
       localWorldImagery(west, south, eastBound, northBound)
         .then(canvas => useImagery(new THREE.CanvasTexture(canvas), 'esri')).catch(() => {});

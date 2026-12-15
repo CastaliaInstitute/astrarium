@@ -19,13 +19,25 @@ export async function localWorldImagery(west, south, east, north) {
   const signal = AbortSignal.timeout(11000);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
-      const url = origin + [zoom, y0 + row, x0 + col].join('/');
+      const tileX = ((x0 + col) % count + count) % count;
+      const tileY = y0 + row;
       pending.push((async () => {
-        const response = await fetch(url, { signal });
-        if (!response.ok) throw new Error('World Imagery tile HTTP ' + response.status);
-        const bitmap = await createImageBitmap(await response.blob());
-        try { grid.drawImage(bitmap, col * tileSize, row * tileSize, tileSize, tileSize); }
-        finally { bitmap.close(); }
+        // Crop the corresponding quadrant from a parent tile if detailed coverage is missing.
+        for (let level = zoom; level >= Math.max(0, zoom - 3); level--) {
+          const scale = 2 ** (zoom - level);
+          const url = origin + [level, Math.floor(tileY / scale), Math.floor(tileX / scale)].join('/');
+          const response = await fetch(url, { signal });
+          if (response.status === 404 || response.status === 204) continue;
+          if (!response.ok) throw new Error('World Imagery tile HTTP ' + response.status);
+          const bitmap = await createImageBitmap(await response.blob());
+          try {
+            const width = bitmap.width / scale, height = bitmap.height / scale;
+            grid.drawImage(bitmap, tileX % scale * width, tileY % scale * height, width, height,
+              col * tileSize, row * tileSize, tileSize, tileSize);
+          } finally { bitmap.close(); }
+          return;
+        }
+        throw new Error('World Imagery has no tile at this location');
       })());
     }
   }
