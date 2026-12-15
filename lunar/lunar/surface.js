@@ -136,7 +136,7 @@ export function surfaceScene(maps,sites,refresh) {
   const {state}=suspensionModel
   const shade={value:0},parked={value:new T.Vector2(999,999)},departed={value:new T.Vector2(999,999)}
   const exhibits=new Map()
-  let exhibit, destination, previous
+  let exhibit, destination, previous, arrivalNeighbour
   // Project the equipment shadow onto the local tangent plane.
   // Reuse the loaded geometry and one flat material, with no shadow-map pass.
   const shadowInk=new T.ShaderMaterial({
@@ -284,7 +284,8 @@ export function surfaceScene(maps,sites,refresh) {
       .filter(p=>p.index!==to).sort((a,b)=>a.d-b.d)[0]
     const neighbour=sites.map((site,index)=>({index,d:separation(direction(site),leg.end)}))
       .filter(p=>p.index!==to).sort((a,b)=>a.d-b.d)[0]
-    const adjacent=neighbour.d<3000 ? neighbour : near
+    arrivalNeighbour=neighbour.d<3000?neighbour.index:null
+    const adjacent=near.d<3000 ? near : neighbour
     setGrid(to)
     destination=anchor(to)
     previous=adjacent.d<3000 ? anchor(adjacent.index) : null
@@ -292,6 +293,13 @@ export function surfaceScene(maps,sites,refresh) {
     dust.clear()
     local=false
     return leg.length
+  }
+  function elevation(distance){
+    const p=leg.point(distance)
+    const index=leg.length-distance<15000?currentIndex:
+      previous && separation(p,direction(sites[previous.index]))<14500?previous.index:-1
+    const patch=maps.survey.patches.find(item=>item.name===sites[index]?.[0])
+    return maps.survey.height(p.x,p.y,p.z,patch?[patch]:[])
   }
   function draw(renderer,w,h,distance,orbit,flight,dt,inspection) {
     const altitude=flight?.height ?? 0
@@ -301,6 +309,10 @@ export function surfaceScene(maps,sites,refresh) {
     const along=new T.Vector3().crossVectors(leg.axis,up)
     basis.setFromMatrix4(new T.Matrix4().makeBasis(along,up,leg.axis.clone().negate()))
     const remaining=leg.length-distance
+    if(remaining<15000 && arrivalNeighbour!==null && previous?.index!==arrivalNeighbour){
+      removeSite(previous)
+      previous=anchor(arrivalNeighbour)
+    }
     const nearby=remaining<15000 ? currentIndex :
       previous && separation(up,direction(sites[previous.index]))<14500 ? previous.index : -1
     if(nearby>=0 && activeIndex!==nearby) setGrid(nearby)
@@ -316,7 +328,7 @@ export function surfaceScene(maps,sites,refresh) {
     ship.rotation.set((flight?.roll??0)+(flight?0:state.roll),0,(flight?.pitch??0)+(flight?0:state.pitch),'ZXY')
     ship.setThrust(flight)
     const groundLevel=nearby>=0 ? state.y : maps.survey.height(up.x,up.y,up.z,[])-grid.shader.datum.value
-    ship.position.y=1.595+altitude+groundLevel
+    ship.position.y=1.595+(flight?flight.elevation-grid.shader.datum.value:groundLevel)
     ship.setDrive(extension,odometer,(x,z)=>flight?0:T.MathUtils.clamp(
       sample(x+groundMotion,z)-state.y-x*Math.sin(state.pitch)+z*Math.sin(state.roll),-.18,.24))
     shade.value=.79*Math.max(0,1-(altitude+state.air)/6)
@@ -354,7 +366,7 @@ export function surfaceScene(maps,sites,refresh) {
     const focus=new T.Vector3(2.25-.75*landing-1.05*high,follow+.66-2.5*high,0)
     let range=(16+4*high-2.6*landing)/Math.min(1,camera.aspect)
     ship.visible=!inspection
-    if(inspection || approach>0) {
+    if(inspection || (!flight && approach>0)) {
       if(!exhibit.userData.bounds){
         const position=exhibit.position.clone()
         exhibit.position.set(0,0,0)
@@ -384,6 +396,16 @@ export function surfaceScene(maps,sites,refresh) {
         range=T.MathUtils.lerp(range,fit,approach)
       }
     }
+    // Rigid +X chase view until touchdown. Ease into the two-subject view
+    // over the first metres of driving, without changing the flight heading.
+    const lock=flight?1:T.MathUtils.smoothstep(remaining,49,67)
+    if(lock>0){
+      const aft=new T.Vector3(-1,.32,0).normalize().applyQuaternion(ship.quaternion)
+      const nose=new T.Vector3(1.2,.22,0).applyQuaternion(ship.quaternion).add(ship.position)
+      focus.lerp(nose,lock)
+      back.lerp(aft,lock).normalize()
+      range=T.MathUtils.lerp(range,17/Math.min(1,1.6*camera.aspect),lock)
+    }
     camera.position.copy(focus).addScaledVector(back,range)
     camera.lookAt(focus)
     if(inspection) {
@@ -407,6 +429,6 @@ export function surfaceScene(maps,sites,refresh) {
     dust.clear()
     suspensionModel.reset(x)
   }
-  return {route,draw,reset,jump:suspensionModel.jump,altitude:()=>airHeight,
+  return {route,draw,reset,elevation,jump:suspensionModel.jump,altitude:()=>airHeight,
     description:()=>exhibit.userData.label,position:()=>new T.Vector3().setFromMatrix3Column(basis,1)}
 }

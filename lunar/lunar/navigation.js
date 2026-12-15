@@ -27,38 +27,74 @@ export function offset(point,origin,axis){
           -R*Math.asin(T.MathUtils.clamp(point.dot(axis),-1,1))]
 }
 
-// Illustrative powered flight, not an orbital solution. A real-time trapezoidal
-// speed profile integrates to the full arc. Short legs are ground traverses.
-export function planTrip(length,initial=false,airborne=0) {
+// JPL DE440 lunar GM, m³/s². https://ssd.jpl.nasa.gov/sats/phys_par/
+export const lunarGM=4.9028e12
+
+// Guided planar flight. Integrate radial and along-track velocity in a
+// non-rotating lunar frame. Navigation uses surface arc, not inertial speed.
+export function planTrip(length,initial=false,airborne=0,elevation=()=>0) {
   const end=Math.max(0,length-parking)
   const fly=initial || length>2500 || airborne>0
   const flightDistance=fly?Math.max(0,end-55):0
   const walk=end-flightDistance
-  const speed=Math.min(1500,Math.sqrt(3*flightDistance))
-  const ramp=speed/3
-  const cruise=speed?Math.max(0,flightDistance/speed-ramp):0
-  const duration=fly?Math.max(18,2*ramp+cruise):0
-  const driveTime=walk/driveSpeed
-  const peak=Math.max(airborne,initial?38:Math.min(80000,Math.max(25,flightDistance*.13)))
+  const start=elevation(0)+(initial?38:airborne)
+  const finish=elevation(flightDistance)
+  const top=Math.max(start,finish,initial?start:Math.max(elevation(0),finish)+Math.min(45000,flightDistance*.16))
+  // Rest-to-rest vertical burns with a coast at the top. Limit downward
+  // acceleration to keep the commanded thrust outward on short legs.
+  const climb=2*Math.sqrt((top-start)/1.1)
+  const descent=2*Math.sqrt((top-finish)/1.1)
+  const speed=Math.min(1450,Math.sqrt(2.8*flightDistance))
+  const burn=speed/2.8
+  const transit=speed?flightDistance/speed+burn:0
+  const lead=initial?0:4
+  const duration=fly?Math.max(18,transit+lead+4,climb+descent):0
+  const span=duration-lead-4
+  const ramp=transit?burn*span/transit:0
+  const accel=ramp?flightDistance/(ramp*(span-ramp)):0
+  const rollTime=fly?Math.min(5,2*walk/driveSpeed):0
+  const driveTime=walk/driveSpeed+rollTime/2
+  const events=[lead,lead+ramp,lead+span-ramp,lead+span,climb/2,climb,
+    duration-descent,duration-descent/2,duration].sort((a,b)=>a-b)
+  let time,x,h,v,w
+  function reset(){time=x=v=w=0;h=start}
+  reset()
+  function thrust(t,r,arcRate,radialRate){
+    const a=t<lead || t>=lead+span?0:t<lead+ramp?accel:t<lead+span-ramp?0:-accel
+    const b=t<climb/2?1.1:t<climb?-1.1:t<duration-descent?0:t<duration-descent/2?-1.1:1.1
+    const omega=arcRate/R
+    return {forward:r*a/R+2*radialRate*omega,up:b+lunarGM/(r*r)-r*omega*omega}
+  }
   function sample(t) {
-    if(t>=duration) return {distance:Math.min(end,flightDistance+(t-duration)*driveSpeed),flight:null}
+    if(t>=duration){
+      const groundTime=t-duration
+      const rolling=groundTime<rollTime?groundTime*groundTime/(2*rollTime):groundTime-rollTime/2
+      return {distance:Math.min(end,flightDistance+rolling*driveSpeed),flight:null}
+    }
+    if(t<time) reset()
+    while(time<t){
+      const next=Math.min(t,time+1/30,events.find(e=>e>time)??t)
+      const dt=next-time,r=R+h,omega=v/R
+      const force=thrust(time,r,v,w)
+      const dv=(force.forward-2*w*omega)*R/r*dt
+      const dw=(force.up-lunarGM/(r*r)+r*omega*omega)*dt
+      x+=(v+dv/2)*dt
+      h+=(w+dw/2)*dt
+      v+=dv
+      w+=dw
+      time=next
+    }
+    const distance=T.MathUtils.clamp(x,0,flightDistance)
+    const height=Math.max(0,h-elevation(distance))
+    const {forward,up}=thrust(t,R+h,v,w)
+    const magnitude=Math.hypot(forward,up)
     const left=duration-t
-    const speedTime=Math.max(0,2*ramp+cruise)
-    const u=speedTime*t/duration
-    const distance=u<ramp ? 1.5*u*u : u<ramp+cruise ?
-      speed*(u-ramp/2) : flightDistance-1.5*(speedTime-u)**2
-    const up=T.MathUtils.smoothstep(t,0,duration*.33)
-    const down=T.MathUtils.smoothstep(left,0,initial ? duration : duration*.33)
-    const height=(initial?peak:T.MathUtils.lerp(airborne,peak,up))*down
-    const takingOff=!initial && t<ramp
-    const braking=left<=ramp
-    const gear=initial ? 0 : 1-T.MathUtils.smoothstep(t,1,5)
     return {distance,flight:{
-      t,height,extension:Math.max(gear,1-T.MathUtils.smoothstep(left,2,6)),
-      pitch:(braking?.12:takingOff?-.08:0)*Math.min(1,left/5,t/5),
-      roll:0,vector:braking?.46*Math.min(1,left/5):-1.33*Math.min(1,t/6),
-      lift:Math.max(1-up,1-down),power:.9*Math.min(1,left/.45),
-      phase:left<6?'Landing':braking?'Braking burn':takingOff?'Ascent':'Powered transfer'
+      t,height,elevation:h,velocity:v*(R+h)/R,verticalSpeed:w,forward,up,
+      extension:Math.max(initial?0:1-T.MathUtils.smoothstep(t,1,5),1-T.MathUtils.smoothstep(left,2,6)),
+      pitch:0,roll:0,vector:-Math.atan2(forward,up),
+      lift:Math.max(0,up)/Math.max(.001,magnitude),power:Math.min(1,magnitude/4),
+      phase:left<=4?'Landing':t>=lead+span-ramp?'Braking burn':w>.1?'Ascent':w<-.1?'Descent':'Powered transfer'
     }}
   }
   return {end,flightDistance,duration,total:duration+driveTime,sample}

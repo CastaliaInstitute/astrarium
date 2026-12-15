@@ -109,7 +109,7 @@ export function createLunarRover() {
     const {t:seconds,height:altitude,lift:landing,power,vector} = flight ??
       {t:0,height:0,lift:0,power:0,vector:0}
     for (const {nozzle,core,flame,aft,size} of jets) {
-      nozzle.rotation.z = aft ? vector : Math.max(0,vector)
+      nozzle.rotation.z = vector
       const throttle = power*(aft ? 1-.5*landing : landing)
       core.visible = flame.visible = throttle>0
       const pulse = 1+.045*Math.sin(31*seconds+nozzle.position.z)

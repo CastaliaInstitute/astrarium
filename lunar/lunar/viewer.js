@@ -121,12 +121,13 @@ let inspection=null,trip,directionHeld=0,complete=false
 const play=get('play')
 const formatDistance=metres=>metres<1000 ? Math.round(metres)+' m' : (metres/1000).toFixed(2)+' km'
 function leg(from,to) {
+  orbit=0
   inspection=null
   const initial=from===null
   const airborne=initial ? 0 : surface.altitude()
   menu.selectedIndex=to
   length=surface.route(from,to)
-  trip=planTrip(length,initial,airborne)
+  trip=planTrip(length,initial,airborne,surface.elevation)
   duration=trip.total
   elapsed=0
   complete=false
@@ -431,7 +432,7 @@ async function init() {
       wake()
       return
     }
-    if(driving) { orbit+=(e.clientX-drag.clientX)*.009; drag=e; wake(); return }
+    if(driving) { if(elapsed>=trip.duration) orbit+=(e.clientX-drag.clientX)*.009; drag=e; wake(); return }
     const speed = 145/(zoom*Math.min(stage.clientHeight,stage.clientWidth))
     lon -= (e.clientX-drag.clientX)*speed
     lat = THREE.MathUtils.clamp(lat+(e.clientY-drag.clientY)*speed,-90,90)
