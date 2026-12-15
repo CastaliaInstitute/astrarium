@@ -221,6 +221,34 @@ function modelForStop(models, filename) {
     models.find(model => model.filename === filename) || models.find(model => !model.specimen);
 }
 
+const streetButton = $('street-view');
+if (simulator && streetButton) {
+  const panel = $('street-panel');
+  const panorama = $('street-panorama');
+  let resumeFlight = false;
+  streetButton.addEventListener('click', () => {
+    if (!anchor || !navigator.onLine) return;
+    resumeFlight = Boolean(playlist);
+    stopMotion();
+    const point = stopList.value === '1185' ? '51.21838,4.39835' : [anchor.lat, anchor.lon].join(',');
+    const params = new URLSearchParams({ key: 'AIzaSyA-7_Xib7mckbF9wkILaZF-hLEJcMLvGV0', location: point, radius: '150' });
+    if (stopList.value === '1185') params.set('heading', '260');
+    panel.hidden = false;
+    panorama.src = 'https://www.google.com/maps/embed/v1/streetview?' + params;
+    $('street-close').focus();
+  });
+  $('street-close').addEventListener('click', () => {
+    panel.hidden = true;
+    panorama.src = 'about:blank';
+    if (resumeFlight && paused) $('resume').click();
+    streetButton.focus();
+  });
+  const updateConnection = () => { streetButton.disabled = !navigator.onLine; };
+  window.addEventListener('online', updateConnection);
+  window.addEventListener('offline', updateConnection);
+  updateConnection();
+}
+
 function flightControls() {
   $('manual').disabled = !playlist;
   $('resume').disabled = !paused;
@@ -320,6 +348,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   modelList.value = model?.filename || '';
   anchor = sitePlacement(id, model, stop);
   earth.locate(anchor);
+  if (streetButton) streetButton.hidden = !anchor;
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
   viewingEarth = Boolean(anchor);
   $('view-earth').disabled = !anchor;
