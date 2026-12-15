@@ -277,6 +277,13 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  819: [12.1067,-68.9332,'Punda · Willemstad',0.45,'Compare the long row of buildings on the water with the narrow streets behind them.'],
+  940: [5.827,-55.153,'Paramaribo city centre',-0.4,'Look for detached buildings separated by gardens within the long street blocks.'],
+  1376: [13.097,-59.616,'Bridgetown centre',0.7,'Follow the bends in the streets where the commercial blocks approach the harbour.'],
+  983: [32.381,-64.678,'St George · Bermuda',-0.6,'Trace the winding lanes between the small white roofs above the harbour.'],
+  451: [6.027,80.217,'Galle Fort',0.26,'Look for the long narrow plots and the gardens enclosed behind the street fronts.'],
+  1055: [-2.269,40.902,'Lamu waterfront',-0.32,'Follow a lane inland from the waterfront into the closely packed houses.'],
+  1189: [9.309,42.1378,'Harar Jugol',0.8,'Trace the irregular lanes between the groups of houses and their enclosed yards.'],
   500: [-12.045936,-77.030568,'Plaza Mayor, Lima',0.55,'Look for the large rectangular blocks and enclosed courtyards around the plaza.'],
   309: [-12.973124,-38.509905,'Terreiro de Jesus, Salvador',0.65,'Follow the narrow streets into the open square and compare the long facades with the smaller houses.'],
   204: [23.141773,-82.355647,'Plaza del Ángel · Old Havana',-0.72,'Look down into the courtyards and trace the irregular meeting of streets at the plaza.'],
