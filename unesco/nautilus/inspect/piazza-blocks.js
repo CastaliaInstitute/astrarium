@@ -15,7 +15,9 @@ function pattern(roof, style) {
     ctx.fillRect(x,y,w,h);
   }
   rect('#fffdf8',0,0,128,128);
-  if(style==='hollyhock'){
+  if(style==='limewash'){
+    for(let i=0;i<2600;i++)rect('#e8e7e3',i*19%128,(i*67+(i>>7)*39)%128,1,1);
+  }else if(style==='hollyhock'){
     rect('#f6eee2',0,0,128,128);
     rect('#b8aa9d',0,4,128,27);
     for(let x=0;x<128;x+=32){
@@ -141,14 +143,14 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   const style = +site===14966 ? 'desert' : ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
     [331,188].includes(+site) ? 'earth' : null;
-  const plaster=+site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
+  const plaster=+site===14967 ? [0xbd9479,0xcbb9a3,0xcaac8f,0x99604c,0xddd0bf] : +site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
     [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
     +site===1605 ? [0xd48b70,0xc87a60,0xe2a084,0xdc9b86] :
     [1223,502,1541].includes(+site) ? [0xf3e9d2,0xcadace,0xd5dfdf,0xefd6ba] :
     style==='earth' ? [0xd69772,0xe0aa88,0xc78967,0xdab08e] :
     style ? [0xfffdf8,0xeeeae0,0xf6f4eb,0xfaf7ed] : [0xeac7a6,0xdfbf93,0xf3d8b7,0xe6cbac,0xcfaa87,0xd7bfa8];
-  const tiles=[442,4421,14961,14962].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
+  const tiles=[442,4421,14961,14962,14967].includes(+site) ? [0x59636d,0x747e85] : +site===192 ? [0xf0e1ca,0xe6cfaf] : +site===1324 ? [0x595454,0x605953,0xb4935b,0x88745b] : style ? plaster : [0x997356,0x765947,0x916148,0xaa8267,0x835b46,0x897769,0xa7664f];
   const color=new THREE.Color();
   const put=(list,x,y,z,u,v,lum)=>list.push(x,y,z,u,v,color.r*lum,color.g*lum,color.b*lum);
   let tick=performance.now();
@@ -209,6 +211,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     group.userData.canopy=trees.length;
     group.add(...woods.children);
   }
+  if(+site===14967)group.add(guggenheim(sample(0,0)*metres));
   if(+site===14963)group.add(wrightHouse(false,sample(7/metres,103/metres)*metres,true));
   if(+site===14961 || +site===14962)group.add(wrightHouse(+site===14961,sample(0,0)*metres));
   if(classical)group.add(virginia(classical,+site===4421,(x,z)=>sample(x/metres,z/metres)*metres));
@@ -521,7 +524,7 @@ function forest(peaks,metres,sample,site){
   // Each branch tier has a hanging, irregular lower margin.
   for(let layer=0;layer<9;layer++){
     const t=layer/9;
-    const profile=[150,14963,14964,14965,14966].includes(+site) ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
+    const profile=[150,14963,14964,14965,14966,14967].includes(+site) ? .69+.54*Math.sin((t+.08)*Math.PI) : 1-.76*t;
     const w=profile*(.91+.17*random());
     const start=vertices.length/3;
     for(let j=0;j<=12;j++){
@@ -874,4 +877,78 @@ function wrightHouse(robie,grade,jacobs=false){
     block(0,6.12,12,11.5,.22,10.4,cement);
   }
   return landmark(values,pattern(false,'sandstone'));
+}
+
+// Fifth Avenue axis from OSM way 170149134. Rotunda and tower envelopes
+// estimated from NY_NewYorkCity first returns. The museum describes six
+// ramp levels and 96 feet from the rotunda floor to the skylight.
+function guggenheim(grade){
+  const values=[],point=new THREE.Vector3(),color=new THREE.Color();
+  const ivory=0xf6f3e9,trim=0xc9c7bd,glass=0x394c55,metal=0x696b6a;
+  function put(p){
+    values.push(.873*p.x-.488*p.z,p.y+grade,.488*p.x+.873*p.z,
+      (p.x+p.z)/4,p.y/4,color.r,color.g,color.b);
+  }
+  function part(g,x,y,z,tint,angle=0){
+    color.set(tint);
+    g.rotateY(angle);g.translate(x,y,z);
+    for(let i=0;i<g.index.count;i++)put(point.fromBufferAttribute(g.attributes.position,g.index.getX(i)));
+    g.dispose();
+  }
+  const box=(x,y,z,w,h,d,tint,angle)=>part(new THREE.BoxGeometry(w,h,d),x,y,z,tint,angle);
+  const drum=(x,z,y,h,r,R,tint)=>part(new THREE.CylinderGeometry(R,r,h,96),x,y+h/2,z,tint);
+  // Continuous rising exterior ribbon and recessed glazing.
+  const tau=2*Math.PI;
+  function edge(t,dy,offset){
+    const r=13.85+.75*t+offset;
+    const a=t*tau;
+    return new THREE.Vector3(3+r*Math.cos(a),4.3+3.7*t+dy,1+r*Math.sin(a));
+  }
+  for(let i=0;i<576;i++){
+    const a=i/96,b=(i+1)/96;
+    for(const [low,high,r,R,tint] of [[0,3.15,0,.55,ivory],[3.15,3.3,.55,.55,trim],
+      [3.3,3.3,.55,-.28,metal],[3.3,3.71,-.28,-.28,glass],[3.71,3.71,-.28,.75,trim]]){
+      color.set(tint);
+      const A=edge(a,low,r),B=edge(b,low,r),C=edge(b,high,R),E=edge(a,high,R);
+      for(const v of [A,B,C,A,C,E])put(v);
+    }
+  }
+  drum(3,1,-3,7.4,13.3,13.3,glass);
+  drum(3,1,4.25,21.7,13.6,17.8,glass);
+  drum(3,1,25.65,2.75,18.45,18.8,ivory);
+  drum(3,1,28.4,.22,18.8,18.8,trim);
+  drum(3,1,28.62,.58,9.2,8.7,0x7996a1);
+  for(const r of [3.4,5.9,8.7]){
+    part(new THREE.TorusGeometry(r,.105,6,96).rotateX(Math.PI/2),3,29.23,1,ivory);
+  }
+  // A thin parapet and vertical glazing bars keep the upper terrace legible.
+  part(new THREE.TorusGeometry(18.52,.23,8,128).rotateX(Math.PI/2),3,28.73,1,ivory);
+  for(let i=0;i<48;i++){
+    const a=tau*i/48;
+    box(3+13.3*Math.cos(a),2.05,1+13.3*Math.sin(a),.15,4.6,.15,metal);
+    box(-1+9.35*Math.cos(a),11.45,-29+9.35*Math.sin(a),.14,2.14,.14,trim);
+  }
+  for(let i=0;i<16;i++)box(3,29.22,1,17.5,.14,.16,ivory,i*Math.PI/16);
+  drum(3,1,29.23,.16,1.8,1.8,ivory);
+  // Monitor pavilion and low entrance gallery.
+  drum(-1,-29,-3,13.4,9.2,9.2,ivory);
+  drum(-1,-29,10.4,2.1,9.35,9.35,glass);
+  drum(-1,-29,12.5,1.25,10,10.3,ivory);
+  drum(-1,-29,13.75,1.4,6.2,5.8,trim);
+  box(0,2,-16,18,9,19,glass);
+  box(-4,5,-17,13,1.7,27,ivory);
+  box(-7,4.2,-18,10,.32,28,trim);
+  for(let z=-28;z<=-8;z+=4)box(-9,.8,z,.45,6.8,.45,ivory);
+  box(14.2,18.8,-24.5,12.3,44.6,30.7,0xd8d5cb);
+  box(14.2,41.4,-24.5,12.5,.65,30.9,metal);
+  for(let j=0;j<8;j++){
+    const y=10+j*4;
+    box(14.2,y,-39.91,9.6,1.8,.2,glass);
+    box(8,y,-25,.2,1.8,21,glass);
+    box(20.42,y,-25,.2,1.8,21,glass);
+  }
+  box(21,9,5,7.6,24,30,trim);
+  const mesh=landmark(values,pattern(false,'limewash'));
+  mesh.name='Guggenheim rotunda and annex';
+  return mesh;
 }

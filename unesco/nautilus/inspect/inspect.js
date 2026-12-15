@@ -1,4 +1,4 @@
-import { districts } from './surfaces/districts.js?v=west-1';
+import { districts } from './surfaces/districts.js?v=nyc-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
 import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=west-1';
+import { createEarthApproach } from './earth-approach.js?v=nyc-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1325,6 +1325,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
   } else if (anchor?.precinct) {
     const close = approach * (1-depart);
+    if(anchor.precinct==='14967'){
+      pose.azimuth=-2.51+.91*pass;
+      pose.elevation=.94-.72*close+.39*Math.sin(pass*Math.PI)**2*close;
+      pose.distance=THREE.MathUtils.lerp(.67,.228,close)*Math.max(1,1.04/camera.aspect);
+      aim.set(.014,.026,-.028);
+      return;
+    }
     if(anchor.precinct==='14965'||anchor.precinct==='14966'){
       const la=anchor.precinct==='14965';
       pose.azimuth=la ? -1.78+1.36*pass : -.94+1.08*pass;
@@ -2789,7 +2796,15 @@ async function start() {
     }
   }
   if(simulator){
+    const museum='guggenheim-usgs-terrain-1m.glb';
+    if(districts['14967']){
+      placements[museum]={basis:'Survey grid'};
+      catalog.get('1496')?.models.push({filename:museum,credit:'USGS 3DEP · Reconstructed exterior',
+        source:'https://www.guggenheim.org/articles/checklist/your-guide-to-the-guggenheims-secret-language',
+        licenseUrl:'https://www.openstreetmap.org/copyright'});
+    }
     for(const [key,slug,title,note] of [
+      ['14967','guggenheim','Solomon R. Guggenheim Museum','Follow the widening spiral up six levels to the skylight, about 29 metres above the rotunda floor. Compare the curved galleries with the rectangular tower behind them.'],
       ['14961','robie-house','Frederick C. Robie House','Look for the long roof projecting beyond the walls and the horizontal bands of windows and masonry.'],
       ['14962','unity-temple','Unity Temple','Compare the high sanctuary with the lower Unity House behind it. Look for windows set high beneath the concrete roof.'],
       ['14963','herbert-jacobs-house','Herbert and Katherine Jacobs House','Follow the two low wings around the garden. The street side is sheltered while the garden side opens through bands of glass.'],
@@ -2803,7 +2818,7 @@ async function start() {
       model.regionalGround=model.tourDetail=true;
       model.name=title;
       model.coverage=note+' Mapped footprints on one-metre USGS terrain. Roof heights estimated from airborne lidar. Architectural details and finishes are illustrative.';
-      model.credit+=' · OpenStreetMap contributors, ODbL · USGS '+({14965:'Los Angeles',14966:'Maricopa and Pinal'}[key] || (+key>=14963?'Wisconsin':'Cook County'))+' lidar';
+      model.credit+=' · OpenStreetMap contributors, ODbL · USGS '+({14965:'Los Angeles',14966:'Maricopa and Pinal',14967:'New York City'}[key] || (+key>=14963?'Wisconsin':'Cook County'))+' lidar';
       Object.assign(placements[file],{precinct:key,blocks:key,chicago:true,rimGrid:true,surveyGround:true,note,bearing:0,
         elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
         regionalImagery:siteImagery(grid.lat,grid.lon,null,275)});

@@ -275,5 +275,20 @@ export const districts = {
     "sources": [
       "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/AZ_MaricopaPinal_2020_B20/TIFF/USGS_1M_12_x42y372_AZ_MaricopaPinal_2020_B20.tif"
     ]
+  },
+  "14967": {
+    "lon": -73.959,
+    "lat": 40.78295,
+    "url": "surfaces/district-14967.f32",
+    "west": -73.96612625098949,
+    "south": 40.777554077817655,
+    "lonStep": 1.1877084982486426e-05,
+    "latStep": 8.993203637245379e-06,
+    "width": 1201,
+    "height": 1201,
+    "blendCells": 145,
+    "sources": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/NY_CMPG_2013/TIFF/USGS_one_meter_x58y452_NY_CMPG_2013.tif"
+    ]
   }
 };
