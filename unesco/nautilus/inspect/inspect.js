@@ -12,7 +12,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=palace-1';
+import { createEarthApproach } from './earth-approach.js?v=brodgar-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -283,6 +283,7 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  514:[59.001456,-3.229722,'Ring of Brodgar',0,'Follow the interrupted ditch around the circle. Two crossings face northwest and southeast. The gaps between the sandstone slabs include fallen stones and broken stumps. Positions follow Bevins et al. (2024), figure 3. Individual profiles, heights, colours and ditch depth are estimates.'],
   119: [16.771627,-3.010087,'Timbuktu · Djingareyber Mosque',1.57,'Find the open court beside the square minaret. Compare it with the smaller pointed tower on the east wall, which marks the prayer niche. The outline follows OpenStreetMap relation 6859531. The towers and finishes are reconstructed.'],
   1268: [16.974147,7.988348,'Agadez · Great Mosque',1.57,'Look for the small windows between the projecting timbers on the tapering minaret. They light the staircase inside. The tower rises above low earthen buildings at this historic caravan crossroads. Footprint from OpenStreetMap way 322793854. The 22 m profile follows Cressier and Bernus (1984).'],
   116: [13.905099,-4.55544,'Djenné · Great Mosque',1.57,'Follow the three towers on the east wall. The projecting palm beams support workers during the annual replastering. Look over the roof for the open court and the densely built earthen town beyond. The footprint follows OpenStreetMap relation 11916275. The terrace, towers, timbers and roof vents are interpretive.'],
@@ -795,7 +796,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     const longitude = Math.abs(anchor.lon).toFixed(4) + '° ' + (anchor.lon < 0 ? 'W' : 'E');
     $('position').textContent = latitude + ', ' + longitude + ' · ' + anchor.basis;
   }
-  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', ['119','1268'].includes(id) && 'Additional building outlines estimated by Microsoft Global ML Building Footprints · CDLA Permissive 2.0', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
+  $('credit').textContent = [(Number.isFinite(anchor?.viewAngle) || anchor?.elevationGrid === ridge.elevationGrid || anchor?.elevationGrid === machu.elevationGrid) && 'Terrain reconstruction · Copernicus GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.', model?.credit, anchor?.summitNode && 'Summit position and elevation © OpenStreetMap contributors, ODbL · node ' + anchor.summitNode, anchor?.regionalImagery?.credit, anchor?.blocks==='514' ? 'Ring position © OpenStreetMap contributors · ODbL, way 189531266' : anchor?.note && 'Building footprints © OpenStreetMap contributors · ODbL', ['119','1268'].includes(id) && 'Additional building outlines estimated by Microsoft Global ML Building Footprints · CDLA Permissive 2.0', !model && !anchor?.blocks && ['500','755','1110','309','863','278','114','1455'].includes(id) && 'Location © OpenStreetMap contributors · ODbL'].filter(Boolean).join(' · ');
   const placement = $('model-placement');
   if (placement) {
     placement.hidden = !model;
@@ -815,7 +816,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
     ? 'Scan of the museum replica. The surrounding chamber is illustrative.'
-    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (['231','251','255'].includes(anchor?.blocks) ? anchor.note+' Selected structures reconstructed from OpenStreetMap footprints. Heights, materials, architectural details and some wall sections are approximate.' : ['232','252'].includes(anchor?.blocks) ? anchor.note+' The exterior follows mapped footprints and published dimensions. Arches, dome profiles and materials are illustrative.' : anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
+    : specimen || (model?.alcove && !model.scanSurface) ? model.notes : model?.coverage || anchor?.landscapeNote || (['231','251','255'].includes(anchor?.blocks) ? anchor.note+' Selected structures reconstructed from OpenStreetMap footprints. Heights, materials, architectural details and some wall sections are approximate.' : ['232','252'].includes(anchor?.blocks) ? anchor.note+' The exterior follows mapped footprints and published dimensions. Arches, dome profiles and materials are illustrative.' : anchor?.blocks==='514' ? anchor.note : anchor?.blocks==='668' ? anchor.note+' OpenStreetMap supplies gallery outlines and tower heights. Roof profiles, stonework and ornament are reconstructed.' : anchor?.blocks==='87' ? anchor.note+' Reconstructed from the University of Memphis plan and mapped hall outline. Masonry, finishes and surviving wall heights are illustrative.' : anchor?.note ? anchor.note + ' This neighbourhood study uses mapped footprints. Missing heights, roofs and windows are estimated. Individual monuments are simplified.' : '');
   ambient.intensity = model?.sculpture ? 2.7 : caveCeiling ? 1.25 : fossilBedding ? 1.35 : 2.1;
   sunlight.intensity = model?.sculpture ? 2.05 : caveCeiling ? .3 : fossilBedding ? 3.2 : 2.4;
   sunlight.position.set(model?.alcove ? -6 : 4, model?.alcove ? 2 : fossilBedding ? 1.6 : 6, 3);
@@ -1240,6 +1241,18 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='514'){
+      const close=THREE.MathUtils.smootherstep(t,0,.28)*(1-THREE.MathUtils.smootherstep(t,.76,1));
+      const angle=-1.18-t*.89;
+      const range=(145-134*close)*Math.max(1,.67/camera.aspect);
+      const height=112-109*close;
+      pose.azimuth=angle+.46;
+      pose.distance=Math.hypot(range,height)/scale;
+      pose.elevation=Math.atan2(height,range);
+      const x=52*Math.sin(angle)*close/scale,z=52*Math.cos(angle)*close/scale;
+      aim.set(x,(close ? earth.inspectionGroundHeight(x,z) : 0)+1.45/scale,z);
+      return;
+    }
     if(['119','1268'].includes(anchor.blocks)){
       const agadez=anchor.blocks==='1268';
       const near=Math.sin(t*Math.PI)**2;
@@ -1864,7 +1877,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.blocks==='514' ? .012 : anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.cliffPalace && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);

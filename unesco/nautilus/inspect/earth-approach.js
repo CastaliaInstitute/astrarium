@@ -1,6 +1,6 @@
 import {shelf} from "./palace-frame.js?v=1";
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=palace-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=brodgar-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -333,8 +333,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const stride = segments + 1, count = stride * stride, step = span / segments;
     // Preserve two-metre samples near the wall, spreading the outer rows
     // over the valley and plateau without increasing the mobile mesh budget.
-    const core = anchor.rimGrid ? 400 : 0;
-    const spacing = (anchor.earthwork || anchor.park || anchor.precinct ? 1 : 2) / modelMetres;
+    const core = anchor.rimGrid ? 400 : anchor.blocks==='514' ? 128 : 0;
+    const spacing = (anchor.blocks==="514" ? .8 : anchor.earthwork || anchor.park || anchor.precinct ? 1 : 2) / modelMetres;
     const outer = (span/2 - core*spacing) / (segments/2 - core);
     if (core) geometry.userData.spacing = {core, spacing, outer};
     function coord(i) {
@@ -522,6 +522,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         const influence = (1-smoothstep(Math.abs(across), 10, 68)) *
           (1-smoothstep(Math.abs(along), 198, 229));
         relief = lerp(relief, target, influence);
+      }
+      if(anchor.blocks==='514'){
+        const x=positions.getX(i)*modelMetres,z=positions.getZ(i)*modelMetres;
+        const ditch=Math.abs(Math.hypot(x,z)-63);
+        const crossing=Math.abs(x*.8-z*.6);
+        relief-=1.35*(1-smoothstep(ditch,1,5))*smoothstep(crossing,3,8)/modelMetres;
       }
       if(anchor.cliffPalace)relief=shelf(positions.getX(i)*modelMetres,positions.getZ(i)*modelMetres,relief*modelMetres)/modelMetres;
       positions.setY(i, positions.getY(i) + relief);
