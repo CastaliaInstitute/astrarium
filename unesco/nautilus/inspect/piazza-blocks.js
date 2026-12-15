@@ -1,14 +1,16 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 
 export async function streetData(id, signal) {
-  const [response,temple,lattice]=await Promise.all([
+  const [response,temple,lattice,sahel]=await Promise.all([
     fetch('surfaces/blocks-' + id + '.json', {signal, priority:'low'}),
     String(id)==='668' ? import('./angkor.js?v=1') : ['231','232','251','252','255'].includes(String(id)) ? import('./mughal.js?v=2') : null,
-    String(id)==='232' ? loadLattice().catch(()=>null) : null
+    String(id)==='232' ? loadLattice().catch(()=>null) : null,
+    String(id)==='116' ? import('./djenne.js?v=1') : null
   ]);
   if (!response.ok) throw new Error('Missing surrounding buildings');
   const data=await response.json();
   if(lattice)data.lattice=lattice;
+  if(sahel)data.addMosque=sahel.mosque;
   if(temple)data.build=temple.angkor || temple.gardenTomb;
   return data;
 }
@@ -152,6 +154,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   if(data.hall==='Karnak')return karnak(data,metres,sample);
   if(data.peaks)return forest(data.peaks,metres,sample,site);
   const trees=data.trees;
+  const mosque=data.mosque,addMosque=data.addMosque;
   const estate=Boolean(data.estate);
   if(estate || data.blocks)data=data.estate || data.blocks;
   const walls=[], roofs=[];
@@ -161,7 +164,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
   const ruin=+site===353 || +site===3531;
   const style = +site===14966 ? 'desert' : ruin ? 'sandstone' : +site===192 ? 'tower' : +site===1096 ? 'modern' :
     [14661,14662,14664,14665,1466,1437,1346,689,1042,1361].includes(+site) ? 'lime' : [1769,1401].includes(+site) ? 'blue' : [498,565,1058].includes(+site) ? 'lime' :
-    [331,188].includes(+site) ? 'earth' : null;
+    [116,331,188].includes(+site) ? 'earth' : null;
   const plaster=+site===14967 ? [0xbd9479,0xcbb9a3,0xcaac8f,0x99604c,0xddd0bf] : +site===4421 ? [0xb27158,0xb1684c,0xa8644f,0xb87962] : ruin ? [0xd6b48b,0xd7b793,0xcfa982,0xc7a580] : +site===192 ? [0xbf855e,0xd6aa82,0xb98260,0xc59468] :
     [14661,14662,14664,14665,1466,1437,1346,689,1042].includes(+site) ? [0xdcb993,0xe4cea5,0xcfb498,0xe0c29e] :
     +site===948 ? [0xe3b75e,0xf3d58f,0xe9c97f,0xe2c69b] :
@@ -230,6 +233,7 @@ export async function buildBlocks(data, metres, sample, valid, site) {
     group.userData.canopy=trees.length;
     group.add(...woods.children);
   }
+  if(mosque)group.add(addMosque(mosque,sample(0,0)*metres));
   if(+site===14967)group.add(guggenheim(sample(0,0)*metres));
   if(+site===14963)group.add(wrightHouse(false,sample(7/metres,103/metres)*metres,true));
   if(+site===14961 || +site===14962)group.add(wrightHouse(+site===14961,sample(0,0)*metres));

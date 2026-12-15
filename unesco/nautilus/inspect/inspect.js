@@ -12,7 +12,7 @@ import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=slices-1';
+import { createEarthApproach } from './earth-approach.js?v=djenne-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -283,6 +283,7 @@ const landmarks = {
 // Metre-scale neighbourhoods, with the same origins as build_piazza_blocks.py.
 // The approach bearing points from the centre towards the incoming camera.
 const townCentres = {
+  116: [13.905099,-4.55544,'Djenné · Great Mosque',1.57,'Follow the three towers on the east wall. The projecting palm beams support workers during the annual replastering. Look over the roof for the open court and the densely built earthen town beyond. The footprint follows OpenStreetMap relation 11916275. The terrace, towers, timbers and roof vents are interpretive.'],
   124: [-20.385414,-43.503625,'Ouro Preto · Praça Tiradentes',0,'Follow the long square along the ridge. Watch how the streets bend away from its edges to descend the steep slopes of the mining town.'],
   189: [-8.013827,-34.849104,'Olinda · Alto da Sé',1.57,'Approach the cathedral from the east. Compare the broad hilltop church precinct with the narrow house lots descending the hill.'],
   821: [-2.529471,-44.305913,'São Luís · Mercado das Tulhas',-1.57,'Look for the broad market roof spanning much of a block. Trace the regular street grid inland from the waterfront.'],
@@ -1237,6 +1238,17 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='116'){
+      const close=Math.sin(Math.PI*t)**2;
+      const aspect=Math.max(1,.73/camera.aspect);
+      const range=(114-49*close-55*t)*aspect;
+      const high=(72-51*close+5*t)*aspect;
+      pose.azimuth=1.1+.94*t;
+      pose.distance=Math.hypot(range,high)/scale;
+      pose.elevation=Math.atan2(high,range);
+      aim.set((20+9*close-24*t)/scale,9/scale,(33-69*t)/scale);
+      return;
+    }
     if(['231','251','255'].includes(anchor.blocks)){
       const delhi=anchor.blocks==='231',agra=anchor.blocks==='251';
       const near=Math.sin(Math.PI*t);
@@ -2099,7 +2111,7 @@ function render(now) {
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
   }
-  const separation=holdUntil && ['231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
+  const separation=holdUntil && ['116','231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
     ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
