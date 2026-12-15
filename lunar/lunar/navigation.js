@@ -99,3 +99,21 @@ export function planTrip(length,initial=false,airborne=0,elevation=()=>0) {
   }
   return {end,flightDistance,duration,total:duration+driveTime,sample}
 }
+
+// Change the playback clock only. A quintic ease keeps both ends at 1x
+// with zero rate change at the handoff to the real-time wheel simulation.
+export function fastFlight(plan){
+  const seconds=plan.duration
+  if(!seconds) return plan
+  const duration=Math.min(seconds,6+1.2*Math.log2(seconds/18))
+  const extra=seconds-duration
+  function sample(t){
+    if(t>=duration) return plan.sample(seconds+(t-duration))
+    const u=t/duration
+    const progress=u**3*(10+u*(-15+6*u))
+    const state=plan.sample(t+extra*progress)
+    state.flight.rate=1+extra/duration*30*u*u*(1-u)**2
+    return state
+  }
+  return {...plan,duration,total:duration+(plan.total-seconds),sample}
+}

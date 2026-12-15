@@ -1,5 +1,5 @@
 import {equipment} from './locations.js'
-import {planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
+import {fastFlight,planTrip,driveSpeed,parking,direction,separation,routeGeometry} from './navigation.js'
 import {elevationSource} from './regolith.js'
 import {grids} from './site-grids.js'
 import {isApollo} from './apollo-trails.js'
@@ -127,7 +127,7 @@ function leg(from,to) {
   const airborne=initial ? 0 : surface.altitude()
   menu.selectedIndex=to
   length=surface.route(from,to)
-  trip=planTrip(length,initial,airborne,surface.elevation)
+  trip=fastFlight(planTrip(length,initial,airborne,surface.elevation))
   duration=trip.total
   elapsed=0
   complete=false
@@ -188,7 +188,7 @@ function tick(now) {
   const destination=sites[menu.selectedIndex][0]
   const phase=inspection?.boots?'Crew trail':inspection?'Inspecting':flight ? flight.phase :
     air>.12 ? 'Airborne' : arrived ? 'On site' : 'Driving'
-  get('phase').textContent=phase+' · '+destination
+  get('phase').textContent=phase+' · '+destination+(flight?' · '+Math.round(flight.rate)+'×':'')
   const eta=Math.max(0,Math.ceil(duration-elapsed))
   const clock=eta>=60 ? Math.floor(eta/60)+'m '+eta%60+'s' : eta+'s'
   get('telemetry').textContent=inspection?'Drag to orbit · Scroll or use + / − to zoom':flight ?
