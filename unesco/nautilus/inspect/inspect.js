@@ -1,6 +1,6 @@
 import { districts } from './surfaces/districts.js?v=sa-2';
 import { parks } from './surfaces/parks.js';
-import { earthworks } from './surfaces/earthworks.js';
+import { earthworks } from './surfaces/earthworks.js?v=oh-1';
 import { grandCanyon } from './surfaces/grand-canyon.js';
 import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
@@ -11,7 +11,7 @@ import { createFossilViewer } from './fossils.js?v=specimens-2';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=sa-2';
+import { createEarthApproach } from './earth-approach.js?v=oh-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -1295,7 +1295,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
   } else if (anchor?.earthwork) {
     const close = approach * (1 - depart);
     const portrait = Math.max(1,.69/camera.aspect);
-    if (anchor.earthwork === '198') {
+    if (anchor.bankView) {
+      const [x,z,dx,dz,heading,range,height] = anchor.bankView;
+      pose.azimuth=heading+1.04*(pass-.5);
+      pose.elevation=1.18-(1.18-height)*close;
+      pose.distance=THREE.MathUtils.lerp(1.97,range,close)*portrait;
+      aim.set((x+dx*(pass-.5))/400,.006,(z+dz*(pass-.5))/400);
+    } else if (anchor.earthwork === '198') {
       pose.azimuth = -.91 + 1.46*pass;
       pose.elevation = .83 - .40*close;
       pose.distance = THREE.MathUtils.lerp(1.61,.71,close)*portrait;
@@ -2522,6 +2528,39 @@ async function start() {
         elevationGrid:grid,metresPerUnit:400,regionalImagery:siteImagery(grid.lat,grid.lon,null,475)});
       delete placements[file].elevationMetres;
       missions.push(...missions.splice(missions.indexOf(model),1));
+    }
+  }
+  if(simulator){
+    // Centre, travel vector (metres east/south), heading, range and pitch.
+    // Follow the surveyed banks even where the modern land cover obscures them.
+    const ohio=catalog.get('1689')?.models;
+    for(const [key,slug,bankView,note] of [
+      ['16897','seip-earthworks',[-22,-44,105,-22,-.52,.54,.48],
+        'Find the prominent elongated mound and follow its long axis within the broader enclosure.'],
+      ['16894','hopewell-mound-group',[55,22,260,-40,.25,1.02,.69],
+        'Follow the terrace below the wooded bluff. Much of the enclosure is faint in the present ground surface.'],
+      ['16895','mound-city',[-30,266,48,-74,-.39,.73,.72],
+        'Trace the enclosing bank, then compare the sizes and spacing of the mounds inside it.'],
+      ['16893','hopeton-earthworks',[213,-143,180,-64,.48,1.4,.92],
+        'Look across the fields for the faint circular bank and adjoining straight earthworks.'],
+      ['16892','high-bank-works',[-69,8,95,178,-.56,1.37,.89],
+        'Look for the faint circle and angled banks on the terrace. Field boundaries also cross the survey.'],
+      ['16891','great-circle-earthworks',[-70,12,130,-33,.86,1.35,.86],
+        'Follow the circular bank and inner ditch towards the opening on the northeast side.'],
+      ['16896','octagon-earthworks',[-42,34,334,-232,.44,1.26,.98],
+        'Follow the parallel banks from the circular enclosure to the eight-sided enclosure.']
+    ]){
+      const file=slug+'-usgs-terrain-1m.glb';
+      const model=ohio?.find(m=>m.filename===file), grid=earthworks[key];
+      if(!model || !placements[file] || !grid)continue;
+      model.regionalGround=model.tourDetail=true;
+      model.coverage=note+' One-metre USGS 3DEP terrain. Low-angle shading highlights measured relief at true vertical scale.';
+      Object.assign(placements[file],{rimGrid:true,earthwork:key,bankView,note,bearing:0,
+        elevationGrid:grid,metresPerUnit:400,lat:grid.lat,lon:grid.lon,
+        regionalImagery:siteImagery(grid.lat-bankView[1]/111195,
+          grid.lon+bankView[0]/(111195*Math.cos(THREE.MathUtils.degToRad(grid.lat))),null,bankView[5]<.8?330:590)});
+      delete placements[file].elevationMetres;
+      ohio.push(...ohio.splice(ohio.indexOf(model),1));
     }
   }
   anchors = placements;

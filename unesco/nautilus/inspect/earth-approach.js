@@ -140,7 +140,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
   const lampGain = {value:1};
-  const rakingLight = {value:false};
+  const rakingLight = {value:0};
   const canyonScale = { value:0 };
   const cliffScale = { value:0 };
   const lamps = { value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)] };
@@ -167,7 +167,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
       uniform float lampGain;
-      uniform bool rakingLight;
+      uniform float rakingLight;
       uniform float contactScale, ledgeScale, cliffScale, canyonScale;
       float rockHash(vec2 p) {
         vec3 q = fract(p.xyx * .1031);
@@ -211,13 +211,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
           aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
         }
-        if (rakingLight) {
+        if (rakingLight > 0.) {
           // Illuminate the measured surface from the northwest. Fade toward
           // the lower-resolution background so the grid boundary stays quiet.
           vec3 n = normalize(terrainNormal);
           float slope = dot(n.xz, vec2(-.78,-.625));
           float weight = 1.-smoothstep(.93,1.32,max(abs(terrainPoint.x),abs(terrainPoint.z)));
-          aerial.rgb *= 1.+weight*clamp(3.6*slope,-.45,.43);
+          aerial.rgb *= 1.+weight*clamp(rakingLight*slope,-.45,.43);
         }
         if (canyonScale > 0.) {
           vec3 n = normalize(terrainNormal);
@@ -692,7 +692,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       });
     }
-    rakingLight.value = Boolean(anchor.earthwork || anchor.park);
+    rakingLight.value = anchor.bankView ? (["16892","16893","16894"].includes(anchor.earthwork) ? 14 : 5) : (anchor.earthwork || anchor.park) ? 3.6 : 0;
     lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;
     canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
