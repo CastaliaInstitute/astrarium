@@ -362,6 +362,9 @@ cityButton?.addEventListener('click', async () => {
 });
 
 const streetInspections = {
+  'foxiang-880.glb': {name:'the tower terrace', point:'39.99775,116.26766', radius:25, heading:72, pitch:32, fov:92},
+  'leifeng-1334.glb': {name:'the pagoda steps', point:'30.23328,120.14538', radius:65, heading:330, pitch:22, fov:92},
+  'chengqi-1113.glb': {name:'the entrance to Chengqi Lou', point:'24.66312,117.00431', radius:25, heading:10, pitch:12, fov:92},
   'qutb-233.glb': {name:'the Qutb complex lawn', point:'28.52491,77.18579', radius:35, heading:210, pitch:27, fov:92},
   'sanchi-524.glb': {name:'the eastern gateway', point:'23.47940,77.73997', radius:25, heading:265, pitch:10, fov:92},
   'qabus-1398.glb': {name:'the park below the tower', point:'37.25764,55.16913', radius:45, heading:350, pitch:22, fov:92},
@@ -1120,14 +1123,22 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'chengqi') {
+    // Rise over the earthen wall to reveal the interior galleries.
+    const close = approach * (1 - depart);
+    pose.azimuth = -.32 + 1.45 * pass;
+    pose.distance = THREE.MathUtils.lerp(3.85, 2.12, close) * Math.max(1, .78 / camera.aspect);
+    pose.elevation = .39 + .86 * pass;
+    aim.set(0,0,.31*(1-pass)*close);
   } else if (asset?.userData.monument) {
+    const wide = ['leifeng','foxiang'].includes(asset.userData.monument);
     const stupa = asset.userData.monument === 'sanchi';
     const close = inspect * (1-depart);
     pose.azimuth = -.48 + 1.95 * pass;
-    pose.distance = THREE.MathUtils.lerp(4.4, stupa ? 2.17 : 1.68, close)
-      * Math.max(1, (stupa ? .78 : .48) / camera.aspect);
+    pose.distance = THREE.MathUtils.lerp(4.4, stupa ? 2.17 : wide ? 1.93 : 1.68, close)
+      * Math.max(1, (stupa ? .78 : wide ? .72 : .48) / camera.aspect);
     pose.elevation = stupa ? .55 - .22 * close : .35 - .11 * close;
-    aim.set(0, stupa ? 0 : (.93 * pass - .33) * close, 0);
+    aim.set(0, stupa ? 0 : (.93 * pass - .33) * close * (wide ? .66 : 1), 0);
   } else if (asset?.userData.douro) {
     const close = approach * (1 - depart);
     const scale = asset.scale.x;
@@ -1766,6 +1777,12 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['880','foxiang','Tower of Buddhist Incense',39.9978268,116.2679821,43977851,'https://www.unesco-hist.org/uploads/files/20160125/Fo%20Xiangge-Summer%20Palace.pdf',
+        'Look for four sets of eaves on the three-storey octagonal pavilion. Its 20 m granite platform raises it above the slopes of Longevity Hill. The mapped stair runs guide the approach. Step heights, brackets and colours are approximate.'],
+      ['1334','leifeng','Leifeng Pagoda',30.2338842,120.145013,229726934,'https://www.scirp.org/pdf/oalib2024%2011null_1111937.pdf',
+        'This five-storey octagonal tower is the modern replacement above the historic remains. Its silhouette rises above West Lake on Sunset Hill. The 71.679 m overall height includes the base and spire. Roof profiles and gallery details are approximate.'],
+      ['1113','chengqi','Chengqi Lou',24.6634997,117.0042755,878891273,'https://whc.unesco.org/uploads/nominations/1113.pdf#page=50',
+        'Follow the four concentric rings inward from the 73 m outer wall to the ancestral hall. Four storeys of rooms open towards shared galleries. The inner rings descend in height. Room spacing, roof pitches, openings and the central hall are approximate.'],
       ['233','qutb','Qutb Minar',28.5244171,77.1854503,369140381,'https://whc.unesco.org/en/list/233/',
         'Follow the alternating rounded and angular flutes up the lower shaft. The five storeys rise 72.5 m. The shaft narrows from 14.32 m to 2.75 m in diameter. Balcony levels, brackets and stone colours are estimates. The bands mark the positions of decorative zones without reproducing inscriptions.'],
       ['1398','qabus','Gonbad-e Qābus',37.2580933,55.1690128,328041889,'https://whc.unesco.org/en/list/1398/',
@@ -1776,6 +1793,10 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      // The southern stairs move the bounds centre 2.44 m from the tower.
+      if (slug === 'foxiang') Object.assign(placements[filename], {
+        lat: lat - 2.42/111195, lon: lon + .30/85200, bearing: -7
+      });
       catalog.get(id)?.models.push({filename,name:name + ' · architectural reconstruction',
         source,coverage,metricScale:true,grounded:true,monument:slug,
         credit:'Castalia Institute · centre © OpenStreetMap contributors · ODbL',
