@@ -1,6 +1,6 @@
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=driveway-handoff';
-import { elevationSampler } from './earth-elevation.js';
+import { elevationSampler } from './earth-elevation.js?v=elevation-parent-1';
 import { localWorldImagery } from './earth-imagery.js?v=wrap-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js';
 import { flightArc, coordinates } from './navigation-map.js';

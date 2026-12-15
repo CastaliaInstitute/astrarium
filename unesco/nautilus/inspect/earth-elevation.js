@@ -32,6 +32,17 @@ function readTile(x, y, zoom, count) {
   return tiles.get(key);
 }
 
+async function availableTile(x, y, zoom) {
+  for (let level = zoom; level >= Math.max(0, zoom - 2); level--) {
+    const scale = 2 ** (zoom - level);
+    const column = Math.floor(x / scale);
+    const row = Math.floor(y / scale);
+    const image = await readTile(column, row, level, 2 ** level);
+    if (image) return { image, scale, column, row };
+  }
+  return null;
+}
+
 export async function elevationSampler(west, south, east, north) {
   let zoom, count, x0, y0, x1, y1;
   for (zoom = 14; zoom >= 0; zoom--) {
@@ -45,16 +56,17 @@ export async function elevationSampler(west, south, east, north) {
   const pending = [];
   for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
     for (let x = Math.floor(x0); x <= Math.floor(x1); x++) {
-      pending.push(readTile(x, y, zoom, count).then(image => [`${x}/${y}`, image]));
+      pending.push(availableTile(x, y, zoom).then(tile => [`${x}/${y}`, tile]));
     }
   }
   const cache = new Map(await Promise.all(pending));
   return (lon, lat) => {
     const [x, y] = coordinates(lon, lat, count);
-    const image = cache.get(`${Math.floor(x)}/${Math.floor(y)}`);
-    if (!image) return null;
-    const column = Math.floor((x % 1 + 1) % 1 * image.width);
-    const row = Math.floor((y % 1 + 1) % 1 * image.height);
+    const tile = cache.get(`${Math.floor(x)}/${Math.floor(y)}`);
+    if (!tile) return null;
+    const { image, scale } = tile;
+    const column = clamp(Math.floor((x / scale - tile.column) * image.width), 0, image.width - 1);
+    const row = clamp(Math.floor((y / scale - tile.row) * image.height), 0, image.height - 1);
     const offset = (row * image.width + column) * 4;
     const [red, green, blue] = image.data.subarray(offset, offset + 3);
     return red * 256 + green + blue / 256 - 32768;
