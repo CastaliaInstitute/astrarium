@@ -194,6 +194,7 @@ function flightControls() {
 }
 
 function stopMotion() {
+  clearUpcoming();
   window.tourMusic?.motion(false);
   if (playlist?.control === 'simulator') {
     paused = { ...playlist, transit, holdUntil, animation, launch, loadId, time: performance.now() };
@@ -322,7 +323,7 @@ async function selectStop(id, filename, fly = true) {
   modelList.value = model.filename;
   status('Loading model…');
   try {
-    const { scene: original } = await loader.loadAsync(previews[model.filename]);
+    const { scene: original } = await loadModel(previews[model.filename]);
     if (requestId !== loadId) {
       dispose(original);
       return;
@@ -409,7 +410,44 @@ function destination(id, filename) {
     { lat: stop.latitude, lon: stop.longitude });
 }
 
+// Keep one compressed GLB ahead. Parse only after departure, avoiding
+// extra GPU allocations and model decoding during the inspection.
+let upcoming;
+function clearUpcoming() {
+  upcoming?.controller.abort();
+  upcoming = null;
+}
+
+function bufferModel(item) {
+  clearUpcoming();
+  if (!item || navigator.connection?.saveData) return;
+  const [id, filename] = item;
+  const model = modelForStop(availableModels(id), filename);
+  const url = previews[model?.filename];
+  if (!url || !url.endsWith('.glb')) return;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  const bytes = fetch(url, {signal:controller.signal, priority:'low'})
+    .then(response => response.ok ? response.arrayBuffer() : null)
+    .catch(() => null)
+    .finally(() => clearTimeout(timeout));
+  upcoming = {url, controller, bytes};
+}
+
+async function loadModel(url) {
+  if (!upcoming || upcoming.url !== url) {
+    clearUpcoming();
+    return loader.loadAsync(url);
+  }
+  const pending = upcoming;
+  upcoming = null;
+  const bytes = await pending.bytes;
+  if (!bytes) return loader.loadAsync(url);
+  return loader.parseAsync(bytes, new URL('.', new URL(url, document.baseURI)).href);
+}
+
 function beginInspection(arrival = false) {
+  if (playlist?.control === 'simulator') bufferModel(playlist.items[playlist.index + 1]);
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
@@ -562,16 +600,49 @@ function tourFrameReady() {
   document.dispatchEvent(new Event('nautilus-ready'));
 }
 
+// Keep UI at native resolution. Adjust only the 3D drawing buffer, with
+// separate thresholds for overload and recovery to avoid oscillation.
+let quality = 1, lastTick = 0, samples = 0, sampleMs = 0;
+function pixelRatio() {
+  return Math.min(devicePixelRatio, 1.25, Math.sqrt(1500000 /
+    Math.max(1, canvas.clientWidth * canvas.clientHeight))) * quality;
+}
+function adaptResolution(now) {
+  const dt = now - lastTick;
+  lastTick = now;
+  if (dt <= 0 || dt > 1500 || document.hidden) return;
+  sampleMs += dt;
+  samples++;
+  if (sampleMs < 950 || samples < 4) return;
+  const mean = sampleMs / samples;
+  samples = sampleMs = 0;
+  const next = mean > 38 ? Math.max(.55, quality - .15) :
+    mean < 21 ? Math.min(1, quality + .05) : quality;
+  if (next !== quality) {
+    quality = next;
+    renderer.setPixelRatio(pixelRatio());
+    needsRender = true;
+  }
+}
+
 function render(now) {
+  if (simulator && (transit || animation || launch?.previous != null)) adaptResolution(now);
   if (launch) {
-    const corridorReady = earth.prepareTransit(renderer, launch.flight, now, 1);
+    if (launch.waiting && !needsRender && now < launch.nextCheck) return;
+    const corridorReady = launch.elapsed >= launch.scene.liftOff ||
+      earth.prepareTransit(renderer, launch.flight, now, 1);
     if (launch.elapsed < launch.scene.liftOff && !corridorReady) {
       launch.previous = null;
       preflightStatus('Driveway terrain ready. Loading the textured departure corridor.');
+      launch.nextCheck = now + 100;
+      if (launch.waiting && !needsRender) return;
+      launch.waiting = true;
+      needsRender = false;
       launch.scene.draw(renderer, camera.aspect, launch.elapsed);
       tourFrameReady();
       return;
     }
+    launch.waiting = false;
     if (launch.elapsed < launch.scene.liftOff) preflightStatus('Preflight complete. Departure terrain is ready.');
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
     launch.previous = now;
@@ -689,11 +760,12 @@ function render(now) {
   needsRender = false;
 }
 
-async function prepareDriveway(route, validRoute, shortRoute) {
+async function prepareDriveway(route, validRoute, shortRoute, prepared) {
   preflightStatus('Checking driveway elevation and imagery.');
   try {
-    const { createDrivewayLaunch } = await import('./driveway-launch.js?v=preflight-2');
-    const scene = await createDrivewayLaunch();
+    const scene = prepared ? await prepared :
+      await (await import('./driveway-launch.js?v=frustum-1')).createDrivewayLaunch();
+    if (scene.error) throw scene.error;
     if (playlist !== route) {
       scene.dispose();
       return;
@@ -706,6 +778,7 @@ async function prepareDriveway(route, validRoute, shortRoute) {
     if (validRoute) navigation.setRoute([scene.from, ...stops.map(stop => destination(String(stop.id)))], shortRoute.distanceKm);
     const arc = flightArc(scene.from, to);
     const departure = earth.drivewayPose(scene.from, scene.handoff);
+    bufferModel(route.items[route.index]);
     launch = { scene, flight: { arc, distance: arc.angle / Math.PI, departure }, elapsed: 0, previous: null };
     flightControls();
   } catch (error) {
@@ -827,13 +900,13 @@ $('resume').addEventListener('click', () => {
 
 async function start() {
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !simulator, powerPreference: simulator ? 'high-performance' : 'default' });
   } catch {
     status('This browser could not start the 3D viewer.');
     return;
   }
   const resize = () => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(simulator ? pixelRatio() : Math.min(devicePixelRatio, 1.5));
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
@@ -843,6 +916,15 @@ async function start() {
   resize();
   renderer.setAnimationLoop(render);
   status('Loading tour stops…');
+  const prepared = simulator && window.departureScene;
+  delete window.departureScene;
+  // A slow catalog should not keep the already textured launch scene hidden.
+  if (prepared) prepared.then(scene => {
+    if (scene.error || catalog || !firstFrame) return;
+    scene.draw(renderer, camera.aspect, 0);
+    needsRender = false;
+    tourFrameReady();
+  });
   const loadJson = async url => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(response.status);
@@ -890,7 +972,7 @@ async function start() {
     });
     playlist = { control: 'simulator', items, index: found ? items.findIndex(([id]) => id === requested) : 0 };
     if (!found) {
-      await prepareDriveway(playlist, validRoute, shortRoute);
+      await prepareDriveway(playlist, validRoute, shortRoute, prepared);
       return;
     }
     if (validRoute) {
@@ -905,4 +987,12 @@ async function start() {
   }
   await selectStop(initial, found ? undefined : DEMO[0][1]);
 }
-start().catch(() => status('The tour catalog could not load. Reload the page to try again.'));
+start().catch(() => {
+  const message = 'The tour catalog could not load. Reload the page to try again.';
+  status(message);
+  if (simulator) {
+    $('tour-startup').hidden = false;
+    $('startup-message').textContent = message;
+    $('restart-tour').hidden = false;
+  }
+});

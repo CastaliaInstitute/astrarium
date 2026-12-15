@@ -9,12 +9,25 @@ const duration = 8;
 const liftOff = 2.2;
 const base = new URL('/lcars/', location.origin);
 
-export async function createDrivewayLaunch() {
+export async function createDrivewayLaunch(rasters) {
   const assets = Object.fromEntries(Object.entries(monumentDriveway.terrain).map(([key, value]) =>
     [key, typeof value === 'string' ? new URL(value, base).href : value]));
   assets.dem = new URL('./driveway/dem.tif', import.meta.url).href;
   assets.aerial = new URL('./driveway/aerial.jpg', import.meta.url).href;
-  const terrain = await loadLandingTerrain(monumentDriveway, AbortSignal.timeout(45000), assets);
+  const urls = [];
+  if (rasters) {
+    for (const [i, key] of ['dem', 'aerial', 'cover'].entries()) {
+      if (!rasters[i]) continue;
+      assets[key] = URL.createObjectURL(rasters[i]);
+      urls.push(assets[key]);
+    }
+  }
+  let terrain;
+  try {
+    terrain = await loadLandingTerrain(monumentDriveway, AbortSignal.timeout(45000), assets);
+  } finally {
+    urls.forEach(url => URL.revokeObjectURL(url));
+  }
   const bearing = THREE.MathUtils.degToRad(monumentDriveway.bearing);
   const forward = new THREE.Vector3(Math.sin(bearing), 0, -Math.cos(bearing));
   const ground = terrain.ground(0, 0);
@@ -56,6 +69,45 @@ export async function createDrivewayLaunch() {
     camera.updateProjectionMatrix();
   }
 
+  // Woodland batches span the whole terrain, so Three's per-mesh culling
+  // alone submits thousands of trees behind the camera. Pack visible rows
+  // from immutable transforms, keeping each instance's tint with it.
+  const trees = [];
+  terrain.group.traverse(mesh => {
+    if (!mesh.isInstancedMesh) return;
+    mesh.computeBoundingSphere();
+    mesh.geometry.computeBoundingSphere();
+    const matrix = new THREE.Matrix4();
+    const bounds = Array.from({length: mesh.count}, (_, i) => {
+      mesh.getMatrixAt(i, matrix);
+      return mesh.geometry.boundingSphere.clone().applyMatrix4(matrix);
+    });
+    const buffers = [mesh.instanceMatrix, mesh.instanceColor].filter(Boolean).map(attribute => ({
+      attribute, source: attribute.array.slice(),
+    }));
+    trees.push({mesh, bounds, buffers});
+  });
+  const clip = new THREE.Matrix4();
+  const frustum = new THREE.Frustum();
+  function cullTrees() {
+    camera.updateMatrixWorld();
+    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(clip);
+    for (const {mesh, bounds, buffers} of trees) {
+      let n = 0;
+      for (let i = 0; i < bounds.length; i++) {
+        if (!frustum.intersectsSphere(bounds[i])) continue;
+        for (const {attribute, source} of buffers) {
+          const size = attribute.itemSize;
+          attribute.array.set(source.subarray(i * size, (i + 1) * size), n * size);
+        }
+        n++;
+      }
+      mesh.count = n;
+      for (const {attribute} of buffers) attribute.needsUpdate = true;
+    }
+  }
+
   positionCamera(1, duration);
   const handoff = {
     eye: camera.position.clone(), aim: aim.clone(), ship: ship.position.clone(),
@@ -65,6 +117,7 @@ export async function createDrivewayLaunch() {
     duration, from, liftOff, handoff,
     draw(renderer, aspect, elapsed) {
       positionCamera(aspect, elapsed);
+      cullTrees();
       renderer.render(scene, camera);
     },
     dispose: () => terrain.dispose(),

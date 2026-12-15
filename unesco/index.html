@@ -4,6 +4,46 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="modulepreload" href="inspect.js?v=smooth-start-1">
+  <link rel="modulepreload" href="/lcars/vendor/three.module.js">
+  <link rel="modulepreload" href="/lcars/vendor/three.core.js">
+  <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
+  <link rel="preload" as="fetch" crossorigin href="models.json">
+  <link rel="preload" as="fetch" crossorigin href="anchors.json">
+  <script>
+    // Fetch the departure scene alongside the viewer, without delaying direct site links.
+    if (!new URLSearchParams(location.search).get('site')) {
+      // Only the three first-party launch rasters are kept across visits.
+      // Bump the revision when publishing replacement terrain.
+      const revision = 'driveway-1';
+      const cache = (async () => {
+        try { return await caches.open('unesco-launch'); } catch { return null; }
+      })();
+      async function openingRaster(path, bytes) {
+        const url = new URL(path, document.baseURI);
+        url.searchParams.set('rev', revision);
+        const store = await cache;
+        const cached = await store?.match(url).catch(() => null);
+        if (cached) {
+          const blob = await cached.blob().catch(() => null);
+          if (blob?.size === bytes) return blob;
+        }
+        const response = await fetch(url, {signal:AbortSignal.timeout(30000)});
+        if (!response.ok) throw new Error('Launch terrain unavailable');
+        const blob = await response.blob();
+        if (blob.size === bytes) store?.put(url, new Response(blob)).catch(() => {});
+        return blob;
+      }
+      const rasters = Promise.all([
+        openingRaster('driveway/dem.tif', 1657935),
+        openingRaster('driveway/aerial.jpg', 418773),
+        openingRaster('/lcars/earth-landing/monument/woodland.png', 39891).catch(() => null),
+      ]).catch(() => null);
+      window.departureScene = import('./driveway-launch.js?v=frustum-1')
+        .then(async module => module.createDrivewayLaunch(await rasters))
+        .catch(error => ({ error }));
+    }
+  </script>
   <title>Nautilus · Model flybys</title>
   <link rel="stylesheet" href="inspect.css?v=unesco-blue">
   <link rel="stylesheet" href="/lcars/saucer-displays.css?v=3">
@@ -11,10 +51,10 @@
 <style>
 #tour-startup:not([hidden]) {
   position:fixed;inset:0;z-index:1;display:grid;place-items:center;text-align:center;
-  background:linear-gradient(#05192b77,#031828e8),#082a43 url(../earth.jpg) center/cover;
+  background:linear-gradient(#03578018,#06538640),#429ac2 url(../earth.jpg) center/cover;
   color:white;font:16px/1.45 system-ui,sans-serif;
 }
-#tour-startup div { max-width:min(420px,75vw);padding:16px }
+#tour-startup div { max-width:min(420px,75vw);padding:16px;background:#053453de;border-radius:18px }
 #tour-startup h2 { color:white;font:normal clamp(26px,5vw,42px)/1.12 Georgia,serif;margin:0 }
 #tour-startup p { color:#e2f5ff;margin:16px 0 }
 #tour-startup a:not([hidden]) { color:#a8e6ff;display:inline-block;padding:6px }
@@ -207,7 +247,7 @@
 })();
 </script>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=fossil-close-1"></script>
+<script type="module" src="inspect.js?v=smooth-start-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=music-default-1"></script>
 </body>
 </html>
