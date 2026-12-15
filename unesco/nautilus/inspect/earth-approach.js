@@ -1,6 +1,6 @@
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js?v=level-1';
+import { createNautilusEscort } from './nautilus-escort.js?v=horizon-2';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=landscape-1';
 import { localWorldImagery } from './earth-imagery.js?v=landscape-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=landscape-1';
@@ -530,7 +530,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     distantCamera.aspect = aspect;
     distantCamera.fov = weight ? lerp(38, departure.fov, weight) : 38;
     distantCamera.position.copy(eye);
-    distantCamera.up.copy(position);
+    const localUp = eye.clone().normalize();
+    distantCamera.up.copy(localUp);
+    // An uphill endpoint can otherwise aim the camera into the underside of the hull.
+    const sight = aim.clone().sub(eye);
+    const horizontal = sight.clone().projectOnPlane(localUp).length();
+    const rise = sight.dot(localUp) + horizontal * .18;
+    if (rise > 0) aim.addScaledVector(localUp, -rise);
     distantCamera.lookAt(aim);
     distantCamera.updateProjectionMatrix();
     pin.visible = ring.visible = false;

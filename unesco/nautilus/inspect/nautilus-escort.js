@@ -27,6 +27,7 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
   const axis = new THREE.Vector3(0, -1, 0);
   const up = new THREE.Vector3();
   const heading = new THREE.Vector3();
+  const course = new THREE.Vector3();
   const side = new THREE.Vector3();
   const orientation = new THREE.Matrix4();
   const direction = new THREE.Vector3();
@@ -94,6 +95,13 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
       if (direction.lengthSq() < 1e-6) direction.copy(heading).projectOnPlane(up);
       if (direction.lengthSq() < 1e-6) {
         direction.setFromMatrixColumn(camera.matrixWorld, 0).cross(up).negate();
+      }
+      // Hold a steady chase view through steep descents and near-vertical approaches.
+      if (globe) {
+        course.setFromMatrixColumn(camera.matrixWorld, 0).cross(up).negate().normalize();
+        const turn = Math.atan2(side.crossVectors(course, direction).dot(up), course.dot(direction));
+        const chaseTurn = THREE.MathUtils.clamp(turn, -.12, .12);
+        direction.copy(course).applyAxisAngle(up, THREE.MathUtils.lerp(chaseTurn, turn, placement?.weight ?? 0));
       }
       heading.copy(direction).normalize();
       direction.copy(heading).addScaledVector(up, pitch).normalize();
