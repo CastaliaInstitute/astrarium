@@ -1140,6 +1140,12 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     pose.elevation = 1.04 + .33 * close;
     pose.distance = THREE.MathUtils.lerp(4.7, proximity * Math.max(1, .72 / camera.aspect), close);
     aim.multiplyScalar(1 - close);
+  } else if (asset?.userData.monument === 'ishtar') {
+    const close = inspect * (1 - depart);
+    pose.azimuth = Math.PI + .72 - 1.49 * pass;
+    pose.distance = THREE.MathUtils.lerp(3.65, 1.94, close) * Math.max(1, .71 / camera.aspect);
+    pose.elevation = .69 - .56 * close;
+    aim.set(0, -.04 * close, -.46 * close);
   } else if (asset?.userData.monument === 'olympia') {
     const close = inspect * (1 - depart);
     pose.azimuth = 1.68 - 1.48 * pass;
@@ -1800,6 +1806,8 @@ async function start() {
       licenseUrl: 'https://www.openstreetmap.org/copyright',
     });
     for (const [id,slug,name,lat,lon,way,source,coverage] of [
+      ['278','ishtar','Ishtar Gate of Babylon',32.543643,44.422480,1229757668,'https://history.babyloniantwins.com/records-site/records/ishtar_gatehouses',
+        'Historical exterior aligned to the Processional Way. Look through the smaller gate towards the taller inner gate across the open court. The tower widths and projections follow excavation records. Heights, colours and animal motifs are interpretive. The lion in Science comes from the wider ceremonial setting.'],
       ['517','olympia','Temple of Zeus at Olympia',37.637928,21.63031,146770889,'https://www.fhw.gr/olympics/ancient/en/topo_templeofzeus.html',
         'Historical exterior on the temple ruins. Count six Doric columns across each end and thirteen along each flank. The 10.53 m columns taper towards their capitals. Roof pitch, colours and cell walls are interpretive. The pediment sculptures are omitted.'],
       ['880','foxiang','Tower of Buddhist Incense',39.9978268,116.2679821,43977851,'https://www.unesco-hist.org/uploads/files/20160125/Fo%20Xiangge-Summer%20Palace.pdf',
@@ -1818,6 +1826,7 @@ async function start() {
       const filename = slug + '-' + id + '.glb';
       previews[filename] = 'surfaces/' + filename;
       placements[filename] = {lat,lon,basis:'Mapped footprint · OpenStreetMap way ' + way};
+      if (slug === 'ishtar') placements[filename].bearing = -14;
       if (slug === 'olympia') placements[filename].bearing = -7.3;
       // The southern stairs move the bounds centre 2.44 m from the tower.
       if (slug === 'foxiang') Object.assign(placements[filename], {
