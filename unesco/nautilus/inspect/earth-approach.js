@@ -187,7 +187,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const segments = anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
@@ -229,7 +229,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   function* applyHeights(grid, anchor, global, local, survey, modelMetres, y) {
     const { geometry, positions, uv, west, south, eastBound, northBound } = grid;
     const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
-    const centre = sample(anchor.lon, anchor.lat);
+    // At an overhang the airborne surface follows the rim, not the inhabited ledge.
+    const centre = anchor.ledgeMetres ?? sample(anchor.lon, anchor.lat);
     if (!Number.isFinite(centre)) return false;
     // Keep the datum on this mesh, including meshes built for a future stop.
     // A scan uses the sampled centre even when its anchor has an elevation.
@@ -245,7 +246,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       if (survey?.terrain) {
         const x = positions.getX(i), z = positions.getZ(i);
         const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
-        strength = smoothstep(margin, 0, 1.65);
+        strength = smoothstep(margin, 0, anchor.surveyGround ? .38 : 1.65);
       }
       // Terrestrial crops have approximate vertical registration. Anchor their floor
       // to the local DEM centre so datum differences cannot create a surrounding ridge.

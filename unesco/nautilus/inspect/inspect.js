@@ -1,9 +1,10 @@
+import { southwest } from './surfaces/southwest.js?v=1';
 import { landforms } from './surfaces/landforms.js?v=2';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=datum-1';
+import { createEarthApproach } from './earth-approach.js?v=3dep-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -615,7 +616,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   const specimen = Boolean(model?.specimen);
   // Fade distant terrain into the horizon before the edge of the local map.
   // Only use the daylight horizon for the metric, outdoor reconstructions.
-  const daylight = simulator && (model?.grounded || model?.douro || Number.isFinite(anchor?.viewAngle));
+  const daylight = simulator && (model?.grounded || model?.douro || anchor?.surveyGround || Number.isFinite(anchor?.viewAngle));
   scene.background.set(specimen ? 0x1b252d : daylight ? 0xb9d4e0 : 0x07111b);
   scene.fog = daylight ? new THREE.Fog(scene.background, 5, 10) : null;
   $('coverage').textContent = caveCeiling
@@ -1940,7 +1941,15 @@ async function start() {
         model.credit += ' · Triangulated scan with filtered survey colours · CC BY-NC-SA 4.0';
         model.coverage = 'Partial reconstruction from a terrestrial laser scan. Survey colours are filtered and gaps interpolated. Placement is approximate.';
         if (model.alcove) model.coverage += " The ledge, upper rock infill and dark recess behind the masonry are illustrative.";
-        if (model.alcove) model.inspectionSector = {azimuth: -1.57, sweep: .34};
+        if (model.alcove) {
+          model.inspectionSector = {azimuth: -1.57, sweep: .34};
+          // Open Heritage 3D 5vwp-yh91 boundingBox.min[2] + the crop offset.
+          // Its occupation surface is 3.54 m above the cropped floor.
+          const site = placements[model.filename];
+          Object.assign(site, {surveyGround:true, elevationGrid:southwest.spruce,
+            ledgeMetres:2077.255 + 11.497 + 3.54});
+          model.credit += ' · Surrounding terrain from USGS 3DEP, 1 m';
+        }
       }
     }
   }
@@ -1958,6 +1967,10 @@ async function start() {
       placements[north.filename] = {lat: 36.439540, lon: -105.545063, bearing: .37,
         basis: 'Approximate alignment to plaza buildings'};
       north.plazaFace = true;
+      for (const item of pueblo.models.filter(m => m.scanSurface && placements[m.filename])) {
+        Object.assign(placements[item.filename], {surveyGround:true, elevationGrid:southwest.taos});
+        item.credit += ' · Surrounding terrain from USGS 3DEP, 1 m';
+      }
       north.coverage = 'The stepped adobe terraces of Hlauuma face south across the plaza. This partial surface uses the Open Heritage 3D laser survey at approximately 7.7 cm nominal spacing. Survey colours are filtered. Roofs and rear walls have gaps and the map alignment is approximate.';
     }
   }
