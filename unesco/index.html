@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=forest-1">
+  <link rel="modulepreload" href="inspect.js?v=cave-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -199,13 +199,53 @@
             <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
           </p>
           <details class="science-specimens" data-specimen-site="150" hidden>
-            <summary>Mammoth Cave · Historic Entrance</summary>
+            <summary>Mammoth Cave · Underground</summary>
             <figure>
               <a href="specimens/mammoth-entrance.jpg" target="_blank" rel="noopener">
                 <img src="specimens/mammoth-entrance.jpg" loading="lazy" decoding="async" alt="Staircase descending beneath the forest into the historic entrance of Mammoth Cave">
               </a>
               <figcaption>Follow the staircase below the forest floor. This is the largest natural opening into the Mammoth Cave system.
                 <a href="https://www.nps.gov/places/mammoth-cave-historic-entrance.htm">Deb Spillman · National Park Service</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/mammoth-violet-3200.webp" target="_blank" rel="noopener">
+                <img src="specimens/mammoth-violet-3200.webp" srcset="specimens/mammoth-violet-1600.webp 1600w, specimens/mammoth-violet-3200.webp 3200w" sizes="(max-width: 640px) 480px, 2048px" loading="lazy" decoding="async" alt="Columns and hanging stalactites in Violet City">
+              </a>
+              <figcaption>In Violet City, follow the stone from ceiling to floor. A column forms when a stalactite and a stalagmite grow together.
+                <a href="https://www.nps.gov/maca/learn/nature/stalactites-stalagmites-and-cave-formations.htm">Jackie Wheet · National Park Service</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/mammoth-flower.jpg" target="_blank" rel="noopener">
+                <img src="specimens/mammoth-flower.jpg" loading="lazy" decoding="async" alt="Curving white gypsum crystals in Mammoth Cave">
+              </a>
+              <figcaption>Look closely at the curling crystals in the New Discovery section. These gypsum flowers grow as mineral-rich water evaporates.
+                <a href="https://www.nps.gov/maca/learn/nature/stalactites-stalagmites-and-cave-formations.htm">Thomas DiGiovannangelo · National Park Service</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/mammoth-cladodus-3200.webp" target="_blank" rel="noopener">
+                <img src="specimens/mammoth-cladodus-3200.webp" srcset="specimens/mammoth-cladodus-1600.webp 1600w, specimens/mammoth-cladodus-3200.webp 3200w" sizes="(max-width: 640px) 480px, 2048px" loading="lazy" decoding="async" alt="A fossil shark tooth beside a scale on the cave wall">
+              </a>
+              <figcaption>This Cladodus tooth is still embedded in the cave wall. It records the sea that covered Kentucky long before the cave formed.
+                <a href="https://www.nps.gov/maca/learn/nature/fossils.htm">National Park Service</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/mammoth-jaw.jpg" target="_blank" rel="noopener">
+                <img src="specimens/mammoth-jaw.jpg" loading="lazy" decoding="async" alt="Fossil shark jaw and teeth in limestone with a ruler for scale">
+              </a>
+              <figcaption>Follow the curved outline of the lower jaw of Saivodus striatus. The scale beside the teeth helps reveal the size of this ancient shark.
+                <a href="https://www.nps.gov/articles/000/the-ghosts-of-ancient-sharks-at-mammoth-cave-national-park.htm">JP Hodnett · National Park Service</a>
+              </figcaption>
+            </figure>
+            <figure>
+              <a href="specimens/mammoth-bear.jpg" target="_blank" rel="noopener">
+                <img src="specimens/mammoth-bear.jpg" loading="lazy" decoding="async" alt="Short-faced bear jaw with teeth and a museum label">
+              </a>
+              <figcaption>The jaw of a giant short-faced bear came from deep in the Proctor section. A sinkhole that has since closed may explain how the bear entered.
+                <a href="https://www.nps.gov/maca/learn/nature/fossils.htm">National Park Service</a>
               </figcaption>
             </figure>
           </details>
@@ -899,13 +939,13 @@
   <header>
     <strong id="plate-title"></strong>
     <button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button>
-    <button data-next>Next</button><button data-pause>Pause</button><button data-close>Close</button>
+    <button data-prev aria-label="Previous photograph">Back</button><button data-next>Next</button><button data-pause>Pause</button><button data-close>Close</button>
   </header>
   <div class="plate-stage"></div>
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=forest-1"></script>
+<script type="module" src="inspect.js?v=cave-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">

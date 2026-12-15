@@ -7,7 +7,7 @@ import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=2';
 import { landforms } from './surfaces/landforms.js?v=5';
-import { createFossilViewer } from './fossils.js?v=specimens-2';
+import { createFossilViewer } from './fossils.js?v=cave-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
@@ -2504,7 +2504,7 @@ async function start() {
       ['354','glacier-wild-goose-island-usgs-terrain-1m.glb',0,140,
         'Wild Goose Island in Saint Mary Lake. The USGS grid treats this islet as water. Its shoreline and spot elevation come from OpenStreetMap, with an approximate slope to the lake.'],
       ['150','mammoth-cave-historic-entrance-usgs-terrain-1m.glb',237,330,
-        'Follow the wooded hollow by the historic entrance to Mammoth Cave. This surface survey shows the ground above the cave.'],
+        'Follow the wooded hollow by the historic entrance to Mammoth Cave. Open the underground photographs in Science to inspect the formations and fossils below.'],
     ]) {
       const model = catalog.get(id)?.models.find(item => item.filename === filename);
       if (!model || !placements[filename]) continue;

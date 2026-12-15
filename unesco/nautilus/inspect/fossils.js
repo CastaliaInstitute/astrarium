@@ -4,6 +4,7 @@ export function createFossilViewer() {
   if (!dialog) return;
   const find = selector => dialog.querySelector(selector);
   const stage = find('.plate-stage'), caption = find('figcaption');
+  const previous = find('[data-prev]');
   const next = find('[data-next]'), pause = find('[data-pause]');
   let plates = [], title, index, timer, done, scale, x, y, drag, image, inspected;
   // Warm only the upcoming stop. Request decoding at site selection.
@@ -53,7 +54,9 @@ export function createFossilViewer() {
     caption.replaceChildren(...Array.from(plate.caption.childNodes, node => node.cloneNode(true)));
     caption.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
     find('strong').textContent = title + (plates.length > 1 ? ' · ' + (i + 1) + ' / ' + plates.length : '');
-    next.hidden = plates.length < 2;
+    caption.scrollTop = 0;
+    previous.hidden = next.hidden = plates.length < 2;
+    previous.disabled = next.disabled = false;
     transform();
     if (play) {
       pause.textContent = 'Pause';
@@ -83,12 +86,22 @@ export function createFossilViewer() {
   });
   find('[data-close]').onclick = () => dialog.close();
   pause.onclick = () => timer ? stop() : show(index, true);
-  next.onclick = () => {
+  async function move(step) {
     stop();
-    const i = (index + 1) % plates.length;
-    if (plates[i].ready) show(i, false);
-    else window.open(plates[i].image.currentSrc || plates[i].image.src, '_blank', 'noopener');
-  };
+    const current=image;
+    const sequence=plates;
+    previous.disabled = next.disabled = true;
+    for(let n=1;n<sequence.length;n++){
+      const i=(index+n*step+sequence.length)%sequence.length;
+      const plate=sequence[i];
+      if(!plate.ready)await plate.decoded;
+      if(!dialog.open || sequence!==plates || image!==current)return;
+      if(plate.ready)return show(i,false);
+    }
+    previous.disabled = next.disabled = false;
+  }
+  previous.onclick = () => move(-1);
+  next.onclick = () => move(1);
   find('[data-in]').onclick = () => zoom(1.5);
   find('[data-out]').onclick = () => zoom(1 / 1.5);
   caption.onclick = stop;
@@ -126,7 +139,7 @@ export function createFossilViewer() {
         const cached = upcoming.get(link.href);
         const picture = cached && (!cached.complete || cached.naturalWidth) ? cached : request(link);
         const item = { image: picture, caption: figure.querySelector('figcaption'), ready: false };
-        picture.decode().then(() => { item.ready = true; }).catch(() => {});
+        item.decoded = picture.decode().then(() => { item.ready = true; }).catch(() => {});
         link.onclick = event => { if (open(i)) event.preventDefault(); };
         return item;
       });
