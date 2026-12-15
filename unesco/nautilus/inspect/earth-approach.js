@@ -197,7 +197,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
     const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = survey?.regionalGround ? 512 : anchor.elevationGrid ? 256 : 64;
+    const segments = survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     const geometry = new THREE.PlaneGeometry(span, span, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
@@ -292,35 +292,48 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         ? Promise.resolve(buffered?.elevation).then(sample => sample ||
           (current === request ? regionalElevationSampler(anchor.elevationGrid).catch(() => null) : null))
         : null;
-      Promise.all([elevationSampler(west, south, eastBound, northBound), regional]).then(([global, local]) => {
+      // A temporary network failure must not leave a direct visit or arrival
+      // waiting forever on an already settled elevation request.
+      let delay = 1500;
+      function retry() {
+        if (current !== request || ground.userData.hasElevation) return;
+        setTimeout(loadHeights, delay);
+        delay = Math.min(30000, delay * 2);
+      }
+      function loadHeights() {
         if (current !== request) return;
-        const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
-        const centre = sample(anchor.lon, anchor.lat);
-        if (centre === null) return;
-        for (let i = 0; i < positions.count; i++) {
-          const lon = lerp(west, eastBound, uv.getX(i));
-          const lat = lerp(south, northBound, uv.getY(i));
-          const height = sample(lon, lat);
-          if (height === null) continue;
-          let strength = 1;
-          if (survey?.terrain) {
-            const x = positions.getX(i), z = positions.getZ(i);
-            const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
-            strength = smoothstep(margin, 0, 1.65);
+        if (delay > 1500 && !navigator.onLine) return retry();
+        Promise.all([elevationSampler(west, south, eastBound, northBound), regional]).then(([global, local]) => {
+          if (current !== request) return;
+          const sample = local ? (lon, lat) => local(lon, lat, global(lon, lat)) : global;
+          const centre = sample(anchor.lon, anchor.lat);
+          if (!Number.isFinite(centre)) return retry();
+          for (let i = 0; i < positions.count; i++) {
+            const lon = lerp(west, eastBound, uv.getX(i));
+            const lat = lerp(south, northBound, uv.getY(i));
+            const height = sample(lon, lat);
+            if (height === null) continue;
+            let strength = 1;
+            if (survey?.terrain) {
+              const x = positions.getX(i), z = positions.getZ(i);
+              const margin = Math.max(survey.min.x - x, x - survey.max.x, survey.min.z - z, z - survey.max.z);
+              strength = smoothstep(margin, 0, 1.65);
+            }
+            // Terrestrial crops have approximate vertical registration. Anchor their floor
+            // to the local DEM centre so datum differences cannot create a surrounding ridge.
+            const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
+              ? (height - anchor.elevationMetres) / modelMetres - y
+              : (height - centre) / modelMetres;
+            positions.setY(i, positions.getY(i) + elevationOffset * strength);
           }
-          // Terrestrial crops have approximate vertical registration. Anchor their floor
-          // to the local DEM centre so datum differences cannot create a surrounding ridge.
-          const elevationOffset = !survey?.scanSurface && Number.isFinite(anchor.elevationMetres)
-            ? (height - anchor.elevationMetres) / modelMetres - y
-            : (height - centre) / modelMetres;
-          positions.setY(i, positions.getY(i) + elevationOffset * strength);
-        }
-        positions.needsUpdate = true;
-        geometry.computeVertexNormals();
-        ground.userData.hasElevation = true;
-        ground.userData.hasRegionalElevation = Boolean(local);
-        onTextureReady();
-      }).catch(() => {});
+          positions.needsUpdate = true;
+          geometry.computeVertexNormals();
+          ground.userData.hasElevation = true;
+          ground.userData.hasRegionalElevation = Boolean(local);
+          onTextureReady();
+        }).catch(retry);
+      }
+      loadHeights();
     }
     function useImagery(imagery, provider) {
       if (current !== request || (ground.userData.imagery === 'esri' && provider === 'eox')) {

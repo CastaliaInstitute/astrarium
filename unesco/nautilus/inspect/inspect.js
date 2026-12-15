@@ -2,7 +2,7 @@ import { createFossilViewer } from './fossils.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=corridor-1';
+import { createEarthApproach } from './earth-approach.js?v=detail-world-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=horizon-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -204,11 +204,11 @@ function availableModels(id) {
     (!simulator || ((!model.points || model.triangles) && !pointOnlyPreviews.has(model.filename))));
 }
 
-function urbanImagery(lat, lon, model) {
+function siteImagery(lat, lon, model, span) {
   // Match the inset to the survey footprint and keep the request within six tiles per side.
   const terrain = model?.terrain;
   const surveySpan = Math.max(...(terrain?.window?.slice(2) || [0])) * (terrain?.resolutionMeters || 0);
-  const desired = model?.scanSurface ? 180 : Math.max(380, Math.min(2400, surveySpan));
+  const desired = !model ? (span || 820) : model.scanSurface ? 180 : Math.max(380, Math.min(2400, surveySpan));
   const circumference = 40075017 * Math.cos(THREE.MathUtils.degToRad(lat));
   const zoom = Math.min(19, Math.floor(Math.log2(5.8 * circumference / desired)));
   const dy = 4.96 * circumference / (2 ** zoom) / (2 * 111195);
@@ -216,28 +216,39 @@ function urbanImagery(lat, lon, model) {
   return { west: lon - dx, south: lat - dy, east: lon + dx, north: lat + dy, tiled: true };
 }
 
-const urbanPlacements = new Map();
+// Flight targets inside extensive properties. Preserve the catalog reference
+// point and prefer the survey origin whenever a registered model is available.
+const landmarks = {
+  '64': [17.221944, -89.622778, 'Temple I and the Great Plaza', 420], // en.wikipedia.org/wiki/Tikal_Temple_I
+  '252': [27.1751, 78.0421, 'Taj Mahal mausoleum', 410], // Agra Metro Heritage Impact Assessment, p. 31
+  '274': [-13.16333, -72.54556, 'Machu Picchu citadel', 670], // en.wikipedia.org/wiki/Machu_Picchu
+  '326': [30.32208, 35.45154, 'Al-Khazneh and the Siq', 380], // en.wikipedia.org/wiki/Al-Khazneh
+  '668': [13.4125, 103.86667, 'Angkor Wat', 1100], // en.wikipedia.org/wiki/Angkor_Wat
+  '715': [-27.12583, -109.27694, 'Ahu Tongariki', 320], // en.wikipedia.org/wiki/Ahu_Tongariki
+  '38': [35.29639, 10.70694, 'Amphitheatre of El Jem', 380],
+};
+const detailPlacements = new Map();
 
 function sitePlacement(id, model, stop) {
   const survey = simulator && catalog.get(id)?.models.find(candidate =>
     (candidate.points || pointOnlyPreviews.has(candidate.filename)) && anchors[candidate.filename]);
   const object = !model && simulator && catalog.get(id)?.models.find(item =>
     objectViews[item.filename] && previews[item.filename]);
-  const placement = anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename];
+  const focus = simulator && !model && landmarks[id];
+  const placement = focus ? {lat: focus[0], lon: focus[1], basis: focus[2], span: focus[3]} :
+    anchors[model?.filename] || (survey && anchors[survey.filename]) || anchors[object?.filename];
   const valid = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
     Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const location = valid(placement?.lat, placement?.lon) ? placement :
     valid(stop?.latitude, stop?.longitude) && { lat: stop.latitude, lon: stop.longitude, basis: 'UNESCO tour reference' };
   if (!simulator || !location || location.regionalImagery || Math.abs(location.lat) > 84 ||
       Math.abs(location.lon) > 179.9 || model?.specimen) return location;
-  const urban = /\b(city|cities|town|urban|historic cent(?:re|er)|cathedral|palace|abbey|metropolis|medina|venice|paris|rome|florence|london|prague|vienna)\b/i;
-  if (!object && !model?.scanSurface && !location.cityDatum && !urban.test(stop?.name)) return location;
   // Reuse the same object so the arrival consumes the imagery fetched on the preceding leg.
   const key = id + '/' + (model?.filename || '');
-  if (!urbanPlacements.has(key)) {
-    urbanPlacements.set(key, { ...location, regionalImagery: urbanImagery(location.lat, location.lon, model) });
+  if (!detailPlacements.has(key)) {
+    detailPlacements.set(key, { ...location, regionalImagery: siteImagery(location.lat, location.lon, model, location.span) });
   }
-  return urbanPlacements.get(key);
+  return detailPlacements.get(key);
 }
 
 function modelForStop(models, filename) {
@@ -303,9 +314,13 @@ cityButton?.addEventListener('click', async () => {
   }
 });
 
+const streetInspections = {
+  '426': { name: 'Westminster Bridge', point: '51.50104,-0.12341', heading: 237, pitch: 18, fov: 76 },
+  '326': { name: 'the Treasury forecourt', point: '30.32222,35.45178', heading: 177, pitch: 26, fov: 96 },
+};
 const streetButton = $('street-view');
-let startBridgeView;
-let bridgeActive = false;
+let startStreetInspection;
+let streetInspectionActive = false;
 if (simulator && streetButton) {
   const panel = $('street-panel');
   const panorama = $('street-panorama');
@@ -318,26 +333,26 @@ if (simulator && streetButton) {
     stay.hidden = true;
   }
   stay.addEventListener('click', cancelReturn);
-  startBridgeView = () => {
+  startStreetInspection = () => {
     if (!navigator.onLine || !panel.hidden) return;
-    bridgeActive = true;
+    streetInspectionActive = true;
     streetButton.click();
     stay.hidden = false;
     autoReturn = setTimeout(() => close.click(), 24000);
   };
   streetButton.addEventListener('click', () => {
     if (!anchor || !navigator.onLine) return;
-    resumeFlight = !bridgeActive && Boolean(playlist);
-    if (!bridgeActive) stopMotion();
+    resumeFlight = !streetInspectionActive && Boolean(playlist);
+    if (!streetInspectionActive) stopMotion();
     const point = stopList.value === '1185' ? '51.21838,4.39835' : [anchor.lat, anchor.lon].join(',');
     const params = new URLSearchParams({ key: mapsKey, location: point, radius: '150' });
-    if (stopList.value === '426') {
-      // The bridge is a public vantage point. The property centroid lies inside the complex.
-      params.set('location', '51.50104,-0.12341');
+    const view = streetInspections[stopList.value];
+    if (view) {
+      params.set('location', view.point);
       params.set('radius', '30');
-      params.set('heading', '237');
-      params.set('pitch', '18');
-      params.set('fov', '76');
+      params.set('heading', view.heading);
+      params.set('pitch', view.pitch);
+      params.set('fov', view.fov);
     }
     if (stopList.value === '1185') params.set('heading', '260');
     panel.hidden = false;
@@ -346,7 +361,7 @@ if (simulator && streetButton) {
   });
   $('street-close').addEventListener('click', () => {
     cancelReturn();
-    bridgeActive = false;
+    streetInspectionActive = false;
     panel.hidden = true;
     panorama.src = 'about:blank';
     if (resumeFlight && paused) $('resume').click();
@@ -468,7 +483,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   earth.locate(anchor);
   if (streetButton) {
     streetButton.hidden = !anchor;
-    streetButton.textContent = id === '426' ? 'Street View from Westminster Bridge' : 'Street View nearby';
+    streetButton.textContent = streetInspections[id] ? 'Street View from ' + streetInspections[id].name : 'Street View nearby';
   }
   if (cityButton) cityButton.hidden = true;
   if (stop) navigation?.atStop(stop, anchor, constructionDates[id]);
@@ -720,7 +735,7 @@ function beginInspection(arrival = false) {
   window.tourMusic?.select(stopList.value);
   window.tourMusic?.motion(true);
   navigation?.arrive(anchor);
-  if (playlist?.control === 'simulator' && stopList.value === '426') startBridgeView?.();
+  if (playlist?.control === 'simulator' && streetInspections[stopList.value]) startStreetInspection?.();
   if (projectorControl && projection) projectorControl.disabled = false;
   if (asset) {
     flyBy();
@@ -733,8 +748,10 @@ function beginInspection(arrival = false) {
 
 function terrainInspection(pose, aim, progress) {
   pose.azimuth = .6 + .16 * THREE.MathUtils.clamp(progress, 0, 1);
-  pose.elevation = .67;
-  pose.distance = anchor?.regionalImagery ? 3.4 : 6.2;
+  const close = Math.sin(Math.PI * THREE.MathUtils.clamp(progress, 0, 1)) ** 2;
+  pose.elevation = .76 + .35 * close;
+  const distance = anchor?.span ? Math.max(1.05, anchor.span / 340) : 1.95;
+  pose.distance = anchor?.regionalImagery ? THREE.MathUtils.lerp(3.4, distance, close) : 6.2;
   aim.set(0, 0, 0);
 }
 
@@ -980,7 +997,7 @@ function adaptResolution(now) {
 
 let fossilFrame;
 function render(now) {
-  if (bridgeActive || fossils?.active) {
+  if (streetInspectionActive || fossils?.active) {
     if (holdUntil && fossilFrame) holdUntil += now - fossilFrame;
     holdPrevious = now;
     fossilFrame = now;
@@ -1056,6 +1073,12 @@ function render(now) {
   // Preserve the last landscape frame while the same-site object is decoding.
   if (pendingObject === loadId) return;
   if (holdUntil) {
+    // A direct site link has no preceding transit to wait for the local surface.
+    // Start its inspection clock only once terrain and the imagery attempt settle.
+    if (simulator && !earth.localTerrainReady()) {
+      holdUntil += Math.max(0, now - holdPrevious);
+      holdPrevious = now;
+    }
     const nextLegReady = warmNextLeg(now);
     // Preserve forward progress on terrain-only passes. Resetting a short
     // countdown here used to send the camera back over the same arc repeatedly.
