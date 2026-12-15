@@ -1,3 +1,4 @@
+import { grandCanyon } from './surfaces/grand-canyon.js';
 import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
@@ -7,7 +8,7 @@ import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=granite-1';
+import { createEarthApproach } from './earth-approach.js?v=rim-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mesa-2';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -804,7 +805,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     normalized.userData.specimen = specimen;
     normalized.userData.sculpture = model.sculpture;
     normalized.userData.objectView = model.objectView;
-    normalized.userData.headlightPower = model.douro ? .11 : model.monument ? .23 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey || anchor?.cliffPalace || anchor?.elCapitan ? .48 : 4.2;
+    normalized.userData.headlightPower = model.douro ? .11 : model.monument ? .23 : model.grounded ? .75 : model.scanSurface ? .16 : bareSurvey || anchor?.cliffPalace || anchor?.rimGrid ? .48 : 4.2;
     asset = normalized;
     scene.add(asset);
     if (projector) {
@@ -916,7 +917,7 @@ function surfaceLayout(model, location, bounds, sphere = bounds.getBoundingSpher
   const min = bounds.min.clone().sub(sphere.center).divideScalar(sphere.radius);
   const max = bounds.max.clone().sub(sphere.center).divideScalar(sphere.radius);
   // The lowest scan returns lie below the Spruce Tree House occupation surface.
-  const floor = location?.cliffPalace || location?.elCapitan ? 0 : model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
+  const floor = location?.cliffPalace || location?.rimGrid ? 0 : model.scanSurface && model.alcove ? min.y + 3.54 / sphere.radius :
     location?.court ? min.y + location.court.depth / sphere.radius : model.douro ? min.y : model.grounded ? min.y + .001 : min.y - (model.scanSurface ? .001 : .025);
   const metric = location?.basis === 'Survey grid' || model.metricScale;
   const regionalGround = Boolean(simulator && model.regionalGround && location?.elevationGrid && location?.regionalImagery);
@@ -1201,6 +1202,13 @@ function inspectionPose(local, terrain, cave, pose, aim) {
     aim.lerp(focus.multiplyScalar(asset.scale.x), close);
     pose.elevation = THREE.MathUtils.lerp(pose.elevation, 1.28, close);
     pose.distance = THREE.MathUtils.lerp(pose.distance, Math.max(245, 180 / camera.aspect) * asset.scale.x, close);
+  } else if (anchor?.grandCanyon) {
+    // Follow the rim from the canyon side, looking back across its terraces.
+    const close = approach * (1 - depart);
+    pose.azimuth = 1.16 + .98 * pass;
+    pose.elevation = .66 - .19 * close;
+    pose.distance = THREE.MathUtils.lerp(2.04, 1.05, close) * Math.max(1, .57 / camera.aspect);
+    aim.set(.34, -.28, .32 - .73 * pass);
   } else if (anchor?.elCapitan) {
     // Stay on the valley side of the Nose and look up along the wall.
     const close = approach * (1 - depart);
@@ -1474,7 +1482,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
         THREE.MathUtils.lerp(z, aim.z, t));
       view.position.y = Math.max(view.position.y, (ground + .055 - aim.y * t) / (1 - t));
     }
-    if (asset && !anchor?.elCapitan && !(asset.userData.inspectionSector && x < -.56)) {
+    if (asset && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
       const clearance = Math.max(0, asset.userData.roof + .06 - view.position.y);
       view.position.y += near * clearance;
@@ -2309,12 +2317,17 @@ async function start() {
     }
   }
   if (simulator) {
-    const file = 'yosemite-el-capitan-1m.glb';
-    const model = catalog.get('308')?.models.find(item => item.filename === file);
-    if (model && placements[file]) {
+    for (const [id,file,grid,key,coverage] of [
+      ['308','yosemite-el-capitan-1m.glb',elCapitan,'elCapitan',
+        'El Capitan and the valley floor. Steep granite faces use illustrative rock texture where overhead imagery stretches.'],
+      ['75','grand-canyon-south-rim-1m.glb',grandCanyon,'grandCanyon',
+        'Follow the South Rim from the canyon side. Trace the resistant ledges above the gentler slopes. Rock colours and banding on steep faces are illustrative.'],
+    ]) {
+      const model = catalog.get(id)?.models.find(item => item.filename === file);
+      if (!model || !placements[file]) continue;
       model.regionalGround = true;
-      model.coverage = 'El Capitan and the valley floor. USGS 3DEP one-metre lidar resampled at two metres in the central area. Steep granite faces use illustrative rock texture where overhead imagery stretches.';
-      Object.assign(placements[file], {elCapitan:true, bearing:0, elevationGrid:elCapitan, metresPerUnit:1000});
+      model.coverage = coverage + ' USGS 3DEP one-metre lidar resampled at two metres in the central area.';
+      Object.assign(placements[file], {rimGrid:true, [key]:true, bearing:0, elevationGrid:grid, metresPerUnit:1000});
       delete placements[file].elevationMetres;
     }
   }

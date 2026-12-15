@@ -139,6 +139,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const contactMap = { value: null }, contactScale = { value: 0 };
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
+  const canyonScale = { value:0 };
   const cliffScale = { value:0 };
   const lamps = { value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)] };
   const lampAxes = { value:[new THREE.Vector3(),new THREE.Vector3()] };
@@ -153,7 +154,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, lamps, lampAxes });
+    Object.assign(shader.uniforms, { contactMap, contactScale, cliffScale, canyonScale, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -163,7 +164,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
-      uniform float contactScale, ledgeScale, cliffScale;
+      uniform float contactScale, ledgeScale, cliffScale, canyonScale;
       float rockHash(vec2 p) {
         vec3 q = fract(p.xyx * .1031);
         q += dot(q, q.yzx + 33.33);
@@ -205,6 +206,22 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           float grain = fract(52.982 * fract(dot(floor(p * 14.), vec2(.06711,.00584))));
           vec3 sand = vec3(.47,.37,.27) * (.88 + .48 * sqrt(value) + .12 * grain);
           aerial.rgb = mix(aerial.rgb, sand, .95 * blend);
+        }
+        if (canyonScale > 0.) {
+          vec3 n = normalize(terrainNormal);
+          vec3 p = terrainPoint*canyonScale;
+          float steep = 1.-smoothstep(.28,.75,abs(n.y));
+          if (steep > 0.) {
+            vec2 uv = vec2(p.z+p.x*.42,p.y);
+            float bed = p.y + 3.*rockNoise(uv/75.) + .7*rockNoise(uv/7.);
+            float strata = rockNoise(vec2(bed/13.,1.));
+            float ledge = rockNoise(vec2(bed/3.,2.));
+            float cuts = rockNoise(uv/vec2(5.,19.));
+            vec3 rock = mix(vec3(.38,.156,.083),vec3(.62,.445,.31),strata);
+            rock = mix(rock,vec3(.65,.54,.405),smoothstep(-155.,-52.,bed)*.76);
+            float light = .79 + .38*dot(n,normalize(vec3(.51,.76,-.46)));
+            aerial.rgb = mix(aerial.rgb, rock*light*(.63+.21*ledge+.30*cuts+.12*rockNoise(uv/24.)), steep*.78);
+          }
         }
         if (cliffScale < 0.) {
           vec3 n = normalize(terrainNormal);
@@ -284,8 +301,8 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const { up, east, north } = frame(anchor);
     const xAxis = east.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(north, -Math.sin(bearing));
     const zAxis = east.clone().multiplyScalar(-Math.sin(bearing)).addScaledVector(north, -Math.cos(bearing));
-    const span = survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
-    const segments = anchor.cliffPalace || anchor.elCapitan ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
+    const span = anchor.grandCanyon ? 9 : survey?.regionalGround ? 5 : survey || geographic || anchor.regionalImagery ? 16 : 46;
+    const segments = anchor.cliffPalace || anchor.rimGrid ? 1024 : anchor.surveyGround ? 512 : anchor.terrainScale > 500 ? 448 : anchor.douro ? 384 : survey?.regionalGround ? 512 : (anchor.elevationGrid || (simulator && geographic)) ? 256 : 64;
     // Write the horizontal plane straight into GPU-ready arrays. PlaneGeometry
     // otherwise constructs several large JS arrays and rotates them in one task.
     const geometry = new THREE.BufferGeometry();
@@ -293,7 +310,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     const stride = segments + 1, count = stride * stride, step = span / segments;
     // Preserve two-metre samples near the wall, spreading the outer rows
     // over the valley and plateau without increasing the mobile mesh budget.
-    const core = anchor.elCapitan ? 400 : 0;
+    const core = anchor.rimGrid ? 400 : 0;
     const spacing = 2 / modelMetres;
     const outer = (span/2 - core*spacing) / (segments/2 - core);
     if (core) geometry.userData.spacing = {core, spacing, outer};
@@ -652,6 +669,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         onTextureReady();
       });
     }
+    canyonScale.value = anchor.grandCanyon ? modelMetres : 0;
     cliffScale.value = anchor.cliffPalace ? modelMetres : anchor.elCapitan ? -modelMetres : 0;
     ledgeScale.value = Number.isFinite(anchor.ledgeMetres) ? modelMetres : 0;
     douroProjection.value.set(0,0,0);
