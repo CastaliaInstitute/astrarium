@@ -3785,3 +3785,157 @@ Web-optimized derivatives for the Nautilus model flyby and inspection demo. Geom
 - Credit: Geobasis NRW, DOM1
 - Source: https://data.gov.de/suche/daten/digitales-oberflachenmodell-1-nw
 - Terms: Datenlizenz Deutschland – Zero 2.0 https://www.govdata.de/dl-de/zero-2-0
+
+## Ellora Caves · dancing Shiva relief
+- File: `ellora-c1016-floor2-dancing-shiva-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 16 · carved creature
+- File: `ellora-c16-creature-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 16 · figures left of the Saptamatrika relief
+- File: `ellora-c16-floor2-figures-left-of-saptamatrika-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 16 · figures right of the Saptamatrika relief
+- File: `ellora-c16-floor2-figures-right-of-saptamatrika-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 16 · Saptamatrika relief
+- File: `ellora-c16-floor2-saptamatrika-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 21 · yaksha bracket carving
+- File: `ellora-c21-bracket-yaksha-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 21 · dvarapala guardian
+- File: `ellora-c21-dwarapala-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 29 · dvarapala guardian
+- File: `ellora-c29-dwarapala-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 29 · Shiva relief
+- File: `ellora-c29-shiva-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 29 · shrine
+- File: `ellora-c29-shrine-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 29 · left lion at the south entrance
+- File: `ellora-c29-south-entrance-left-lion-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 29 · right lion at the south entrance
+- File: `ellora-c29-south-entrance-right-lion-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · elephant and surrounding stonework
+- File: `ellora-c32-elephant-and-surround-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · elephant sculpture
+- File: `ellora-c32-elephant-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · upper-level Ambika relief
+- File: `ellora-c32-floor2-ambika-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · upper-level ceiling lotus
+- File: `ellora-c32-floor2-ceiling-lotus-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · upper-level pillar
+- File: `ellora-c32-floor2-pillar-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 32 · upper-level Sarvanubhuti relief
+- File: `ellora-c32-floor2-sarvanubhuti-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 33 · upper-level Ambika relief
+- File: `ellora-c33-floor2-ambika-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Ellora Cave 33 · upper-level Sarvanubhuti relief
+- File: `ellora-c33-floor2-sarvanubhuti-photogrammetry.glb`
+- Credit: Arno Klein
+- Source: https://doi.org/10.5281/zenodo.22163078
+- Terms: CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Cyrene · portrait statue from the Temple of Aphrodite
+- File: `cyrene-temple-of-aphrodite-portrait-photogrammetry.glb`
+- Credit: The British Museum
+- Source: https://sketchfab.com/3d-models/statue-of-a-woman-7649d69ce8c24e1299809475c19e203f
+- Terms: CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
+
+## Stone column at Ephesus
+- File: `ephesus-column-photogrammetry.glb`
+- Credit: SrGeneroso
+- Source: https://zenodo.org/records/10363006
+- Terms: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+- Flight copy with mesh compression and original base colour. Auxiliary texture maps omitted.
