@@ -1,7 +1,7 @@
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=1';
-import { landforms } from './surfaces/landforms.js?v=2';
+import { landforms } from './surfaces/landforms.js?v=3';
 import { createFossilViewer } from './fossils.js?v=plates-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
@@ -1005,7 +1005,7 @@ function terrainInspection(pose, aim, progress) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const close = Math.sin(Math.PI * t) ** 2;
     pose.azimuth = anchor.viewAngle + .85 * (t - .5);
-    pose.elevation = .77 - .17 * close;
+    pose.elevation = THREE.MathUtils.lerp(.77, anchor.closeElevation ?? .6, close);
     pose.distance = anchor.span / (anchor.terrainScale || 340) * (1.08 - (anchor.terrainScale > 500 ? .17 : .35) * close);
     aim.set(0, .04, 0);
     return;

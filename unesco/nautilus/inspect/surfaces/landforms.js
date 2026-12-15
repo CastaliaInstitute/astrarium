@@ -1,4 +1,142 @@
 export const landforms = {
+  "403": {
+    "lat": -3.065,
+    "lon": 37.36,
+    "basis": "Kibo · summit crater",
+    "span": 3200,
+    "viewAngle": 0.3,
+    "terrainScale": 800,
+    "elevationGrid": {
+      "url": "surfaces/landform-403.f32",
+      "width": 221,
+      "height": 221,
+      "west": 37.32944444444444,
+      "south": -3.0955555555555554,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 1.16
+  },
+  "800": {
+    "lat": -0.152497,
+    "lon": 37.308889,
+    "basis": "Mount Kenya · Batian",
+    "span": 1850,
+    "viewAngle": 0.72,
+    "terrainScale": 462,
+    "elevationGrid": {
+      "url": "surfaces/landform-800.f32",
+      "width": 221,
+      "height": 221,
+      "west": 37.27833333333333,
+      "south": -0.18305555555555555,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
+  "684": {
+    "lat": 0.385552,
+    "lon": 29.872503,
+    "basis": "Mount Stanley · Margherita Peak",
+    "span": 1950,
+    "viewAngle": 1.6,
+    "terrainScale": 488,
+    "elevationGrid": {
+      "url": "surfaces/landform-684.f32",
+      "width": 221,
+      "height": 221,
+      "west": 29.841944444444447,
+      "south": 0.355,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
+  "63": {
+    "lat": -1.519162,
+    "lon": 29.249996,
+    "basis": "Nyiragongo · summit crater",
+    "span": 1850,
+    "viewAngle": -0.38,
+    "terrainScale": 462,
+    "elevationGrid": {
+      "url": "surfaces/landform-63.f32",
+      "width": 221,
+      "height": 221,
+      "west": 29.219444444444445,
+      "south": -1.5497222222222222,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 1.16
+  },
+  "137": {
+    "lat": -2.250049,
+    "lon": 28.688639,
+    "basis": "Mount Kahuzi",
+    "span": 1650,
+    "viewAngle": 0.65,
+    "terrainScale": 412,
+    "elevationGrid": {
+      "url": "surfaces/landform-137.f32",
+      "width": 221,
+      "height": 221,
+      "west": 28.658055555555556,
+      "south": -2.2805555555555554,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
+  "155": {
+    "lat": 7.621944,
+    "lon": -8.408338,
+    "basis": "Mount Nimba · Richard-Molard",
+    "span": 1700,
+    "viewAngle": 1.45,
+    "terrainScale": 425,
+    "elevationGrid": {
+      "url": "surfaces/landform-155.f32",
+      "width": 221,
+      "height": 221,
+      "west": -8.43888888888889,
+      "south": 7.591388888888889,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
+  "1007": {
+    "lat": -33.961722,
+    "lon": 18.409278,
+    "basis": "Table Mountain · northern escarpment",
+    "span": 2900,
+    "viewAngle": 3.14,
+    "terrainScale": 725,
+    "elevationGrid": {
+      "url": "surfaces/landform-1007.f32",
+      "width": 221,
+      "height": 221,
+      "west": 18.378611111111113,
+      "south": -33.99222222222222,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
+  "9": {
+    "lat": 13.236108,
+    "lon": 38.36833,
+    "basis": "Ras Dashen",
+    "span": 2100,
+    "viewAngle": -1.1,
+    "terrainScale": 525,
+    "elevationGrid": {
+      "url": "surfaces/landform-9.f32",
+      "width": 221,
+      "height": 221,
+      "west": 38.337777777777774,
+      "south": 13.205555555555556,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    }
+  },
   "447": {
     "lat": -25.345,
     "lon": 131.03611,
