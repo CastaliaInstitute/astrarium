@@ -29,7 +29,7 @@ const visits=[
  [15,'Boneyard','The passage tightens. The maze of holes and ribs here records irregular dissolution of the limestone.'],
  [17,'Big Room','The ceiling rises as the corridor opens into a chamber. Hydrogen sulfide reacting with oxygen produced sulfuric acid that dissolved the surrounding limestone.'],
  [19,'Hall of Giants','Look for the massive Giant Dome and the Twin Domes. Water dripping from above deposits calcite on the floor, building stalagmites upwards.'],
- [21,'Fairyland','Compare the forest of slender stalagmites with the great domes behind you. Each spire marks a different history of dripping water.'],
+ [21,'Fairyland','Compare the slender stalagmites rising from the floor with the stalactites hanging above them. Where the two meet, they form a column.'],
  [24,'Temple of the Sun','Look for the tall calcite formation beside the trail. Notice how smaller lobes overlap and broaden its base.'],
  [26,'Top of the Cross','Notice the change in the chamber’s direction and width. Follow the route south towards the lower pools and pit.'],
  [29,'Mirror Lake','Watch the reflected lights in the pool. Water collects in depressions along the uneven floor of the Big Room.'],
@@ -64,7 +64,7 @@ export function createCarlsbad(panel){
   scene.fog=new T.FogExp2(0x160f0b,.013);
   const dark=new T.Color(0x120d0b),sky=new T.Color(0xb6ddf8);
   scene.background=sky.clone();
-  const ambient=new T.HemisphereLight(0xffedd8,0x746258,1);
+  const ambient=new T.HemisphereLight(0xfff6e8,0x65594f,1);
   const sun=new T.DirectionalLight(0xfff2cf,1);
   sun.position.set(-2,6,4);
   scene.add(ambient,sun);
@@ -139,7 +139,7 @@ export function createCarlsbad(panel){
     const a=g.attributes.position;
     for(let i=0;i<a.count;i++){
       const t=a.getY(i)+.5,angle=Math.atan2(a.getZ(i),a.getX(i));
-      const radius=domelike?Math.sqrt(1-t**5)*(.82+.25*(1-t)**4):(1-t)**1.6;
+      const radius=domelike?Math.pow(1-t**5,.38)*(.82+.25*(1-t)**4):(1-t)**1.22;
       const f=radius*(1+.12*cos(7*angle+t)+.085*cos(13*angle)+.028*sin(19*angle-t*3)+.06*sin(t*23+angle*2));
       a.setXYZ(i,f*cos(angle),t,f*sin(angle));
     }
@@ -149,6 +149,16 @@ export function createCarlsbad(panel){
   const pillars=batch(needle(true,48,22),calcite);
   const needles=batch(needle(false,7,4),calcite);
   const spires=batch(needle(true,10,6),calcite);
+  // Rounded terraces and slumping ribs contrast with the thin drip tips.
+  const knobs=new T.SphereGeometry(1,10,7);
+  const kp=knobs.attributes.position;
+  for(let j=0;j<kp.count;j++){
+    const x=kp.getX(j),y=kp.getY(j),z=kp.getZ(j);
+    const r=(1-.46*y)*(1+.11*sin(11*x+3*y)+.068*sin(16*y+5*z));
+    kp.setXYZ(j,x*r,y,z*r);
+  }
+  knobs.computeVertexNormals();
+  const lobes=batch(knobs,calcite);
   const bulbs=[];
   function beacon(x,y,z,color=0xffcc88,power=100){
     bulbs.push({p:new V(x,y,z),color,power});
@@ -230,6 +240,100 @@ export function createCarlsbad(panel){
   }
   dome(10,76,7,20);dome(-15,103,4,14);dome(-19,97,3.8,13);
   dome(-73,238,4,12);dome(-19,333,6,18);dome(32,250,5,17);
+  // Interpretive drip lines. Keep floor and ceiling growth in the same
+  // pockets, with low shelves and occasional joined columns between them.
+  const honey=new T.Color(0xe4ae70),ivory=new T.Color(0xfff4da);
+  const dripMat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.51});
+  function dripShape(down){
+    const g=new T.CylinderGeometry(1,1,1,14,10,true);
+    const pos=g.attributes.position,uv=g.attributes.uv,values=[];
+    for(let i=0;i<pos.count;i++){
+      const t=pos.getY(i)+.5,a=Math.atan2(pos.getZ(i),pos.getX(i));
+      const curve=down?(1-t)**.83*(.65+.56*exp(-6*t)):Math.sqrt(1-t**4)*(.56+.62*exp(-4*t));
+      const radius=curve*(1+.16*sin(5*a+1.2*t)+.09*cos(3*a-2*t)+.047*sin(t*33+cos(4*a)));
+      pos.setXYZ(i,radius*cos(a)+.085*t*sin(4*t),t,radius*sin(a));
+      uv.setY(i,2*t);
+      const value=(.42+.78*smoothstep(t,0,.28))*(1+.18*cos(5*a+t)+.08*cos(t*41));
+      values.push(value,value,value);
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(values,3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const pendants=batch(dripShape(true),dripMat),towers=batch(dripShape(false),dripMat);
+  const strata=new T.Color();
+  // A spatial index keeps clusters clear of the full return flight too.
+  const cells=new Map();
+  for(const p of clearance){
+    const k=Math.floor(p.x/12)*1000+Math.floor(p.z/12);
+    if(!cells.has(k))cells.set(k,[]);
+    cells.get(k).push(p);
+  }
+  function clearOfTrail(x,z,r){
+    const k=Math.floor(x/12)*1000+Math.floor(z/12);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const points=cells.get(k+i*1000+j);
+      if(points&&points.some(p=>(x-p.x)**2+(z-p.z)**2<r*r))return false;
+    }
+    return true;
+  }
+  for(let s=69;s<finish;s+=2.8+random()*3.5){
+    const {p,side,w}=sample(s);
+    const big=s>=at(17);
+    const sideSign=random()<.5?-1:1;
+    const d=sideSign*(big?7+random()**1.8*24:5.6+random()*Math.max(0,w*.73-5.6));
+    const x=p.x+side.x*d,z=p.z+side.z*d;
+    const ch=chamber(z);
+    const edge=big?Math.abs(x-ch.center)/ch.width:Math.abs(d)/w;
+    if(edge>.76 || (big && (Math.hypot(x+111,z-424)<23||Math.hypot(x+69,z-484)<23)))continue;
+    if(!clearOfTrail(x,z,5.4))continue;
+    const base=big?-229:p.y;
+    const height=(big?ch.height:22+6*cos(s*.03))*(1-.23*edge**3);
+    const pale=.45+.31*cos(s*.064)+.22*random();
+    const size=.36+random()**1.6;
+    const joined=random()<.075&&Math.abs(d)>9;
+    const bottom=joined?height*.55:Math.min(height*.56,(big?10:7)*size);
+    const top=joined?height*.56:Math.min(height-bottom-1,height*(.26+random()*.52));
+    for(let j=0;j<12;j++){
+      const a=j*2.4+s,r=j===0?0:(.25+random())*(big?3.3:2.3);
+      const X=x+r*cos(a),Z=z+r*sin(a);
+      const main=j===0,thick=main?(joined?2.6:size*1.25):(.12+.66*random()**2);
+      if(!clearOfTrail(X,Z,4.1+thick*1.45))continue;
+      strata.copy(honey).lerp(ivory,clamp(pale+random()*.31,0,1));
+      const h=bottom*(main?1:.12+random()*.69);
+      const l=top*(main?1:.28+.62*random());
+      if(!main && j%3===1){
+        lobes.put(X,base+h*.29,Z,thick*1.25,h*.67+1,thick,strata,a,.07*cos(a));
+      }else{
+        const growth=main?towers:spires;
+        growth.put(X,base-1.4,Z,thick,h+1.4,thick*.86,strata,a,.018*sin(a));
+      }
+      if(main || j%3===0){
+        const breadth=thick*(main?1.48:1.25);
+        lobes.put(X,base-.15,Z,breadth,thick*1.8+.78,breadth*1.18,0xb48a60,a);
+      }
+      const hanging=main?pendants:needles;
+      hanging.put(X,base+height+4,Z,thick*1.42,-l-4,thick,strata,a,.014*cos(a));
+    }
+    if(joined||random()<.22)beacon(x-side.x*sideSign*2.8,base+2,z-side.z*sideSign*2.8,0xffdfa5,95);
+  }
+  // Overhead fringes grow from actual mesh vertices. The shorter tips
+  // over the flight lane leave room for manual climb and steering.
+  for(let i=60;i<rows+535;i+=3){
+    const j=76+Math.floor(random()*28);
+    const k=((ring+1)*i+j)*3;
+    const x=vertices[k],y=vertices[k+1],z=vertices[k+2];
+    const floor=i<rows?sample(i/rows*at(17)).p.y:-229;
+    const limit=y-floor-12;
+    if(limit<2)continue;
+    const len=Math.min(limit,3+random()**2*limit);
+    for(let m=0;m<9;m++){
+      const X=x+random()*2-1,Z=z+random()*2-1;
+      const r=m===0?.75:.11+.37*random();
+      needles.put(X,y+2,Z,r,-2-len*(m===0?1:.3+.65*random()),r*.86,0xffedce,random()*6);
+    }
+  }
+  lobes.add();towers.add();pendants.add();
   blocks.add();pillars.add();needles.add();spires.add();
   function pool(x,y,z,w,d){
     const basin=new T.CircleGeometry(1,96);
@@ -252,7 +356,7 @@ export function createCarlsbad(panel){
     beacon(p.x,p.y+2.3,p.z,random()>.6?0xffefd7:0xffbb70,70+random()*70);
   }
   // Illuminate the calcite canopy from below as the ship crosses the Big Room.
-  const canopy=new T.PointLight(0xffe6c9,0,78,1.55);
+  const canopy=new T.PointLight(0xd2e8ff,0,78,1.55);
   scene.add(canopy);
   // The tourist path gives the large formations a human scale. The line is
   // illustrative and bends around the rock and water rather than crossing them.
@@ -333,7 +437,7 @@ export function createCarlsbad(panel){
       const startIndex=Math.max(0,first*ring*6-45*36*6);
       shell.setDrawRange(startIndex,Math.min(totalIndices,last*ring*6)-startIndex);
       const day=1-smoothstep(distance,5,60);
-      ambient.intensity=1.15+day*1.33;sun.intensity=1.06+day*1.8;
+      ambient.intensity=1.01+day*1.47;sun.intensity=.87+day*2.0;
       scene.background.copy(dark).lerp(sky,day);
       scene.fog.color.copy(dark).lerp(sky,day*.08);
       const y=6.4+lift+2.5*bell(distance-at(31),23);
@@ -342,8 +446,15 @@ export function createCarlsbad(panel){
       const view=automatic ? .55 : 0;
       const eye=point(distance+10,offset+view*focus,y-.6+view*vertical-4*bell(distance-at(31)+8,13));
       canopy.position.copy(point(distance+17,0,19));
-      canopy.intensity=360*smoothstep(distance,at(17),at(18));
+      const chamberLight=smoothstep(distance,at(17),at(18));
+      canopy.position.y-=8*(1-chamberLight);
+      canopy.intensity=lerp(73,440,chamberLight)*smoothstep(distance,35,85);
       const aim=point(distance+14,offset+focus*.67,y-2+vertical*.67);
+      const lookUp=bell(distance-at(8),26)+bell(distance-at(16),20)+bell(distance-at(23),24)+bell(distance-at(41),22);
+      if(automatic){
+        eye.y+=4.5*lookUp;
+        aim.y+=11*lookUp;
+      }
       if(automatic){
         for(const [i,x,z,h] of [[19,10,76,10],[20,-15,103,6],[21,31,151,3],[24,-73,238,6],[29,-111,424,1],[31,-69,484,-5],[36,-19,333,8],[38,32,250,8]]){
           const weight=bell(distance-at(i)+19,12);
@@ -358,9 +469,9 @@ export function createCarlsbad(panel){
       bulbs.sort((a,b)=>a.dist-b.dist);
       for(let i=0;i<lamps.length;i++){
         const b=bulbs[i],light=lamps[i];light.position.copy(b.p);
-        light.color.set(b.color);light.intensity=b.power*(1-smoothstep(b.dist,20,Math.min(69,bulbs[6].dist)));
+        light.color.set(b.color);light.intensity=.74*b.power*(1-smoothstep(b.dist,20,Math.min(69,bulbs[6].dist)));
       }
-      escort(camera,aim,1.82,true,headlights,1.1,undefined,undefined,undefined,.27);
+      escort(camera,aim,1.82,true,headlights,.81,undefined,undefined,undefined,.27);
       chart.update(distance);
       renderer.render(scene,camera);
       return distance>=finish;

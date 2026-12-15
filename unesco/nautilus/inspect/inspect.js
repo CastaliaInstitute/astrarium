@@ -582,7 +582,7 @@ const geologyLink=new URLSearchParams(location.search).get('cave')==='geology';
 let directCave=geologyLink||new URLSearchParams(location.search).get('cave')==='1';
 const caveModules={
   150:()=>import('./mammoth.js?v=carlsbad-1'),
-  721:()=>import('./carlsbad.js?v=1')
+  721:()=>import('./carlsbad.js?v=2')
 };
 let caveSite;
 function caveControls(){
