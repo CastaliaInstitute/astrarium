@@ -2,8 +2,11 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
+<link rel="stylesheet" href="./saucer-reality.css?v=440">
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
 <link rel="stylesheet" href="./saucer-displays.css?v=440">
+<link rel="stylesheet" href="./meteor-dimension.css">
+<link rel="stylesheet" href="./meteor-swim.css">
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
@@ -97,6 +100,18 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 }
 .landmark-view span{background:#091827e6;border-radius:6px;padding:6px 10px;text-align:center}
 .landmark-view button{pointer-events:auto;min-height:44px}
+#coastFlight{color:#bce7ff;align-self:center;font:600 13px system-ui;padding:6px;text-decoration:none}
+#coastStops{width:124px;color:#fff;background:#17344d;border:0;border-radius:9px;padding:6px;font:13px system-ui}
+#meteorDimension[aria-busy=true]{opacity:.6}
+#landmarkView:has(#islandScale:not([hidden])){
+  bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:auto auto;
+}
+#landmarkView:has(#islandScale:not([hidden])) span{grid-column:1/-1}
+@media(min-aspect-ratio:6/5){
+  #landmarkView:has(#islandScale:not([hidden])){
+    left:8px;bottom:66px;transform:none;grid-template-columns:auto;
+  }
+}
 #flightDrawer[open] ~ .landmark-view{display:none}
 #trenchWildlifeControls:not([hidden]){
   top:calc(max(8px,env(safe-area-inset-top)) + 82px);right:max(8px,env(safe-area-inset-right));
@@ -164,15 +179,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
-</style><link rel="stylesheet" href="./saucer-reality.css?v=440">
-<link rel="stylesheet" href="./nautilus-atlas.css?v=508">
-<link rel="stylesheet" href="./astrolabe-mirrors.css?v=506">
-<script type="module" src="./astrolabe-mirrors.js?v=506"></script>
+</style><link rel="stylesheet" href="./nautilus-atlas.css?v=511-atlantis">
+<link rel="stylesheet" href="./astrolabe-mirrors.css?v=511-atlantis">
+<script type="module" src="./astrolabe-mirrors.js?v=511-atlantis"></script>
 <link rel="stylesheet" href="./nautilus-console.css?v=510">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
 <link rel="stylesheet" href="./lcars-navigation.css?v=510">
 <script type="module" src="./lcars-navigation.js?v=510"></script>
-<meta name="astrarium-build" content="510">
+<link rel="stylesheet" href="./atlantis-dock.css">
+<meta name="astrarium-build" content="511-atlantis">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 </head><body>
 <main id="world">
@@ -276,6 +291,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <input id="atlasQuery" type="search" placeholder="Find a destination…" aria-label="Find a destination" autocomplete="off">
     <button type="button" id="atlasEarth">Earth</button>
     <button type="button" id="atlasLayers" aria-expanded="false" aria-controls="atlasOptions">Layers</button>
+  </div>
+  <div class="coastLinks">
+    <select id="coastStops" aria-label="Explore coastlines" hidden><option value="">Coastlines</option></select>
+    <a id="coastFlight" hidden>Fly here ↗</a>
   </div>
   <div id="atlasPanel" hidden>
     <strong id="atlasPrompt">Choose a destination</strong>
@@ -479,6 +498,26 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><path d="M12 9v6m-3-3h6"/></svg>
     </summary>
     <section class="display-panel" aria-label="Warp travel">
+      <div id="meteorDimension" role="group" aria-label="Earth time and dimension" hidden>
+        <strong>Earth · Time and dimension</strong>
+        <button type="button" value="reality">Reality<small>Today</small></button>
+        <button type="button" value="past">Reality<small>9600 BCE</small></button>
+        <button type="button" value="fae">Fae<small>9600 BCE</small></button>
+        <div id="coastTimeline">
+          <button id="coastPlay" type="button">▶ Play</button>
+          <div id="coastTrack">
+            <div><output id="coastDate" for="coastYear"></output><span>Sea level <output id="coastLevel" for="coastYear"></output></span></div>
+            <input type="range" id="coastYear" aria-label="Coastline year" step="1">
+            <div class="coastBounds"><span>9600 BCE</span><span>Today</span></div>
+          </div>
+        </div>
+      </div>
+      <section id="warpClock" aria-label="Time horizon">
+        <label>Years ahead <input id="warpYears" type="number" min="0" max="1000000" value="0" step="1"></label>
+        <input id="warpHorizon" type="range" min="0" max="10000" value="0" aria-label="Exponential time horizon">
+        <div><button type="button" id="warpReset">0 · Reset</button><output id="warpDate"></output><small>1 million years</small></div>
+        <small>From the selected era · Exponential scale. Advances the civic scenario. Geography stays at the selected era.</small>
+      </section>
       <section id="warpDrive" aria-label="Space warp drive">
         <output id="warpStatus" class="readout"></output>
         <div class="row">
@@ -577,8 +616,27 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </div>
     <div id="touchSteeringPad" class="thumbstick-wrap" hidden><span id="touchSteeringLabel">Steer</span><div id="steeringStick" class="thumbstick"><i></i></div></div>
   </div>
+  <div id="swimPanel" hidden>
+    <div id="swimInfo">Great Meteor · Today · Drag to look
+      <output id="swimDepth"></output>
+      <small>NOAA terrain · Illustrative seabed detail</small>
+    </div>
+    <button id="swimExit">End swim</button>
+    <footer>
+      <div id="swimPad">
+        <button data-swim="forward" aria-label="Swim forward">↑</button>
+        <button data-swim="left" aria-label="Swim left">←</button>
+        <button data-swim="back" aria-label="Swim backward">↓</button>
+        <button data-swim="right" aria-label="Swim right">→</button>
+      </div>
+      <div id="swimHelp">WASD to swim · E up · Q down · Shift for speed</div>
+      <div id="swimLift"><button data-swim="up">Rise</button><button data-swim="down">Dive</button><button id="swimReset">Recenter</button></div>
+    </footer>
+  </div>
   <div class="landmark-view" id="landmarkView" hidden>
     <span id="landmarkViewName"></span>
+    <button id="islandScale" type="button" hidden>Visit observatory</button>
+    <button id="swimStart" type="button" hidden>Swim</button>
     <button id="exitLandmark" type="button">Back to ship</button>
   </div>
   <div class="landmark-view" id="trenchWildlifeControls" hidden>
@@ -617,7 +675,34 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
 
 <div id="skyLabels" hidden></div>
+<dialog id="polis" aria-label="Council of Castalia">
+  <form>
+    <header><strong>Castalia · Council of the six districts</strong><button type="button" data-close>Close</button></header>
+    <p>Can every household eat while the city makes time for learning? Set a charter for 12,000 residents. Open Warp to advance its seasons.</p>
+    <label>Teachers <input type="range" name="school" min="5" max="35" value="12"><output></output></label>
+    <label>Water crews <input type="range" name="works" min="5" max="30" value="12"><output></output></label>
+    <label>Granary capacity <input type="range" name="reserve" min="5" max="80" value="35"><output></output></label>
+    <label>Persistent drought <input type="checkbox" name="drought"></label>
+    <button type="reset">Restore charter</button>
+    <output id="polisReport" aria-live="polite"></output>
+    <p>One ration feeds one person for a year. The granary starts with 15% of annual needs and loses 4% each year. Surplus goes to exchange after the granary fills. These rules are imagined for Astrarium.</p>
+    <div id="polisPlaces"></div>
+    <small>Inspired by Plato’s Republic, Books II–IV and VII. Castalia gives everyone access to education and a choice of occupation.</small>
+  </form>
+</dialog>
 <section id="sceneDock" aria-label="Current scene" hidden>
+ <div id="cityBar" hidden>
+   <select id="cityPlace" aria-label="Explore Atlantis">
+     <option value="-2">Island</option><option value="-1">City</option>
+   </select>
+   <button id="cityWalk" title="Drag to look. Use WASD or the arrows to walk.">Walk</button>
+   <button data-step="left" aria-label="Step left">←</button><button data-step="ahead" aria-label="Walk forward">↑</button>
+   <button data-step="reverse" aria-label="Walk backward">↓</button><button data-step="right" aria-label="Step right">→</button>
+   <button id="cityCouncil">Council</button>
+   <button id="cityDepth">Depth chart</button>
+   <button id="citySwim">Swim</button>
+   <button id="cityReturn">Ship</button>
+ </div>
  <div id="sceneCopy"><small id="sceneState">Orbit</small><strong id="sceneTitle">Earth</strong><span id="sceneDescription">Explore Earth and the sky</span></div>
  <div class="cameraModes" role="group" aria-label="Camera">
    <button type="button" data-lens="cockpit">Cockpit</button>
@@ -641,5 +726,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=510"></script>
+<script type="module" src="./saucer-world.js?v=511-atlantis"></script>
 </body></html>

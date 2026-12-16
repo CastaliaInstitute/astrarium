@@ -1,6 +1,13 @@
+import {cityWalk} from './atlantis-walk.js'
+import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
 import {createHotas} from './saucer-hotas.js?v=505'
-import {installAtlas} from './nautilus-atlas.js?v=510';
+import {createSwim} from './meteor-swim.js';
+import { yearLabel, earliest } from './coast-time.js';
+import { loadCoasts, seaDrop } from './earth-coasts.js';
+import {installAtlas} from './nautilus-atlas.js?v=511-atlantis';
+import { meteorDimension } from './meteor-dimension.js';
+import { islandHeight, summitDepth, offsets } from './models/landmarks/great-meteor.js';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -14,13 +21,13 @@ import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=390';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=438';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=511-atlantis';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=364';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
+import { landmarks } from './saucer-landmark-catalog.js?v=511-atlantis';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=511-atlantis';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
@@ -121,7 +128,10 @@ async function start() {
   }
   const response = await fetch('./earth-landing/noaa-global-relief.i16');
   if (!response.ok) throw new Error('Global relief could not be loaded.');
-  const elevation = makeRelief(await response.arrayBuffer());
+  const modernRelief = makeRelief(await response.arrayBuffer());
+  let coastGrid, historic = false;
+  const elevation = (lat,lon) => historic ? coastGrid.sample(lat/radians,lon/radians) : modernRelief(lat,lon);
+  const surveyOffset = () => historic ? dimension.drop : 0;
   const canvas = $('view');
   const compactGpu=matchMedia('(pointer: coarse)').matches ||
     (navigator.maxTouchPoints>0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
@@ -220,7 +230,55 @@ async function start() {
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
-  let inspectedLandmark;
+  let inspectedLandmark, islandOverview = false, meteorModel;
+  const swim = createSwim(earth,cameraFloor,seaHeight,endSwim);
+  const dimension = meteorDimension(switchMeteor);
+  installHorizon()
+  const streets=cityWalk({
+    go(a){
+      setIslandScale(false)
+      cameraYaw=a
+      cameraPitch=.04
+      refreshCityBar()
+    },
+    leave(value){setIslandScale(value==='-2')}
+  })
+  function refreshCityBar(){
+    const active=inspectedLandmark?.id==='atlantis'
+    $('cityBar').hidden=!active
+    if(!active)return
+    const fae=dimension.fae
+    $('cityPlace').hidden=$('cityWalk').hidden=$('cityCouncil').hidden=!fae
+    if(!streets.active)$('cityPlace').value=islandOverview?'-2':'-1'
+    $('cityWalk').hidden=!fae||streets.active
+    for(const b of $('cityBar').querySelectorAll('[data-step]'))b.hidden=!streets.active
+    $('cityDepth').hidden=fae
+    $('cityDepth').textContent=islandOverview?'Dive to summit':'Depth chart'
+    $('citySwim').hidden=dimension.mode!=='reality'
+  }
+  $('cityWalk').onclick=()=>streets.visit(0)
+  $('cityCouncil').title='View the charter and visit a district'
+  $('cityReturn').onclick=endLandmarkInspection
+  $('cityDepth').onclick=()=>setIslandScale(!islandOverview)
+  $('citySwim').onclick=startSwim
+  async function prepareCoasts() {
+    if (dimension.mode === 'reality' || coastGrid) return;
+    dimension.control.setAttribute('aria-busy','true');
+    try {
+      coastGrid = await loadCoasts();
+    } catch (error) {
+      console.error(error);
+      $('locationStatus').textContent = 'NOAA coastlines unavailable. Showing today.';
+      dimension.select('reality');
+    } finally {
+      dimension.control.removeAttribute('aria-busy');
+    }
+  }
+  const meteorShift = () => dimension.mode==='past' ? dimension.drop-seaDrop : 0;
+  const meteorFloor = (lat,lon) => {
+    const h=islandHeight(lat/radians,lon/radians,dimension.mode);
+    return h===undefined ? undefined : h+meteorShift();
+  };
   let yokeDrag, yokeYaw = 0, yokePitch = 0;
   function releaseYoke() {
     yokeDrag = undefined;
@@ -274,6 +332,17 @@ async function start() {
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
     const zoomCamera = ratio => {
+      if(inspectedLandmark?.id==='atlantis' && dimension.fae && !streets.active){
+        const city=inspectedLandmark.viewDistance, island=inspectedLandmark.islandDistance
+        const metres=clamp((islandOverview?island:city)*cameraZoom*ratio,300,125000)
+        const overview=metres>8000
+        if(overview!==islandOverview){
+          islandOverview=overview
+          showMeteor()
+        }
+        cameraZoom=metres/(overview?island:city)
+        return
+      }
       cameraZoom = clamp(cameraZoom * ratio, atlasTarget?.body ? .008 : nublarView ? .12 : .45,
         atlasTarget?.body ? 2e5 : nublarView ? 25 : 2.5);
       if (cameraView !== 'follow') {
@@ -340,9 +409,10 @@ async function start() {
         const after = separation();
         if (before > 0 && after > 0) zoomCamera(before / after);
       } else {
-        cameraYaw = wrap(cameraYaw - (event.clientX - previous.x) * .007 + Math.PI, 2 * Math.PI) - Math.PI;
-        cameraPitch = clamp(cameraPitch - (event.clientY - previous.y) * .007,
-          cameraView === 'follow' ? -1.25 : -.85, cameraView === 'follow' ? 1.25 : .85);
+        const dragSpeed = .007 * (atlasTarget?.body ? Math.min(1,cameraZoom*2) : 1);
+        cameraYaw = wrap(cameraYaw - (event.clientX - previous.x) * dragSpeed + Math.PI, 2 * Math.PI) - Math.PI;
+        cameraPitch = clamp(cameraPitch - (event.clientY - previous.y) * dragSpeed,
+          atlasTarget?.body ? -Math.PI : cameraView === 'follow' ? -1.25 : -.85, atlasTarget?.body ? Math.PI : cameraView === 'follow' ? 1.25 : .85);
       }
     });
     canvas.addEventListener('pointerleave', event => {
@@ -355,6 +425,7 @@ async function start() {
       if (event.relatedTarget !== canvas) inspector.dismissPreview();
     });
     canvas.addEventListener('pointerup', event => {
+      if(swim.active||streets.active){endPointer(event);return;}
       if (tap?.id === event.pointerId &&
           Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 6) {
         if (bodyActive) {
@@ -827,6 +898,7 @@ async function start() {
   const diveFill = new THREE.HemisphereLight(0x8cddd8, 0x244851, 0);
   const updateDiveLights = createDiveLights(earth, headlights);
   earth.add(diveFill);
+  const shelfColor = new THREE.Color(0xe6b365);
   const landLow = new THREE.Color(0x536c3e), landHigh = new THREE.Color(0xb8b4a2);
   const seabed = new THREE.Color(0x22474a), sand = new THREE.Color(0x909079);
   const tint = new THREE.Color();
@@ -972,21 +1044,28 @@ async function start() {
       reefRetryAt = now + 20000;
       ensureReef().catch(() => {});
     }
+    if (meteorModel?.visible && Number.isFinite(meteorFloor(latitude,longitude))) {
+      const {x,z} = meteorModel.position;
+      reefBounds.set(x-29200,z-50400,x+29200,z+50400);
+      return;
+    }
     if (!reef) return;
     reef.group.visible = nearby < 1500 && altitude < 24;
     if (!reef.group.visible) return;
     const x = reefPoint.dot(east) * earthRadius, z = reefPoint.dot(south) * earthRadius;
-    reef.group.position.set(x, -(x * x + z * z) / (2 * earthRadius), z);
+    reef.group.position.set(x, surveyOffset() - (x * x + z * z) / (2 * earthRadius), z);
     const { min, max } = reef.bounds;
     reefBounds.set(x + min.x, z + min.z, x + max.x, z + max.z);
     reef.animate(now, nearby < 650);
   }
 
   function surfaceElevation(lat, lon) {
+    const meteorHeight = meteorFloor(lat, lon);
+    if (Number.isFinite(meteorHeight)) return meteorHeight;
     const trenchHeight = trench?.elevation(lat, lon);
-    if (Number.isFinite(trenchHeight)) return trenchHeight;
+    if (Number.isFinite(trenchHeight)) return trenchHeight + surveyOffset();
     const reefHeight = reef?.elevation(lat, lon);
-    if (Number.isFinite(reefHeight)) return reefHeight;
+    if (Number.isFinite(reefHeight)) return reefHeight + surveyOffset();
     if (detail?.group.visible) {
       const x = wrap(lon - detail.lon + Math.PI, 2 * Math.PI) - Math.PI;
       const height = detail.ground(x * earthRadius * Math.cos(detail.lat), (detail.lat - lat) * earthRadius);
@@ -999,6 +1078,7 @@ async function start() {
   function positionDetail() {
     detailBounds.set(1, 1, -1, -1);
     if (!detail) return;
+    if (historic) { detail.group.visible = false; return; }
     const x = detail.point.dot(east) * earthRadius, z = detail.point.dot(south) * earthRadius;
     const covered = !detail.woodland && Number.isFinite(streamed.sample(detail.lat, detail.lon));
     detail.group.visible = anchor.distanceTo(detail.point) * earthRadius < 16000 && !(covered && detail.landmark && !detail.aerial);
@@ -1011,9 +1091,10 @@ async function start() {
 
   async function loadDetail(lat, lon) {
     detailRequest?.abort();
+    if (historic) return;
     const point = globePoint(lat, lon);
     const landmark = landmarks.find(entry =>
-      point.angleTo(landmarkNormals.get(entry.id)) * earthRadius < 2300);
+      entry.dimension !== 'fae' && point.angleTo(landmarkNormals.get(entry.id)) * earthRadius < 2300);
     if (!landmark && (Math.abs(lat / radians) > 80 || elevation(lat, lon) < 0)) return;
     const driveway = point.angleTo(globePoint(monumentDriveway.latitude * radians,
       monumentDriveway.longitude * radians)) * earthRadius < 650;
@@ -1067,23 +1148,125 @@ async function start() {
   ]));
   const landmarkScenery = createLandmarkScenery({
     scene: earth,
-    positionAt(landmark, point) {
+    positionAt(landmark, point, model) {
       const normal = landmarkNormals.get(landmark.id);
       const x = normal.dot(east) * earthRadius;
       const z = normal.dot(south) * earthRadius;
+      if (landmark.id === 'atlantis') {
+        // Reorient the whole seamount when flight rebases its tangent frame.
+        point.set(x, (normal.dot(anchor)-1)*earthRadius+meteorShift(), z);
+        if (model && meteorModel !== model) {
+          meteorModel = model;
+          model.setDimension(dimension.mode, false);
+        }
+        if (model && model.userData.anchor !== anchorKey) {
+          const local = v => V(v.dot(east),v.dot(anchor),v.dot(south));
+          const right = local(eastAt(landmark.longitude*radians)), up = local(normal);
+          model.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,V().crossVectors(right,up)));
+          model.userData.anchor = anchorKey;
+        }
+        return;
+      }
       point.set(x, Math.max(cameraFloor(x, z), .5), z);
     },
     distanceTo: landmark => outward.angleTo(landmarkNormals.get(landmark.id)) * earthRadius
   });
 
+  function startSwim(){
+    if(inspectedLandmark?.id!=='atlantis' || dimension.mode!=='reality') return;
+    setIslandScale(false);
+    inspector.dismiss();
+    cameraPitch=-.35;
+    meteorModel?.setSwimming(true);
+    swim.start(landmarkScenery.place(inspectedLandmark));
+    $('world').classList.add('swimming');
+    actions.clear();
+  }
+  function endSwim(){
+    if(!swim.active)return;
+    swim.stop();
+    meteorModel?.setSwimming(false);
+    $('world').classList.remove('swimming');
+    cameraPitch=cameraYaw=0;
+    daylight.refresh();
+  }
   function endLandmarkInspection() {
+    endSwim();
     if (!inspectedLandmark) return;
     inspectedLandmark = undefined;
+    streets.stop()
+    refreshCityBar()
+    islandOverview = false;
+    meteorModel?.setDimension(dimension.mode, false);
+    $('islandScale').hidden = true;
+    $('swimStart').hidden = true;
     cameraYaw = cameraPitch = 0;
     cameraZoom = 1;
     $('landmarkView').hidden = true;
     $('touchFlight').hidden = projectionMode;
     landmarkLight.visible = false;
+  }
+
+  function setIslandScale(overview) {
+    if(overview)streets.stop()
+    islandOverview = overview;
+    cameraZoom = 1;
+    cameraPitch = cameraYaw = 0;
+    showMeteor();
+  }
+
+  function showMeteor() {
+    const fae = dimension.fae;
+    const inspecting = inspectedLandmark?.id === 'atlantis';
+    meteorModel?.setDimension(dimension.mode, inspecting && islandOverview);
+    $('swimStart').hidden=!inspecting || dimension.mode!=='reality';
+    if (!inspecting) return;
+    if(!fae){
+      streets.stop()
+      cameraZoom=clamp(cameraZoom,.45,2.5)
+    }
+    refreshCityBar()
+    $('atlasStatus').textContent=fae?'Insula Atlantis · Fae · 9600 BCE':'Great Meteor Seamount · '+yearLabel(dimension.year);
+    $('landmarkViewName').textContent = fae ? inspectedLandmark.name :
+      islandOverview ? `Great Meteor · ${Math.round(offsets.fae-offsets[dimension.mode]-meteorShift())} m contour in gold` :
+      `Great Meteor · ${(summitDepth(dimension.mode)-meteorShift()).toFixed(1)} m deep · 50 m rings`;
+    $('islandScale').textContent = fae ? (islandOverview ? 'Visit observatory' : 'View island') :
+      (islandOverview ? 'Dive to summit' : 'Depth chart');
+  }
+
+  async function switchMeteor() {
+    endSwim();
+    await prepareCoasts();
+    if (!anchorKey) return;
+    inspector.dismiss();
+    const past = dimension.mode !== 'reality' && Boolean(coastGrid);
+    coastGrid?.setDrop(dimension.drop);
+    if (past !== historic) {
+      historic = past;
+      detailRequest?.abort();
+      streamed.setEnabled(!historic);
+      rebase();
+      if (!historic && domain==='earth') loadDetail(latitude,longitude);
+    }
+    atlas?.setCoasts(historic ? coastGrid : null,renderer.capabilities.maxTextureSize,dimension.fae,dimension.drop);
+    if(domain!=='earth') return;
+    showMeteor();
+    // Keep the horizontal position and bearing. Only change vertical clearance
+    // when the ship is grounded, afloat or overtaken by the new surface.
+    const floor = surfaceElevation(latitude, longitude);
+    if (!Number.isFinite(floor)) return;
+    if (floor < -minimumFloatingDepth && (driving || (!isFlying && medium === 'air'))) {
+      settleOnWater(0);
+    } else if (floor >= 0 && (medium !== 'air' || altitude < floor + landingClearance)) {
+      altitude = floor + landingClearance;
+      medium = 'air';
+      waterManeuver = null;
+      vertical = 0;
+      updateLandingGear(!isFlying);
+    } else if (medium === 'water') {
+      altitude = Math.max(altitude, floor + landingClearance);
+    }
+    sync();
   }
 
   async function inspectLandmark(landmark) {
@@ -1092,7 +1275,7 @@ async function start() {
     status.textContent = 'Loading ' + landmark.name + '…';
     try {
       const model = await landmarkScenery.load(landmark);
-      chooseCamera('follow');
+      chooseCamera(landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
       const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
@@ -1100,12 +1283,21 @@ async function start() {
       model.position.copy(landmarkScenery.place(landmark));
       model.visible = true;
       inspectedLandmark = landmark;
+      $('islandScale').hidden = !landmark.islandDistance;
       $('landmarkViewName').textContent = landmark.name;
-      $('landmarkView').hidden = false;
+      if (landmark.islandDistance) {
+        setIslandScale(!dimension.fae || route.get('view')==='island');
+        if(dimension.fae && route.get('view')==='street')streets.visit(0)
+      }
+      $('landmarkView').hidden = landmark.id==='atlantis';
       $('touchFlight').hidden = true;
       landmarkLight.intensity = landmark.id === 'taj-mahal' ? .65 : .95;
       landmarkLight.visible = true;
       $('flightDrawer').open = false;
+      if (route.get('swim')==='1' && landmark.id==='atlantis') {
+        route.delete('swim');
+        startSwim();
+      }
       await terrainReady;
       if (inspectedLandmark === landmark) status.textContent = 'Drag to orbit. Pinch or scroll to zoom.';
     } catch {
@@ -1134,6 +1326,10 @@ async function start() {
       configureCourse(refreshCredits());
       $('landmarkStatus').textContent = 'Course plotted.';
     };
+    $('swimStart').onclick=startSwim;
+    $('swimReset').onclick=()=>{swim.reset();cameraYaw=0;cameraPitch=-.35};
+    $('swimExit').onclick=endSwim;
+    $('islandScale').onclick = () => setIslandScale(!islandOverview);
     $('exitLandmark').onclick = endLandmarkInspection;
     const initial = landmarks.find(landmark => landmark.id === route.get('landmark'));
     if (initial) select.value = initial.id;
@@ -1141,7 +1337,9 @@ async function start() {
     return initial;
   }
 
+  let anchorKey = 0;
   function rebase() {
+    anchorKey++;
     inspector.dismiss();
     nextEarthSkyUpdate = 0;
     anchor.copy(outward);
@@ -1155,6 +1353,7 @@ async function start() {
       const metres = elevation(lat, lon);
       vertices.setY(i, metres - (x * x + z * z) / (2 * earthRadius));
       if (metres < 0) tint.copy(sand).lerp(seabed, clamp(-metres / 3500, 0, 1));
+      else if (historic && metres < surveyOffset()) tint.copy(shelfColor);
       else tint.copy(landLow).lerp(landHigh, clamp(metres / 3300, 0, 1));
       colors.setXYZ(i, tint.r, tint.g, tint.b);
     }
@@ -1715,7 +1914,7 @@ async function start() {
     if (detail) detail.group.visible = false;
     detailBounds.set(1, 1, -1, -1);
     const x = trenchPoint.dot(east) * earthRadius, z = trenchPoint.dot(south) * earthRadius;
-    trench.group.position.set(x, -(x * x + z * z) / (2 * earthRadius), z);
+    trench.group.position.set(x, surveyOffset() - (x * x + z * z) / (2 * earthRadius), z);
     const half = trench.size / 2;
     reefBounds.set(x - half, z - half, x + half, z + half);
   }
@@ -2448,7 +2647,8 @@ async function start() {
     surveyNormal.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - eastward ** 2 - southward ** 2)))
       .addScaledVector(east, eastward).addScaledVector(south, southward);
     const [lat, lon] = coordinates(surveyNormal);
-    const surveyHeight = trench?.elevation(lat, lon) ?? reef?.elevation(lat, lon);
+    const localSurvey = trench?.elevation(lat, lon) ?? reef?.elevation(lat, lon);
+    const surveyHeight = meteorFloor(lat, lon) ?? (localSurvey + surveyOffset());
     if (Number.isFinite(surveyHeight)) return (earthRadius + surveyHeight) * surveyNormal.dot(anchor) - earthRadius;
     const value = streamed.sample(lat, lon);
     return Number.isFinite(value) ? (earthRadius + value) * surveyNormal.dot(anchor) - earthRadius : worldGround(x, z);
@@ -2529,6 +2729,15 @@ async function start() {
     if (domain === 'earth') {
       const ground = terrainHit(ray);
       const building = landmarkScenery.pick(ray);
+      if (building?.landmark.id === 'atlantis' && !dimension.fae) {
+        const [lat,lon] = pickedCoordinates(building.point);
+        const depth = -meteorFloor(lat,lon);
+        if (Number.isFinite(depth)) inspector.open({ title: 'Great Meteor Seamount', category: 'NOAA ETOPO 2022',
+          facts: [['Depth', Math.round(depth).toLocaleString() + ' m'],
+            ['Coordinates', (lat/radians).toFixed(4) + '° N, ' + (-lon/radians).toFixed(4) + '° W']],
+          links: [['NOAA ETOPO 2022', building.landmark.source]] }, building.point, layer);
+        return;
+      }
       const wildlife = rossSquid?.group.visible ? ray.intersectObject(rossSquid.group, true)[0] : null;
       if (wildlife && (!ground || wildlife.distance < ground.distance) && (!hull || wildlife.distance < hull.distance)) {
         return inspector.open(colossalSquid, wildlife.point, layer);
@@ -2681,10 +2890,23 @@ async function start() {
       } else setWindowCamera(camera, cabin, cameraView, cameraAim);
     } else if (inspectedLandmark && domain === 'earth') {
       const landmark = inspectedLandmark;
-      const distance = Math.max(landmark.viewDistance ?? 205, (landmark.height ?? landmark.viewHeight) * 1.85);
-      orbit.set(distance * Math.max(1, .68 / camera.aspect) * cameraZoom,
-        clamp(1.23 + cameraPitch, .14, 1.48), .57 + cameraYaw);
+      const diving = landmark.id === 'atlantis' && !dimension.fae && !islandOverview;
+      const distance = islandOverview ? landmark.islandDistance : Math.max(landmark.viewDistance ?? 205, (landmark.height ?? landmark.viewHeight) * 1.85);
+      orbit.set(distance * Math.max(1, (islandOverview ? .85 : .68) / camera.aspect) * cameraZoom,
+        clamp((islandOverview ? .48 : landmark.dimension === 'fae' ? .85 : 1.23) + cameraPitch, .14, 1.48), (islandOverview ? 0 : .57) + cameraYaw);
       cameraAim.copy(landmarkScenery.place(landmark)).y += landmark.viewHeight ?? landmark.height * .43;
+      if(landmark.id==='atlantis' && dimension.fae){
+        // One continuously zoomable camera from the summit plaza to the full coast.
+        const metres=distance*cameraZoom
+        const blend=smooth(metres,1800,landmark.islandDistance)
+        orbit.set(metres*Math.max(1,(.68+.17*blend)/camera.aspect),
+          clamp(.85-.37*blend+cameraPitch,.14,1.48),.57*(1-blend)+cameraYaw)
+        cameraAim.z+=11000*blend
+      }else if (islandOverview) cameraAim.z += 11000;
+      if (diving) {
+        cameraAim.y = landmarkScenery.place(landmark).y - summitDepth(dimension.mode);
+        orbit.radius = Math.min(summitDepth(dimension.mode)-15, 155 * cameraZoom);
+      }
       camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
     } else {
       cameraAim.copy(ship.position);
@@ -2845,6 +3067,10 @@ async function start() {
   }
 
   buildGalaxy();
+  await prepareCoasts();
+  historic = dimension.mode !== 'reality' && Boolean(coastGrid);
+  coastGrid?.setDrop(dimension.drop);
+  streamed.setEnabled(!historic);
   const fromLat = parseFloat(route.get('fromLat')), fromLon = parseFloat(route.get('fromLon'));
   const bearing = parseFloat(route.get('bearing'));
   const hasLaunchSite = Math.abs(fromLat) <= 90 && Math.abs(fromLon) <= 180;
@@ -2866,6 +3092,7 @@ async function start() {
     sync();
   } else if (Number.isFinite(transferredAltitude)) {
     altitude = Math.max(altitude + 20, Math.min(transferredAltitude, atmosphereHeight + 1000));
+    if (altitude > floatingHeight) medium = 'air';
     speed = clamp(parseFloat(route.get('speed')) || 0, 0, 175);
     vertical = clamp(parseFloat(route.get('vertical')) || 0, -100, 100);
     const power = parseFloat(route.get('power'));
@@ -3106,7 +3333,10 @@ async function start() {
     visit(item){
       if(bodyActive)closeBody()
       cancelLocationRequest()
-      displays.forEach(d=>{if(!d.classList.contains('expanded'))d.open=false})
+      displays.forEach(d=>{
+        if(item.coast && d===navigationDrawer)return
+        if(!d.classList.contains('expanded'))d.open=false
+      })
       chooseCamera('reality')
       cameraYaw=cameraPitch=0
       cameraZoom=1
@@ -3128,7 +3358,9 @@ async function start() {
       }
       atlasTarget=item.body?item:null
       atlasNormal=null
-      atlas.orbitMode(item.name==='Earth'||!!item.point)
+      atlas.orbitMode(item.name==='Earth'||!!item.point||Boolean(item.coast))
+      if(item.coast)cameraZoom=.067
+      atlas.setCoasts(historic ? coastGrid : null,renderer.capabilities.maxTextureSize,dimension.fae,dimension.drop)
       if(item.type==='earth'){
         domain='earth'
         updateViewScene()
@@ -3142,6 +3374,12 @@ async function start() {
           return
         }
         const landmark=landmarks.find(l=>l.id===item.landmark)
+        if(landmark?.id==='atlantis'){
+          dimension.select(item.dimension==='fae'?'fae':'reality')
+          $('landmarkChoice').value=landmark.id
+          inspectLandmark(landmark)
+          return
+        }
         const approach=landmark ? Math.max(180,(landmark.height||80)*1.7) : item.model ? 23 : 80
         activateEarth((landmark?.latitude??item.latitude)-approach/111195,landmark?.longitude??item.longitude,0)
         reality.chase()
@@ -3181,7 +3419,7 @@ async function start() {
   function updateAtlas(){
     if(!atlas)return
     $('world').classList.toggle('atlasOrbit',Boolean(atlasTarget)&&!bodyActive&&realitySelected)
-    $('atlasDock').hidden=bodyActive
+    $('atlasDock').hidden=bodyActive || swim.active
     if(atlasNormal && domain==='earth'){
       const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
       atlas.locate(x,Math.max(cameraFloor(x,z),.5),z)
@@ -3218,6 +3456,10 @@ async function start() {
     }
     const theta=lon*radians+cameraYaw,phi=clamp((90-lat)*radians+cameraPitch,.001,Math.PI-.001)
     const fit=1/Math.sin(Math.atan(Math.tan(camera.fov*radians/2)*Math.min(camera.aspect,1)*.74))
+    if(name==='Earth'||atlasTarget.coast){
+      const latDeg=90-phi/radians, lonDeg=wrap(theta/radians+180,360)-180
+      $('coastFlight').href='./saucer-world.html?camera=follow&msl=14000&fromLat='+latDeg.toFixed(5)+'&fromLon='+lonDeg.toFixed(5)+'&dimension='+dimension.mode+(dimension.mode==='past'?'&year='+dimension.year:'')
+    }
     const distance=Math.min(80*solarRenderUnits,body.scale.x*(1+(fit-1)*cameraZoom))
     camera.position.setFromSphericalCoords(distance,phi,theta).add(body.position)
     camera.lookAt(body.position)
@@ -3228,6 +3470,7 @@ async function start() {
 
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
+    if (bodyActive) dimension.control.hidden = true;
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
@@ -3341,7 +3584,7 @@ async function start() {
         $('terrainImageryCredit').hidden = streamed.photos === 0;
       }
     }
-    const tourWarmingUp = tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12);
+    const tourWarmingUp = !historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12);
     if (!projectionMode && !tourWarmingUp) {
       if (touchThrottle) {
         const power = $('power');
@@ -3367,6 +3610,14 @@ async function start() {
     if (domain === 'earth') {
       ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
       earthView(dt);
+      if(streets.active && meteorModel){
+        streets.update(camera,meteorModel,cameraYaw,cameraPitch,dt)
+        ship.visible=cabin.visible=false
+      }
+      if(swim.active){
+        swim.update(dt,camera,cameraYaw,cameraPitch);
+        ship.visible=cabin.visible=false;
+      }
       const tangentEast=eastAt(longitude);
       photoEast.set(tangentEast.dot(east),tangentEast.dot(south)).normalize();
       roadPhotos.update(now,latitude,longitude,ship.position,photoEast,sight,speed,
@@ -3382,6 +3633,15 @@ async function start() {
       const nearSurface = weatherEnabled.checked && !cameraSubmerged && medium !== 'water' && heightAboveTerrain < 3200;
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
         nearSurface ? atmosphere : {}, immersion);
+      // The overview looks down from above most of the atmosphere.
+      if (inspectedLandmark?.id === 'atlantis' && !dimension.fae && !islandOverview) {
+        if(swim.active){
+          earth.fog.density=.046;
+          earth.background.setHex(0x042537);
+          earth.fog.color.copy(earth.background);
+        }else earth.fog.density = .003;
+      }
+      if (islandOverview) earth.fog.density = Math.min(earth.fog.density, .28 / camera.position.distanceTo(cameraAim));
       waterSky.value.copy(earth.background).lerp(waterHaze, .18);
       weather.update(dt, camera.position, ship.position, nearSurface);
       const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
@@ -3448,6 +3708,13 @@ async function start() {
       boarding.update(dt);
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     }
+    const earthOrbit=Boolean(atlasTarget && (atlasTarget.name==='Earth' || atlasTarget.coast))
+    dimension.control.hidden = projectionMode || bodyActive || (domain !== 'earth' && !earthOrbit);
+    dimension.control.toggleAttribute('data-orbit',earthOrbit)
+    $('coastStops').hidden=$('coastFlight').hidden=!earthOrbit
+    const dateLabel=dimension.control.querySelector('button[value=past] small')
+    const flightYear=!earthOrbit && dimension.mode==='past' ? yearLabel(dimension.year) : yearLabel(earliest)
+    if(dateLabel.textContent!==flightYear)dateLabel.textContent=flightYear
     const webFlightVisible = !projectionMode && flightDrawer.open;
     if ((webFlightVisible || !activeTrenchCamera && cameraView === 'cockpit') && now >= nextFlightFeed) {
       nextFlightFeed = now + (webFlightVisible ? 130 : 72);

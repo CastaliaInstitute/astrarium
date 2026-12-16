@@ -276,6 +276,14 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhoto
     });
   }
 
+  // The photographic tiles contain the modern waterline. Retain their cache
+  // while viewing the ETOPO reconstruction, but release the terrain cutouts.
+  function setEnabled(enabled) {
+    earth.visible = enabled;
+    if (!enabled) for (const bounds of coverage) bounds.set(1,1,-1,-1);
+    nextUpdate = 0;
+  }
+
   function rebase(anchor, east, south) {
     earth.matrix.set(east.x, east.y, east.z, 0,
       anchor.x, anchor.y, anchor.z, -radius,
@@ -285,7 +293,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhoto
   }
 
   function update(now, lat, lon, flyingHeight, viewportHeight, sharpen = false, lookAhead) {
-    if (now < nextUpdate) return;
+    if (!earth.visible || now < nextUpdate) return;
     nextUpdate = now + (compactGpu ? 260 : 170);
     const u = (lon / (2 * Math.PI) + .5), v = mercatorY(lat);
     const count = 2 ** rootZoom;
@@ -386,6 +394,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhoto
   }
 
   function sample(latitude, longitude) {
+    if (!earth.visible) return NaN;
     const hit = tileAt(latitude, longitude);
     return hit ? tileElevation(hit.tile, hit.u, hit.v) : NaN;
   }
@@ -402,6 +411,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhoto
   }
 
   function pick(ray) {
+    if (!earth.visible) return;
     const inside = (point, bounds) => point.x > bounds.x && point.x < bounds.z &&
       point.z > bounds.y && point.z < bounds.w;
     const meshes = Array.from(active.values(), tile => tile.mesh);
@@ -409,6 +419,6 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhoto
       !inside(hit.point, reefBounds) && !inside(hit.point, detailBounds));
   }
 
-  return { rebase, update, sample, readyAt, pick, coverage, get detailReady() { return detailReady; },
-    get tiles() { return active.size; }, get photos() { return imageryCount; } };
+  return { setEnabled, rebase, update, sample, readyAt, pick, coverage, get detailReady() { return detailReady; },
+    get tiles() { return earth.visible ? active.size : 0; }, get photos() { return earth.visible ? imageryCount : 0; } };
 }

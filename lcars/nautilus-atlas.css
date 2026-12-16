@@ -58,3 +58,7 @@
 #atlasHits.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px}
 #world #atlasHits.suggestions button{min-height:36px;margin:0;padding:6px 9px}
 #world:has(#navigationDrawer[open]) #realityHud{visibility:hidden}
+
+#atlasDock .coastLinks:has(select:not([hidden])){display:flex;align-items:center;gap:8px;margin-top:8px}
+#atlasDock #coastStops{flex:1;min-width:0;min-height:36px}
+#atlasDock #coastFlight{white-space:nowrap;padding:9px 12px;background:#17344d;border-radius:9px}

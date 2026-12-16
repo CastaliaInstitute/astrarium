@@ -1,7 +1,7 @@
 const stations = {
   flight: ['Flight', 'flightDisplay', 'status'],
   navigation: ['Navigation', 'miniMapCanvas', 'plottedCourse'],
-  warp: ['Explore', null, 'warpStatus'],
+  warp: ['Warp', null, 'warpStatus'],
   science: ['Science', 'scienceReadout', 'objectName']
 }
 const pages=['Explore','Fly','Drive','Map','Navigation','Science','Radio','Globe']
@@ -64,8 +64,15 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     text((label?.textContent||title).split(' · ')[0].slice(0,26),240,28)
     ctx.drawImage(feed,47,138,372,190)
   }else if(station==='warp'){
-    text(get('warpSpeed').selectedOptions[0]?.textContent || 'Standby',235,48)
-    text('WARP',280,20,'#82efdc')
+    const fraction=Number(get('warpHorizon').value)/10000
+    ctx.beginPath()
+    ctx.arc(233,233,189,.75*Math.PI,(.75+fraction*1.5)*Math.PI)
+    ctx.strokeStyle='#75e8d2'
+    ctx.lineWidth=10
+    ctx.stroke()
+    text(get('warpDate').textContent||'Now',217,38)
+    text('+'+Number(get('warpYears').value).toLocaleString()+' years',266,26,'#82efdc')
+    text('TIME  ·  '+(get('warpSpeed').selectedOptions[0]?.textContent||'1×'),306,18)
   }else{
     const name=get('objectName').textContent||get('atlasStatus').textContent.split(' · ')[0]||'Nautilus'
     text(name.slice(0,26),225,28)
@@ -179,6 +186,35 @@ for(const [station,details] of Object.entries(stations)){
   selector.add(new Option('Automatic',''))
   for(const page of pages)selector.add(new Option(page,page))
   dialog.append(selector)
+  if(station==='warp'){
+    const scrub=target=>{
+      let drag=null,changed=false
+      target.style.touchAction='none'
+      target.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return
+        changed=false
+        drag=[e.pointerId,e.clientX,e.clientY]
+        target.setPointerCapture(e.pointerId)
+      })
+      target.addEventListener('pointermove',e=>{
+        if(!drag||e.pointerId!==drag[0])return
+        if(!changed && Math.hypot(e.clientX-drag[1],e.clientY-drag[2])<5)return
+        changed=true
+        const rect=target.getBoundingClientRect()
+        const angle=Math.atan2(e.clientY-rect.top-rect.height/2,e.clientX-rect.left-rect.width/2)
+        const fraction=(((angle/Math.PI+1.5)%2)-.25)/1.5
+        document.dispatchEvent(new CustomEvent('warp-scrub',{detail:fraction}))
+      })
+      target.addEventListener('lostpointercapture',()=>{drag=null})
+      target.addEventListener('click',e=>{
+        if(changed){e.stopPropagation();e.preventDefault();changed=false}
+      },true)
+    }
+    scrub(canvas)
+    scrub(enlarged.firstElementChild)
+    mirror.title='Warp · Drag around the rim to scrub time, tap to open'
+    document.addEventListener('warp-time',()=>refresh())
+  }
   let signature=''
   function refresh(){
     if(document.hidden)return

@@ -1,4 +1,7 @@
 import {motion,longitude,locate} from './atlas-motion.js?v=510'
+import {insulaChart} from './fae-chart.js'
+import {coastStops} from './earth-coasts.js'
+import {coastMaterial} from './coast-globe.js'
 import * as T from './vendor/three.module.js'
 import {equipment} from './lunar/locations.js'
 
@@ -26,6 +29,11 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   moon.position.z+=globe.scale.x*384400/6371
   solarSystem.add(moon)
   const earthMaterial=globe.material
+  let historicMaterial, past=false, atlantis
+  const overlay=new T.Group()
+  overlay.rotation.y=Math.PI/2
+  globe.add(overlay)
+  globe.geometry=new T.SphereGeometry(1,192,128)
   const base=new T.MeshBasicMaterial({color:0x23415b})
   const warn=name=>{ $('atlasWarning').textContent+=name+' unavailable. ' }
   const texture=(url,material)=>loader.load(url,map=>{
@@ -45,13 +53,25 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     return item
   }
   const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:22,longitude,info:'Fossils in mint · Simulated satellite orbits'})
+  const coasts=coastStops.map(([coast,name,latitude,longitude])=>{
+    $('coastStops').add(new Option(name,coast))
+    return add({coast,name,latitude,longitude,body:globe,kind:'Coastlines',info:'Compare the shorelines at the same coordinates.'},'coast 9600 BCE '+coast)
+  })
+  $('coastStops').onchange=e=>select(coasts.find(c=>c.coast===e.target.value)||home)
   locate(home,canvas)
   const sky=motion({globe,camera,add,home,select,normal,starDirection})
   const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
   for(const p of planets) if(p.id!=='earth') add({...p,kind:'Planet',body:p.mesh,latitude:12,longitude:20})
+  const meteor=landmarks.find(place=>place.id==='atlantis')
+  const summit=add({...meteor,name:'Great Meteor Seamount',kind:'Earth · Reality',landmark:'atlantis',
+    dimension:'reality',info:'Swim above the present-day summit.'},'swim dive bathymetry')
+  let island
   const nublar=add({name:'Isla Nublar',id:'isla-nublar',type:'earth',kind:'FAE · Island',dimension:'fae',
     latitude:9.8,longitude:-85.95,info:'Fictional dinosaur island off Costa Rica · Drag to orbit, scroll to zoom'},'Saurian Safari dinosaurs')
-  for(const place of landmarks.filter(l=>l.id!=='isla-nublar'))add({...place,type:'earth',kind:'Landmark',landmark:place.id})
+  for(const place of landmarks.filter(l=>l.id!=='isla-nublar')){
+    const entry=add({...place,type:'earth',kind:place.dimension==='fae'?'Earth · Fae':'Landmark',landmark:place.id})
+    if(place.id==='atlantis')island=entry
+  }
   for(const g of galaxies) add({...g,kind:'Galaxy'})
   function markers(body,items,color,size){
     const geometry=new T.BufferGeometry().setFromPoints(items.map(d=>normal(d.latitude,d.longitude).multiplyScalar(1.001)))
@@ -129,7 +149,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   }
   function search(){
     const q=clean(query.value.trim())
-    const hits=!q?[nublar,lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
+    const hits=!q?[nublar,lunar,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
       entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
         .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
     $('atlasPrompt').textContent=q?'Search results':'Choose a destination'
@@ -250,6 +270,12 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   const initial=route.get('atlas')
   if(initial)queueMicrotask(()=>{
     if(['isla-nublar','nublar','isla nublar'].includes(initial.toLowerCase())){select(nublar);return}
+    if(initial==='great-meteor'||initial==='atlantis'){
+      select(initial==='atlantis'?island:summit)
+      return
+    }
+    const coast=coasts.find(item=>item.coast===initial)
+    if(coast){select(coast);return}
     select(initial==='moon'?lunar:home)
     if(!['moon','earth'].includes(initial)){navigation.open=true;query.value=initial;showSearch()}
     else if(navigation.open&&!hasCourse())showSearch()
@@ -257,9 +283,26 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   return {
     update(state,show){sky.update(active,state,show)},
     locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},
+    setCoasts(grid,maxSize,fae,drop){
+      if(fae && !atlantis){
+        atlantis=insulaChart()
+        overlay.add(atlantis)
+      }
+      overlay.visible=fae && active?.body===globe
+      past=Boolean(grid)
+      if(grid && !historicMaterial)historicMaterial=coastMaterial(grid,maxSize)
+      if(historicMaterial)historicMaterial.uniforms.drop.value=drop
+      if(active?.body===globe){
+        globe.material=past?historicMaterial:base
+        $('coastStops').value=active.coast||''
+        status.textContent=past?'Gold shows exposed seabed · NOAA ETOPO 2022':
+          active.name+' · '+active.info
+      }
+    },
     orbitMode(enabled){
+      if(!enabled)overlay.visible=false
       if(base.map)base.userData.map=base.map
-      globe.material=enabled?base:earthMaterial
+      globe.material=enabled?(past?historicMaterial:base):earthMaterial
       globe.rotation.y=enabled?-Math.PI/2:0
       moon.rotation.y=-Math.PI/2
       for(const child of [...pins,...layers.values()])child.rotation.y=Math.PI/2
