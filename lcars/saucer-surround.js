@@ -104,7 +104,7 @@ export function createSurround(root) {
         shapes.push({kind:'building',path,edges,ox,oy});
       }
     }
-    const frame=[!!s.driveway,x,y,s.heading,s.bearing,s.flying,s.driving,!!g,s.height<10].join('/');
+    const frame=[s.photoDrive,!!s.driveway,x,y,s.heading,s.bearing,s.flying,s.driving,!!g,s.height<10].join('/');
     if(complete && previous===frame) return false;
     previous=complete ? frame : undefined;
     let nearest=Infinity;
@@ -150,7 +150,7 @@ export function createSurround(root) {
 
       c.lineJoin=c.lineCap='round';
       for(const f of paint) {
-        if(s.driveway && k!==1)continue;
+        if((s.driveway||s.photoDrive) && k!==1)continue;
         const {kind,path}=f;
         c.save();
         c.translate(f.ox-x,f.oy-y);

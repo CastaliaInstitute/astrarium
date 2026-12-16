@@ -1,4 +1,4 @@
-import { createSurround } from './saucer-surround.js?v=439';
+import { createSurround } from './saucer-surround.js?v=442';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -123,9 +123,9 @@ function survey(scene, floor, surround, compactGpu) {
     refresh+=s.dt;
     if(s.height>450 || s.speed>100) surround.hide();
     else if(refresh>.18) {
-      const changed=surround.update(s,mesh.visible?g:null,s.driveway?blank:base);
+      const changed=surround.update(s,mesh.visible?g:null,(s.driveway||s.photoDrive)?blank:base);
       if(mesh.visible && changed!==false) {
-        g.drawImage(marks,-51.2,-51.2,102.4,102.4);
+        if(!s.photoDrive)g.drawImage(marks,-51.2,-51.2,102.4,102.4);
         if(pixels)pixels.set(g.getImageData(0,0,size,size).data);
         map.needsUpdate=true;
       }

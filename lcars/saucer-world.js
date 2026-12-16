@@ -1,5 +1,5 @@
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
-import { createRoadImagery } from './saucer-road-imagery.js?v=438';
+import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=3';
@@ -21,7 +21,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=439';
+import { createReality } from './saucer-reality.js?v=442';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -2611,7 +2611,7 @@ async function start() {
       }
       const driveway = detail?.woodland && detail.group.visible &&
         Math.hypot(x-detail.group.position.x,z-detail.group.position.z)<98 ? detail : null;
-      reality.update({ driveway, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+      reality.update({ driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
         latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
@@ -3205,7 +3205,7 @@ async function start() {
       photoEast.set(tangentEast.dot(east),tangentEast.dot(south)).normalize();
       roadPhotos.update(now,latitude,longitude,ship.position,photoEast,sight,speed,
         altitude-Math.max(0,surfaceElevation(latitude,longitude)),
-        medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp);
+        medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp,driving);
       updateEarthStars(now);
       landmarkScenery.update(now);
       updateWeatherPosition(now);
