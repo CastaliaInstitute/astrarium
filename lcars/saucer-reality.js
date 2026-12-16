@@ -244,7 +244,9 @@ export function createReality(scene, camera, root, floor) {
 
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
   let active = false, manual = null, automatic = false, guide = true;
-  const homeView=new URLSearchParams(location.search).get('view')==='courtyard';
+  const siteView=new URLSearchParams(location.search).get('view');
+  const porchView=siteView==='porch';
+  const homeView=porchView || siteView==='courtyard';
   function hide() {
     surround.hide();
     panel.hidden = true;
@@ -293,10 +295,17 @@ export function createReality(scene, camera, root, floor) {
       desired.x-=homeView?24:20;
       if(homeView)desired.z+=7;
     }
+    if(porchView && drivewayParked && !overhead){
+      const range=34*Math.max(.85,zoom)*Math.max(1,1.03/camera.aspect);
+      const az=.36-yaw, el=clamp(.49-tilt,.18,1.4);
+      desired.set(-30.2+range*Math.sin(az)*Math.cos(el),range*Math.sin(el),
+        19+range*Math.cos(az)*Math.cos(el));
+    }
     offset.lerp(desired, alpha);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
     if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
+    if(porchView && drivewayParked && !overhead)desired.set(-30.2,-.8,19);
     aim.lerp(desired, alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.

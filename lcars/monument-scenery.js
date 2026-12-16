@@ -30,6 +30,7 @@ function clearance(x,z){
 export function insideDriveway(x,z){
   if(Math.abs(z+56)<5 && Math.abs(x)<105)return true;
   if(x>26&&x<43&&Math.abs(z)<6)return true;
+  if(x>-28 && x<0 && z>10 && z<34)return true;
   if(x< -34||x>37||z< -64||z>32)return false;
   if(x>-21 && x<3 && z>-7 && z<16)return true;
   if(x>-5 && x<32 && z>-9 && z<10)return true;
@@ -288,6 +289,75 @@ export function addDrivewayStructure(group, ground) {
     }
   }
 
+  // Paired wall and eave stations keep the deck, fascias and rails aligned
+  // through the clipped corners and the projecting garden bay.
+  function gardenPorch(w,d){
+    const a=w/2,b=d/2;
+    const stations=[
+      [-a,-4.55,-a-2.17,-4.55],[-a,b,-a-2.17,b+.8],
+      [-a,b,-a-.8,b+2.17],[-3.25,b,-3.25,b+2.17],
+      [-1.9,b,-1.9,b+3.08],[1.9,b,1.9,b+3.08],
+      [3.25,b,3.25,b+2.17],[a,b,a+.8,b+2.17],
+      [a,b,a+2.17,b+.8],[a,-5.7,a+2.17,-5.7]
+    ];
+    function panel(i,inner,outer,color){
+      const [x,z,u,v]=stations[i],[X,Z,U,V]=stations[i+1];
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute([
+        x,inner,z,u,outer,v,U,outer,V,X,inner,Z],3));
+      g.setIndex(x===X&&z===Z?[0,1,2]:[0,1,2,0,2,3]);
+      g.computeVertexNormals();
+      if(g.attributes.normal.getY(0)<0){
+        g.setIndex(x===X&&z===Z?[0,2,1]:[0,2,1,0,3,2]);
+        g.computeVertexNormals();
+      }
+      piece(g,color,0,0,0);
+    }
+    function post(x,z){
+      box(x,1.82,z,.16,2.52,.16,cream);
+      box(x,.85,z,.26,.67,.26,0xe5dfd0);
+      box(x,1.2,z,.29,.08,.29,cream);
+      box(x,2.94,z,.3,.22,.3,cream);
+      box(x,-.29,z,.25,1.82,.25,0x6c6158);
+    }
+    const base=transform.clone();
+    for(let i=0;i<stations.length-1;i++){
+      const [,,x,z]=stations[i],[,,u,v]=stations[i+1];
+      const len=Math.hypot(u-x,v-z),yaw=-Math.atan2(v-z,u-x);
+      panel(i,.59,.59,0x705746);
+      panel(i,3.91,3.16,0x91969c);
+      transform.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z));
+      box(len/2,.47,0,len+.04,.24,.16,cream);
+      box(len/2,.07,0,len,.61,.09,0x64584e);
+      box(len/2,3.075,0,len+.09,.21,.22,cream);
+      box(len/2,3.19,0,len+.12,.07,.26,0xb9c2cb);
+      // Recessed boards in the covered areas, with a lighter outer edge.
+      if(i===0||i===2||i===4||i===6||i===8){
+        const depth=i===4?3.08:2.17;
+        for(let j=0;j<Math.floor(depth/.165);j++)
+          box(len/2,.595,-.09-j*.165,len,.012,.155,j<2 ? 0x957354 : j%2 ? 0x6d5142 : 0x765847);
+      }
+      const count=i===4 ? 1 : Math.ceil(len/2.75);
+      for(let j=0;j<count;j++)post(j*len/count,0);
+      if(i===stations.length-2)post(len,0);
+      const rail=(start,end)=>{
+        for(const y of [.74,1.5])box((start+end)/2,y,0,end-start,.09,.105,cream);
+        const bars=Math.ceil((end-start)/.195);
+        for(let j=1;j<bars;j++)box(start+(end-start)*j/bars,1.12,0,.048,.72,.048,0xe7e3da);
+      };
+      if(i===4){
+        rail(0,.88);rail(len-.88,len);
+        post(.88,0);post(len-.88,0);
+        for(let j=0;j<4;j++)box(len/2,.49-j*.15,.19+j*.34,2.04,.16,.37,0xb29b81);
+      }else rail(0,len);
+      transform=base.clone();
+    }
+    // Garden door and shallow pediment above the steps.
+    box(0,1.7,b+.09,1.66,2.27,.18,cream);
+    box(0,1.67,b+.21,1.44,2.12,.1,0x55594f);
+    box(0,1.96,b+.28,1.19,1.23,.06,pane);
+    hip(0,b+1.79,4.13,3.31,3.3,.99,0x878d92);
+  }
   for(const [index,r] of roofs.entries()){
     const {x,z,w,d,h,angle}=r;
     const level=ground(x,z);
@@ -295,6 +365,7 @@ export function addDrivewayStructure(group, ground) {
     transform.makeRotationY(angle).setPosition(x,level,z);
     if(index===0){
       shell(w,d,h,wall);
+      gardenPorch(w,d);
       hip(0,0,w+.92,d+.92,h,3.38);
       hip(.8,3.1,8.6,10.2,h+.25,2.98,0x91939a);
       hip(2.1,-1.9,7.8,10.3,h+.15,3.41,0x969aa5);
@@ -354,7 +425,7 @@ export function addDrivewayStructure(group, ground) {
   transform.identity();
   const random=seeded(912);
   // Low plantings at the edges of the lawn and around the foundation.
-  for(const [x,z] of [[-6,17],[-6,21],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
+  for(const [x,z] of [[-3.55,17],[-3.55,21],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
     for(let j=0;j<6;j++){
       const a=x+random()*2-1,b=z+random()*2-1;
       piece(new THREE.SphereGeometry(.52+random()*.54,7,5).scale(1,.78,1),
