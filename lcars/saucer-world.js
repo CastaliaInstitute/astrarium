@@ -1,3 +1,4 @@
+import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=438';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
@@ -20,7 +21,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=438';
+import { createReality } from './saucer-reality.js?v=439';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -2268,16 +2269,19 @@ async function start() {
     bank = mix(bank, turn * maxBank, 1 - Math.exp(-2.4 * dt));
     const highClimb = !underwater && !levelSurface && (orbitAscent || (pitchInput > .5 && power > .75));
     const ascentSpeed = highClimb ? Math.max(orbitAscent ? 240 : 0, clamp(altitude * .045, 0, 2800)) : 0;
-    const targetSpeed = Math.min(road?.limit ?? Infinity, power * (driving ? 16 : floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed));
-    const speedResponse = driving ? 1.7 : floating ? .85 : underwater ? .42 : .23;
-    speed = mix(speed, targetSpeed, 1 - Math.exp(-speedResponse * dt));
+    if (driving) {
+      speed = driveSpeed(speed,power,road?.limit,dt);
+    } else {
+      const targetSpeed = power * (floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed);
+      speed = mix(speed, targetSpeed, 1 - Math.exp(-(floating ? .85 : underwater ? .42 : .23) * dt));
+    }
     if (driving && road?.limit === 0 && road.rate === 0) speed = 0;
     if (floating && power === 0 && speed < .05) speed = 0;
     // Blend in ordinary airplane stall as the vehicle climbs away from the water.
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
     const stall = levelSurface || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
     vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
-    if (driving) turn *= Math.min(2.5, speed / 2);
+    if (driving) turn *= Math.min(2.5, speed / 2, 40 / Math.max(1,speed));
     turnRate = road?.rate ?? turn * (floating ? .41 : underwater ? .45 : .30);
     forward.applyAxisAngle(outward, turnRate * dt);
     axis.crossVectors(outward, forward).normalize();
@@ -2810,7 +2814,7 @@ async function start() {
   const transferredAltitude = parseFloat(route.get('msl'));
   if (route.get('driving') === '1') {
     driving = true;
-    speed = clamp(parseFloat(route.get('speed')) || 0, 0, 16);
+    speed = clamp(parseFloat(route.get('speed')) || 0, 0, maxDriveSpeed);
     $('power').value = clamp(parseFloat(route.get('power')) || 0, 0, 100);
     updateViewScene();
     sync();
@@ -2984,7 +2988,7 @@ async function start() {
     bridgeInk.fillText(status, 20, 46);
     const divePhase = medium === 'water' && diveNavigation?.phase;
     bridgeInk.fillText(divePhase ? divePhase.toUpperCase() : course ? 'COURSE  ' + course.name.toUpperCase() : 'COURSE  —', 20, 92, 725);
-    const fullSpeed = driving ? 16 : medium === 'surface' ? surfaceSpeed : medium === 'water' ? 24 : 175;
+    const fullSpeed = driving ? maxDriveSpeed : medium === 'surface' ? surfaceSpeed : medium === 'water' ? 24 : 175;
     const speedRatio = domain === 'earth' ? speed / fullSpeed : spaceSpeed / spaceCruiseSpeed(galactic);
     needles.speed.rotation.z = Math.PI * (.75 - 1.5 * clamp(speedRatio, 0, 1));
     needles.throttle.rotation.z = Math.PI * (.75 - 1.5 * $('power').valueAsNumber / 100);

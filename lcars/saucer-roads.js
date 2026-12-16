@@ -1,4 +1,12 @@
 // Road coordinates use the surround map's Web Mercator metres (east, south).
+export const maxDriveSpeed=40; // m/s (144 km/h)
+export function driveSpeed(speed,power,limit,dt) {
+  // Preserve parking control and the existing 50% route cruise.
+  const demand=power<=.5 ? power*16 : 8+(power-.5)*2*(maxDriveSpeed-8);
+  const target=Math.min(limit??maxDriveSpeed,demand);
+  const change=(target-speed)*(1-Math.exp(-1.7*dt));
+  return speed+Math.min(change,8*dt);
+}
 const drivable=/^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|road|track)$/;
 export function roadLines(tags) {
   if(!drivable.test(tags.highway) || tags.area==='yes' || tags.covered==='yes' ||
@@ -101,8 +109,8 @@ export function createRoadPilot() {
     if(edge.planned)plan.current=edge;
     if(gap>155){reset();return {label:'Manual · off road'};}
     if(gap<4)joined=true;
-    let e=edge,pos=p,available=0,limit=16;
-    const ahead=clamp(4+speed*.72,5,15);
+    let e=edge,pos=p,available=0,limit=maxDriveSpeed;
+    const ahead=clamp(4+speed*.72,5,32);
     let tx,ty;
     for(let i=0;i<32;i++){
       const length=(e.length-pos)*scale;
@@ -111,12 +119,13 @@ export function createRoadPilot() {
         tx=e.x+e.dx*t;ty=e.y+e.dy*t;
       }
       available+=length;
-      if(available>=40)break;
+      // Include the distance needed to slow from motorway speed.
+      if(available>=Math.max(40,speed*2.6))break;
       const next=continuation(e,links,scale);
       if(!next) {
         if(tx===undefined){tx=e.u;ty=e.v;}
         const end=available+(joined?0:gap);
-        limit=Math.min(limit,Math.max(0,(end-1)*1.15));
+        limit=Math.min(limit,Math.max(0,Math.min((end-1)*1.15,(end-1)*.52+6)));
         if(end<1.5) return {label:edge.planned?'Arrived':'Road end',arrived:!!edge.planned,limit:0,rate:0,gap};
         break;
       }
