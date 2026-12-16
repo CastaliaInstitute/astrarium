@@ -70,8 +70,8 @@ function survey(scene, floor, surround, compactGpu) {
   g.translate(size/2,size/2);
   g.scale(size/102.4,size/102.4);
   const wash = g.createRadialGradient(0,0,4,0,0,50);
-  wash.addColorStop(0,'rgba(144,160,174,.98)');
-  wash.addColorStop(.6,'rgba(125,143,158,.93)');
+  wash.addColorStop(0,'rgba(144,160,174,.34)');
+  wash.addColorStop(.6,'rgba(125,143,158,.23)');
   wash.addColorStop(1,'rgba(100,130,150,0)');
   g.fillStyle = wash;
   g.fillRect(-51,-51,102,102);

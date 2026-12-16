@@ -117,7 +117,8 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
   // Preserve the outer 3/4 at its original spacing. Use one vertex per
   // source cell in the central quarter with no seams between resolutions.
   const size = !compactGpu && localTerrain?.woodland && Math.min(width, height) >= 1024 ? 448 : 256;
-  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, size, size);
+  const segments=size!==448 && !localTerrain && !isDefault ? (compactGpu ? 320 : 384) : size;
+  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, segments, segments);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((maxX + minX) / 2, 0, (maxZ + minZ) / 2);
   const vertices = geometry.attributes.position;

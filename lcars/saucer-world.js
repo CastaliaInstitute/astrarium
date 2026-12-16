@@ -1,3 +1,4 @@
+import { createRoadImagery } from './saucer-road-imagery.js?v=438';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
 import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from './saucer-colossal-squid.js';
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=3';
@@ -9,7 +10,7 @@ import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=390';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=435';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=438';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
@@ -19,13 +20,13 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=436';
+import { createReality } from './saucer-reality.js?v=438';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=427';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=437';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=438';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -701,7 +702,9 @@ async function start() {
   const trenchLampAim = V();
   earth.add(trenchMotes, trenchDeckLight, trenchSurveyLight, trenchSurveyLight.target);
   const trenchMagnifier = createTrenchMagnifier(earth, ship);
-  const streamed = createStreamTerrain(earth, detailBounds, reefBounds, { compactGpu, reuseElevationGrid: compactGpu });
+  const roadPhotos=createRoadImagery(compactGpu);
+  const photoEast=new THREE.Vector2();
+  const streamed = createStreamTerrain(earth, detailBounds, reefBounds, { roadPhotos, compactGpu, reuseElevationGrid: compactGpu });
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
     shader.uniforms.reefBounds = { value: reefBounds };
@@ -1027,6 +1030,10 @@ async function start() {
       const mesh = next.group.children[0];
       mesh.geometry.computeBoundingBox();
       mesh.receiveShadow = true;
+      if(!landmark || driveway) {
+        roadPhotos.apply(mesh.material);
+        if(next.apron)roadPhotos.apply(next.apron.material);
+      }
       detail = { ...next, lat, lon, point: globePoint(lat, lon), bounds: mesh.geometry.boundingBox, landmark: Boolean(landmark), woodland: driveway };
       earth.add(detail.group);
       positionDetail();
@@ -3178,6 +3185,11 @@ async function start() {
     if (domain === 'earth') {
       ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
       earthView(dt);
+      const tangentEast=eastAt(longitude);
+      photoEast.set(tangentEast.dot(east),tangentEast.dot(south)).normalize();
+      roadPhotos.update(now,latitude,longitude,ship.position,photoEast,sight,speed,
+        altitude-Math.max(0,surfaceElevation(latitude,longitude)),
+        medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp);
       updateEarthStars(now);
       landmarkScenery.update(now);
       updateWeatherPosition(now);
@@ -3232,10 +3244,14 @@ async function start() {
         trenchMotes.position.y += Math.sin(now * .00055) * 1.5;
         trenchMotes.rotation.y = now * .000016;
       }
+      if(roadPhotos.visible){
+        $('terrainDataCredit').hidden=false;
+        $('terrainImageryCredit').hidden=false;
+      }
       $('trenchCredit').hidden = !atTrench;
       updateDiveLights(medium === 'water', ship.quaternion, dt);
       $('reefCredit').hidden = !atReef;
-      $('terrainCredits').hidden = !atReef && !atTrench && streamed.tiles === 0;
+      $('terrainCredits').hidden = !atReef && !atTrench && !roadPhotos.visible && streamed.tiles === 0;
       $('worldWeather').hidden = false;
     } else {
       trenchControls.hidden = true;

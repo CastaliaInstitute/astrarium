@@ -158,7 +158,7 @@ function demSampler(pixels, size, fallback) {
   };
 }
 
-export function createStreamTerrain(scene, detailBounds, reefBounds, { compactGpu = false, requireImagery = false, unlitImagery = false, reuseElevationGrid = false } = {}) {
+export function createStreamTerrain(scene, detailBounds, reefBounds, { roadPhotos, compactGpu = false, requireImagery = false, unlitImagery = false, reuseElevationGrid = false } = {}) {
   const earth = new THREE.Group();
   earth.name = 'Streamed Earth terrain';
   earth.matrixAutoUpdate = false;
@@ -250,12 +250,13 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { compactGp
           texture.flipY = false;
           // ImageBitmap data is already vertically ordered from the north edge.
         }
-        texture.anisotropy = 4;
+        texture.anisotropy = compactGpu ? 4 : 8;
         texture.needsUpdate = true;
       }
       // Each imagery child covers half of the parent's width. Keep the same elevation
       // cell spacing and inherit the same triangle diagonals when there is no new DEM.
-      const grid = parent && reuseElevationGrid ? Math.max(1, parent.grid / 2) : elevationGrid;
+      const grid = parent && reuseElevationGrid ? Math.max(1, parent.grid / 2) :
+        roadPhotos && tile.z === elevationZoom ? (compactGpu ? 64 : 128) : elevationGrid;
       try {
         Object.assign(tile, makeMesh(tile, grid, readHeight, texture, detailBounds, reefBounds, unlitImagery), { photo });
       } catch (error) {
@@ -267,6 +268,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { compactGp
         const uv = tile.mesh.geometry.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
       }
+      roadPhotos?.apply(tile.mesh.material);
       earth.add(tile.mesh);
     }).catch(() => { tile.retryAfter = performance.now() + 16000; }).finally(() => {
       pending--;
