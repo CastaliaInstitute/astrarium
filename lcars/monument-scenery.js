@@ -11,11 +11,11 @@ function seeded(seed) {
 }
 
 export const drivewayDetail = { x: 60, z: 68 };
-// Approximate roof extents in metres from the bundled aerial, east and south.
+// South-facing reference and existing aerial, in local east / south metres.
 export const roofs = [
-  {x:-18.3,z:6.1,w:15.7,d:6.6,angle:-.045,h:3.55},
-  {x:-18.4,z:19.7,w:16.2,d:9.4,angle:.04,h:3.8},
-  {x:3.4,z:-14.1,w:9.9,d:6.3,angle:.04,h:3.1}
+  {x:-14.7,z:17.6,w:15.4,d:12.5,angle:0,h:6.38},
+  {x:-23.4,z:6.1,w:7.1,d:12.9,angle:0,h:3.43},
+  {x:4.1,z:-17.3,w:7.2,d:13.4,angle:.025,h:3.18}
 ];
 const lane=[[-12,6],[-6,4],[0,1],[8,.6],[14,.4],[18,-1],[22,-4],[25,-8],[27,-14],[28.5,-23],[28.6,-37],[28,-55]];
 function clearance(x,z){
@@ -31,6 +31,7 @@ export function insideDriveway(x,z){
   if(Math.abs(z+56)<5 && Math.abs(x)<105)return true;
   if(x>26&&x<43&&Math.abs(z)<6)return true;
   if(x< -34||x>37||z< -64||z>32)return false;
+  if(x>-21 && x<3 && z>-7 && z<16)return true;
   if(x>-5 && x<32 && z>-9 && z<10)return true;
   return clearance(x,z)<4.6 || (x>-13&&x<9&&z>-13&&z<14) ||
     roofs.some(r=>Math.abs(x-r.x)<r.w/2+3&&Math.abs(z-r.z)<r.d/2+3);
@@ -74,10 +75,11 @@ export function drivewaySurface(surface, close = false) {
         return dist;
       }
       float apron(vec2 p) {
-        vec2 q=vec2((p.x+.35*p.y+1.5)/14.,(p.y-1.6)/9.8);
-        float clearing=1.-smoothstep(.64,1.18,length(q)+noiseAt(p*.44)*.16);
-        float turnaround=1.-smoothstep(.70,1.22,length((p-vec2(-7.,6.))*vec2(.155,.11)));
-        return max(clearing,turnaround);
+        vec2 q=abs(p-vec2(-9.5,3.3))-vec2(9.1,5.65);
+        float court=length(max(q,0.))+min(max(q.x,q.y),0.)-2.1;
+        float neck=segment(p,vec2(-2.,1.),vec2(9.,.7))-3.6;
+        float flare=length((p-vec2(-1.,-1.))*vec2(.82,1.))-4.6;
+        return 1.-smoothstep(-.24,.32,min(court,min(neck,flare))+noiseAt(p*2.)*.19);
       }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       ${close ? '' : `if (abs(groundMetres.x) < ${drivewayDetail.x.toFixed(1)} &&
@@ -97,12 +99,12 @@ export function drivewaySurface(surface, close = false) {
       float groundFootprint=max(length(dFdx(groundMetres)),length(dFdy(groundMetres)));
       float chip=mix(packedGravel(groundMetres),.5,smoothstep(.017,.15,groundFootprint));
       float gravelPatch=noiseAt(groundMetres*.39);
-      vec3 aggregate=mix(vec3(.235,.177,.126),vec3(.398,.322,.238),gravelPatch);
+      vec3 aggregate=mix(vec3(.37,.217,.177),vec3(.515,.35,.274),gravelPatch);
       aggregate*=.65+.66*chip;
       float wheel=1.-smoothstep(.08,.46,abs(laneDistance-.92));
-      aggregate*=1.-.21*wheel;
+      aggregate*=1.-.115*wheel;
       aggregate=mix(aggregate,vec3(.19,.172,.149)*(.76+.4*chip),street);
-      vec3 woodland=mix(vec3(.048,.055,.021),vec3(.17,.145,.071),gravelPatch);
+      vec3 woodland=mix(vec3(.032,.078,.028),vec3(.17,.224,.073),gravelPatch);
       float localMix=1.-smoothstep(36.,60.,length(groundMetres));
       float turf=noiseAt(groundMetres*4.);
       woodland*=.57+.61*turf+.23*noiseAt(groundMetres*1.3);
@@ -151,7 +153,7 @@ function branchCluster(seed, coarse) {
   // A tapered evergreen core connects the branch fans to the trunk at a distance.
   const core=new THREE.ConeGeometry(.235,.79,coarse?6:9,1).translate(0,.61,0).toNonIndexed();
   const rgb=new Float32Array(core.attributes.position.count*3);
-  const pine=new THREE.Color(0x697c55);
+  const pine=new THREE.Color(0x657858);
   for(let i=0;i<rgb.length;i+=3)pine.toArray(rgb,i);
   core.setAttribute('color',new THREE.BufferAttribute(rgb,3));
   parts.push(core);
@@ -167,7 +169,16 @@ export function addDrivewayWoodland(group, trees) {
   shade.width=shade.height=512;
   const ctx=shade.getContext('2d');
   ctx.translate(256,256);ctx.scale(3.2,3.2);
+  ctx.fillStyle='rgba(0,0,0,.38)';
+  for(const r of roofs){
+    ctx.fillRect(r.x-r.w/2-1.6,r.z-r.d/2-1.1,r.w+2.1,r.d+1.5);
+  }
   for(const [x,,z,h] of trees){
+    if(Math.abs(x)<66&&Math.abs(z)<66){
+      ctx.save();ctx.translate(x-h*.14,z-h*.1);ctx.rotate(.62);
+      ctx.beginPath();ctx.ellipse(0,0,h*.34,h*.19,0,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,.24)';ctx.fill();ctx.restore();
+    }
     if(Math.abs(x)>89||Math.abs(z)>89)continue;
     const g=ctx.createRadialGradient(x,z,0,x,z,h*.43);
     g.addColorStop(0,'rgba(0,0,0,.77)');g.addColorStop(1,'rgba(0,0,0,0)');
@@ -218,9 +229,10 @@ export function addDrivewayWoodland(group, trees) {
 export function addDrivewayStructure(group, ground) {
   // Batch the siding, roof seams and window joinery in a single vertex-coloured mesh.
   const parts=[],cube=new THREE.BoxGeometry(),tint=new THREE.Color();
-  const board=0xe8d9b8,glass=0x314d56,shadow=0x352e29,metal=0x777b75;
+  const board=0xe8d9b8,metal=0x777b75;
   let transform=new THREE.Matrix4();
   function piece(geometry,color,x,y,z,rx=0,ry=0,rz=0){
+    geometry.deleteAttribute("uv");
     geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz))
       .setPosition(x,y,z)).applyMatrix4(transform);
     const rgb=new Float32Array(geometry.attributes.position.count*3);
@@ -232,60 +244,123 @@ export function addDrivewayStructure(group, ground) {
   function box(x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
     piece(cube.clone().scale(w,h,d),color,x,y,z,rx,ry,rz);
   }
+  const cream=0xf4f0df,slate=0x868993,stone=0xb0aca3,wall=0xd8d3c7,pane=0x314457;
+  // Hip roof with a ridge along the longer axis. Individual faces have flat normals.
+  function hip(x,z,w,d,h,rise,colour=slate){
+    const a=w/2,b=d/2,rx=Math.max(0,a-b),rz=Math.max(0,b-a);
+    const corners=[[-a,0,-b],[a,0,-b],[a,0,b],[-a,0,b]];
+    const ridge=[[-rx,rise,-rz],[rx,rise,-rz],[rx,rise,rz],[-rx,rise,rz]];
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      const geom=new THREE.BufferGeometry();
+      geom.setAttribute('position',new THREE.Float32BufferAttribute([...corners[i],...ridge[i],...ridge[j],...corners[j]],3));
+      geom.setIndex(rx+rz===0 || (i%2===0?rx:rz)===0?[0,1,3]:[0,1,2,0,2,3]);
+      geom.computeVertexNormals();
+      piece(geom,colour,x,h,z);
+      const u=corners[i],v=ridge[i];
+      const line=new THREE.Vector3(v[0]-u[0],rise,v[2]-u[2]);
+      const cap=new THREE.CylinderGeometry(.068,.068,line.length(),6);
+      cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),line.normalize()));
+      piece(cap,0xb4b6bb,x+(u[0]+v[0])/2,h+rise/2,z+(u[2]+v[2])/2);
+    }
+    box(x,h-.12,z,w,.23,d,cream);
+    if(rx||rz)box(x,h+rise,z,2*rx+.16,.14,2*rz+.16,0xb3b5b8);
+  }
+  function sash(x,y,z,yaw=0,w=1.25,h=1.62){
+    const outer=transform.clone();
+    transform.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,y,z));
+    box(0,0,0,w+.21,h+.21,.13,cream);
+    box(0,0,-.08,w,h,.065,pane);
+    box(0,.06,-.13,w,.065,.06,cream);
+    box(0,0,-.13,.055,h,.07,cream);
+    box(0,-h/2-.09,-.06,w+.32,.12,.3,cream);
+    transform=outer;
+  }
+  function shell(w,d,h,paint){
+    box(0,-.88,0,w+.05,2.24,d+.05,0x85837d);
+    box(0,h/2,0,w,h,d,paint);
+    for(const side of [-1,1]){
+      for(let y=.36;y<h-.26;y+=.24){
+        box(0,y,side*d/2,w,.018,.027,stone);
+        box(side*w/2,y,0,.027,.018,d,stone);
+      }
+      for(const end of [-1,1])box(side*w/2,h/2,end*d/2,.18,h,.18,cream);
+    }
+  }
+
   for(const [index,r] of roofs.entries()){
     const {x,z,w,d,h,angle}=r;
     const level=ground(x,z);
     if(!Number.isFinite(level))continue;
     transform.makeRotationY(angle).setPosition(x,level,z);
-    const siding=[0xb59b78,0x9f8060,0x899783][index],roof=[0x656b69,0x535a5d,0x45594f][index];
-    const pitch=index===1 ? .43 : .34,run=d*.5+.51,tilt=Math.atan(pitch);
-    box(0,-1,0,w+.05,2.34,d+.05,0x776d60);
-    box(0,h/2,0,w,h,d,siding);
-    for(const sign of [-1,1]){
-      // Overlapping boards on both gable ends close the roof above the walls.
-      const rise=d*.5*pitch;
-      for(let n=0;n<16;n++){
-        box(sign*(w/2-.06),h+(n+.5)*rise/16,0,.13,rise/16+.006,d*(1-n/16),siding);
+    if(index===0){
+      shell(w,d,h,wall);
+      hip(0,0,w+.92,d+.92,h,3.38);
+      hip(.8,3.1,8.6,10.2,h+.25,2.98,0x91939a);
+      hip(2.1,-1.9,7.8,10.3,h+.15,3.41,0x969aa5);
+      hip(-5.3,-3.7,4.7,6.15,h+.05,1.96,0x777f8b);
+      box(-5.7,h+1.1,-3.8,.86,3.55,.88,0xc2a48b);
+      box(-5.7,h+2.87,-3.8,1.02,.16,1.02,cream);
+      for(const side of [-1,1])for(const y of [1.72,4.82]){
+        for(const a of [-4.9,-1.7,1.65,4.9])sash(a,y,d/2+.04,Math.PI);
+        for(const a of [-3.5,.1,3.8])sash(side*(w/2+.04),y,a,-side*Math.PI/2);
       }
-      box(0,h+(d*.5-run*.5)*pitch,sign*run*.5,w+1,.22,run/Math.cos(tilt),roof,sign*tilt);
-      for(let a=-w*.5-.28;a<w*.5+.4;a+=.62)
-        box(a,h+(d*.5-run*.5)*pitch+.12,sign*run*.5,.037,.05,run/Math.cos(tilt),metal,sign*tilt);
-      box(0,h-.17,sign*run,w+1,.2,.12,board);
-      for(const end of [-1,1]){
-        box(end*(w*.5+.48),h+(d*.5-run*.5)*pitch,sign*run*.5,.12,.24,run/Math.cos(tilt),board,sign*tilt);
-        box(end*(w*.5-.04),h*.5,sign*d*.5,.16,h,.17,board);
+      // Projecting octagonal bay with two tiers of glazing and a pointed cap.
+      const bx=3.35,bz=-d/2+.08;
+      piece(new THREE.CylinderGeometry(2.05,2.05,h+.25,8),wall,bx,h/2,bz,0,Math.PI/8);
+      for(const y of [.36,3.22,h-.08])
+        piece(new THREE.CylinderGeometry(2.15,2.15,.19,8),cream,bx,y,bz,0,Math.PI/8);
+      for(const yaw of [-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2]){
+        for(const y of [1.74,4.75])
+          sash(bx-1.93*Math.sin(yaw),y,bz-1.93*Math.cos(yaw),yaw,1.06,1.8);
       }
-      for(let y=.38;y<h-.25;y+=.235)box(0,y,sign*d*.5,w,.029,.037,0x806951);
-      if(index===2&&sign===1)continue;
-      for(let a=-w*.5+2;a<w*.5-1;a+=3.8){
-        const wall=sign*d*.5;
-        box(a,1.85,wall+sign*.053,1.7,1.6,.12,board);
-        box(a,1.85,wall+sign*.12,1.48,1.37,.045,glass);
-        box(a,1.85,wall+sign*.16,.065,1.42,.06,board);
-        box(a,2.06,wall+sign*.16,1.5,.06,.05,board);
-        box(a,1.03,wall+sign*.14,1.86,.1,.29,board);
+      piece(new THREE.CylinderGeometry(.04,2.48,3.05,8),0x747c8c,bx,h+1.53,bz,0,Math.PI/8);
+      for(const x of [-5.65,-3.37,-.65,6.32])sash(x,4.78,-d/2-.06);
+      for(const x of [-5.65,-3.37,6.32])sash(x,1.67,-d/2-.06);
+      box(-.65,1.34,-d/2-.06,1.92,2.7,.28,cream);
+      box(-.65,1.25,-d/2-.23,1.55,2.48,.12,0x594438);
+      box(-.65,1.78,-d/2-.31,1.03,1,.06,pane);
+      for(let i=0;i<3;i++)box(-1.45,.09+i*.135,-d/2-1.8+i*.34,5.1,.18,2.4-i*.3,stone);
+      for(const x of [-3.72,.82])box(x,1.68,-d/2-2.13,.21,3.1,.21,cream);
+      hip(-1.45,-d/2-1.16,5.7,3.25,3.34,1.15);
+    }else if(index===1){
+      shell(w,d,h,wall);
+      hip(0,0,w+.85,d+.85,h,2.58,0x92959c);
+      // Door faces east onto the shared court.
+      for(const a of [-3.55,0,3.55]){
+        box(w/2+.06,1.47,a,.18,2.98,3.32,cream);
+        for(let row=0;row<5;row++){
+          box(w/2+.17,.45+row*.51,a,.06,.485,3.08,0xd2ccc2);
+          for(const j of [-1,0,1])box(w/2+.209,.45+row*.51,a+j*.98,.035,.29,.85,row===4?pane:0xe2ded6);
+        }
       }
-    }
-    box(0,h+d*.5*pitch+.13,0,w+1.1,.15,.29,metal);
-    if(index===2){
-      for(const a of [-2.12,2.12]){
-        box(a,1.27,d*.5+.04,3.72,2.62,.17,board);
-        for(let j=0;j<5;j++)box(a,.31+j*.48,d*.5+.143,3.45,.455,.045,0xc3bdab);
-        for(let j=-1;j<=1;j++)box(a+j*.97,2.22,d*.5+.181,.81,.26,.05,glass);
-      }
+      sash(0,1.8,-d/2-.045,0,1.6,1.25);
     }else{
-      box(w/2+.09,1.23,0,.2,2.55,1.47,board);
-      box(w/2+.21,1.15,0,.08,2.3,1.18,0x70432d);
-      box(w/2+.265,1.6,0,.05,.88,.78,glass);
-      box(w/2+1.15,.07,0,2.4,.3,4.4,0x928673);
-      box(w/2+1,2.9,0,2.8,.17,4.7,roof,0,0,-.13);
-      for(const sign of [-1,1])box(w/2+1.98,1.43,sign*1.93,.18,2.68,.18,0x735337);
-      box(-w*.29,h+d*.5*pitch,1.1,.9,2.25,.84,0x8e6752);
-      box(-w*.29,h+d*.5*pitch+1.15,1.1,1.06,.18,1,shadow);
+      shell(w,d,h,0x838b81);
+      const tilt=.43,run=w/2+.37;
+      for(const side of [-1,1]){
+        box(side*run/2,h+run*.5*Math.tan(tilt),0,run/Math.cos(tilt),.17,d+.76,0x676d75,0,0,-side*tilt);
+        for(let a=-d/2;a<d/2;a+=.72)
+          box(side*run/2,h+.1+run*.5*Math.tan(tilt),a,run/Math.cos(tilt),.04,.035,metal,0,0,-side*tilt);
+        for(let j=0;j<20;j++)box(0,h+(j+.5)*.085,side*d/2,w*(1-j/20),.096,.11,0x86897e);
+        for(const a of [-3,0,3])sash(side*(w/2+.04),1.77,a,-side*Math.PI/2,1.05,1.14);
+      }
+      box(0,h+run*Math.tan(tilt),0,.2,.18,d+.84,board);
+      box(0,1.42,d/2+.05,3.9,2.77,.15,cream);
+      for(let j=0;j<5;j++)box(0,.32+j*.52,d/2+.15,3.63,.49,.08,0x979c9a);
+      piece(new THREE.CylinderGeometry(.25,.25,.95,12),metal,.56,h+1.83,-1.6);
     }
   }
   transform.identity();
   const random=seeded(912);
+  // Low plantings at the edges of the lawn and around the foundation.
+  for(const [x,z] of [[-6,17],[-6,21],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
+    for(let j=0;j<6;j++){
+      const a=x+random()*2-1,b=z+random()*2-1;
+      piece(new THREE.SphereGeometry(.52+random()*.54,7,5).scale(1,.78,1),
+        j%2?0x4e6b38:0x627d47,a,ground(a,b)+.35,b);
+    }
+  }
   for(let i=0;i<220;i++){
     const x=random()*57-24,z=random()*70-49;
     const dist=clearance(x,z);

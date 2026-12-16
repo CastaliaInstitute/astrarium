@@ -1,4 +1,4 @@
-import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=432';
+import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=433';
 import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 

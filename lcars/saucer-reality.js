@@ -244,6 +244,7 @@ export function createReality(scene, camera, root, floor) {
 
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
   let active = false, manual = null, automatic = false, guide = true;
+  const homeView=new URLSearchParams(location.search).get('view')==='courtyard';
   function hide() {
     surround.hide();
     panel.hidden = true;
@@ -261,7 +262,9 @@ export function createReality(scene, camera, root, floor) {
     const { origin, dt, speed, heading, driving, flying, landing, height, yaw, tilt, zoom } = s;
     const ground = !flying;
     automatic = landing || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
-    const overhead = manual ?? automatic;
+    const drivewayParked=s.driveway && !driving && !flying &&
+      Math.hypot(origin.x-s.driveway.group.position.x-15.5, origin.z-s.driveway.group.position.z)<10;
+    const overhead = manual ?? (homeView && drivewayParked ? false : automatic);
     const top=root.querySelector('#realityTop');
     if(top) top.textContent=overhead ? 'Chase' : 'Overhead';
     fill.visible=key.visible=true;
@@ -274,12 +277,10 @@ export function createReality(scene, camera, root, floor) {
     else {terrain.mesh.visible=false;surround.hide();}
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
-    const drivewayParked=s.driveway && !driving && !flying &&
-      Math.hypot(origin.x-s.driveway.group.position.x-15.5, origin.z-s.driveway.group.position.z)<10;
-    const distance = (overhead ? (drivewayParked ? 105 : 70) : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
+    const distance = (overhead ? (drivewayParked ? 105 : 70) : (homeView && drivewayParked ? 43 : 54) + 12 * air + 35 * fast) * Math.max(.85, zoom) *
       Math.max(1, .86 / camera.aspect);
-    const elevation = overhead ? (drivewayParked ? 1.16 : 1.43) : clamp((drivewayParked ? .67 : landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
-    const angle = (drivewayParked && !overhead ? -1.08 : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
+    const elevation = overhead ? (drivewayParked ? 1.16 : 1.43) : clamp((drivewayParked ? .79 : landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
+    const angle = (drivewayParked && !overhead ? Math.PI : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
     desired.set(-Math.sin(angle)*Math.cos(elevation), Math.sin(elevation),
       Math.cos(angle)*Math.cos(elevation)).multiplyScalar(distance);
     const alpha = 1 - Math.exp(-dt * 5);
@@ -288,10 +289,14 @@ export function createReality(scene, camera, root, floor) {
       aim.set(0,0,0);
       active = true;
     }
+    if(drivewayParked && !overhead){
+      desired.x-=homeView?24:20;
+      if(homeView)desired.z+=7;
+    }
     offset.lerp(desired, alpha);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
-    if(drivewayParked)desired.set(-9,0,3);
+    if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
     aim.lerp(desired, alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.
