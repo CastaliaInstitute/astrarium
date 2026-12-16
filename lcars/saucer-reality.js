@@ -217,6 +217,25 @@ export function createRealityHud(root,hasGrid=()=>false) {
     headingText.textContent=String((Math.round(degrees)+360)%360).padStart(3,'0')+'°';
     const arrow=Number.isFinite(relative)?'↑↗→↘↓↙←↖'[(Math.round(relative*4/Math.PI)+8)%8]+' ':'';
     nav.textContent=s.roadLabel || arrow+(s.navigation || (s.cockpit?'Cockpit':hasGrid()?'10 m grid':flying?'Free flight':'Exterior'));
+    // Atlas units are illustrative. Show camera coordinates instead of flight telemetry.
+    if(s.orbit){
+      speedText.nextElementSibling.textContent='×'
+      altitude.previousElementSibling.textContent='Latitude'
+      headingText.previousElementSibling.textContent='Longitude'
+      speedText.textContent=s.orbit.zoom.toFixed(1)
+      altitude.textContent=s.orbit.latitude.toFixed(1)+'°'
+      headingText.textContent=s.orbit.longitude.toFixed(1)+'°'
+    }
+    else if(speedText.nextElementSibling.textContent==='×'){
+      speedText.nextElementSibling.textContent='km/h'
+      altitude.previousElementSibling.textContent='Above ground'
+      headingText.previousElementSibling.textContent='Heading'
+    }
+    else if(speedText.nextElementSibling.textContent==='×'){
+      speedText.nextElementSibling.textContent='km/h'
+      altitude.previousElementSibling.textContent='Above ground'
+      headingText.previousElementSibling.textContent='Heading'
+    }
     ctx.clearRect(0,0,400,38);
     ctx.textAlign='center';
     for(let d=Math.floor(degrees/5)*5-50;d<=degrees+50;d+=5) {
@@ -352,6 +371,6 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     panel.dataset.clearance = (eye.y - floor(eye.x,eye.z)).toFixed(2);
     panel.dataset.path = guide ? 'on' : 'off';
   }
-  return { hide, update, planDrive:surround.planDrive, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
-    toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
+  return { hide, update, instruments, planDrive:surround.planDrive, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
+    chase(){ manual=false; active=false; }, toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
 }

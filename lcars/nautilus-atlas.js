@@ -1,0 +1,219 @@
+import * as T from './vendor/three.module.js'
+import {equipment} from './lunar/locations.js'
+
+const rad=Math.PI/180
+const $=id=>document.getElementById(id)
+const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+const normal=(lat,lon)=>new T.Vector3().setFromSphericalCoords(1,(90-lat)*rad,lon*rad)
+async function json(path){
+  const r=await fetch(path)
+  if(!r.ok) throw Error(path)
+  return r.json()
+}
+
+export function installAtlas({solarSystem,globe,earth,landmarks,planets,galaxies,visit,route,canvas,camera}){
+  const panel=$('atlasPanel'), query=$('atlasQuery'), results=$('atlasHits'), status=$('atlasStatus')
+  const loader=new T.TextureLoader(), entries=[], pins=[], layers=new Map()
+  const moon=new T.Mesh(new T.SphereGeometry(1,96,64),new T.MeshBasicMaterial())
+  moon.scale.setScalar(globe.scale.x*1737.4/6371)
+  moon.position.copy(globe.position)
+  moon.position.z+=globe.scale.x*384400/6371
+  solarSystem.add(moon)
+  const earthMaterial=globe.material
+  const base=new T.MeshBasicMaterial({color:0x23415b})
+  const warn=name=>{ $('atlasWarning').textContent+=name+' unavailable. ' }
+  const texture=(url,material)=>loader.load(url,map=>{
+    map.colorSpace=T.SRGBColorSpace
+    material.userData.map=map
+    if(material===base && !$('atlasSatellite').checked)return
+    material.map=map
+    material.color.setHex(0xffffff)
+    material.needsUpdate=true
+  },undefined,()=>warn(url))
+  let active=null
+  const exhibit=new T.Group()
+  earth.add(exhibit)
+  const add=(item,tags='')=>{
+    item.key=clean([item.name,item.kind,item.info,tags].join(' '))
+    entries.push(item)
+    return item
+  }
+  const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:18,longitude:12,info:'Amber · UNESCO   Mint · fossils   Drag to rotate, pinch or scroll to zoom.'})
+  const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
+  for(const p of planets) if(p.id!=='earth') add({...p,kind:'Planet',body:p.mesh,latitude:12,longitude:20})
+  for(const place of landmarks)add({...place,type:'earth',kind:'Landmark',landmark:place.id})
+  for(const g of galaxies) add({...g,kind:'Galaxy'})
+  function markers(body,items,color,size){
+    const geometry=new T.BufferGeometry().setFromPoints(items.map(d=>normal(d.latitude,d.longitude).multiplyScalar(1.001)))
+    const points=new T.Points(geometry,new T.PointsMaterial({color,size,sizeAttenuation:false}))
+    points.userData.items=items
+    body.add(points)
+    pins.push(points)
+  }
+  const equipmentSites=[]
+  for(const [mission,parts] of Object.entries(equipment)) for(const [part,[latitude,longitude]] of Object.entries(parts)){
+    equipmentSites.push(add({name:mission+' '+part,kind:'Moon',body:moon,latitude,longitude,info:latitude+'°, '+longitude+'°'}))
+  }
+  markers(moon,equipmentSites,0xffcc5a,6)
+  async function catalog(path,name,consume){
+    try{consume(await json(path));if(!panel.hidden) search()}
+    catch(e){console.error(e);warn(name)}
+  }
+  catalog('./named-stars.json','Stars',data=>{
+    for(const s of data.stars) if(s.distanceLy>0) add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'})
+  })
+  catalog('./heritage/catalog.json','UNESCO',rows=>{
+    const sites=[]
+    for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
+      const [latitude,longitude]=s.location
+      sites.push(add({type:'earth',latitude,longitude,name:s.name,landmark:s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
+    }
+    markers(globe,sites,0xffbb49,3)
+  })
+  catalog('./dinosaurs/collections.json','Fossils',data=>{
+    const sites=[]
+    for(const c of data.collections){
+      if(!Number.isFinite(c.lat)||!Number.isFinite(c.lon))continue
+      const taxa=[...new Set(c.occurrences.map(o=>o.taxon))]
+      const dinosaur=c.occurrences.some(o=>o.group==='dinosaur')
+      const genus=taxa[0].split(' ')[0].toLowerCase()
+      const model=genus==='tyrannosaurus'?'tyrannosaurus-rex':
+        ['stegosaurus','diplodocus','velociraptor','spinosaurus','plesiosaurus','ichthyosaurus','mosasaurus'].includes(genus)?genus:null
+      sites.push(add({type:'earth',latitude:c.lat,longitude:c.lon,model,name:taxa[0]+' · '+c.name,
+        kind:dinosaur?'Dinosaur':'Fossil',info:[c.country,c.earlyInterval,taxa.join(', '),'Paleobiology Database CC BY 4.0'].join(' · ')}))
+    }
+    markers(globe,sites,0x61ffca,2)
+  })
+  async function reconstruct(item){
+    try{
+      const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('./vendor/GLTFLoader.js'),import('./vendor/DRACOLoader.js')])
+      const draco=new DRACOLoader().setDecoderPath('./vendor/draco/')
+      const {scene}=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./dinosaurs/'+item.model+'-reconstruction.glb').finally(()=>draco.dispose())
+      if(active!==item)return
+      const box=new T.Box3().setFromObject(scene)
+      scene.position.sub(box.getCenter(new T.Vector3()))
+      scene.position.y+=box.getSize(new T.Vector3()).y/2
+      exhibit.scale.setScalar(14/box.getSize(new T.Vector3()).length())
+      exhibit.rotation.y=.9
+      exhibit.add(scene)
+    }catch(e){warn('Reconstruction')}
+  }
+  function select(item){
+    $('atlasOptions').hidden=true
+    active=item
+    exhibit.clear()
+    if(item.model)reconstruct(item)
+    if(item.body===moon && !moon.material.map)texture('./lunar/half-moon.jpg',moon.material)
+    if(item.body===globe && !base.map) texture('./sky/planets/earth-blue-marble.jpg',base)
+    status.textContent=item.name+' · '+(item.info||item.kind)+(item.model?' · Mint reconstruction':'')
+    panel.hidden=true
+    visit(item)
+  }
+  function search(){
+    const q=clean(query.value.trim())
+    const hits=!q?[home,lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
+      entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
+        .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
+    results.replaceChildren()
+    for(const item of hits.slice(0,32)){
+      const button=document.createElement('button')
+      button.textContent=item.kind+' · '+item.name
+      button.onclick=()=>select(item)
+      results.append(button)
+    }
+    if(!hits.length) results.textContent='No matches yet'
+    results.scrollTop=0
+  }
+  query.oninput=search
+  query.onkeydown=e=>{
+    e.stopPropagation()
+    if(e.key==='Enter')results.querySelector('button')?.click()
+    if(e.key==='Escape')panel.hidden=true
+  }
+  $('atlasOpen').onclick=()=>{
+    $('atlasOptions').hidden=true
+    panel.hidden=!panel.hidden
+    if(!panel.hidden){query.value='';search();query.focus()}
+  }
+  $('atlasEarth').onclick=()=>select(home)
+  $('atlasLayers').onclick=()=>{
+    const show=$('atlasOptions').hidden
+    panel.hidden=true
+    if(show && active?.body!==globe)select(home)
+    $('atlasOptions').hidden=!show
+  }
+  $('atlasSatellite').onchange=e=>{
+    base.color.setHex(e.target.checked?0xffffff:0x23415b)
+    base.map=e.target.checked?base.userData.map:null
+    base.needsUpdate=true
+  }
+  async function toggle(input){
+    const id=input.value
+    if(layers.has(id)){layers.get(id).visible=input.checked;return}
+    input.disabled=true
+    try{
+      const group=new T.Group()
+      if(id==='weather'){
+        const coords=[[39,-105],[41,-74],[19,-99],[-23,-46],[-34,-58],[51,0],[48,2],[31,31],[6,3],[-34,18],[55,37],[28,77],[35,139],[31,121],[-34,151],[1,104],[64,-22],[61,-150],[25,55],[-1,37]]
+        const rows=await json('https://api.open-meteo.com/v1/forecast?latitude='+coords.map(p=>p[0])+'&longitude='+coords.map(p=>p[1])+'&current=temperature_2m,cloud_cover')
+        rows.forEach(({current},i)=>{
+          const badge=document.createElement('canvas')
+          badge.width=160;badge.height=72
+          const ctx=badge.getContext('2d')
+          ctx.fillStyle='#03162bd9';ctx.fillRect(0,0,160,72)
+          ctx.fillStyle='white';ctx.font='bold 42px system-ui'
+          ctx.fillText((current.cloud_cover>50?'☁':'☀')+Math.round(current.temperature_2m)+'°',6,51)
+          const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(badge)}))
+          sprite.position.copy(normal(...coords[i])).multiplyScalar(1.015)
+          sprite.scale.set(.17,.077,1)
+          group.add(sprite)
+        })
+        $('atlasWeatherTime').textContent=rows[0].current.time+' UTC · °C'
+      }else{
+        const lines=await json('./atlas-data/'+id+'.json'), vertices=[]
+        for(const line of lines){
+          let last
+          for(const [lon,lat] of line){
+            const p=normal(lat,lon).multiplyScalar(1.002)
+            if(last)vertices.push(last,p)
+            last=p
+          }
+        }
+        group.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(vertices),new T.LineBasicMaterial({color:id==='political'?0xfff5b1:0xff7652})))
+      }
+      layers.set(id,group)
+      globe.add(group)
+    }catch(e){input.checked=false;warn(id)}
+    finally{input.disabled=false}
+  }
+  for(const input of $('atlasOptions').querySelectorAll('input[value]'))input.onchange=()=>toggle(input)
+  let start
+  canvas.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];panel.hidden=true})
+  canvas.addEventListener('click',e=>{
+    if(!active?.body||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
+    const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
+    ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
+    ray.params.Points.threshold=active.body.scale.x*.025
+    const hit=ray.intersectObjects(pins.filter(p=>p.parent===active.body),false)[0]
+    if(hit){
+      const site=hit.object.userData.items[hit.index]
+      const eye=camera.position.clone().sub(active.body.position)
+      if(eye.dot(normal(site.latitude,site.longitude))>active.body.scale.x)select(site)
+    }
+  })
+  const initial=route.get('atlas')
+  if(initial)queueMicrotask(()=>{
+    select(initial==='moon'?lunar:home)
+    if(!['moon','earth'].includes(initial)){panel.hidden=false;query.value=initial;search()}
+  })
+  return {
+    locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},
+    orbitMode(enabled){
+      if(base.map)base.userData.map=base.map
+      globe.material=enabled?base:earthMaterial
+      globe.rotation.y=enabled?-Math.PI/2:0
+      moon.rotation.y=-Math.PI/2
+      for(const child of [...pins,...layers.values()])child.rotation.y=Math.PI/2
+    }
+  }
+}

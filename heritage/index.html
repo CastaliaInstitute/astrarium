@@ -1,61 +1,9 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Heritage Atlas</title>
-  <link rel="icon" href="./favicon-32.png">
-  <link rel="stylesheet" href="./atlas.css">
-  <script type="module" src="./atlas.js"></script>
-</head>
-<body>
-  <main>
-    <header>
-      <a href="../">Astrarium</a> · <a href="../flythroughs/nautilus/">Nautilus flythrough</a>
-      <h1>World Heritage Atlas</h1>
-      <p>Explore UNESCO World Heritage properties, Atlas Projector landmark models, and published 3D surveys.</p>
-    </header>
-    <section aria-labelledby="properties">
-      <h2 id="properties">World Heritage properties</h2>
-      <div class="filters">
-        <label>Search <input id="search" type="search" placeholder="Property, country, or UNESCO ID"></label>
-        <label>Country or territory <select id="country"><option value="">All</option></select></label>
-        <label>Category
-          <select id="category">
-            <option value="">All</option>
-            <option>Cultural</option><option>Natural</option><option>Mixed</option>
-          </select>
-        </label>
-        <label>3D coverage
-          <select id="coverage">
-            <option value="">All</option>
-            <option value="model">Atlas display mesh</option>
-            <option value="download">Downloadable 3D model</option>
-            <option value="building">Building mesh</option>
-            <option value="points">Point cloud</option>
-            <option value="terrain">Elevation terrain or surface mesh</option>
-            <option value="survey">Published survey sources</option>
-            <option value="gap">No 3D coverage cataloged</option>
-          </select>
-        </label>
-      </div>
-      <p id="status" role="status">Loading the catalog…</p>
-      <div class="columns">
-        <div>
-          <ul id="results"></ul>
-          <nav class="pages" aria-label="Result pages">
-            <button id="previous" disabled>Previous</button>
-            <span id="page"></span>
-            <button id="next" disabled>Next</button>
-          </nav>
-        </div>
-        <article id="detail" aria-label="Selected property" hidden></article>
-      </div>
-    </section>
-    <p class="sources">Sources: <a href="https://data.unesco.org/explore/assets/whc001/">UNESCO DataHub</a>
-      <a href="https://www.openheritage3d.org/data">Open Heritage 3D</a>, and
-      <a href="https://funes.world/datasets/3dgs-cultural-heritage">FUNES.WORLD</a>.
-      Survey resolution, coverage, and access terms vary by project. See each linked dataset for details.</p>
-  </main>
-</body>
-</html>
+<!doctype html><meta charset="utf-8"><title>Nautilus Reality View</title>
+<script>
+const url=new URL("/lcars/saucer-world.html",location.href)
+const params=new URLSearchParams(location.search)
+url.searchParams.set("camera","reality")
+url.searchParams.set("atlas",params.get("q")||params.get("site")||params.get("view")||"UNESCO")
+location.replace(url)
+</script>
+<a href="/lcars/saucer-world.html?camera=reality&amp;atlas=UNESCO">Open Nautilus Reality View</a>

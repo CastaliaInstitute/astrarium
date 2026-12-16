@@ -165,6 +165,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style><link rel="stylesheet" href="./saucer-reality.css?v=440">
+<link rel="stylesheet" href="./nautilus-atlas.css?v=501">
 </head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -572,6 +573,21 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </div>
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
+<div id="atlasDock" hidden>
+  <div id="atlasPanel" hidden>
+    <input id="atlasQuery" type="search" placeholder="Stars, dinosaurs, UNESCO, Moon…" aria-label="Find a destination">
+    <div id="atlasHits"></div>
+  </div>
+  <div id="atlasOptions" hidden>
+    <label><input type="checkbox" id="atlasSatellite" checked> Satellite</label>
+    <label><input type="checkbox" value="political"> Political · borders</label>
+    <label><input type="checkbox" value="transportation"> Transportation · rail</label>
+    <label><input type="checkbox" value="weather"> Weather · sampled cities</label>
+    <small>Natural Earth · NASA · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> <span id="atlasWeatherTime"></span></small>
+  </div>
+  <div id="atlasStatus" role="status"></div><div id="atlasWarning"></div>
+  <button id="atlasOpen">Explore</button><button id="atlasEarth">Earth</button><button id="atlasLayers">Layers</button>
+</div>
 </main>
 <script>
 if (new URLSearchParams(location.search).get('site') === 'monument') {
@@ -583,5 +599,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=443"></script>
+<script type="module" src="./saucer-world.js?v=501"></script>
 </body></html>

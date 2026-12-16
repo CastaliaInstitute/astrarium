@@ -1,3 +1,4 @@
+import {installAtlas} from './nautilus-atlas.js?v=501';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -21,7 +22,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=442';
+import { createReality } from './saucer-reality.js?v=501';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -2897,7 +2898,7 @@ async function start() {
   if (startsWithVoyager) openBody('voyager', route.get('scale') || 'launch');
   else if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
 
-  if (!startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!route.has('atlas') && !startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 
@@ -3062,6 +3063,80 @@ async function start() {
     graphicsPaused=false;
     reload.hidden=recovery.hidden=true;
   });
+  let atlasTarget=null, atlasNormal=null
+  const atlas=projectionMode ? null : installAtlas({
+    solarSystem,earth,landmarks,globe:planetBodies[solarPlanets.findIndex(p=>p.id==='earth')+1],
+    planets:solarPlanets.map((p,i)=>({...p,mesh:planetBodies[i+1]})),galaxies,route,canvas,camera,
+    visit(item){
+      if(bodyActive)closeBody()
+      cancelLocationRequest()
+      displays.forEach(d=>d.open=false)
+      chooseCamera('reality')
+      cameraYaw=cameraPitch=0
+      cameraZoom=1
+      running=following=orbitAscent=driving=isFlying=false
+      speed=vertical=spaceSpeed=0
+      reality.hide()
+      atlasTarget=item.body?item:null
+      atlasNormal=null
+      atlas.orbitMode(item.name==='Earth')
+      if(item.type==='earth'){
+        domain='earth'
+        updateViewScene()
+        atlasNormal=globePoint(item.latitude*radians,item.longitude*radians)
+        const landmark=landmarks.find(l=>l.id===item.landmark)
+        const approach=landmark ? Math.max(180,(landmark.height||80)*1.7) : item.model ? 23 : 80
+        activateEarth((landmark?.latitude??item.latitude)-approach/111195,landmark?.longitude??item.longitude,0)
+        reality.chase()
+        if(item.model)cameraYaw=.97
+        if(landmark)landmarkScenery.load(landmark).then(model=>{
+          model.position.copy(landmarkScenery.place(landmark))
+          model.visible=true
+        }).catch(()=>{$('atlasWarning').textContent='Landmark model unavailable.'})
+        configureCourse(item)
+      }else{
+        endLandmarkInspection()
+        domain='space'
+        if(item.body){
+          course=null
+          galactic.copy(item.body.position).add(V(0,0,item.body.scale.x*3))
+            .multiplyScalar(auLightYears/solarRenderUnits).add(sunPosition)
+        }else{
+          configureCourse(item)
+          galactic.copy(courseTarget).add(V(0,0,1))
+        }
+        galacticYaw=-Math.PI/2
+        galacticPitch=0
+        updateViewScene()
+        setUnderway(false)
+        sync()
+      }
+    }
+  })
+  function updateAtlas(){
+    if(!atlas)return
+    $('atlasDock').hidden=bodyActive || !realitySelected
+    if(atlasNormal && domain==='earth'){
+      const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
+      atlas.locate(x,Math.max(cameraFloor(x,z),.5),z)
+    }
+    if(!atlasTarget)return
+    if(running || domain!=='space' || !realitySelected){
+      atlasTarget=null
+      atlas.orbitMode(false)
+      return
+    }
+    const {body,latitude:lat,longitude:lon,name}=atlasTarget
+    const theta=lon*radians+cameraYaw,phi=clamp((90-lat)*radians+cameraPitch,.001,Math.PI-.001)
+    const fit=1/Math.sin(Math.atan(Math.tan(camera.fov*radians/2)*Math.min(camera.aspect,1)*.74))
+    const distance=body.scale.x*(1+(fit-1)*cameraZoom)
+    camera.position.setFromSphericalCoords(distance,phi,theta).add(body.position)
+    camera.lookAt(body.position)
+    ship.visible=cabin.visible=false
+    reality.instruments({phase:'Orbit',navigation:name,heading:theta,speed:0,height:0,
+      orbit:{latitude:90-phi/radians,longitude:wrap(theta/radians+180,360)-180,zoom:1/cameraZoom}})
+  }
+
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
@@ -3069,7 +3144,7 @@ async function start() {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
-    if (bodyActive || domain !== 'earth') reality.hide();
+    if (bodyActive || domain !== 'earth' && !atlasTarget) reality.hide();
     if (bodyActive) {
       if (!bodyMode || $('bodyStomachView').open) return;
       if (touchThrottle) {
@@ -3288,6 +3363,7 @@ async function start() {
       renderFlightMonitor(now);
       drawWebFlightFeed();
     }
+    updateAtlas();
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);
