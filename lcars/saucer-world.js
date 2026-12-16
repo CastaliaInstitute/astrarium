@@ -19,7 +19,8 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
+import { createReality } from './saucer-reality.js';
+import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=337';
@@ -214,20 +215,35 @@ async function start() {
     yokeDrag = undefined;
     yokeYaw = yokePitch = 0;
   }
-  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'follow', view => {
+  const reality = createReality(earth, camera, $('world'), cameraFloor);
+  let realitySelected = false, turnRate = 0;
+  const normalViews = projectionMode ? cameraViews : { ...cameraViews, reality: 'Reality View' };
+  $('realityTop').onclick = () => reality.toggleOverhead();
+  $('realityGuide').onclick = () => reality.toggleGuide();
+  $('realityCenter').onclick = () => {
+    reality.reset();
+    cameraYaw = cameraPitch = 0;
+    cameraZoom = 1;
+  };
+  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'reality', view => {
     endLandmarkInspection();
     scienceView = false;
     $('scienceView').textContent = 'Science station';
+    if (view !== 'reality') reality.hide();
+    realitySelected = view === 'reality';
+    for (const id of ['realityTop','realityGuide','realityCenter']) $(id).hidden = !realitySelected;
     if (cameraView !== view) {
       releaseYoke();
       cameraYaw = cameraPitch = 0;
       cameraZoom = 1;
     }
+    // Use exterior hull and picking rules for both external cameras.
+    if (realitySelected) view = 'follow';
     cameraView = view;
     $('cockpitToggle').textContent = view === 'follow' ? 'Cockpit' : 'Exterior';
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
-  });
+  }, normalViews);
   if (!projectionMode) {
     $('cockpitToggle').disabled = false;
     $('cockpitToggle').onclick = () => chooseCamera(cameraView === 'follow' ? 'cockpit' : 'follow');
@@ -1374,7 +1390,7 @@ async function start() {
     camera.far = viewScene === earth ? 400000 : viewScene === solarSystem ? 650 * solarRenderUnits : 120000000;
     cameraYaw = cameraPitch = 0;
     cameraZoom = 1;
-    chooseCamera(cameraView);
+    chooseCamera(realitySelected ? 'reality' : cameraView);
     $('worldWeather').hidden = domain !== 'earth';
     sync();
     if (!projectionMode) updateTouchPilot();
@@ -2212,7 +2228,8 @@ async function start() {
     const stall = levelSurface || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
     vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2);
-    forward.applyAxisAngle(outward, turn * (floating ? .41 : underwater ? .45 : .30) * dt);
+    turnRate = turn * (floating ? .41 : underwater ? .45 : .30);
+    forward.applyAxisAngle(outward, turnRate * dt);
     axis.crossVectors(outward, forward).normalize();
     const distance = speed * Math.cos(pitch) * dt;
     samplePoint.copy(outward).applyAxisAngle(axis, distance / earthRadius).normalize();
@@ -2517,6 +2534,17 @@ async function start() {
     wakeHeading.value.set(sight.x, sight.z).normalize();
     wakeAmount.value = afloat ? smooth(speed, .35, surfaceSpeed * .76) * (.2 + .8 * smooth(earthSun.intensity, 0, 1.5)) : 0;
     drawCabinCamera();
+    if (realitySelected && medium === 'air' && !inspectedLandmark) {
+      let bearing;
+      if (course?.type === 'earth' && !arrived) {
+        const tangent = steerTo.copy(courseTarget).addScaledVector(outward,-outward.dot(courseTarget));
+        bearing = Math.atan2(tangent.dot(east),-tangent.dot(south));
+      }
+      reality.update({ bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
+        driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
+        tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
+        navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '' });
+    } else reality.hide();
   }
 
   function setAttitude(direction, roll) {
@@ -2934,6 +2962,7 @@ async function start() {
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
+    if (bodyActive || domain !== 'earth') reality.hide();
     if (bodyActive) {
       if (!bodyMode || $('bodyStomachView').open) return;
       if (touchThrottle) {

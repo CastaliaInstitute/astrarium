@@ -1,0 +1,19 @@
+#realityHud:not([hidden]) {
+  position:absolute;z-index:2;top:calc(32px + env(safe-area-inset-top));left:50%;
+  transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;
+  background:rgba(6,21,33,.88);color:#f3faff;border:1px solid #b4e4ff42;
+  border-radius:14px;padding:10px 0;box-shadow:0 6px 22px #00152833;
+  font:500 14px/1.25 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+#realityHud div {padding:0 17px}
+#realityHud div+div {border-left:1px solid #bcdeed38}
+#realityHud small {color:#9deaff;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:1.3px}
+#realityHud strong {display:block;font-weight:540;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#realityHud b {font-size:26px;font-weight:550}
+#world.reality-active #hotasStatus {bottom:3% !important;max-width:65% !important}
+@media(max-width:720px){
+  #realityHud div {padding:0 7px}
+  #realityHud small {font-size:9px;letter-spacing:.4px}
+  #realityHud strong {font-size:12px}
+  #realityHud b {font-size:19px}
+}
