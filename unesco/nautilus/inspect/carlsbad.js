@@ -1,7 +1,7 @@
 import {normals} from './cave-build.js?v=1';
 import * as T from '/lcars/vendor/three.module.js';
 import {createNautilusEscort} from './nautilus-escort.js?v=mounds-1';
-import {caveMap,limestone} from './mammoth.js?v=buffer-1';
+import {caveMap,limestone} from './mammoth.js?v=navigation-caves-1';
 
 // Simplified aerial line based on NMGS guidebook 57, figs 1–6.
 // Local east, height and south in metres. Depth controls are approximate.

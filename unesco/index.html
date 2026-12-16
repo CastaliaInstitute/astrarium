@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=whales-1">
+  <link rel="modulepreload" href="inspect.js?v=navigation-caves-1">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -88,16 +88,6 @@
       body:not(:has(#scienceDrawer[open])) #navigationDrawer:has(#cave-chart:not([hidden])) .display-panel,
       body:not(:has(#navigationDrawer[open])) #scienceDrawer:has(#geology-notes:not([hidden])) .display-panel {max-height:calc(100dvh - 112px)}
     }
-    #cave-locator {
-      position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:4;
-      width:min(208px,100vw - 190px,32vh);padding:0;overflow:hidden;
-      border:1px solid #afd6e6;border-radius:12px;background:#f2faffeb;box-shadow:0 3px 14px #00132338;
-      color:white;font:600 12px/1.35 system-ui;text-align:center;cursor:pointer;
-    }
-    #cave-locator[hidden],body:has(#navigationDrawer[open]) #cave-locator {display:none}
-    #cave-locator svg {display:block;width:100%;height:auto}
-    #cave-locator span {display:block;padding:4px 2px;background:#096895}
-    @media(max-width:720px){#cave-locator{width:min(150px,100vw - 180px,32vh);font-size:11px}}
     #cave-chart {background:#f2f9fd;border:1px solid #aad5ea;border-radius:8px;overflow:hidden;color:#104665}
     #cave-chart svg {display:block;width:100%;height:auto;font:600 15px system-ui;fill:#145376}
     #cave-chart output {display:block;padding:7px 9px;background:#096895;color:white;font-size:13px;font-variant-numeric:tabular-nums}
@@ -131,15 +121,6 @@
     <a id="restart-tour" href="/unesco/" hidden>Retry</a>
   </div>
 </div>
-    <button id="cave-locator" type="button" hidden aria-controls="navigationDrawer" title="Open cave map in Navigation">
-      <svg viewBox="0 0 320 209" aria-hidden="true">
-        <path fill="none" stroke="#87bbcf" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-        <path fill="none" stroke="#075f8a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-        <g fill="#075f8a" stroke="white" stroke-width="2"></g>
-        <g id="locator-ship"><circle r="16" fill="#0079c3" opacity=".22"/><circle r="9" fill="#0079c3" stroke="white" stroke-width="4"/></g>
-      </svg>
-      <span></span>
-    </button>
     <div class="monitor-drawers" aria-label="Nautilus monitors">
       <details id="warpDrawer" class="ship-display rear port" name="nautilus-monitor">
         <summary class="display-handle" aria-label="Warp" title="Warp">
@@ -250,6 +231,7 @@
           <div class="links">
             <a href="/unesco/tour/">Watch the film</a>
             <a href="/unesco/atlas.html">Browse the atlas</a>
+            <a href="/unesco/music-atlas/" target="_blank" rel="noopener">Music atlas</a>
           </div>
         </div>
       </details>
@@ -1067,6 +1049,7 @@
           </details>
           <details class="science-specimens" data-specimen-site="1405" hidden>
             <summary>Çatalhöyük · Seated figure</summary>
+            <p>Compare the cutaway with <a href="https://www.catalhoyuk.com/sites/default/files/media/pdf/Archive_Report_2013.pdf#page=13" target="_blank" rel="noopener">Camilla Mazzucato’s North Shelter plan</a> in the 2013 Çatalhöyük Archive Report, figure 2.1. The walls show exposed excavation areas from different phases. The figurine below is from the wider settlement.</p>
             <figure>
               <a href="specimens/catalhoyuk.webp" target="_blank" rel="noopener">
                 <img src="specimens/catalhoyuk.webp" loading="lazy" decoding="async" alt="Seated Woman of Çatalhöyük flanked by animals">
@@ -1548,7 +1531,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=whales-1"></script>
+<script type="module" src="inspect.js?v=navigation-caves-1"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">

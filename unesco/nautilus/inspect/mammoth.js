@@ -276,22 +276,6 @@ export function caveMap(panel,ship,finish,geology,custom){
   const trail=box.querySelector('#cave-trail');
   trail.setAttribute('d',route);
   const total=trail.getTotalLength();
-  const locator=document.getElementById('cave-locator');
-  const [outline,traveled]=locator.querySelectorAll('path');
-  const dot=locator.querySelector('#locator-ship'),label=locator.querySelector('span');
-  for(const part of [outline,traveled])part.setAttribute('d',route);
-  locator.querySelector('g').replaceChildren(...(custom?.stops??(geology?[0,rotunda,coffin,shaft,river,dome]:[0,rotunda,finish])).map(s=>{
-    const {p}=sample(s),[x,y]=project(p.x,p.z);
-    const stop=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    stop.setAttribute('cx',x);stop.setAttribute('cy',y);stop.setAttribute('r',6);
-    return stop;
-  }));
-  locator.onclick=()=>{
-    view(true);
-    panel.open=true;
-    panel.querySelector('.display-panel').scrollTop=0;
-    panel.querySelector('summary').focus({preventScroll:true});
-  };
   if(!custom)for(const [id,s] of [['mouth',0],['hall',rotunda],['end',finish]]){
     const {p}=sample(s);
     const [x,y]=project(p.x,p.z);
@@ -307,7 +291,6 @@ export function caveMap(panel,ship,finish,geology,custom){
   toggle.onclick=()=>view(box.hidden);
   return {
     show(active){
-      locator.hidden=!active;
       toggle.hidden=!active;
       view(active);
     },
@@ -317,15 +300,11 @@ export function caveMap(panel,ship,finish,geology,custom){
       lastX=ship.position.x;lastZ=ship.position.z;
       previous=distance;
       const [x,y]=project(ship.position.x,ship.position.z);
-      for(const icon of [marker,dot])icon.setAttribute('transform','translate('+x+' '+y+')');
+      marker.setAttribute('transform','translate('+x+' '+y+')');
       const progress=clamp((distance+approach)/(finish+approach),0,1);
-      for(const segment of [trail,traveled])segment.setAttribute('stroke-dasharray',(total*progress)+' '+(total+1));
+      trail.setAttribute('stroke-dasharray',(total*progress)+' '+(total+1));
       const place=custom?custom.place(distance):geology?visits[visitIndex(distance)][1]:distance<0?'Historic Entrance':
         distance<rotunda-20?'Houchins’ Narrows':distance<rotunda+20?'Rotunda':'Broadway';
-      if(label.textContent!==place){
-        label.textContent=place;
-        locator.setAttribute('aria-label',place+' · Open cave map in Navigation');
-      }
       const text=custom||geology?place:distance<0?Math.ceil(-distance)+' m to entrance':place+' · '+Math.round(distance)+' m';
       if(readout.textContent!==text)readout.textContent=text;
     }

@@ -1,6 +1,6 @@
 import {shelf} from "./palace-frame.js?v=1";
 import { balanceLayers } from './imagery-balance.js?v=1';
-import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=whales-1';
+import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=origins-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
@@ -140,6 +140,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const contactMap = { value: null }, contactScale = { value: 0 };
   // Terrain uses an unlit aerial mosaic. Project the two actual lamp cones
   // into local terrain coordinates, with the same angle and reach as the ship.
+  const excavationScale = {value:0};
   const fossilScale = {value:0};
   const shadowLift = {value:false};
   const lampGain = {value:1};
@@ -160,7 +161,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
   const ledgeScale = { value: 0 };
   const douroProjection = { value: new THREE.Vector3() };
   ground.material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { fossilScale, shadowLift, palace, contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
+    Object.assign(shader.uniforms, { excavationScale, fossilScale, shadowLift, palace, contactMap, contactScale, cliffScale, canyonScale, rakingLight, lampGain, lamps, lampAxes });
     shader.uniforms.ledgeScale = ledgeScale;
     shader.uniforms.douroProjection = douroProjection;
     shader.uniforms.alcove = alcove;
@@ -170,7 +171,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint = position; terrainNormal = normal;');
     shader.fragmentShader = approachDeclarations + `
       uniform sampler2D contactMap;
-      uniform float fossilScale;
+      uniform float excavationScale, fossilScale;
       uniform bool shadowLift;
       uniform float lampGain;
       uniform float rakingLight;
@@ -202,6 +203,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
         '    terrainPoint.y > alcoveHeight.x && terrainPoint.y < alcoveHeight.y;',
         'gl_FragDepth = alcoveBackdrop ? 1.0 : gl_FragCoord.z;',
       ].join('\n')).replace('#include <map_fragment>', aerialFragment.replace('diffuseColor *= aerial;', `
+        if (excavationScale>0.) {
+          vec2 p=terrainPoint.xz*excavationScale;
+          float edge=max(abs(p.x)+.004*p.y*p.y-14.,abs(p.y)-24.);
+          float dust=.8+.25*rockNoise(p*.71)+.18*rockNoise(p*9.);
+          aerial.rgb=mix(aerial.rgb,vec3(.53,.38,.24)*dust,1.-smoothstep(0.,2.8,edge));
+        }
         if (fossilScale>0.) {
           vec2 p=terrainPoint.xz*fossilScale;
           float footprint=length(fwidth(p));
@@ -544,6 +551,10 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
           (1-smoothstep(Math.abs(along), 198, 229));
         relief = lerp(relief, target, influence);
       }
+      if(anchor.blocks==='1405'){
+        const x=Math.abs(positions.getX(i)*modelMetres),z=Math.abs(positions.getZ(i)*modelMetres);
+        relief*=smoothstep(Math.max(x-14,z-24),0,10);
+      }
       if(anchor.blocks==='514'){
         const x=positions.getX(i)*modelMetres,z=positions.getZ(i)*modelMetres;
         const ditch=Math.abs(Math.hypot(x,z)-63);
@@ -766,6 +777,7 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
       });
     }
     rakingLight.value = anchor.bankView ? (["16892","16893","16894"].includes(anchor.earthwork) ? 14 : 5) : (anchor.earthwork || anchor.park) ? 3.6 : 0;
+    excavationScale.value = anchor.blocks==='1405' ? modelMetres : 0;
     fossilScale.value = anchor.blocks==='1186' ? modelMetres : 0;
     shadowLift.value = !!anchor.shadowLift;
     lampGain.value = rakingLight.value || geographic || anchor.precinct ? .23 : 1;

@@ -7,12 +7,12 @@ import { elCapitan } from './surfaces/el-capitan.js';
 import { machu } from './surfaces/machu.js';
 import { ridge } from './surfaces/chankillo.js';
 import { southwest } from './surfaces/southwest.js?v=2';
-import { landforms } from './surfaces/landforms.js?v=whales-1';
+import { landforms } from './surfaces/landforms.js?v=origins-1';
 import { createFossilViewer } from './fossils.js?v=rock-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=whales-1';
+import { createEarthApproach } from './earth-approach.js?v=origins-1';
 import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
@@ -592,8 +592,8 @@ let cavern, underground=false, guided=true, caveClock=0;
 const geologyLink=new URLSearchParams(location.search).get('cave')==='geology';
 let directCave=geologyLink||new URLSearchParams(location.search).get('cave')==='1';
 const caveModules={
-  150:()=>import('./mammoth.js?v=buffer-1'),
-  721:()=>import('./carlsbad.js?v=buffer-1')
+  150:()=>import('./mammoth.js?v=navigation-caves-1'),
+  721:()=>import('./carlsbad.js?v=navigation-caves-1')
 };
 function releaseCave(cave){
   cave.scene.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
@@ -691,7 +691,7 @@ function stopMotion() {
 
 function flyBy() {
   releaseThrust();
-  manualHeading = null;
+  resetPilot();
   if (!asset) return;
   window.tourMusic?.motion(true);
   viewingEarth = false;
@@ -705,7 +705,6 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   cavern?.showMap(false);
   if(cavern && caveSite!==String(id)){
     $('switch-map').onclick=null;
-    $('cave-locator').onclick=null;
     releaseCave(cavern);
     cavern=null;caveSite=null;
   }
@@ -726,7 +725,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     console.warn('Cave unavailable',error);
   }
   releaseThrust();
-  manualHeading = null;
+  resetPilot();
   animation = null;
   if (projector) {
     projectorControl.value = 'off';
@@ -837,6 +836,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
   if (!model) {
     if (simulator && anchor) {
       await earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+      if(requestId===loadId) $("closer").disabled = $("farther").disabled = false;
       if(requestId!==loadId)return;
       status('Inspecting the site terrain');
       return;
@@ -854,6 +854,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
     asset = new THREE.Object3D();
     asset.visible = false;
     asset.userData = {terrain:true, surveyVisible:false, headlightPower:.48, roof:grid.roof};
+    asset.userData.flightMetres = grid.metres;
     await earth.placeSurface(grid.metres, grid.floor, grid.survey);
     if(requestId!==loadId)return;
     viewingEarth = false;
@@ -987,6 +988,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       $('projector-detail').hidden = false;
     }
     const surface = surfaceLayout(model, anchor, bounds, sphere);
+    normalized.userData.flightMetres = surface.metres;
     const { min, max } = surface;
     normalized.userData.roof = max.y;
     normalized.userData.cityFloor = min.y;
@@ -1020,6 +1022,7 @@ async function selectStop(id, filename, fly = true, requestId = ++loadId) {
       if (!playlist) stopMotion();
       if (simulator && anchor && !asset) {
         await earth.placeSurface(anchor?.terrainScale || 340, 0, null, true);
+      if(requestId===loadId) $("closer").disabled = $("farther").disabled = false;
         if(requestId!==loadId)return;
         status('Inspecting the site terrain');
         return;
@@ -1233,7 +1236,7 @@ function beginInspection(arrival = false) {
 }
 
 function terrainDuration() {
-  return anchor?.blocks==='1186' ? 31000 : anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
+  return anchor?.blocks==='87' ? 34000 : anchor?.blocks==='1405' ? 26000 : anchor?.blocks==='1186' ? 31000 : anchor?.note ? 19000 : Number.isFinite(anchor?.viewAngle) ? 16000 : 6500;
 }
 
 // Keep the escort clear of the corner towers while maintaining its apparent
@@ -1247,6 +1250,14 @@ function terrainInspection(pose, aim, progress) {
   if (Number.isFinite(anchor?.course)) {
     const t = THREE.MathUtils.smoothstep(progress, 0, 1);
     const scale = anchor.terrainScale;
+    if(anchor.blocks==='1405'){
+      const near=THREE.MathUtils.smootherstep(t,0,.34);
+      pose.azimuth=2.6+.99*t;
+      pose.elevation=1.16-.55*near+.18*t;
+      pose.distance=(82-68*near+5*t)*Math.max(1,.79/camera.aspect)/scale;
+      aim.set((-5+8*t)/scale,.48/scale,(-12+23*t)/scale);
+      return;
+    }
     if(anchor.blocks==='1186'){
       const step=THREE.MathUtils.smootherstep;
       const near=step(progress,0,.25);
@@ -1333,12 +1344,13 @@ function terrainInspection(pose, aim, progress) {
     if(anchor.blocks==='87'){
       const close=Math.sin(Math.PI*t)**2;
       const along=-98+132*t-19*THREE.MathUtils.smootherstep(t,.6,1);
-      const high=82-78*close;
+      const aisle=THREE.MathUtils.smootherstep(t,.26,.53)*(1-THREE.MathUtils.smootherstep(t,.86,1));
+      const high=THREE.MathUtils.lerp(82-78*close,.32,aisle);
       const range=16-10*THREE.MathUtils.smootherstep(t,.6,1)+89*(1-THREE.MathUtils.smootherstep(t,0,.47));
       pose.azimuth=anchor.course;
       pose.distance=Math.hypot(high,range)/scale;
       pose.elevation=Math.atan2(high,range);
-      aim.set(-(along+range)*Math.sin(pose.azimuth)/scale,9/scale,-(along+range)*Math.cos(pose.azimuth)/scale);
+      aim.set(-(along+range)*Math.sin(pose.azimuth)/scale,(9-5.6*aisle)/scale,-(along+range)*Math.cos(pose.azimuth)/scale);
       return;
     }
     const forward = (110 * t - 10) / scale;
@@ -1885,7 +1897,7 @@ function outdoorView() {
 function placeCamera(view, { distance, elevation, azimuth }, aim) {
   const outside = outdoorView();
   if (outside) {
-    elevation = Math.max(asset?.userData.inspectionSector ? .06 : .22, elevation);
+    elevation = Math.max(anchor?.blocks==='87' ? .015 : asset?.userData.inspectionSector ? .06 : .22, elevation);
     aim.y = Math.max(aim.y, earth.inspectionGroundHeight(aim.x, aim.z));
   }
   const radius = distance * Math.cos(elevation);
@@ -1898,7 +1910,7 @@ function placeCamera(view, { distance, elevation, azimuth }, aim) {
       const t = i / 12;
       const ground = earth.inspectionGroundHeight(THREE.MathUtils.lerp(x, aim.x, t),
         THREE.MathUtils.lerp(z, aim.z, t));
-      view.position.y = Math.max(view.position.y, (ground + (anchor.blocks==='1186' ? .009 : anchor.blocks==='514' ? .012 : anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
+      view.position.y = Math.max(view.position.y, (ground + (anchor.blocks==='87' ? .008 : anchor.blocks==='1186' ? .009 : anchor.blocks==='514' ? .012 : anchor.cliffPalace ? .018 : anchor.precinct==="14963" ? .013 : anchor.chicago ? .021 : anchor.precinct==="1496" ? .015 : .055) - aim.y * t) / (1 - t));
     }
     if (asset && !anchor?.cliffPalace && !anchor?.rimGrid && !(asset.userData.inspectionSector && x < -.56)) {
       const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 1, 1.35);
@@ -1956,7 +1968,48 @@ function adaptResolution(now) {
 }
 
 let fossilFrame;
+// Keep a DOM caption above both the WebGL canvas and the native projector surface.
+function createSiteCaption() {
+  const caption = document.createElement('div');
+  caption.id = 'tour-site-caption';
+  caption.hidden = true;
+  caption.setAttribute('dir', 'auto');
+  const style = document.createElement('style');
+  style.textContent = `
+    #tour-site-caption {
+      position: fixed; z-index: 3; pointer-events: none; left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%); width: max-content;
+      max-width: min(780px, calc(100vw - 190px)); box-sizing: border-box;
+      padding: 8px 16px; border-radius: 8px; background: rgba(7,52,83,.88);
+      color: white; text-align: center; font: 600 clamp(15px,1.45vw,26px)/1.24 system-ui;
+      overflow-wrap: anywhere; text-wrap: balance; box-shadow: 0 2px 8px #001b3138;
+    }
+    @media(max-width:600px) {
+      #tour-site-caption {max-width:calc(100vw - 28px); bottom:calc(84px + env(safe-area-inset-bottom,0px)); font-size:14px; padding:6px 10px}
+    }
+    @media(max-height:450px) {
+      #tour-site-caption {max-width:calc(100vw - 178px); bottom:8px; font-size:13px; padding:4px 8px}
+    }
+  `;
+  document.head.append(style);
+  document.body.append(caption);
+  const property = document.getElementById('property');
+  let name = '';
+  const read = () => { name = property.textContent.trim(); };
+  read();
+  new MutationObserver(read).observe(property, {childList:true, subtree:true, characterData:true});
+  let last = '';
+  return (home, flight) => {
+    const next = home ? '' : flight?.destination ? 'To ' + flight.destination : name;
+    if (next === last) return;
+    caption.textContent = last = next;
+    caption.hidden = !next;
+  };
+}
+const updateSiteCaption = simulator ? createSiteCaption() : null;
 function render(now) {
+  updateSiteCaption?.(launch, transit || paused?.transit);
   if (streetInspectionActive || fossils?.active) {
     if (holdUntil && fossilFrame) holdUntil += now - fossilFrame;
     holdPrevious = now;
@@ -2138,7 +2191,7 @@ function render(now) {
     }
     animation.exitRendered = local >= 19;
   }
-  if (anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible && !cityRenderer))) {
+  if (!manualHeading && anchor && (viewingEarth || (asset?.userData.bareSurvey && !asset.visible && !cityRenderer))) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
       terrainInspection(motion, target, 1 - (holdUntil - now) / terrainDuration());
     } else {
@@ -2148,14 +2201,15 @@ function render(now) {
       return;
     }
   }
-  placeCamera(camera, motion, target);
+  const pilot = manualHeading && !animation && !holdUntil ? pilotView() : null;
+  if (!pilot) placeCamera(camera, motion, target);
   const projecting = projectorMode !== 'off' && asset?.visible;
-  let passage;
+  let passage = pilot;
   if(anchor?.blocks==='87' && holdUntil){
     // Move onto the nave centreline before reaching the projecting capitals.
     const t=THREE.MathUtils.smoothstep(1-(holdUntil-now)/terrainDuration(),0,1);
     const weight=THREE.MathUtils.smootherstep(t,.16,.36)*(1-THREE.MathUtils.smootherstep(t,.69,.96));
-    const framing=6/anchor.terrainScale;
+    const framing=(6-3*THREE.MathUtils.smootherstep(t,.32,.54))/anchor.terrainScale;
     const ship=camera.localToWorld(new THREE.Vector3(0,-.14*framing,-framing));
     passage={weight,ship,forward:new THREE.Vector3(-Math.sin(anchor.course),0,-Math.cos(anchor.course)),
       scale:new THREE.Vector3().setScalar(.05*framing*Math.min(1,camera.aspect))};
@@ -2163,7 +2217,7 @@ function render(now) {
   const separation=holdUntil && ['119','1268','116','231','232','251','252','255','124','189','821','993','566','747','959','995'].includes(anchor?.blocks)
     ? gardenSeparation(motion.distance,1-(holdUntil-now)/terrainDuration()) : motion.distance;
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
-    Boolean(asset || (simulator && holdUntil && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
+    Boolean(asset || (simulator && (pilot || holdUntil) && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
     anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, passage, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
@@ -2215,6 +2269,39 @@ const flightKeys = new Set();
 const stick = { turn: 0, thrust: 0 };
 let lastInputFrame = 0;
 let manualHeading;
+const pilotEye = new THREE.Vector3();
+const normalNear = camera.near;
+function resetPilot() {
+  manualHeading = null;
+  camera.near = normalNear;
+  camera.updateProjectionMatrix();
+}
+
+function flightMetres() {
+  return asset?.userData.flightMetres || anchor?.metresPerUnit || anchor?.terrainScale || 340;
+}
+
+function pilotFloor(x,z) {
+  const height = earth.inspectionGroundHeight(x,z);
+  return Number.isFinite(height) ? height : asset?.userData.cityFloor ?? 0;
+}
+
+// Follow the eye instead of orbiting the site. Shorten the chase distance
+// near the ground so the ship and its headlights fit inside a passage.
+function pilotView() {
+  const metres = flightMetres();
+  const height = (pilotEye.y - pilotFloor(pilotEye.x,pilotEye.z)) * metres;
+  const range = Math.min(1, Math.max(1.6, height * .65) / metres);
+  const ship = pilotEye.clone().addScaledVector(manualHeading, range);
+  ship.y = Math.max(ship.y - range * .14, pilotFloor(ship.x,ship.z) + .32 / metres);
+  target.copy(pilotEye).addScaledVector(manualHeading, range * 2);
+  motion.distance = range * 2;
+  motion.elevation = 0;
+  camera.position.copy(pilotEye);
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+  return {weight:1, ship, forward:manualHeading, scale:new THREE.Vector3().setScalar(.05 * range * Math.min(1,camera.aspect))};
+}
 function releaseThrust() {
   flightKeys.clear();
   stick.turn = stick.thrust = 0;
@@ -2222,6 +2309,7 @@ function releaseThrust() {
 }
 
 function canPilot() {
+  if (underground) return true;
   return simulator && (asset || holdUntil || paused?.holdUntil) && !launch && !transit &&
     !(paused?.transit && paused.loadId === loadId) && !asset?.userData.specimen && !asset?.userData.caveCeiling;
 }
@@ -2236,13 +2324,21 @@ function applyThrust(now) {
   const turn = stick.turn + Number(flightKeys.has('right')) - Number(flightKeys.has('left'));
   const thrust = stick.thrust + Number(flightKeys.has('forward'));
   const lift = Number(flightKeys.has('up')) - Number(flightKeys.has('down'));
-  const speed = Math.min(1.1, motion.distance * .32) * dt;
+  const metres = flightMetres();
+  if (!manualHeading) {
+    pilotEye.copy(camera.position);
+    manualHeading = new THREE.Vector3();
+    camera.near = Math.min(normalNear, .05 / metres);
+    camera.updateProjectionMatrix();
+  }
   motion.azimuth -= THREE.MathUtils.clamp(turn, -1, 1) * dt;
-  manualHeading ??= new THREE.Vector3();
   manualHeading.set(-Math.sin(motion.azimuth), 0, -Math.cos(motion.azimuth));
-  target.addScaledVector(manualHeading, speed * Math.min(1, thrust));
-  target.y += lift * speed;
-  target.clampScalar(-1.6, 1.6);
+  const altitude = (pilotEye.y - pilotFloor(pilotEye.x,pilotEye.z)) * metres;
+  const step = THREE.MathUtils.clamp(altitude * .85, 2.5, Math.max(12,metres)) * dt / metres;
+  pilotEye.addScaledVector(manualHeading, step * Math.min(1, thrust));
+  pilotEye.x = THREE.MathUtils.clamp(pilotEye.x,-3,3);
+  pilotEye.z = THREE.MathUtils.clamp(pilotEye.z,-3,3);
+  pilotEye.y = Math.max(pilotEye.y + lift * step, pilotFloor(pilotEye.x,pilotEye.z) + .75 / metres);
   needsRender = true;
 }
 
@@ -2379,7 +2475,7 @@ $('resume').addEventListener('click', () => {
   if (!paused) return;
   window.tourMusic?.motion(true);
   releaseThrust();
-  manualHeading = null;
+  resetPilot();
   exitCity();
   const saved = paused;
   paused = null;

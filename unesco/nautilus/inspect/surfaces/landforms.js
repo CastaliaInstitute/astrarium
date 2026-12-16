@@ -1111,5 +1111,274 @@ export const landforms = {
     "blocks": "1186",
     "surveyGround": true,
     "course": 0
+  },
+  "1723": {
+    "lat": -29.5222932,
+    "lon": 31.085964,
+    "basis": "Sibhudu Cave · rock shelter",
+    "span": 345,
+    "viewAngle": -0.55,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1723.f32",
+      "width": 221,
+      "height": 221,
+      "west": 31.05527777777778,
+      "south": -29.55277777777778,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.7,
+    "landscapeNote": "Follow the river bend below the wooded slope. The excavation photograph shows the layers of occupation beneath the shelter. Location © OpenStreetMap contributors, ODbL · node 14296633555."
+  },
+  "966": {
+    "lat": -30.0753895,
+    "lon": -67.9152921,
+    "basis": "Ischigualasto · El Hongo",
+    "span": 540,
+    "viewAngle": -1.04,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-966.f32",
+      "width": 221,
+      "height": 221,
+      "west": -67.94583333333333,
+      "south": -30.105833333333333,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.68,
+    "landscapeNote": "Look for bands of contrasting sediment in the desert around El Hongo. The Panphagia skeleton illustrates the wider fossil record of Ischigualasto. Landmark © OpenStreetMap contributors, ODbL · node 3228709623."
+  },
+  "593": {
+    "lat": -7.4556944,
+    "lon": 110.8343889,
+    "basis": "Sangiran · museum landscape",
+    "span": 485,
+    "viewAngle": 0.28,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-593.f32",
+      "width": 221,
+      "height": 221,
+      "west": 110.80388888888889,
+      "south": -7.486111111111112,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.85,
+    "landscapeNote": "Find the museum buildings among the cultivated hills of Sangiran. The skull replica in Science represents the surrounding fossil beds. The flight centres on the museum listed in Katalog Museum Indonesia, volume 1."
+  },
+  "1388": {
+    "lat": 24.6591919,
+    "lon": 102.9664665,
+    "basis": "Chengjiang · Maotianshan",
+    "span": 425,
+    "viewAngle": 1.3,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1388.f32",
+      "width": 221,
+      "height": 221,
+      "west": 102.93583333333333,
+      "south": 24.62861111111111,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.8,
+    "landscapeNote": "Trace the wooded ridge around the Chengjiang fauna exhibition site. The trilobite photograph shows a fossil preserved in the fine sediment of an ancient sea. Location © OpenStreetMap contributors, ODbL · way 964974703."
+  },
+  "1014": {
+    "lat": 3.8141112,
+    "lon": 113.7826843,
+    "basis": "Niah · Great Cave",
+    "span": 570,
+    "viewAngle": -1.12,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1014.f32",
+      "width": 221,
+      "height": 221,
+      "west": 113.75222222222223,
+      "south": 3.7836111111111106,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.61,
+    "landscapeNote": "Follow the break in the forest at the limestone escarpment. The skull in Science is associated with the Great Cave. The canopy and rock roof obscure the interior in this surface survey. Location © OpenStreetMap contributors, ODbL · node 6948416085."
+  },
+  "10": {
+    "lat": 11.1666667,
+    "lon": 40.5833333,
+    "basis": "Lower Awash · Hadar region",
+    "span": 2100,
+    "viewAngle": -1.5,
+    "terrainScale": 525,
+    "elevationGrid": {
+      "url": "surfaces/landform-10.f32",
+      "width": 221,
+      "height": 221,
+      "west": 40.55277777777778,
+      "south": 11.136111111111111,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.67,
+    "landscapeNote": "Follow the branching channels cutting through the sediments of the Hadar region. Lucy comes from this landscape. The flight shows the regional setting rather than the precise discovery point."
+  },
+  "13": {
+    "lat": 8.7047518,
+    "lon": 38.6016333,
+    "basis": "Melka Kunture · excavation area",
+    "span": 490,
+    "viewAngle": 0.18,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-13.f32",
+      "width": 221,
+      "height": 221,
+      "west": 38.57111111111111,
+      "south": 8.674166666666666,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.82,
+    "landscapeNote": "Trace the riverbank beside the archaeological site and look for the excavation shelters. Compare the terrain with the worked stone shown in Science. Location © OpenStreetMap contributors, ODbL · node 2041931523."
+  },
+  "801": {
+    "lat": 3.95254,
+    "lon": 36.21408,
+    "basis": "Sibiloi · Koobi Fora",
+    "span": 1650,
+    "viewAngle": -0.98,
+    "terrainScale": 412,
+    "elevationGrid": {
+      "url": "surfaces/landform-801.f32",
+      "width": 221,
+      "height": 221,
+      "west": 36.18361111111111,
+      "south": 3.9219444444444442,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.67,
+    "landscapeNote": "Look for the dry channels and pale outcrops on the eastern side of Lake Turkana. The skull cast in Science represents the Koobi Fora fossil record. Regional reference © GeoNames, CC BY 4.0 · 190537."
+  },
+  "17": {
+    "lat": 5.4025,
+    "lon": 35.9301667,
+    "basis": "Lower Omo · Kibish Formation",
+    "span": 1550,
+    "viewAngle": 1.18,
+    "terrainScale": 388,
+    "elevationGrid": {
+      "url": "surfaces/landform-17.f32",
+      "width": 221,
+      "height": 221,
+      "west": 35.89972222222222,
+      "south": 5.371944444444444,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.62,
+    "landscapeNote": "Look for gullies exposing layers of sediment in the Kibish Formation. This pass uses the published Omo I locality as a landscape reference. The Omo II skull shown in Science was recovered at a different locality."
+  },
+  "449": {
+    "lat": 39.688508,
+    "lon": 115.9254442,
+    "basis": "Zhoukoudian · Locality 1",
+    "span": 310,
+    "viewAngle": 0.76,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-449.f32",
+      "width": 221,
+      "height": 221,
+      "west": 115.89500000000001,
+      "south": 39.658055555555556,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.74,
+    "landscapeNote": "Look for the protective structure on the hillside at the Peking Man excavation. The illustration in Science records the shape of Skull X. Location © OpenStreetMap contributors, ODbL · node 9927050250."
+  },
+  "1393": {
+    "lat": 32.6705515,
+    "lon": 34.966297,
+    "basis": "Mount Carmel · Nahal Me’arot",
+    "span": 485,
+    "viewAngle": -1.28,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-1393.f32",
+      "width": 221,
+      "height": 221,
+      "west": 34.93583333333333,
+      "south": 32.64,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.64,
+    "landscapeNote": "Look for the line of caves where the cliff meets the coastal plain. The view centres on HaNahal Cave. The skull cast in Science is from neighbouring Skhul Cave. Location © OpenStreetMap contributors, ODbL · node 905117545."
+  },
+  "1405": {
+    "lat": 37.667694,
+    "lon": 32.8283446,
+    "basis": "Çatalhöyük · North Shelter",
+    "span": 295,
+    "viewAngle": 1.15,
+    "terrainScale": 85,
+    "elevationGrid": {
+      "url": "surfaces/landform-1405.f32",
+      "width": 221,
+      "height": 221,
+      "west": 32.79777777777778,
+      "south": 37.63722222222223,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.83,
+    "landscapeNote": "This cutaway removes the modern shelter. Follow the shared mudbrick walls from Building 1 to Building 77 and the smaller rooms beside Building 3. Layout after Camilla Mazzucato’s 2013 excavation plan. Wall heights, textures and placement are approximate. Shelter footprint © OpenStreetMap contributors, ODbL · way 321336137.",
+    "blocks": "1405",
+    "surveyGround": true,
+    "course": 0
+  },
+  "915": {
+    "lat": -26.0156575,
+    "lon": 27.7345613,
+    "basis": "Sterkfontein · cave complex",
+    "span": 390,
+    "viewAngle": 1.7,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-915.f32",
+      "width": 221,
+      "height": 221,
+      "west": 27.70388888888889,
+      "south": -26.046111111111113,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.86,
+    "landscapeNote": "Look for the exposed rock and scrub around the entrance. The shinbones shown in Science come from Sterkfontein. The terrain records the surface above the fossil-bearing caves. Location © OpenStreetMap contributors, ODbL · node 25808697."
+  },
+  "39": {
+    "lat": -2.9950167,
+    "lon": 35.3524833,
+    "basis": "Ngorongoro · Olduvai Gorge",
+    "span": 1150,
+    "viewAngle": -0.34,
+    "terrainScale": 340,
+    "elevationGrid": {
+      "url": "surfaces/landform-39.f32",
+      "width": 221,
+      "height": 221,
+      "west": 35.32194444444444,
+      "south": -3.0255555555555556,
+      "lonStep": 0.0002777777777777778,
+      "latStep": 0.0002777777777777778
+    },
+    "closeElevation": 0.57,
+    "landscapeNote": "Follow the branching gorge across the plain. Erosion has cut through successive sediment layers, exposing the fossil-bearing beds. The skull cast in Science comes from Olduvai. Location © OpenStreetMap contributors, ODbL · node 4714983531."
   }
 };
