@@ -19,17 +19,17 @@
 #world .rear>.display-panel{bottom:calc(var(--dock) + var(--handle-height))}
 #world #realityHud:not([hidden]){top:calc(var(--display-top) + 40px)}
 #world .ship-display[open]{z-index:10}
-#world #atlasDock:not([hidden]){
- position:absolute;z-index:5;bottom:calc(51px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
- text-align:center;color:#eef9ff;width:max-content;max-width:94vw;pointer-events:none
+#world #atlasDock:not([hidden]){display:block;margin-bottom:10px;color:#eef9ff}
+#atlasDock .atlasSearch{display:flex;gap:6px;align-items:center}
+#atlasDock #atlasQuery{min-width:0;flex:1}
+#atlasDock button{font:500 14px system-ui;cursor:pointer;touch-action:manipulation}
+#atlasDock #atlasLayers[aria-expanded=true]{background:#22656d}
+#atlasPrompt{display:block;margin:10px 0 5px;color:#9deaff;font-size:13px}
+#atlasOptions,#atlasStatus:not(:empty),#atlasWarning:not(:empty){
+ margin:6px 0;padding:8px;border-radius:9px;background:#081b2df2;border:1px solid #90c4da55;
+ text-align:left;box-sizing:border-box;font:13px/1.4 system-ui
 }
-#atlasDock>*{pointer-events:auto}
-#atlasDock button{background:#081b2df2;border:1px solid #90c4da77;border-radius:12px;padding:6px 13px;margin:2px;touch-action:manipulation}
-#atlasPanel,#atlasOptions,#atlasStatus:not(:empty),#atlasWarning:not(:empty){
- margin:4px auto;padding:9px;border-radius:12px;background:#081b2df2;border:1px solid #90c4da55;
- text-align:left;width:min(370px,88vw);box-sizing:border-box;font:13px/1.4 system-ui
-}
-#atlasStatus:not(:empty){max-height:64px;overflow:auto;text-align:center}
+#atlasStatus:not(:empty){max-height:80px;overflow:auto}
 #atlasOptions label,#atlasOptions small{display:block;padding:4px}
 #atlasOptions small{color:#a9cedb}
 #atlasQuery{width:100%;padding:9px;font-size:16px;border-radius:8px;background:#162e41;color:white}
@@ -47,7 +47,14 @@
  #atlasDock button{min-height:30px;padding:3px 8px}
 }
 
-#world:has(.ship-display[open]) #atlasDock{visibility:hidden}
+#world.atlasOrbit #touchFlight,#world #touchFlight[data-launch]:not([hidden]),
+#world #touchFlight:has(#touchPilot[data-mode="parked"]){display:none}
+#world #atlasDock:has(#atlasOptions:not([hidden])) #atlasStatus{display:none}
+#world #atlasHits button{width:100%;margin:2px 0;padding:7px 10px}
 #world .touch-flight{bottom:calc(50px + env(safe-area-inset-bottom))}
 #world #surroundMap{bottom:calc(54px + env(safe-area-inset-bottom))}
 @media(max-width:740px){#world #surroundMap:not([hidden]){top:130px;bottom:auto;width:92px}}
+
+#atlasHits.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px}
+#world #atlasHits.suggestions button{min-height:36px;margin:0;padding:6px 9px}
+#world:has(#navigationDrawer[open]) #realityHud{visibility:hidden}

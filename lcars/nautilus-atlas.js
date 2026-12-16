@@ -11,8 +11,13 @@ async function json(path){
   return r.json()
 }
 
-export function installAtlas({solarSystem,globe,earth,landmarks,planets,galaxies,visit,route,canvas,camera}){
+export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planets,galaxies,visit,route,canvas,camera}){
   const panel=$('atlasPanel'), query=$('atlasQuery'), results=$('atlasHits'), status=$('atlasStatus')
+  const navigation=$('navigationDrawer')
+  function showLayers(open){
+    $('atlasOptions').hidden=!open
+    $('atlasLayers').setAttribute('aria-expanded',String(open))
+  }
   const loader=new T.TextureLoader(), entries=[], pins=[], layers=new Map()
   const moon=new T.Mesh(new T.SphereGeometry(1,96,64),new T.MeshBasicMaterial())
   moon.scale.setScalar(globe.scale.x*1737.4/6371)
@@ -99,7 +104,7 @@ export function installAtlas({solarSystem,globe,earth,landmarks,planets,galaxies
     }catch(e){warn('Reconstruction')}
   }
   function select(item){
-    $('atlasOptions').hidden=true
+    showLayers(false)
     active=item
     exhibit.clear()
     if(item.model)reconstruct(item)
@@ -107,40 +112,54 @@ export function installAtlas({solarSystem,globe,earth,landmarks,planets,galaxies
     if(item.body===globe && !base.map) texture('./sky/planets/earth-blue-marble.jpg',base)
     status.textContent=item.name+' · '+(item.info||item.kind)+(item.model?' · Mint reconstruction':'')
     panel.hidden=true
+    query.value=''
     visit(item)
   }
   function search(){
     const q=clean(query.value.trim())
-    const hits=!q?[home,lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
+    const hits=!q?[lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
       entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
         .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
+    $('atlasPrompt').textContent=q?'Search results':'Choose a destination'
+    results.classList.toggle('suggestions',!q)
     results.replaceChildren()
     for(const item of hits.slice(0,32)){
       const button=document.createElement('button')
-      button.textContent=item.kind+' · '+item.name
+      const fullName=item.kind+' · '+item.name
+      button.title=fullName
+      button.textContent=q?fullName:item.name.split(' · ')[0].replace('Historic Sanctuary of ','').replace(' station','')
       button.onclick=()=>select(item)
       results.append(button)
     }
     if(!hits.length) results.textContent='No matches yet'
     results.scrollTop=0
   }
-  query.oninput=search
+  function showSearch(){
+    showLayers(false)
+    panel.hidden=false
+    search()
+  }
+  navigation.addEventListener('toggle',()=>{
+    if(!navigation.open){showLayers(false);return}
+    navigation.querySelector('.display-panel').scrollTop=0
+    if(!hasCourse() && $('atlasOptions').hidden)showSearch()
+  })
+  query.onfocus=query.onclick=query.oninput=showSearch
   query.onkeydown=e=>{
     e.stopPropagation()
     if(e.key==='Enter')results.querySelector('button')?.click()
-    if(e.key==='Escape')panel.hidden=true
-  }
-  $('atlasOpen').onclick=()=>{
-    $('atlasOptions').hidden=true
-    panel.hidden=!panel.hidden
-    if(!panel.hidden){query.value='';search();query.focus()}
+    if(e.key==='Escape'){panel.hidden=true;query.blur()}
   }
   $('atlasEarth').onclick=()=>select(home)
   $('atlasLayers').onclick=()=>{
     const show=$('atlasOptions').hidden
     panel.hidden=true
-    if(show && active?.body!==globe)select(home)
-    $('atlasOptions').hidden=!show
+    if(show && active?.body!==globe){
+      select(home)
+      navigation.open=true
+    }
+    showLayers(show)
+    if(!show&&!hasCourse())showSearch()
   }
   $('atlasSatellite').onchange=e=>{
     base.color.setHex(e.target.checked?0xffffff:0x23415b)
@@ -204,7 +223,7 @@ export function installAtlas({solarSystem,globe,earth,landmarks,planets,galaxies
   const initial=route.get('atlas')
   if(initial)queueMicrotask(()=>{
     select(initial==='moon'?lunar:home)
-    if(!['moon','earth'].includes(initial)){panel.hidden=false;query.value=initial;search()}
+    if(!['moon','earth'].includes(initial)){navigation.open=true;query.value=initial;showSearch()}
   })
   return {
     locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},

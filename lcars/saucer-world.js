@@ -1,4 +1,4 @@
-import {installAtlas} from './nautilus-atlas.js?v=501';
+import {installAtlas} from './nautilus-atlas.js?v=504';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -3066,6 +3066,7 @@ async function start() {
   });
   let atlasTarget=null, atlasNormal=null
   const atlas=projectionMode ? null : installAtlas({
+    hasCourse:()=>Boolean(course),
     solarSystem,earth,landmarks,globe:planetBodies[solarPlanets.findIndex(p=>p.id==='earth')+1],
     planets:solarPlanets.map((p,i)=>({...p,mesh:planetBodies[i+1]})),galaxies,route,canvas,camera,
     visit(item){
@@ -3116,6 +3117,7 @@ async function start() {
   })
   function updateAtlas(){
     if(!atlas)return
+    $('world').classList.toggle('atlasOrbit',Boolean(atlasTarget)&&!bodyActive&&realitySelected)
     $('atlasDock').hidden=bodyActive || !realitySelected
     if(atlasNormal && domain==='earth'){
       const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
