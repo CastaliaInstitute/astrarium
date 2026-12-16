@@ -222,7 +222,7 @@ export function createRealityHud(root,hasGrid=()=>false) {
       speedText.nextElementSibling.textContent='×'
       altitude.previousElementSibling.textContent='Latitude'
       headingText.previousElementSibling.textContent='Longitude'
-      speedText.textContent=s.orbit.zoom.toFixed(1)
+      speedText.textContent=s.orbit.zoom<.1?s.orbit.zoom.toExponential(0):s.orbit.zoom.toFixed(1)
       altitude.textContent=s.orbit.latitude.toFixed(1)+'°'
       headingText.textContent=s.orbit.longitude.toFixed(1)+'°'
     }

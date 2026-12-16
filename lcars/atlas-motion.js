@@ -1,3 +1,4 @@
+import {orbitCloud} from './orbit-cloud.js?v=508'
 import * as T from './vendor/three.module.js'
 import zones from './atlas-longitudes.js'
 const rad=Math.PI/180
@@ -41,14 +42,7 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
     group.append(b)
     markers.push({type,b,position})
   }
-  // Representative orbital shells, with exaggerated heights for readability.
-  const satellites=[['ISS',51.6],['Hubble',28.5],['Landsat 9',98.2],['Aqua',98.2],['NOAA 20',98.7],['Terra',98.2],['Sentinel-2A',98.6],['Tiangong',41.5],['Landsat 8',98.2],['Suomi NPP',98.7],['Sentinel-3A',98.7],['Aura',98.2]]
-  satellites.forEach(([name,inclination],i)=>{
-    const point=t=>new T.Vector3().setFromSphericalCoords(1.17+i%3*.05,Math.PI/2,t/(49+i)+i*2.4)
-      .applyAxisAngle(new T.Vector3(0,0,1),inclination*rad).applyAxisAngle(new T.Vector3(0,1,0),i*2.1)
-    const item=add({...home,name,kind:'Satellite',info:'Illustrative orbit · '+inclination+'° inclination',point},name==='ISS'?'International Space Station':'')
-    marker('satellite',name,point,()=>select(item))
-  })
+  const cloud=orbitCloud(globe,home,add)
   for(const [type,paths] of Object.entries(routes))paths.forEach(([name,...coords],i)=>{
     const points=[]
     for(let j=0;j<coords.length;j+=2)points.push(normal(coords[j],coords[j+1]))
@@ -77,11 +71,12 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
       if(now-last<80)return
       last=now
       const orbit=show&&active?.body===globe
+      cloud(orbit,now)
       group.hidden=!orbit
       const item=selected||active
       const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
       set('sceneTitle',item?.name||'Nautilus')
-      set('sceneState',state)
+      set('sceneState',item?.dimension==='fae'?'FAE · '+state:state)
       set('sceneDescription',item?.info||item?.kind||'Explore the sky and Earth')
       if(!orbit)return
       camera.updateMatrixWorld()
@@ -90,6 +85,7 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
       const w=innerWidth,h=innerHeight
       let starCount=0
       for(const {type,b,position} of markers){
+        if(eye.length()>15 && type!=='star'){b.hidden=true;continue}
         b.hidden=true
         if(!$('layer-'+type).checked)continue
         const p=position(now/1000)

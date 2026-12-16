@@ -1,4 +1,4 @@
-import {motion,longitude,locate} from './atlas-motion.js?v=506'
+import {motion,longitude,locate} from './atlas-motion.js?v=508'
 import * as T from './vendor/three.module.js'
 import {equipment} from './lunar/locations.js'
 
@@ -49,7 +49,9 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   const sky=motion({globe,camera,add,home,select,normal,starDirection})
   const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
   for(const p of planets) if(p.id!=='earth') add({...p,kind:'Planet',body:p.mesh,latitude:12,longitude:20})
-  for(const place of landmarks)add({...place,type:'earth',kind:'Landmark',landmark:place.id})
+  const nublar=add({name:'Isla Nublar',id:'isla-nublar',type:'earth',kind:'FAE · Island',dimension:'fae',
+    latitude:9.8,longitude:-85.95,info:'Fictional dinosaur island off Costa Rica · Drag to orbit, scroll to zoom'},'Saurian Safari dinosaurs')
+  for(const place of landmarks.filter(l=>l.id!=='isla-nublar'))add({...place,type:'earth',kind:'Landmark',landmark:place.id})
   for(const g of galaxies) add({...g,kind:'Galaxy'})
   function markers(body,items,color,size){
     const geometry=new T.BufferGeometry().setFromPoints(items.map(d=>normal(d.latitude,d.longitude).multiplyScalar(1.001)))
@@ -121,7 +123,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   }
   function search(){
     const q=clean(query.value.trim())
-    const hits=!q?[lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
+    const hits=!q?[nublar,lunar,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
       entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
         .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
     $('atlasPrompt').textContent=q?'Search results':'Choose a destination'
@@ -131,7 +133,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
       const button=document.createElement('button')
       const fullName=item.kind+' · '+item.name
       button.title=fullName
-      button.textContent=q?fullName:item.name.split(' · ')[0].replace('Historic Sanctuary of ','').replace(' station','')
+      button.textContent=item===nublar?'FAE · Isla Nublar':q?fullName:item.name.split(' · ')[0].replace('Historic Sanctuary of ','').replace(' station','')
       button.onclick=()=>select(item)
       results.append(button)
     }
@@ -241,6 +243,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   if(navigation.open&&!hasCourse())showSearch()
   const initial=route.get('atlas')
   if(initial)queueMicrotask(()=>{
+    if(['isla-nublar','nublar','isla nublar'].includes(initial.toLowerCase())){select(nublar);return}
     select(initial==='moon'?lunar:home)
     if(!['moon','earth'].includes(initial)){navigation.open=true;query.value=initial;showSearch()}
     else if(navigation.open&&!hasCourse())showSearch()

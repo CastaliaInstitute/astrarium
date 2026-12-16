@@ -1,5 +1,6 @@
+import {buildNublar} from './fae-nublar.js?v=508'
 import {createHotas} from './saucer-hotas.js?v=505'
-import {installAtlas} from './nautilus-atlas.js?v=506';
+import {installAtlas} from './nautilus-atlas.js?v=508';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -23,7 +24,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=501';
+import { createReality } from './saucer-reality.js?v=508';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -265,7 +266,8 @@ async function start() {
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
     const zoomCamera = ratio => {
-      cameraZoom = clamp(cameraZoom * ratio, .45, 2.5);
+      cameraZoom = clamp(cameraZoom * ratio, atlasTarget?.body ? .008 : nublarView ? .12 : .45,
+        atlasTarget?.body ? 2e5 : nublarView ? 25 : 2.5);
       if (cameraView !== 'follow') {
         camera.fov = clamp(74 * cameraZoom, 35, 90);
         camera.updateProjectionMatrix();
@@ -3086,6 +3088,7 @@ async function start() {
     graphicsPaused=false;
     reload.hidden=recovery.hidden=true;
   });
+  let nublarTerrain=null,nublarView=false
   let atlasTarget=null, atlasNormal=null
   const atlas=projectionMode ? null : installAtlas({
     hasCourse:()=>Boolean(course),
@@ -3102,6 +3105,19 @@ async function start() {
       running=following=orbitAscent=driving=isFlying=false
       speed=vertical=spaceSpeed=0
       reality.hide()
+      nublarView=item.id==='isla-nublar'
+      if(nublarTerrain)nublarTerrain.visible=nublarView
+      if(nublarView){
+        const url=new URL(location.href)
+        url.searchParams.set('dimension','fae')
+        url.searchParams.set('atlas','isla-nublar')
+        history.replaceState(history.state,'',url)
+      }else if(new URL(location.href).searchParams.get('atlas')==='isla-nublar'){
+        const url=new URL(location.href)
+        url.searchParams.delete('dimension')
+        url.searchParams.set('atlas',item.name==='Moon'?'moon':'earth')
+        history.replaceState(history.state,'',url)
+      }
       atlasTarget=item.body?item:null
       atlasNormal=null
       atlas.orbitMode(item.name==='Earth'||!!item.point)
@@ -3109,6 +3125,14 @@ async function start() {
         domain='earth'
         updateViewScene()
         atlasNormal=globePoint(item.latitude*radians,item.longitude*radians)
+        if(nublarView){
+          if(!nublarTerrain){nublarTerrain=buildNublar();earth.add(nublarTerrain)}
+          nublarTerrain.visible=true
+          activateEarth(item.latitude-.006,item.longitude,0)
+          configureCourse(item)
+          reality.chase()
+          return
+        }
         const landmark=landmarks.find(l=>l.id===item.landmark)
         const approach=landmark ? Math.max(180,(landmark.height||80)*1.7) : item.model ? 23 : 80
         activateEarth((landmark?.latitude??item.latitude)-approach/111195,landmark?.longitude??item.longitude,0)
@@ -3146,6 +3170,15 @@ async function start() {
       const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
       atlas.locate(x,Math.max(cameraFloor(x,z),.5),z)
     }
+    if(nublarTerrain?.visible && atlasNormal && domain==='earth'){
+      const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
+      nublarTerrain.position.set(x,0,z)
+      if(isFlying||driving||!realitySelected)nublarView=false
+      if(nublarView){
+        camera.position.setFromSphericalCoords(1430*cameraZoom,clamp(.92+cameraPitch,.14,1.45),cameraYaw+.25).add(nublarTerrain.position)
+        camera.lookAt(nublarTerrain.position)
+      }
+    }
     if(!atlasTarget)return
     if(running || domain!=='space' || !realitySelected){
       atlasTarget=null
@@ -3159,7 +3192,7 @@ async function start() {
     }
     const theta=lon*radians+cameraYaw,phi=clamp((90-lat)*radians+cameraPitch,.001,Math.PI-.001)
     const fit=1/Math.sin(Math.atan(Math.tan(camera.fov*radians/2)*Math.min(camera.aspect,1)*.74))
-    const distance=body.scale.x*(1+(fit-1)*cameraZoom)
+    const distance=Math.min(80*solarRenderUnits,body.scale.x*(1+(fit-1)*cameraZoom))
     camera.position.setFromSphericalCoords(distance,phi,theta).add(body.position)
     camera.lookAt(body.position)
     ship.visible=cabin.visible=false
@@ -3398,7 +3431,7 @@ async function start() {
     updateAtlas();
     if(atlas){
     $('sceneDock').hidden=$('atlasDock').hidden
-    const state=atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
+    const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     atlas.update(state,!!atlasTarget&&!$('sceneDock').hidden)
     }
     camera.updateMatrixWorld();
