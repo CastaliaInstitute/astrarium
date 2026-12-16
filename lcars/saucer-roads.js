@@ -6,7 +6,7 @@ export function roadLines(tags) {
   const one=tags.oneway ?? (tags.junction==='roundabout'||tags.highway==='motorway'?'yes':'no');
   return {name:tags.name || tags.ref || tags.highway[0].toUpperCase()+tags.highway.slice(1).replaceAll('_',' '),
     direction:one==='-1'?-1:['yes','1','true'].includes(one)?1:0,
-    level:String(tags.layer??0), links:[]};
+    level:String(tags.layer??(tags.bridge && tags.bridge!=='no'?1:0)), links:[]};
 }
 export function addLink(road,a,b,c,d) {
   const length=Math.hypot(c-a,d-b);
@@ -23,6 +23,7 @@ function project(e,x,y) {
 }
 // Choose a connected continuation. Do not turn onto a nearby parallel street.
 function continuation(edge,links,scale) {
+  if(edge.planned)return edge.next;
   let best,score=-.35;
   for(const e of links) {
     if(e===edge)continue;
@@ -47,9 +48,10 @@ function continuation(edge,links,scale) {
 export function createRoadPilot() {
   let edge,override=0,joined=false,wait=0;
   function reset(){edge=null;joined=false;override=wait=0;}
-  function step({x,y,scale,heading,speed,dt,manual,links,ready}) {
+  function step({x,y,scale,heading,speed,dt,manual,links,ready,plan}) {
     if(Math.abs(manual)>.045){reset();override=1.15;}
     if(override>0){override-=dt;return {label:'Manual steering'};}
+    if(plan&&!edge)edge=plan.path[0];
     if(!ready&&!edge) {
       wait+=dt;
       return wait<2?{label:'Finding road',limit:0}:{label:'Manual · no map'};
@@ -85,6 +87,7 @@ export function createRoadPilot() {
       along+=scan.length*scale;
     }
     const gap=Math.hypot(edge.x+edge.dx*p-x,edge.y+edge.dy*p-y)*scale;
+    if(edge.planned)plan.current=edge;
     if(gap>155){reset();return {label:'Manual · off road'};}
     if(gap<4)joined=true;
     let e=edge,pos=p,available=0,limit=16;
@@ -103,7 +106,7 @@ export function createRoadPilot() {
         if(tx===undefined){tx=e.u;ty=e.v;}
         const end=available+(joined?0:gap);
         limit=Math.min(limit,Math.max(0,(end-1)*1.15));
-        if(end<1.5) return {label:'Road end',limit:0,rate:0,gap};
+        if(end<1.5) return {label:edge.planned?'Arrived':'Road end',arrived:!!edge.planned,limit:0,rate:0,gap};
         break;
       }
       const bend=Math.acos(clamp(e.dx*next.dx+e.dy*next.dy,-1,1));
@@ -115,6 +118,12 @@ export function createRoadPilot() {
     if(Math.abs(error)>.55)limit=Math.min(limit,Math.max(1.8,3/Math.abs(error)));
     if(gap>5)limit=Math.min(limit,8);
     const rate=clamp(error*Math.max(1.9,2.5*speed/ahead),-1.15,1.15)*Math.min(1,speed*2);
+    if(edge.planned) {
+      const remaining=(edge.length-p+edge.after)*scale;
+      const metres=Math.round(remaining-(edge.turn?.remain||0)*scale);
+      const label=gap>5?'Join '+edge.name:edge.turn?edge.turn.arrow+' '+metres+' m · '+edge.turn.name:'⚑ '+metres+' m · '+edge.name;
+      return {label,rate,limit,gap,remaining};
+    }
     return {label:gap>5?'Joining · '+edge.name:edge.name,rate,limit,gap};
   }
   return {step,reset};

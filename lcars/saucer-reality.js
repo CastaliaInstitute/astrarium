@@ -1,4 +1,4 @@
-import { createSurround } from './saucer-surround.js?v=429';
+import { createSurround } from './saucer-surround.js?v=430';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -304,6 +304,6 @@ export function createReality(scene, camera, root, floor) {
     panel.dataset.clearance = (eye.y - floor(eye.x,eye.z)).toFixed(2);
     panel.dataset.path = guide ? 'on' : 'off';
   }
-  return { hide, update, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
+  return { hide, update, planDrive:surround.planDrive, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
     toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
 }

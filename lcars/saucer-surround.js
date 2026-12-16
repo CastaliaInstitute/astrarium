@@ -1,4 +1,5 @@
-import { roadLines, addLink, createRoadPilot } from './saucer-roads.js?v=429';
+import { createPlanner } from './saucer-route.js?v=430';
+import { roadLines, addLink, createRoadPilot } from './saucer-roads.js?v=430';
 import { Pbf, VectorTile } from './vendor/parking-vector-tile.js';
 
 const n = 32768, radius = 6371000, rad = Math.PI / 180;
@@ -153,6 +154,23 @@ export function createSurround(root) {
       }
       c.scale(1/scale,1/scale);
       c.lineWidth=Math.max(.85,3/k);
+      if(plan&&!plan.arrived) {
+        let e=plan.current||plan.path[0];
+        c.beginPath();
+        c.moveTo(0,0);
+        while(e) {
+          const a=(e.u-x)*scale,b=(e.v-y)*scale;
+          c.lineTo(a,b);
+          if(Math.hypot(a,b)>300)break;
+          e=e.next;
+        }
+        c.strokeStyle='#06bafa';c.lineWidth=k===1?6:1.5;c.stroke();
+        if(!e){
+          const last=plan.path.at(-1);
+          c.fillStyle='#ffbd4a';c.beginPath();c.arc((last.u-x)*scale,(last.v-y)*scale,k===1?8:2,0,Math.PI*2);c.fill();
+        }
+        c.lineWidth=Math.max(.85,3/k);
+      }
       c.strokeStyle='#ffb429';c.stroke(caution);
       c.strokeStyle='#ff483e';c.stroke(close);
       c.restore();
@@ -173,7 +191,7 @@ export function createSurround(root) {
     ctx.save();ctx.rotate(-s.heading);
     ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 26px system-ui';
     ctx.fillText('N',0,-157);ctx.restore();
-    if(Number.isFinite(s.bearing)){
+    if(!plan&&Number.isFinite(s.bearing)){
       ctx.save();ctx.rotate(s.bearing-s.heading);ctx.strokeStyle='#12d8ff';ctx.lineWidth=6;
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-148);ctx.stroke();ctx.restore();
     }
@@ -186,7 +204,18 @@ export function createSurround(root) {
   }
   const pilot=createRoadPilot();
   let links=[],refresh=0,ready=false;
-  function resetRoad(){pilot.reset();refresh=0;}
+  let plan=null,begin;
+  function resetRoad(){pilot.reset();refresh=0;plan=null;previous=undefined;}
+  const open=createPlanner(root,load,span,radius,route=>{
+    begin();
+    resetRoad();
+    plan=route;
+  },resetRoad);
+  function planDrive(lat,lon,start) {
+    begin=start;
+    open(lat,lon,!!plan);
+  }
+  box.firstElementChild.onclick=()=>root.querySelector('#planDrive').click();
   function steer(latitude,longitude,heading,speed,dt,manual) {
     if(Math.abs(latitude)>85*rad)return {label:'Manual · no map'};
     const scale=Math.cos(latitude),x=(Math.PI+longitude)*radius,y=(Math.PI-Math.asinh(Math.tan(latitude)))*radius;
@@ -204,7 +233,11 @@ export function createSurround(root) {
             f.maxY>=y-extent && f.minY<=y+extent) links.push(...f.road.links);
         }
     }
-    return pilot.step({x,y,scale,heading,speed,dt,manual,links,ready:ready||links.length>0});
+    if(plan && Math.abs(manual)>.045)resetRoad();
+    if(plan?.arrived)return {label:'Arrived',arrived:true,limit:0,rate:0};
+    const result=pilot.step({x,y,scale,heading,speed,dt,manual,links,ready:ready||links.length>0,plan});
+    if(result.arrived && plan)plan.arrived=true;
+    return result;
   }
-  return {update,steer,resetRoad,hide(){previous=undefined;box.hidden=true;}};
+  return {update,steer,resetRoad,planDrive,hide(){previous=undefined;box.hidden=true;}};
 }

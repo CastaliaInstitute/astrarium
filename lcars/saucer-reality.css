@@ -80,3 +80,28 @@
 @media(max-height:559px),(max-width:720px) {
   #world #realityHud .flightData:not([hidden]) {bottom:3px;padding:1px 7px}
 }
+#roadPlanner {
+  width:min(480px,89vw);max-height:90dvh;box-sizing:border-box;overflow:auto;
+  margin:auto;padding:16px;border:1px solid #52728a;border-radius:20px;
+  background:#0b1c2b;color:#eef9ff;font:15px/1.4 system-ui;
+}
+#roadPlanner::backdrop{background:#02101ac9}
+#roadPlanner header,#roadPlanner footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#roadPlanner header strong{font-size:21px}
+#roadPlanner button,#roadPlanner select{font:inherit;background:#203d52;color:white;padding:9px 13px;border:1px solid #50728a;border-radius:11px}
+#roadPlanner select{width:100%;margin:12px 0}
+#roadPlanner button:disabled{opacity:.47}
+#roadPlanner footer button:last-child{background:#6fe5c3;color:#092621;font-weight:700}
+#world #roadPlanner canvas{position:static;display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation;border-radius:12px}
+#roadPlanner small,#roadPlanner a{color:#b2d6e8;font-size:11px}
+#roadPlanner output{display:block;margin:12px 0;color:#bcf1ff;min-height:42px}
+#world.body-mode #planDrive,#world.body-mode #roadAssist{display:none}
+#surroundMap canvas{cursor:pointer}
+
+#roadPlanner details {position:static;margin:0 0 12px;color:#b6def2}
+#roadPlanner summary {cursor:pointer;font-weight:600}
+#roadPlanner ol {max-height:120px;overflow:auto;padding-left:28px}
+#roadPlanner li {margin:5px 0}
+@media(max-width:600px) {
+  #realityHud div:last-of-type strong {white-space:normal;overflow-wrap:anywhere;max-width:26vw;max-height:3.75em}
+}
