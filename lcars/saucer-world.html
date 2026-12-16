@@ -48,6 +48,25 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   .pilot-actions button{min-height:44px}
 }
 .touch-flight{display:none}
+#driveLaunch,.touch-pilot[data-mode="parked"] #touchAction,
+.touch-pilot[data-mode="surface"] #touchAction {
+  background:#ffcf9f;color:#211708;border-color:#ffdbb6;font-weight:700
+}
+@media not all and (any-pointer:coarse) {
+  #touchFlight[data-launch]:not([hidden]){
+    display:block;position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:2
+  }
+  #touchFlight :is(.thumbstick-wrap,.touch-telemetry,#touchWaterTransition,#touchWaterBrake,#touchDrive),
+  #touchPilot[data-mode="road"] #touchAction {display:none}
+  #touchFlight button{min-height:44px;padding-inline:20px}
+  #flightDrawer[open] ~ #touchFlight[data-launch]:not([hidden]){display:none}
+}
+@media(max-width:380px){
+  #touchPilot[data-mode="road"] button {font-size:13px;padding-inline:6px}
+}
+@media(max-width:340px){
+  #touchPilot[data-mode="road"] .touch-pilot-actions{flex-direction:column-reverse;gap:4px}
+}
 @media (any-pointer:coarse){
   .touch-flight:not([hidden]){
     position:absolute;inset:auto max(10px,env(safe-area-inset-right)) calc(max(10px,env(safe-area-inset-bottom)) + 48px) max(10px,env(safe-area-inset-left));
@@ -64,7 +83,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   .touch-pilot-actions{display:flex;justify-content:center;gap:6px}
   .touch-pilot button{min-height:44px;pointer-events:auto;white-space:nowrap}
   .touch-pilot[data-mode="parked"]{grid-column:1/-1}
-  .touch-pilot[data-mode="parked"] #touchAction{background:#ffcf9f;color:#211708;border-color:#ffdbb6;font-weight:700}
+
   .touch-telemetry{
     display:grid;justify-items:center;gap:1px;padding:4px 8px;border-radius:6px;
     background:#091827d9;color:#ebf7ff;font-size:.75rem;font-variant-numeric:tabular-nums
@@ -510,6 +529,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="touchDrive" type="button">Drive</button>
         <button id="touchWaterBrake" type="button" hidden>Stop</button>
         <button id="touchAction" type="button">Blastoff</button>
+        <button id="driveLaunch" type="button" hidden>Blastoff</button>
       </div>
     </div>
     <div id="touchSteeringPad" class="thumbstick-wrap" hidden><span id="touchSteeringLabel">Steer</span><div id="steeringStick" class="thumbstick"><i></i></div></div>
@@ -563,5 +583,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=439"></script>
+<script type="module" src="./saucer-world.js?v=441"></script>
 </body></html>

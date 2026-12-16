@@ -1896,6 +1896,9 @@ async function start() {
   let touchActionTarget = 'start';
   let resetTouchInput;
   function updateTouchPilot() {
+    const canLaunch=!bodyActive && domain==='earth' && !isFlying && !trenchGuide && !diveTransit;
+    $('touchFlight').toggleAttribute('data-launch',canLaunch);
+    $('driveLaunch').hidden=!(canLaunch && driving);
     if (bodyActive) {
       touchActionTarget = 'start';
       $('touchPilot').dataset.mode = 'body';
@@ -1949,6 +1952,9 @@ async function start() {
   }
 
   if (!projectionMode) {
+    $('driveLaunch').onclick = () => {
+      if (driving && !isFlying && domain==='earth' && !bodyActive) $('start').click();
+    };
     $('touchDrive').onclick = () => $('drive').click();
     $('touchAction').onclick = () => $(touchActionTarget).click();
     $('touchWaterBrake').onclick = () => $('roadBrake').click();
@@ -2003,6 +2009,11 @@ async function start() {
       cues?.play('brake');
     } else {
       const fromWater = medium === 'surface';
+      if(driving){
+        resetTouchInput?.();
+        reality.resetRoad();
+        following=false;
+      }
       driving = false;
       medium = 'air';
       isFlying = true;
@@ -2014,6 +2025,7 @@ async function start() {
       setUnderway(true);
     }
     sync();
+    if (!projectionMode) updateTouchPilot();
   };
 
   function adjustBridgeThrottle(delta) {
