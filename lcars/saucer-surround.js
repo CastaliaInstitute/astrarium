@@ -1,3 +1,4 @@
+import { roadLines, addLink, createRoadPilot } from './saucer-roads.js?v=429';
 import { Pbf, VectorTile } from './vendor/parking-vector-tile.js';
 
 const n = 32768, radius = 6371000, rad = Math.PI / 180;
@@ -19,6 +20,7 @@ function decode(bytes, x, y) {
       else if (p.natural==='tree') kind='tree';
       else if (['forest','grass','meadow'].includes(p.landuse) || p.natural==='wood') kind='green';
       else continue;
+      const road=kind==='road'?roadLines(p):null;
       const path=new Path2D(), edges=[];
       let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
       for (const line of f.loadGeometry()) {
@@ -29,6 +31,7 @@ function decode(bytes, x, y) {
           minY=Math.min(minY,b);maxY=Math.max(maxY,b);
           if (prev) {
             path.lineTo(a-x*span,b-y*span);
+            if(road)addLink(road,...prev,a,b);
             if(kind==='building') edges.push([...prev,a,b]);
           } else path.moveTo(a-x*span,b-y*span);
           prev=[a,b];
@@ -37,7 +40,7 @@ function decode(bytes, x, y) {
       }
       const width=['path','footway','steps','cycleway'].includes(p.highway)?1.6:
         p.highway==='service'?3.5:['primary','secondary','motorway'].includes(p.highway)?10:6;
-      shapes.push({ox:x*span,oy:y*span,kind,path,edges,minX,minY,maxX,maxY,width,line:f.type===2});
+      shapes.push({road,ox:x*span,oy:y*span,kind,path,edges,minX,minY,maxX,maxY,width,line:f.type===2});
     }
   }
   return shapes;
@@ -181,5 +184,27 @@ export function createSurround(root) {
     status.title='Estimated horizontal gap from the approximate Nautilus outline to mapped buildings';
     status.style.color=nearest<3?'#ff827a':nearest<12?'#ffd17b':'white';
   }
-  return {update,hide(){previous=undefined;box.hidden=true;}};
+  const pilot=createRoadPilot();
+  let links=[],refresh=0,ready=false;
+  function resetRoad(){pilot.reset();refresh=0;}
+  function steer(latitude,longitude,heading,speed,dt,manual) {
+    if(Math.abs(latitude)>85*rad)return {label:'Manual · no map'};
+    const scale=Math.cos(latitude),x=(Math.PI+longitude)*radius,y=(Math.PI-Math.asinh(Math.tan(latitude)))*radius;
+    refresh-=dt;
+    if(refresh<=0) {
+      refresh=.25;
+      const extent=190/scale;
+      links=[];
+      ready=!!load(Math.floor(x/span),Math.floor(y/span));
+      for(let i=Math.floor((x-extent)/span);i<=Math.floor((x+extent)/span);i++)
+        for(let j=Math.floor((y-extent)/span);j<=Math.floor((y+extent)/span);j++){
+          const data=load(i,j);
+          if(!data){ready=false;continue;}
+          for(const f of data) if(f.road && f.maxX>=x-extent && f.minX<=x+extent &&
+            f.maxY>=y-extent && f.minY<=y+extent) links.push(...f.road.links);
+        }
+    }
+    return pilot.step({x,y,scale,heading,speed,dt,manual,links,ready:ready||links.length>0});
+  }
+  return {update,steer,resetRoad,hide(){previous=undefined;box.hidden=true;}};
 }

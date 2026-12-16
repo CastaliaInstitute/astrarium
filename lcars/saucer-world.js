@@ -19,7 +19,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=428';
+import { createReality } from './saucer-reality.js?v=429';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -1451,6 +1451,7 @@ async function start() {
     $('spaceControls').hidden = onEarth;
     $('drive').hidden = !onEarth || isFlying || medium !== 'air';
     $('drive').disabled = !onEarth || surfaceElevation(latitude, longitude) < 0;
+    if(!driving) reality.resetRoad();
     $('drive').textContent = driving ? 'Park' : 'Drive';
     $('roadBrake').hidden = !onEarth || (!driving && !afloat);
     const brakeLabel = afloat ? 'Cut throttle' : 'Brake';
@@ -1531,7 +1532,16 @@ async function start() {
   };
 
   $('orbitLaunch').onclick = beginAscent;
+  let roadAssist=true, roadLabel='';
+  const roadButton=$('roadAssist');
+  roadButton.onclick=()=>{
+    roadAssist=!roadAssist;
+    reality.resetRoad();
+    roadButton.setAttribute('aria-pressed',String(roadAssist));
+    roadButton.textContent=roadAssist?'Follow roads: on':'Follow roads: off';
+  };
   $('drive').onclick = () => {
+    reality.resetRoad();
     endLandmarkInspection();
     cancelLocationRequest();
     driving = !driving;
@@ -2194,6 +2204,13 @@ async function start() {
     else if (waterManeuver === 'dive') pitchInput = underwater ? -.55 : -.8;
     else if (waterManeuver === 'alight') pitchInput = -.38;
     let turn = demand('right', 'left');
+    const road=driving && roadAssist && !following ?
+      reality.steer(latitude,longitude,Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south)),speed,dt,turn) : null;
+    roadLabel=driving ? road?.label || 'Manual steering' : '';
+    if(driving) {
+      roadButton.title=roadLabel;
+      roadButton.dataset.gap=road?.gap?.toFixed(2) ?? '';
+    }
     if (following && course.type === 'earth') {
       const remaining = outward.angleTo(courseTarget) * earthRadius;
       if (remaining < 850) {
@@ -2221,16 +2238,17 @@ async function start() {
     bank = mix(bank, turn * maxBank, 1 - Math.exp(-2.4 * dt));
     const highClimb = !underwater && !levelSurface && (orbitAscent || (pitchInput > .5 && power > .75));
     const ascentSpeed = highClimb ? Math.max(orbitAscent ? 240 : 0, clamp(altitude * .045, 0, 2800)) : 0;
-    const targetSpeed = power * (driving ? 16 : floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed);
+    const targetSpeed = Math.min(road?.limit ?? Infinity, power * (driving ? 16 : floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed));
     const speedResponse = driving ? 1.7 : floating ? .85 : underwater ? .42 : .23;
     speed = mix(speed, targetSpeed, 1 - Math.exp(-speedResponse * dt));
+    if (driving && road?.limit === 0 && road.rate === 0) speed = 0;
     if (floating && power === 0 && speed < .05) speed = 0;
     // Blend in ordinary airplane stall as the vehicle climbs away from the water.
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
     const stall = levelSurface || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
     vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2);
-    turnRate = turn * (floating ? .41 : underwater ? .45 : .30);
+    turnRate = road?.rate ?? turn * (floating ? .41 : underwater ? .45 : .30);
     forward.applyAxisAngle(outward, turnRate * dt);
     axis.crossVectors(outward, forward).normalize();
     const distance = speed * Math.cos(pitch) * dt;
@@ -2542,7 +2560,7 @@ async function start() {
         const tangent = steerTo.copy(courseTarget).addScaledVector(outward,-outward.dot(courseTarget));
         bearing = Math.atan2(tangent.dot(east),-tangent.dot(south));
       }
-      reality.update({ cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+      reality.update({ roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
         latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,

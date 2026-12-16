@@ -1,4 +1,4 @@
-import { createSurround } from './saucer-surround.js?v=423';
+import { createSurround } from './saucer-surround.js?v=429';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -211,7 +211,7 @@ export function createReality(scene, camera, root, floor) {
     speedText.textContent=Math.round(speed*3.6);
     headingText.textContent=String((Math.round(degrees)+360)%360).padStart(3,'0')+'°';
     const arrow=Number.isFinite(relative)?'↑↗→↘↓↙←↖'[(Math.round(relative*4/Math.PI)+8)%8]+' ':'';
-    nav.textContent=arrow+(s.navigation || (s.cockpit?'Cockpit':terrain.mesh.visible?'10 m grid':flying?'Free flight':'Exterior'));
+    nav.textContent=s.roadLabel || arrow+(s.navigation || (s.cockpit?'Cockpit':terrain.mesh.visible?'10 m grid':flying?'Free flight':'Exterior'));
     ctx.clearRect(0,0,400,38);
     ctx.textAlign='center';
     for(let d=Math.floor(degrees/5)*5-50;d<=degrees+50;d+=5) {
@@ -304,6 +304,6 @@ export function createReality(scene, camera, root, floor) {
     panel.dataset.clearance = (eye.y - floor(eye.x,eye.z)).toFixed(2);
     panel.dataset.path = guide ? 'on' : 'off';
   }
-  return { hide, update, toggleOverhead(){ manual = !(manual ?? automatic); },
+  return { hide, update, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
     toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
 }
