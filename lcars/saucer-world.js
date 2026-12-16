@@ -1,4 +1,5 @@
-import {installAtlas} from './nautilus-atlas.js?v=504';
+import {createHotas} from './saucer-hotas.js?v=505'
+import {installAtlas} from './nautilus-atlas.js?v=506';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -77,6 +78,8 @@ function makeRelief(buffer) {
 
 async function start() {
   const route = new URLSearchParams(location.search);
+  if([...route.keys()].every(key=>['v','camera','display'].includes(key)) &&
+     (!route.has('camera')||route.get('camera')==='reality'))route.set('atlas','earth');
   const projectionMode = route.has('projection');
   const cues = !projectionMode && createVehicleCues($('marimbaCues'));
   const flightDrawer = $('flightDrawer'), navigationDrawer = $('navigationDrawer');
@@ -899,7 +902,7 @@ async function start() {
     const entries = stars.filter(star => typeof star.name === 'string' &&
       Number.isFinite(star.ra) && Number.isFinite(star.dec) && Number.isFinite(star.distanceLy));
     const points = entries.map(star => galacticPosition({
-      ra: star.ra / 15, dec: star.dec, distance: star.distanceLy
+      ra: star.ra, dec: star.dec, distance: star.distanceLy
     }));
     const directions = points.map(point => point.clone().sub(sunPosition).setLength(500 * solarRenderUnits));
     for (const [scene, positions, targets] of [
@@ -2116,10 +2119,29 @@ async function start() {
     cues?.play('brake');
   }
 
+  const hotas=createHotas($('world'))
+  function pollHotas(){
+    const input=hotas.poll(!bodyActive&&!diveTransit&&!trenchGuide&&!projectionMode)
+    if(!input)return
+    const {pressed,throttle,direction}=input
+    if((following||orbitAscent)&&(hotas.yaw||hotas.pitch||throttle!==undefined))clearCourseHold()
+    if(throttle!==undefined){$('power').valueAsNumber=throttle;updateThrottleReadout()}
+    if(pressed[0])$(driving?'roadBrake':'start').click()
+    if(pressed[1]&&course)$('followCourse').click()
+    if(pressed[4]&&!$('drive').disabled&&domain==='earth')$('drive').click()
+    if(pressed[5])$('realityTop').click()
+    if(pressed[6])$('realityGuide').click()
+    if(pressed[7])$('realityCenter').click()
+    if(direction!==undefined)openDisplay([navigationDrawer,scienceDrawer,warpDrawer,flightDrawer][direction/2])
+    hotas.display.textContent='Atlas HOTAS · '+$('throttleValue').value+' · B1 launch / stop · Hat opens stations'
+  }
+
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
     const touch = plus === 'right' ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
+    const stick = plus==='right'?hotas.yaw:hotas.pitch
+    if(stick)return stick
     const voice = plus === 'right' ? voiceInput.yaw : voiceInput.pitch;
     if (voice && performance.now() < voiceInput.expires) return voice;
     if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
@@ -3067,12 +3089,13 @@ async function start() {
   let atlasTarget=null, atlasNormal=null
   const atlas=projectionMode ? null : installAtlas({
     hasCourse:()=>Boolean(course),
+    starDirection:item=>galacticPosition(item).sub(sunPosition).setLength(1e6),
     solarSystem,earth,landmarks,globe:planetBodies[solarPlanets.findIndex(p=>p.id==='earth')+1],
     planets:solarPlanets.map((p,i)=>({...p,mesh:planetBodies[i+1]})),galaxies,route,canvas,camera,
     visit(item){
       if(bodyActive)closeBody()
       cancelLocationRequest()
-      displays.forEach(d=>d.open=false)
+      displays.forEach(d=>{if(!d.classList.contains('expanded'))d.open=false})
       chooseCamera('reality')
       cameraYaw=cameraPitch=0
       cameraZoom=1
@@ -3081,7 +3104,7 @@ async function start() {
       reality.hide()
       atlasTarget=item.body?item:null
       atlasNormal=null
-      atlas.orbitMode(item.name==='Earth')
+      atlas.orbitMode(item.name==='Earth'||!!item.point)
       if(item.type==='earth'){
         domain='earth'
         updateViewScene()
@@ -3130,6 +3153,10 @@ async function start() {
       return
     }
     const {body,latitude:lat,longitude:lon,name}=atlasTarget
+    if(hotas.yaw||hotas.pitch){
+      cameraYaw-=hotas.yaw*.014
+      cameraPitch=clamp(cameraPitch+hotas.pitch*.014,-1.5,1.5)
+    }
     const theta=lon*radians+cameraYaw,phi=clamp((90-lat)*radians+cameraPitch,.001,Math.PI-.001)
     const fit=1/Math.sin(Math.atan(Math.tan(camera.fov*radians/2)*Math.min(camera.aspect,1)*.74))
     const distance=body.scale.x*(1+(fit-1)*cameraZoom)
@@ -3146,6 +3173,8 @@ async function start() {
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
+    pollHotas()
+    if(hotas.rocker)cameraZoom=clamp(cameraZoom*Math.exp(hotas.rocker*dt),.45,2.5)
     last = now;
     if (bodyActive || domain !== 'earth' && !atlasTarget) reality.hide();
     if (bodyActive) {
@@ -3367,6 +3396,11 @@ async function start() {
       drawWebFlightFeed();
     }
     updateAtlas();
+    if(atlas){
+    $('sceneDock').hidden=$('atlasDock').hidden
+    const state=atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
+    atlas.update(state,!!atlasTarget&&!$('sceneDock').hidden)
+    }
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);

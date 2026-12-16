@@ -1,29 +1,20 @@
-// Match the page identifiers in firmware/175c. The USB bridge only requests FRAME,
-// never PAGE. A board can change station without being controlled by the browser.
 const stations = {
   flight: ['Flight', 'flightDisplay', 'status'],
   navigation: ['Navigation', 'miniMapCanvas', 'plottedCourse'],
   warp: ['Explore', null, 'warpStatus'],
   science: ['Science', 'scienceReadout', 'objectName']
 }
-const local = location.hostname === '127.0.0.1'
+const pages=['Explore','Fly','Drive','Map','Navigation','Science','Radio','Globe']
+const stationFor={Fly:'flight',Drive:'flight',Map:'navigation',Navigation:'navigation',Globe:'navigation',Explore:'warp',Science:'science',Radio:'science'}
+let boards=[],seen=0
+window.addEventListener('astrolabe-state',e=>{boards=e.detail;seen=Date.now()})
 const get = id => document.getElementById(id)
 const size = 466
 
-function unpack(ctx, raw) {
-  const bytes = new DataView(raw)
-  const frame = ctx.createImageData(size,size)
-  for (let i=0; i<size*size; i++) {
-    const n=bytes.getUint16(i*2,true)
-    frame.data[4*i]=(n>>11)*255/31
-    frame.data[4*i+1]=((n>>5)&63)*255/63
-    frame.data[4*i+2]=(n&31)*255/31
-    frame.data[4*i+3]=255
-  }
-  ctx.putImageData(frame,0,0)
-}
-
-function preview(ctx,station,[title,source,readout]) {
+function preview(ctx,station,[title,source,readout],board,manualPage) {
+  const page=manualPage||board?.page||title
+  const values=board?.instruments||{}
+  const location=board?.site||board?.globe?.short||get('sceneTitle')?.textContent||'Earth'
   const text=(s,y,px,color='#eaf4ff')=>{
     ctx.fillStyle=color
     ctx.font='600 '+px+'px system-ui'
@@ -44,9 +35,26 @@ function preview(ctx,station,[title,source,readout]) {
     for(const r of [219,219-tick])ctx.lineTo(233+r*Math.sin(angle),233-r*Math.cos(angle))
     ctx.stroke()
   }
-  text(title.toUpperCase(),85,25,'#ffd298')
+  text(page.toUpperCase(),85,25,'#ffd298')
   const feed=get(source)
-  if(station==='flight'&&!get('flightDrawer').open){
+  const map=page==='Globe'||page==='Navigation'||page==='Map'
+  if(board||manualPage){
+    if(map){
+      if(!board)ctx.drawImage(get('miniMapCanvas'),47,136,372,185)
+      if(board){
+        text(location.slice(0,26),187,27)
+        text([board.globe?.lat,board.globe?.lon].map(v=>Number.isFinite(v)?v.toFixed(2)+'°':'').join('  '),252,27,'#82efdc')
+        text(values.azimuth!=null?'Heading '+values.azimuth+'°':board.role,302,23)
+      }
+    }else if(page==='Fly'||page==='Drive'){
+      text(values.speed!=null?values.speed+' km/h':get('flightLayer').textContent,220,44)
+      text(values.altitude>=0?values.altitude+' m':get('throttleValue').textContent,279,28,'#82efdc')
+    }else{
+      text(location.slice(0,26),194,28)
+      const words=String(board?.detail||board?.prompt||get('sceneDescription')?.textContent||'Nautilus').match(/.{1,29}(?:\s|$)|.{1,29}/g)||[]
+      words.slice(0,3).forEach((line,i)=>text(line,242+i*34,21,'#82efdc'))
+    }
+  }else if(station==='flight'&&!get('flightDrawer').open){
     const fields=document.querySelectorAll('#realityHud>div')
     text(fields[0]?.innerText.replace(/\s+/g,' ')||get('flightLayer').textContent,218,55)
     text(fields[1]?.innerText.replace(/\s+/g,' ')||'Standby',268,25,'#82efdc')
@@ -64,7 +72,7 @@ function preview(ctx,station,[title,source,readout]) {
     text(get('objectType').textContent||'Observation',267,22,'#82efdc')
   }
   const note=get(readout).textContent.trim()||get('atlasStatus').textContent||'Nautilus'
-  text(note.slice(0,32),370,20,'#82efdc')
+  text(board?board.role:note.slice(0,32),370,20,'#82efdc')
 }
 
 for(const [station,details] of Object.entries(stations)){
@@ -104,7 +112,46 @@ for(const [station,details] of Object.entries(stations)){
   close.textContent='×'
   close.title='Close '+label
   close.setAttribute('aria-label',close.title)
-  tools.append(label,zoom,close)
+  const full=document.createElement('button')
+  full.type='button'
+  full.textContent='⛶'
+  const link=document.createElement('a')
+  const url=new URL(location.href)
+  url.searchParams.set('display',station)
+  link.href=url
+  link.target='_blank'
+  link.rel='noopener'
+  link.textContent='↗'
+  link.title='Open '+label+' on another screen'
+  link.setAttribute('aria-label',link.title)
+  function expand(open){
+    drawer.classList.toggle('expanded',open)
+    full.title=open?'Exit full screen':'Full screen'
+    full.setAttribute('aria-label',full.title)
+    full.setAttribute('aria-pressed',String(open))
+  }
+  expand(false)
+  full.onclick=async()=>{
+    if(document.fullscreenElement===drawer){await document.exitFullscreen();return}
+    if(drawer.classList.contains('expanded')&&!drawer.requestFullscreen){expand(false);return}
+    expand(true)
+    try{await drawer.requestFullscreen?.()}catch{/* CSS fills the viewport on mobile. */}
+  }
+  document.addEventListener('fullscreenchange',()=>{
+    if(document.fullscreenElement!==drawer)expand(false)
+  })
+  drawer.addEventListener('toggle',()=>{
+    if(!drawer.open){
+      if(document.fullscreenElement===drawer)document.exitFullscreen().catch(()=>{})
+      expand(false)
+    }
+  })
+  tools.append(label,zoom,full,link,close)
+  if(new URLSearchParams(location.search).get('display')===station){
+    drawer.open=true
+    expand(true)
+  }
+
   drawer.append(tools)
   drawer.classList.add('dialControlled')
   function syncDrawer(){
@@ -121,39 +168,39 @@ for(const [station,details] of Object.entries(stations)){
   }
   drawer.addEventListener('toggle',syncDrawer)
   syncDrawer()
-  dialog.onclick=()=>dialog.close()
+
   function copy(){
     if(!dialog.open)return
     enlarged.firstElementChild.getContext('2d').drawImage(canvas,0,0)
     enlarged.lastElementChild.textContent=mirror.lastElementChild.textContent
   }
-  let lastFrame=0, nextRead=0, pending=false
-  async function read(){
-    pending=true
-    try{
-      const response=await fetch('/api/crew-mirror',{method:'POST',body:station,cache:'no-store',signal:AbortSignal.timeout(3000)})
-      if(response.status!==200)return
-      const data=await response.arrayBuffer()
-      if(data.byteLength!==size*size*2)return
-      unpack(ctx,data)
-      lastFrame=Date.now()
-      mirror.dataset.source='usb'
-      mirror.lastElementChild.textContent='USB · '+details[0]
-      copy()
-    }catch{/* The local host may have no USB bridge. */}
-    finally{pending=false}
-  }
+  const selector=document.createElement('select')
+  selector.setAttribute('aria-label','Astrolabe page')
+  selector.add(new Option('Automatic',''))
+  for(const page of pages)selector.add(new Option(page,page))
+  dialog.append(selector)
+  let signature=''
   function refresh(){
     if(document.hidden)return
-    const now=Date.now()
-    if(local&&!pending&&now>=nextRead){nextRead=now+1000;read()}
-    if(now-lastFrame>3500){
-      preview(ctx,station,details)
-      mirror.dataset.source='preview'
-      mirror.lastElementChild.textContent='Nautilus preview'
-      copy()
+    const online=Date.now()-seen<5500?boards:[]
+    const ids=online.map(b=>b.id).join(',')
+    if(ids!==signature){
+      signature=ids
+      const value=selector.value
+      while(selector.length>pages.length+1)selector.remove(selector.length-1)
+      for(const board of online)selector.add(new Option('Astrolabe '+board.id,'board:'+board.id))
+      selector.value=value
+      if(selector.selectedIndex<0)selector.selectedIndex=0
     }
+    const manual=pages.includes(selector.value)?selector.value:null
+    const board=manual?null:online.find(b=>selector.value?'board:'+b.id===selector.value:stationFor[b.page]===station)
+    preview(ctx,station,details,board,manual)
+    mirror.dataset.source=board?'usb':'preview'
+    mirror.lastElementChild.textContent=board?'USB · '+board.id:manual||'Nautilus preview'
+    copy()
   }
+  selector.onchange=refresh
+  dialog.onclick=e=>{if(e.target===dialog||enlarged.contains(e.target))dialog.close()}
   drawer.addEventListener('toggle',refresh)
   refresh()
   setInterval(refresh,500)

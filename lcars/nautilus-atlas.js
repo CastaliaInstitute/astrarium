@@ -1,3 +1,4 @@
+import {motion,longitude,locate} from './atlas-motion.js?v=506'
 import * as T from './vendor/three.module.js'
 import {equipment} from './lunar/locations.js'
 
@@ -11,7 +12,7 @@ async function json(path){
   return r.json()
 }
 
-export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planets,galaxies,visit,route,canvas,camera}){
+export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,landmarks,planets,galaxies,visit,route,canvas,camera}){
   const panel=$('atlasPanel'), query=$('atlasQuery'), results=$('atlasHits'), status=$('atlasStatus')
   const navigation=$('navigationDrawer')
   function showLayers(open){
@@ -43,7 +44,9 @@ export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planet
     entries.push(item)
     return item
   }
-  const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:18,longitude:12,info:'Amber · UNESCO   Mint · fossils   Drag to rotate, pinch or scroll to zoom.'})
+  const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:22,longitude,info:'UNESCO in amber · Fossils in mint · Simulated orbits'})
+  locate(home,canvas)
+  const sky=motion({globe,camera,add,home,select,normal,starDirection})
   const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
   for(const p of planets) if(p.id!=='earth') add({...p,kind:'Planet',body:p.mesh,latitude:12,longitude:20})
   for(const place of landmarks)add({...place,type:'earth',kind:'Landmark',landmark:place.id})
@@ -65,7 +68,7 @@ export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planet
     catch(e){console.error(e);warn(name)}
   }
   catalog('./named-stars.json','Stars',data=>{
-    for(const s of data.stars) if(s.distanceLy>0) add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'})
+    for(const s of data.stars) if(s.distanceLy>0) sky.star(add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'}))
   })
   catalog('./heritage/catalog.json','UNESCO',rows=>{
     const sites=[]
@@ -104,6 +107,7 @@ export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planet
     }catch(e){warn('Reconstruction')}
   }
   function select(item){
+    sky.choose(item)
     showLayers(false)
     active=item
     exhibit.clear()
@@ -160,6 +164,20 @@ export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planet
     }
     showLayers(show)
     if(!show&&!hasCourse())showSearch()
+  }
+  $('dockSearch').onclick=()=>{
+    navigation.open=true
+    query.value=''
+    showSearch()
+    query.focus({preventScroll:true})
+  }
+  $('dockEarth').onclick=()=>select(home)
+  $('dockLayers').onclick=()=>{
+    if(active?.body!==globe)select(home)
+    navigation.open=true
+    panel.hidden=true
+    showLayers(true)
+    navigation.querySelector('.display-panel').scrollTop=0
   }
   $('atlasSatellite').onchange=e=>{
     base.color.setHex(e.target.checked?0xffffff:0x23415b)
@@ -220,12 +238,15 @@ export function installAtlas({hasCourse,solarSystem,globe,earth,landmarks,planet
       if(eye.dot(normal(site.latitude,site.longitude))>active.body.scale.x)select(site)
     }
   })
+  if(navigation.open&&!hasCourse())showSearch()
   const initial=route.get('atlas')
   if(initial)queueMicrotask(()=>{
     select(initial==='moon'?lunar:home)
     if(!['moon','earth'].includes(initial)){navigation.open=true;query.value=initial;showSearch()}
+    else if(navigation.open&&!hasCourse())showSearch()
   })
   return {
+    update(state,show){sky.update(active,state,show)},
     locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},
     orbitMode(enabled){
       if(base.map)base.userData.map=base.map

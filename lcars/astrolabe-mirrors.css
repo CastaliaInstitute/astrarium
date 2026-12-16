@@ -39,7 +39,6 @@
   #world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 46px)}
   #world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 54px)}
 }
-
 #world>.astrolabeMirror{cursor:pointer}
 #world>.astrolabeMirror:is(:hover,:focus-visible) canvas{box-shadow:0 0 0 3px #88e9dc,0 0 18px #60d7ff66}
 #world .ship-display.dialControlled>.display-handle{display:none}
@@ -61,3 +60,4 @@
 @media(min-width:651px) and (min-height:541px){
  #world .astrolabeMirror:is([data-station=flight],[data-station=navigation]){top:calc(var(--display-top) + 12px)}
 }
+.astrolabeZoom select{display:block;margin:8px auto;background:#142536;color:white;padding:7px;border-radius:8px}

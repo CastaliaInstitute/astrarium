@@ -165,9 +165,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style><link rel="stylesheet" href="./saucer-reality.css?v=440">
-<link rel="stylesheet" href="./nautilus-atlas.css?v=504">
-<link rel="stylesheet" href="./astrolabe-mirrors.css?v=503">
-<script type="module" src="./astrolabe-mirrors.js?v=503"></script>
+<link rel="stylesheet" href="./nautilus-atlas.css?v=506">
+<link rel="stylesheet" href="./astrolabe-mirrors.css?v=506">
+<script type="module" src="./astrolabe-mirrors.js?v=506"></script>
+<link rel="stylesheet" href="./nautilus-console.css?v=507">
+<script type="module" src="./astrolabe-link.js?v=506"></script>
 </head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -198,6 +200,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2 4 4-8 2 4h4"/><path d="M4 5v3m0-3h3m13 0h-3m3 0v3M4 19v-3m0 3h3m13 0h-3m3 0v-3"/></svg>
     </summary>
   <section class="display-panel console" aria-label="Nautilus controls">
+    <section aria-label="Connected devices">
+    <button type="button" id="connectBoards">Connect Astrolabes</button>
+    <output id="boardStatus">USB bridge · state sync</output>
+    <output id="hotasHint">Pair Atlas HOTAS over Bluetooth and press a controller button to activate.</output>
+    </section>
     <canvas id="flightDisplay" class="display-screen" width="480" height="240" aria-label="Forward camera with flight-path gates"></canvas>
     <div class="pilot-helm">
       <div class="row pilot-actions">
@@ -272,6 +279,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <div id="atlasHits"></div>
   </div>
   <div id="atlasOptions" hidden>
+    <label><input type="checkbox" id="layer-satellite" checked> Orbiting satellites</label>
+    <label><input type="checkbox" id="layer-star" checked> Named stars</label>
+    <label><input type="checkbox" id="layer-air"> Air traffic</label>
+    <label><input type="checkbox" id="layer-boat"> Boats</label>
+    <label><input type="checkbox" id="layer-train"> Trains</label>
+    <small>Satellite and traffic positions are simulated.</small>
     <label><input type="checkbox" id="atlasSatellite" checked> Satellite</label>
     <label><input type="checkbox" value="political"> Political · borders</label>
     <label><input type="checkbox" value="transportation"> Transportation · rail</label>
@@ -597,6 +610,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
 
+<div id="skyLabels" hidden></div>
+<section id="sceneDock" aria-label="Current scene" hidden>
+ <div id="sceneCopy"><small id="sceneState">Orbit</small><strong id="sceneTitle">Earth</strong><span id="sceneDescription">Explore Earth and the sky</span></div>
+ <nav aria-label="Explore Astrarium">
+  <button id="dockSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Explore</button>
+  <button id="dockEarth"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Earth</button>
+  <button id="dockLayers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>
+ </nav>
+</section>
 </main>
 <script>
 if (new URLSearchParams(location.search).get('site') === 'monument') {
@@ -608,5 +630,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=504"></script>
+<script type="module" src="./saucer-world.js?v=506"></script>
 </body></html>
