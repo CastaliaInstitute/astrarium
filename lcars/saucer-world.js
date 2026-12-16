@@ -9,7 +9,7 @@ import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=390';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=336';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=435';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
@@ -25,12 +25,12 @@ import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=427';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=434';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=435';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
 } from './saucer-flight-scale.js?v=283';
-import { bindThumbstick } from './saucer-thumbsticks.js?v=307';
+import { bindThumbstick } from './saucer-thumbsticks.js?v=435';
 import { findParking } from './saucer-parking.js?v=300';
 import { createMapPainter } from './saucer-minimap.js?v=303';
 import { createDaylight, solarPosition } from './saucer-daylight.js?v=346';
@@ -116,10 +116,12 @@ async function start() {
   if (!response.ok) throw new Error('Global relief could not be loaded.');
   const elevation = makeRelief(await response.arrayBuffer());
   const canvas = $('view');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode ? 1 : 1.6));
+  const compactGpu=matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints>0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactGpu, logarithmicDepthBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !compactGpu;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const earth = new THREE.Scene(), space = new THREE.Scene(), solarSystem = new THREE.Scene();
   solarSystem.background = new THREE.Color(0x02050d);
@@ -699,7 +701,7 @@ async function start() {
   const trenchLampAim = V();
   earth.add(trenchMotes, trenchDeckLight, trenchSurveyLight, trenchSurveyLight.target);
   const trenchMagnifier = createTrenchMagnifier(earth, ship);
-  const streamed = createStreamTerrain(earth, detailBounds, reefBounds);
+  const streamed = createStreamTerrain(earth, detailBounds, reefBounds, { compactGpu, reuseElevationGrid: compactGpu });
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
     shader.uniforms.reefBounds = { value: reefBounds };
@@ -1013,7 +1015,7 @@ async function start() {
         dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor,
         aerial: landmark.aerial && './models/landmarks/' + landmark.aerial
       };
-      const next = await loadLandingTerrain(site, request.signal, localTerrain);
+      const next = await loadLandingTerrain(site, request.signal, localTerrain, compactGpu);
       if (request.signal.aborted) {
         next.dispose();
         return;
@@ -2298,6 +2300,9 @@ async function start() {
       } else {
         altitude = floor + landingClearance;
       }
+    } else if (medium === 'air' && floor >= 0 && vertical > 0 && altitude < floor + landingClearance) {
+      // A rising slope or newly loaded elevation tile can overtake a shallow climb.
+      altitude = floor + landingClearance;
     } else if (altitude <= floor + landingClearance && vertical <= 0) {
       altitude = floor + landingClearance;
       vertical = 0;
@@ -2873,11 +2878,14 @@ async function start() {
     useCurrentLocation();
   }
 
-  new ResizeObserver(() => {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+  function resizeView() {
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
     camera.updateProjectionMatrix();
-  }).observe(canvas);
+  }
+  new ResizeObserver(resizeView).observe(canvas);
   if (!projectionMode) {
     updateTouchPilot();
     $('touchFlight').hidden = false;
@@ -3004,7 +3012,35 @@ async function start() {
   }
 
   let last = performance.now(), nextDisplay = 0, nextFlightFeed = 0;
+  let graphicsPaused=false, restoreTimer;
+  const recovery=document.createElement('div');
+  recovery.id='flightRecovery';
+  recovery.hidden=true;
+  recovery.setAttribute('role','status');
+  recovery.innerHTML='<span>Restoring flight display…</span> <button type="button" hidden>Reload</button>';
+  $('world').append(recovery);
+  const reload=recovery.querySelector('button');
+  reload.onclick=()=>location.reload();
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    graphicsPaused=true;
+    resetTouchInput?.();
+    actions.clear();
+    recovery.hidden=false;
+    clearTimeout(restoreTimer);
+    restoreTimer=setTimeout(()=>{reload.hidden=false;},6000);
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    clearTimeout(restoreTimer);
+    renderer.setRenderTarget(null);
+    renderer.setPixelRatio(1);
+    resizeView();
+    last=performance.now();
+    graphicsPaused=false;
+    reload.hidden=recovery.hidden=true;
+  });
   renderer.setAnimationLoop(now => {
+    if(graphicsPaused)return;
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;

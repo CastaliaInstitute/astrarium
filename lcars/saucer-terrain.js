@@ -46,13 +46,31 @@ function rasterUrls(site) {
   };
 }
 
-export async function loadLandingTerrain(site, signal, localTerrain) {
+export async function loadLandingTerrain(site, signal, localTerrain, compactGpu = false) {
   const isDefault = site.latitude === defaultSite.latitude && site.longitude === defaultSite.longitude;
   const urls = localTerrain ? localTerrain : isDefault ?
     { dem: './earth-landing/dem.tif', aerial: './earth-landing/aerial.jpg', cover: './earth-landing/cover.png' } : rasterUrls(site);
+  async function aerialImage(blob) {
+    if(!compactGpu || !localTerrain?.woodland)return createImageBitmap(blob);
+    // Two terrain materials reference the same aerial. Keep a single reduced
+    // bitmap, including on WebKit versions that ignore bitmap resize options.
+    const target=1536;
+    const bitmap=await createImageBitmap(blob,{resizeWidth:target,resizeHeight:target})
+      .catch(()=>createImageBitmap(blob));
+    if(bitmap.width<=target)return bitmap;
+    const small=document.createElement('canvas');
+    small.width=small.height=target;
+    try {
+      small.getContext('2d').drawImage(bitmap,0,0,target,target);
+      return await createImageBitmap(small);
+    } finally {
+      bitmap.close();
+      small.width=small.height=1;
+    }
+  }
   const [demBlob, aerial, cover] = await Promise.all([
     fetchRaster(urls.dem, signal),
-    urls.aerial ? fetchRaster(urls.aerial, signal).then(blob => createImageBitmap(blob)).catch(() => null) : null,
+    urls.aerial ? fetchRaster(urls.aerial, signal).then(aerialImage).catch(() => null) : null,
     urls.cover ? fetchRaster(urls.cover, signal).then(blob => createImageBitmap(blob)).catch(() => null) : null
   ]);
   const image = await (await globalThis.GeoTIFF.fromArrayBuffer(await demBlob.arrayBuffer())).getImage();
@@ -89,7 +107,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
 
   // Preserve the outer 3/4 at its original spacing. Use one vertex per
   // source cell in the central quarter with no seams between resolutions.
-  const size = localTerrain?.woodland && Math.min(width, height) >= 1024 ? 448 : 256;
+  const size = !compactGpu && localTerrain?.woodland && Math.min(width, height) >= 1024 ? 448 : 256;
   const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, size, size);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((maxX + minX) / 2, 0, (maxZ + minZ) / 2);
@@ -119,7 +137,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   if (texture) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.flipY = false;
-    if (localTerrain?.woodland) texture.anisotropy = 8;
+    if (localTerrain?.woodland) texture.anisotropy = compactGpu ? 2 : 8;
     texture.needsUpdate = true;
     const uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -148,7 +166,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
     contactHeight = (east, south) => Math.abs(east) <= x && Math.abs(south) <= z
       ? near(east, south) : meshHeight(east, south);
   }
-  const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland) : 0;
+  const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland, compactGpu) : 0;
   if (localTerrain?.woodland) addDrivewayStructure(group, contactHeight);
   cover?.close();
   return {
@@ -185,7 +203,7 @@ export function createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ) {
   };
 }
 
-function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
+function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland, compactGpu) {
   const canvas = document.createElement('canvas');
   canvas.width = cover.width;
   canvas.height = cover.height;
@@ -203,6 +221,7 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
     for (let col = minX + 8; col < maxX - 8; col += spacing) {
       const x = col + (random() - .5) * spacing * .66, z = row + (random() - .5) * spacing * .66;
       const distance = Math.hypot(x, z);
+      if (compactGpu && woodland && distance>350)continue;
       if (woodland && insideDriveway(x,z)) continue;
       if (distance < (woodland ? 10 : 22) || (distance > (woodland ? 160 : 360) && random() > (woodland ? .092 : .47))) continue;
       const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +

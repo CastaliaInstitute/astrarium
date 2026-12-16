@@ -24,6 +24,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #flightLayer { color:#b6ecf6; font-weight:700; }
 #travelCoordinates[hidden], #missionCoordinates[hidden], label:has(#travelQuery[hidden]), label:has(#missionQuery[hidden]) { display:none; }
 #view{touch-action:none}
+#view,.touch-flight,.touch-flight *,#realityHud,#surroundMap canvas{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
+#flightRecovery:not([hidden]){
+  position:absolute;inset:0;z-index:30;display:grid;place-content:center;gap:12px;
+  background:#102336;color:#def4ff;text-align:center
+}
 .object-info header{display:flex;align-items:start;justify-content:space-between;gap:8px}
 .object-info h2{font-size:1.06rem;margin:.14rem 0 0}
 .object-info header p,.object-info dt{color:#a7cdd3;font-size:.78rem;margin:0}
@@ -556,5 +563,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=434"></script>
+<script type="module" src="./saucer-world.js?v=435"></script>
 </body></html>

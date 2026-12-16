@@ -158,14 +158,14 @@ function demSampler(pixels, size, fallback) {
   };
 }
 
-export function createStreamTerrain(scene, detailBounds, reefBounds, { requireImagery = false, unlitImagery = false, reuseElevationGrid = false } = {}) {
+export function createStreamTerrain(scene, detailBounds, reefBounds, { compactGpu = false, requireImagery = false, unlitImagery = false, reuseElevationGrid = false } = {}) {
   const earth = new THREE.Group();
   earth.name = 'Streamed Earth terrain';
   earth.matrixAutoUpdate = false;
   scene.add(earth);
   const coverage = Array.from({ length: 9 }, () => new THREE.Vector4(1, 1, -1, -1));
   const cache = new Map();
-  const cacheLimit = requireImagery ? 256 : 108;
+  const cacheLimit = compactGpu ? 52 : requireImagery ? 256 : 108;
   let active = new Map(), pending = 0, nextUpdate = 0, imageryCount = 0, detailReady = false;
   const raw = document.createElement('canvas');
   const ctx = raw.getContext('2d', { willReadFrequently: true });
@@ -210,7 +210,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
   }
 
   function request(tile, now, parent) {
-    if (tile.mesh || tile.loading || now < (tile.retryAfter ?? 0) || pending >= 6) return;
+    if (tile.mesh || tile.loading || now < (tile.retryAfter ?? 0) || pending >= (compactGpu ? 2 : 6)) return;
     tile.loading = true;
     pending++;
     const coarse = cache.get(tileKey(tile.z-1, Math.floor(tile.x/2), Math.floor(tile.y/2)));
@@ -284,7 +284,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
 
   function update(now, lat, lon, flyingHeight, viewportHeight, sharpen = false, lookAhead) {
     if (now < nextUpdate) return;
-    nextUpdate = now + 170;
+    nextUpdate = now + (compactGpu ? 260 : 170);
     const u = (lon / (2 * Math.PI) + .5), v = mercatorY(lat);
     const count = 2 ** rootZoom;
     const rootX = Math.floor(u * count), rootY = Math.floor(v * count);
@@ -322,7 +322,7 @@ export function createStreamTerrain(scene, detailBounds, reefBounds, { requireIm
         Math.max(0, Math.abs(dv * tile.count) - .46) * width, Math.max(55, flyingHeight));
       const projectedPixels = width * Math.min(900, viewportHeight) / Math.max(distance, 60);
       const needsRefinement = tile.z < maxZoom && distance < width * 1.1 && projectedPixels > 240;
-      if (splits < 20 && needsRefinement) {
+      if (splits < (compactGpu ? 9 : 20) && needsRefinement) {
         const children = [[0,0],[1,0],[0,1],[1,1]].map(([x,y]) => address(tile.z+1, tile.x*2+x, tile.y*2+y));
         for (const child of children) {
           open.add(child.key);
