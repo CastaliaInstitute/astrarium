@@ -53,30 +53,96 @@ function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor) 
     for (let j = 0; j < 4; j++) {
       const side = widths[j] * width;
       const px = x + Math.cos(angle) * side, pz = z + Math.sin(angle) * side;
-      const y = ground ? floor(px, pz) + .20 : origin.y + vertical * step * i / Math.max(speed, 4);
+      const y = ground ? floor(px, pz) + .56 : origin.y + vertical * step * i / Math.max(speed, 4);
       positions.setXYZ(i*4+j, px, y, pz);
     }
   }
   positions.needsUpdate = true;
 }
 
+// Heading-up terrain overlay. Sample the same surface used by the chase camera.
+function survey(scene, floor) {
+  const texture = document.createElement('canvas');
+  texture.width = texture.height = 1024;
+  const g = texture.getContext('2d');
+  g.translate(512,512);
+  g.scale(10,10);
+  const wash = g.createRadialGradient(0,0,4,0,0,50);
+  wash.addColorStop(0,'rgba(150,174,190,.53)');
+  wash.addColorStop(.6,'rgba(125,151,170,.34)');
+  wash.addColorStop(1,'rgba(100,130,150,0)');
+  g.fillStyle = wash;
+  g.fillRect(-51,-51,102,102);
+  g.lineWidth=.07;
+  g.strokeStyle='#ddf7ff55';
+  for(let i=-40;i<=40;i+=10) {
+    const end=Math.sqrt(45**2-i*i);
+    g.beginPath(); g.moveTo(i,-end); g.lineTo(i,end);
+    g.moveTo(-end,i); g.lineTo(end,i); g.stroke();
+  }
+  for(const radius of [20,30,40]) {
+    g.setLineDash([.45,.65]);
+    g.strokeStyle='#e0faff99';
+    g.beginPath(); g.arc(0,0,radius,0,Math.PI*2); g.stroke();
+  }
+  g.setLineDash([]);
+  g.strokeStyle='#efffff';
+  g.lineWidth=.24;
+  for(let i=0;i<4;i++) {
+    g.beginPath(); g.arc(0,0,19,i*Math.PI/2-.5,i*Math.PI/2+.5); g.stroke();
+  }
+  const map=new THREE.CanvasTexture(texture);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const geo=new THREE.PlaneGeometry(102.4,102.4,24,24);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,transparent:true,
+    depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  mesh.frustumCulled=false;
+  mesh.renderOrder=2;
+  mesh.visible=false;
+  scene.add(mesh);
+  const pos=geo.attributes.position, uv=geo.attributes.uv;
+  let elapsed=1;
+  return {mesh,update(s) {
+    mesh.visible=s.height<65;
+    if(!mesh.visible) {elapsed=1;return;}
+    mesh.material.opacity=1-smoothstep(s.height,25,65);
+    elapsed+=s.dt;
+    if(elapsed<.08)return;
+    elapsed=0;
+    const c=Math.cos(s.heading),sn=Math.sin(s.heading);
+    for(let i=0;i<pos.count;i++){
+      const x=(uv.getX(i)-.5)*102.4,z=(.5-uv.getY(i))*102.4;
+      const px=s.origin.x+c*x-sn*z,pz=s.origin.z+sn*x+c*z;
+      const y=floor(px,pz);
+      pos.setXYZ(i,px,Number.isFinite(y)?y+.48:s.origin.y-s.height,pz);
+    }
+    pos.needsUpdate=true;
+  }};
+}
+
 export function createReality(scene, camera, root, floor) {
   const ribbon = trajectory();
-  scene.add(ribbon);
+  const terrain=survey(scene,floor);
+  const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
+  const key=new THREE.DirectionalLight(0xfff6e5,2);
+  fill.visible=key.visible=false;
+  scene.add(ribbon,fill,key,key.target);
   const panel = document.createElement('section');
   panel.id = 'realityHud';
   panel.hidden = true;
   panel.setAttribute('aria-label','Reality View');
-  panel.innerHTML = `<div><small>REALITY VIEW</small><strong></strong></div>
-    <div><b></b> <small>km/h</small></div><div><small>HDG</small><strong></strong></div>
-    <div><small>Navigation</small><strong></strong></div>`;
-  const [mode,speedText,headingText,nav] = panel.querySelectorAll('strong,b');
+  panel.innerHTML = `<div><b></b> <small>km/h</small></div>
+    <div><small>Above ground</small><strong></strong></div>
+    <div><small>Heading</small><strong></strong></div>
+    <div><small></small><strong></strong></div>`;
+  const [speedText,altitude,headingText,nav]=panel.querySelectorAll('strong,b');
+  const mode=panel.lastElementChild.firstElementChild;
   root.append(panel);
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
-  let active = false, overhead = false, guide = true;
+  let active = false, manual = null, automatic = false, guide = true;
   function hide() {
     panel.hidden = true;
-    active = ribbon.visible = false;
+    active = ribbon.visible = fill.visible = key.visible = terrain.mesh.visible = false;
     root.classList.remove('reality-active');
   }
   function update(s) {
@@ -84,17 +150,29 @@ export function createReality(scene, camera, root, floor) {
     panel.hidden = false;
     const { origin, dt, speed, heading, driving, flying, landing, height, yaw, tilt, zoom } = s;
     const ground = !flying;
+    automatic = landing || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
+    const overhead = manual ?? automatic;
+    const top=root.querySelector('#realityTop');
+    if(top) top.textContent=overhead ? 'Chase' : 'Overhead';
+    fill.visible=key.visible=true;
+    const daylight=clamp(s.sun ?? 0,0,2.4)/2.4;
+    fill.intensity=1.65*(1-daylight);
+    key.intensity=2.25*(1-daylight);
+    key.target.position.copy(origin);
+    key.position.set(origin.x+32,origin.y+47,origin.z+22);
+    if(guide) terrain.update(s);
+    else terrain.mesh.visible=false;
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
-    const distance = (overhead ? 79 : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
+    const distance = (overhead ? 70 : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
       Math.max(1, .86 / camera.aspect);
-    const elevation = overhead ? 1.55 : clamp((landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
+    const elevation = overhead ? 1.43 : clamp((landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
     const angle = heading - yaw + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air));
     desired.set(-Math.sin(angle)*Math.cos(elevation), Math.sin(elevation),
       Math.cos(angle)*Math.cos(elevation)).multiplyScalar(distance);
     const alpha = 1 - Math.exp(-dt * 5);
     if (!active) {
-      offset.subVectors(camera.position, origin);
+      offset.copy(desired);
       aim.set(0,0,0);
       active = true;
     }
@@ -113,15 +191,18 @@ export function createReality(scene, camera, root, floor) {
     camera.lookAt(desired.copy(origin).add(aim));
     ribbon.visible = guide;
     if (guide) trace(ribbon, origin, heading, speed, s.turnRate, s.vertical, ground, floor);
-    mode.textContent = overhead ? 'Overhead' : landing ? 'Landing' : flying ? 'Flight' : driving ? 'Drive' : 'Parked';
+    const phase=landing ? 'Landing' : flying ? 'Flight' : driving ? 'Drive' : 'Parked';
+    mode.textContent=phase+(overhead ? ' · Overhead' : '');
+    const metres=Math.max(0,height);
+    altitude.textContent=metres>=10000 ? (metres/1000).toFixed(1)+' km' : Math.round(metres)+' m';
     speedText.textContent = Math.round(speed * 3.6);
     headingText.textContent = String((Math.round(heading / rad) + 360) % 360).padStart(3,'0') + '°';
     const relative = s.bearing - heading;
     const arrow = Number.isFinite(relative) ? '↑↗→↘↓↙←↖'[(Math.round(relative * 4 / Math.PI) + 8) % 8] + ' ' : '';
-    nav.textContent = arrow + (s.navigation || 'HAT ↑ Nearest');
+    nav.textContent = arrow + (s.navigation || (terrain.mesh.visible ? '10 m grid' : 'Free flight'));
     panel.dataset.clearance = (eye.y - floor(eye.x,eye.z)).toFixed(2);
     panel.dataset.path = guide ? 'on' : 'off';
   }
-  return { hide, update, toggleOverhead(){ overhead = !overhead; },
-    toggleGuide(){ guide = !guide; }, reset(){ overhead = false; } };
+  return { hide, update, toggleOverhead(){ manual = !(manual ?? automatic); },
+    toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
 }

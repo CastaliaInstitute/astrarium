@@ -17,3 +17,12 @@
   #realityHud strong {font-size:12px}
   #realityHud b {font-size:19px}
 }
+#realityHud b {font-size:clamp(26px,3.5vw,44px);line-height:1}
+#realityHud strong {font-size:clamp(13px,1.5vw,19px)}
+#realityHud div:last-child small {color:#66e6be}
+@media(max-width:600px){
+  #realityHud:not([hidden]) {top:calc(86px + env(safe-area-inset-top));max-width:98vw}
+  #realityHud div {padding:0 5px;min-width:0}
+  #realityHud small {font-size:8px;letter-spacing:0}
+  #realityHud strong {max-width:22vw}
+}
