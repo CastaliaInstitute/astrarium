@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { buildSaucerBoarding, cutBoardingOpening } from './saucer-boarding.js?v=4';
-import { defaultSaucerPaint, saucerPaintPresets } from '../saucer-paint.js?v=294';
+import { defaultSaucerPaint, saucerPaintPresets } from '../saucer-paint.js?v=427';
 
 // Local axes: +X is forward, +Y is up.
 const canopyCenter = [-.04, .22, 0];
@@ -152,7 +152,7 @@ function buildCockpitFurniture(includeScience) {
   const furniture = new THREE.Group();
   furniture.name = 'Four-seat cockpit furniture';
   const base = new THREE.MeshStandardMaterial({ color: 0x29313a, roughness: .64 });
-  const upholstery = new THREE.MeshStandardMaterial({ name: 'White seat upholstery', color: 0xf3f5f6, roughness: .85 });
+  const upholstery = new THREE.MeshStandardMaterial({ name: 'Seat upholstery', color: 0xf3f5f6, roughness: .85 });
   const silver = new THREE.MeshStandardMaterial({ color: 0xc5ced5, metalness: .28, roughness: .47 });
   const screen = new THREE.MeshBasicMaterial({ color: 0x102433 });
   function box(parent, name, material, size, position) {
@@ -340,27 +340,64 @@ function buildCockpitFurniture(includeScience) {
     dashboard.add(yoke);
     return yoke;
   });
-  return { furniture, display, controls, needles, helmDisplays, yokes, scienceStation };
+  return { furniture, finishes: { base, silver, upholstery }, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
 export function createSaucerCockpit({ science = false, boardingAccess = false } = {}) {
   const cockpit = new THREE.Group();
   cockpit.name = 'Cockpit';
-  const panels = new THREE.MeshStandardMaterial({ name: 'White cabin wall panels', color: 0xf1f4f4, roughness: .66, side: THREE.BackSide });
+  const panels = new THREE.MeshStandardMaterial({ name: 'Cabin walls', color: 0xf1f4f4, roughness: .66, side: THREE.BackSide });
   // Preserve the pane boundaries, but leave the pilot's view completely clear.
   // Only the exterior view draws the tinted glass.
   const glazing = new THREE.MeshBasicMaterial({ visible: false });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe0e6eb, metalness: .08, roughness: .49, side: THREE.BackSide });
   const canopy = buildCanopy(panels, glazing, trim);
   cockpit.add(canopy);
+  const lampRim = new THREE.MeshStandardMaterial({ color: 0xb33842, roughness: .47 });
+  const diffuser = new THREE.MeshBasicMaterial({ color: 0xffdf88 });
+  for (const x of [-.57, .04, .59]) {
+    for (const z of [-.35, .35]) {
+      const y = canopyCenter[1] + canopyRadii[1] * Math.sqrt(1 -
+        ((x - canopyCenter[0]) / canopyRadii[0]) ** 2 - (z / canopyRadii[2]) ** 2);
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.098, .091, .054, 32), lampRim);
+      bezel.name = 'Ceiling light surround';
+      const normal = new THREE.Vector3((x - canopyCenter[0]) / canopyRadii[0] ** 2,
+        (y - canopyCenter[1]) / canopyRadii[1] ** 2, z / canopyRadii[2] ** 2).normalize();
+      bezel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      bezel.position.set(x, y, z).addScaledVector(normal, -.037);
+      const light = new THREE.Mesh(new THREE.CylinderGeometry(.076, .076, .008, 32), diffuser);
+      light.name = 'Warm ceiling light';
+      light.quaternion.copy(bezel.quaternion);
+      light.position.copy(bezel.position).addScaledVector(normal, -.028);
+      cockpit.add(bezel, light);
+    }
+  }
+
+  const cornice = new THREE.Mesh(new THREE.TorusGeometry(1, .036, 12, 96), lampRim);
+  cornice.name = 'Cabin ceiling rim';
+  cornice.rotation.x = Math.PI / 2;
+  cornice.scale.set(.865, .593, .85);
+  cornice.position.set(canopyCenter[0], 1.275, 0);
+  cockpit.add(cornice);
+  // Reinforce the window posts on the cabin side, following the dome.
+  for (const azimuth of [.75, 1.865, 4.415, 5.53]) {
+    const path = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, i) => {
+      const t = .42 + i * .064;
+      return new THREE.Vector3(canopyCenter[0] - 1.63 * Math.cos(azimuth) * Math.sin(t),
+        canopyCenter[1] + 1.24 * Math.cos(t), 1.12 * Math.sin(azimuth) * Math.sin(t));
+    }));
+    const rib = new THREE.Mesh(new THREE.TubeGeometry(path, 24, .031, 8, false), lampRim);
+    rib.name = 'Cabin window rib';
+    cockpit.add(rib);
+  }
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .05, 80),
-    new THREE.MeshStandardMaterial({ color: 0x343635, roughness: .92 }));
+    new THREE.MeshStandardMaterial({ color: 0x317449, roughness: .92 }));
   const deckRadius = Math.sqrt(1 - ((deckHeight - canopyCenter[1]) / canopyRadii[1]) ** 2);
   deck.position.set(canopyCenter[0], deckHeight - .025, 0);
   deck.scale.set(canopyRadii[0] * deckRadius, 1, canopyRadii[2] * deckRadius);
   cockpit.add(deck);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(deckLength, deckWidth),
-    new THREE.MeshStandardMaterial({ color: 0x584739, roughness: .85 }));
+    new THREE.MeshStandardMaterial({ color: 0x448953, roughness: .85 }));
   floor.name = '35 × 20 ft cockpit floor';
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(canopyCenter[0], deckHeight + .0015, 0);
@@ -374,9 +411,25 @@ export function createSaucerCockpit({ science = false, boardingAccess = false } 
     }
     cockpit.add(covers);
   }
-  const { furniture, display, controls, needles, helmDisplays, yokes, scienceStation } = buildCockpitFurniture(science);
+  const { furniture, finishes, display, controls, needles, helmDisplays, yokes, scienceStation } = buildCockpitFurniture(science);
   cockpit.add(furniture);
-  return { cockpit, display, controls, needles, helmDisplays, yokes, scienceStation };
+  function setCabinPaint(preset) {
+    const palette = saucerPaintPresets[preset]?.cabin ?? saucerPaintPresets[defaultSaucerPaint].cabin;
+    panels.color.setHex(palette.walls);
+    trim.color.setHex(palette.frame);
+    lampRim.color.setHex(palette.rim);
+    finishes.upholstery.color.setHex(palette.seats);
+    finishes.base.color.setHex(palette.base);
+    finishes.silver.color.setHex(palette.console);
+    // Keep the cabin legible after sunset without illuminating the landscape.
+    for (const material of [panels, trim, lampRim, finishes.base, finishes.silver,
+        finishes.upholstery, deck.material, floor.material]) {
+      material.emissive.copy(material.color);
+      material.emissiveIntensity = .24;
+    }
+  }
+  setCabinPaint(defaultSaucerPaint);
+  return { cockpit, setCabinPaint, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
 function cockpitHullGeometry(position, scale) {

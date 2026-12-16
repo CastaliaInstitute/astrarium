@@ -22,8 +22,8 @@ import * as THREE from './vendor/three.module.js';
 import { createReality } from './saucer-reality.js?v=423';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
-import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=337';
+import { bindSaucerPaint } from './saucer-paint.js?v=427';
+import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=427';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
@@ -128,7 +128,7 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true, boardingAccess: true });
+  const { cockpit: cabin, setCabinPaint, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true, boardingAccess: true });
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
   for (const button of dashboardButtons) {
     const plate = document.createElement('canvas');
@@ -515,6 +515,7 @@ async function start() {
 
   bindSaucerPaint($('saucerPaint'), preset => {
     setPaint(preset);
+    setCabinPaint(preset);
     theme.hidden = projectionMode || preset !== 'red';
     if (theme.hidden) stopTheme();
   });
