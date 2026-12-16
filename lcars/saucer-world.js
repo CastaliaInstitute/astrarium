@@ -2774,7 +2774,7 @@ async function start() {
   }
 
   function startTerrainTour(stop) {
-    chooseCamera('follow');
+    chooseCamera(route.get('projection') || route.get('camera') || 'reality');
     domain = 'earth';
     activateEarth(stop.latitude, stop.longitude, stop.heading);
     altitude = Math.max(altitude + 100, stop.altitude);
