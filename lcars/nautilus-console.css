@@ -53,3 +53,21 @@
  #world #navigationDrawer.expanded #atlasOptions{max-height:55dvh}
  #world #navigationDrawer.expanded .display-panel>details{clear:both}
 }
+
+#sceneDock .cameraModes{display:flex;align-items:center;gap:2px;background:#192638;border-radius:15px;padding:3px}
+#sceneDock .cameraModes button{color:#d6e1f9;font-size:13px;display:block;min-height:32px;padding:5px 9px}
+#sceneDock .cameraModes button[aria-pressed=true]{background:#ffc184;color:#101724;font-weight:700}
+#world #sceneDock:not([hidden]){width:min(800px,calc(100vw - 36px))}
+@media(max-width:730px){
+ #world #sceneDock:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px;width:95vw}
+ #sceneDock .cameraModes{grid-column:1;grid-row:2;justify-content:stretch}
+ #sceneDock .cameraModes button{font-size:11px;padding:3px 4px;flex:1;min-height:27px}
+ #sceneDock nav{grid-column:2;grid-row:1/3}
+ #sceneDock #sceneDescription{-webkit-line-clamp:1}
+ #sceneDock #sceneTitle{font-size:13px}
+}
+@media(max-height:500px) and (min-width:731px){
+ #world #sceneDock:not([hidden]){width:min(680px,calc(100vw - 190px))}
+}
+
+#skyLabels button.star span{display:none!important}

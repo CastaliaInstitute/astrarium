@@ -1,6 +1,6 @@
 import {buildNublar} from './fae-nublar.js?v=508'
 import {createHotas} from './saucer-hotas.js?v=505'
-import {installAtlas} from './nautilus-atlas.js?v=508';
+import {installAtlas} from './nautilus-atlas.js?v=510';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
 import { createRoadImagery } from './saucer-road-imagery.js?v=442';
 import { createDiveNavigation } from './saucer-dive-navigation.js';
@@ -174,6 +174,7 @@ async function start() {
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
   const drawDiveNavigation = createDiveNavigation(navigationDisplay.screen);
+  let lastStationImage=0
   let lastMirrorMap=0
   const webMap = $('miniMapCanvas');
   const drawWebMap = !projectionMode && createMapPainter(webMap);
@@ -227,6 +228,11 @@ async function start() {
   }
   const reality = createReality(earth, camera, $('world'), cameraFloor, compactGpu);
   let realitySelected = false, turnRate = 0;
+  let freeAnchor=null
+  const lenses=[...document.querySelectorAll('#sceneDock [data-lens]')]
+  function markLens(lens){
+    for(const button of lenses)button.setAttribute('aria-pressed',String(button.dataset.lens===lens))
+  }
   const normalViews = projectionMode ? cameraViews : { ...cameraViews, reality: 'Reality View' };
   $('realityTop').onclick = () => reality.toggleOverhead();
   $('realityGuide').onclick = () => reality.toggleGuide();
@@ -241,6 +247,8 @@ async function start() {
     $('scienceView').textContent = 'Science station';
     if (view !== 'reality') reality.hide();
     realitySelected = view === 'reality';
+    freeAnchor=null
+    markLens(realitySelected?'free':view)
     $('hudToggle').hidden = projectionMode || !(realitySelected || view === 'cockpit');
     for (const id of ['realityTop','realityGuide','realityCenter']) $(id).hidden = !realitySelected;
     if (cameraView !== view) {
@@ -3162,10 +3170,18 @@ async function start() {
       }
     }
   })
+  for(const button of lenses)button.onclick=()=>{
+    const lens=button.dataset.lens
+    chooseCamera(lens==='free'?'reality':lens)
+    if(lens==='free'&&!atlasTarget&&!nublarTerrain?.visible){
+      freeAnchor={center:ship.position.clone(),distance:Math.max(.01,camera.position.distanceTo(ship.position)),layer}
+    }
+    if(nublarTerrain?.visible && !isFlying && !driving)nublarView=lens==='free'
+  }
   function updateAtlas(){
     if(!atlas)return
     $('world').classList.toggle('atlasOrbit',Boolean(atlasTarget)&&!bodyActive&&realitySelected)
-    $('atlasDock').hidden=bodyActive || !realitySelected
+    $('atlasDock').hidden=bodyActive
     if(atlasNormal && domain==='earth'){
       const x=atlasNormal.dot(east)*earthRadius,z=atlasNormal.dot(south)*earthRadius
       atlas.locate(x,Math.max(cameraFloor(x,z),.5),z)
@@ -3179,12 +3195,22 @@ async function start() {
         camera.lookAt(nublarTerrain.position)
       }
     }
+    if(freeAnchor && !atlasTarget){
+      if(freeAnchor.layer!==layer)freeAnchor=null
+      else{
+        const {distance,center}=freeAnchor
+        camera.position.setFromSphericalCoords(distance*cameraZoom,clamp(1.1+cameraPitch,.06,3.08),cameraYaw).add(center)
+        if(domain==='earth')camera.position.y=Math.max(camera.position.y,cameraFloor(camera.position.x,camera.position.z)+1.8)
+        camera.lookAt(center)
+      }
+    }
     if(!atlasTarget)return
-    if(running || domain!=='space' || !realitySelected){
+    if(running || domain!=='space'){
       atlasTarget=null
       atlas.orbitMode(false)
       return
     }
+    if(!realitySelected)return
     const {body,latitude:lat,longitude:lon,name}=atlasTarget
     if(hotas.yaw||hotas.pitch){
       cameraYaw-=hotas.yaw*.014
@@ -3430,9 +3456,11 @@ async function start() {
     }
     updateAtlas();
     if(atlas){
+    const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
+    if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
     $('sceneDock').hidden=$('atlasDock').hidden
     const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
-    atlas.update(state,!!atlasTarget&&!$('sceneDock').hidden)
+    atlas.update(state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden)
     }
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
@@ -3445,6 +3473,24 @@ async function start() {
       cabin.visible = true;
     }
     renderer.render(viewScene, displayCamera);
+    if(navigationDrawer.classList.contains('expanded') && (atlasTarget||nublarView)){
+      const preview=$('stationScene')
+      if(preview){
+        preview.hidden=false
+        webMap.hidden=true
+        if(now-lastStationImage>180){
+          lastStationImage=now
+          const ctx=preview.getContext('2d')
+          const scale=Math.min(preview.width/canvas.width,preview.height/canvas.height)
+          const w=canvas.width*scale,h=canvas.height*scale
+          ctx.clearRect(0,0,preview.width,preview.height)
+          ctx.drawImage(canvas,(preview.width-w)/2,(preview.height-h)/2,w,h)
+        }
+      }
+    }else if($('stationScene')){
+      $('stationScene').hidden=true
+      webMap.hidden=false
+    }
     if (cabinThroughHatch) {
       cabin.scale.copy(ship.scale);
       cabin.visible = false;
@@ -3469,8 +3515,12 @@ async function start() {
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === 'earth' && medium === 'water' && diveNavigation && { ...mapState, ...diveNavigation };
       if (!projectionMode && (navigationDrawer.open || mirrorMap)) {
+        if(navigationDrawer.classList.contains('expanded')&&(atlasTarget||nublarView)){
+          $('miniMapCaption').textContent=$('sceneTitle').textContent+' · '+$('sceneState').textContent
+        }else{
         if (dive) drawDiveMiniMap(dive);
         $('miniMapCaption').textContent = dive ? 'Underwater route · ' + dive.phase : drawWebMap(mapState);
+        }
       }
       if (cabin.visible) {
         if (dive) drawDiveNavigation(dive);

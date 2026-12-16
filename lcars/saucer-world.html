@@ -168,10 +168,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <link rel="stylesheet" href="./nautilus-atlas.css?v=508">
 <link rel="stylesheet" href="./astrolabe-mirrors.css?v=506">
 <script type="module" src="./astrolabe-mirrors.js?v=506"></script>
-<link rel="stylesheet" href="./nautilus-console.css?v=507">
+<link rel="stylesheet" href="./nautilus-console.css?v=510">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
-<link rel="stylesheet" href="./lcars-navigation.css?v=508">
-<script type="module" src="./lcars-navigation.js?v=508"></script>
+<link rel="stylesheet" href="./lcars-navigation.css?v=510">
+<script type="module" src="./lcars-navigation.js?v=510"></script>
+<meta name="astrarium-build" content="510">
+<script type="module" src="./pwa-refresh.js?v=510"></script>
 </head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -281,6 +283,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <div id="atlasHits"></div>
   </div>
   <div id="atlasOptions" hidden>
+    <label><input type="checkbox" id="layer-unesco" autocomplete="off"> UNESCO World Heritage</label>
     <label><input type="checkbox" id="layer-satellite" checked> Orbiting satellites</label>
     <label><input type="checkbox" id="layer-debris"> Other orbital objects</label>
     <label><input type="checkbox" id="layer-star" checked> Named stars</label>
@@ -616,7 +619,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <div id="skyLabels" hidden></div>
 <section id="sceneDock" aria-label="Current scene" hidden>
  <div id="sceneCopy"><small id="sceneState">Orbit</small><strong id="sceneTitle">Earth</strong><span id="sceneDescription">Explore Earth and the sky</span></div>
- <nav aria-label="Explore Astrarium">
+ <div class="cameraModes" role="group" aria-label="Camera">
+   <button type="button" data-lens="cockpit">Cockpit</button>
+   <button type="button" data-lens="follow">Follow</button>
+   <button type="button" data-lens="free">Free</button>
+  </div>
+  <nav aria-label="Explore Astrarium">
   <button id="dockSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Explore</button>
   <button id="dockEarth"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Earth</button>
   <button id="dockLayers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>
@@ -633,5 +641,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=508"></script>
+<script type="module" src="./saucer-world.js?v=510"></script>
 </body></html>

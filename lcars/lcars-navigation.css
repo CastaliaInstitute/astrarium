@@ -47,3 +47,14 @@
  #world #navigationDrawer.expanded #atlasHits.suggestions{grid-auto-rows:34px}
  #world #navigationDrawer.expanded #atlasQuery{padding:4px}
 }
+
+#world #navigationDrawer.expanded .lcarsSide #atlasDock{float:none;margin:0;width:100%;height:100%;max-width:none}
+#world #navigationDrawer.expanded .lcarsMap #miniMapCanvas,#world .lcarsMap #stationScene{display:block;width:100%;height:auto;max-height:85%;object-fit:contain;margin:0 auto 8px}
+#world #navigationDrawer .lcarsMap canvas[hidden]{display:none!important}
+#world #navigationDrawer.expanded .lcarsSide #atlasHits.suggestions{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);max-height:none}
+#world #navigationDrawer.expanded .lcarsSide #atlasHits.suggestions button{max-height:none;font-weight:600;line-height:1.2}
+#world #navigationDrawer.expanded .lcarsSide #atlasOptions{max-height:none}
+#world #navigationDrawer.expanded .lcarsSide #atlasOptions label{padding:3px}
+#world #navigationDrawer.expanded .lcarsMap #miniMapCaption{color:#ffbb77;text-transform:uppercase;font-size:clamp(12px,1.5vw,24px);letter-spacing:.08em}
+#world #navigationDrawer.expanded .lcarsSide{overflow:hidden}
+#world #navigationDrawer:not(.expanded) .lcarsSide #atlasDock{height:auto}

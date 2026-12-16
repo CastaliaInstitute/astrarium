@@ -12,6 +12,12 @@ for(const node of original){
   else if(['miniMapCanvas','miniMapCaption','openOrbitHelm'].includes(node.id)||node.querySelector('#plottedCourse,#followCourse'))map.append(node)
   else controls.append(node)
 }
+const preview=make('stationScene','canvas')
+preview.id='stationScene'
+preview.width=768
+preview.height=432
+preview.hidden=true
+map.prepend(preview)
 body.append(side,map)
 panel.append(tabs,body,controls)
 function tab(name,action){

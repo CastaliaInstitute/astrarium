@@ -34,10 +34,10 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
     const b=document.createElement('button')
     b.className='movingPoint '+type
     b.style.color=colors[type]
-    b.title=name
+    if(type!=='star')b.title=name
     b.setAttribute('aria-label',name)
     b.innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="'+icons[type]+'"/></svg><span></span>'
-    b.lastChild.textContent=name
+    if(type!=='star')b.lastChild.textContent=name
     b.onclick=action
     group.append(b)
     markers.push({type,b,position})
@@ -83,7 +83,7 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
       eye.subVectors(camera.position,globe.position).divideScalar(globe.scale.x)
       const occupied=[]
       const w=innerWidth,h=innerHeight
-      let starCount=0
+
       for(const {type,b,position} of markers){
         if(eye.length()>15 && type!=='star'){b.hidden=true;continue}
         b.hidden=true
@@ -96,11 +96,11 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
         const x=(screen.x+1)*w/2,y=(1-screen.y)*h/2
         if(Math.abs(screen.z)>1||x<16||x>w-16||y<22||y>h-99)continue
         if(y<92&&Math.abs(x-w/2)<205)continue
-        if(type==='star'&&starCount>=6)continue
+
         const gap=routes[type]?15:(w<550?43:76)
         if(occupied.some(a=>Math.abs(a.x-x)<gap&&Math.abs(a.y-y)<Math.min(35,gap)))continue
         occupied.push({x,y})
-        if(type==='star')starCount++
+
         b.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
         b.hidden=false
       }

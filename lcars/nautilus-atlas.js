@@ -1,4 +1,4 @@
-import {motion,longitude,locate} from './atlas-motion.js?v=508'
+import {motion,longitude,locate} from './atlas-motion.js?v=510'
 import * as T from './vendor/three.module.js'
 import {equipment} from './lunar/locations.js'
 
@@ -44,7 +44,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     entries.push(item)
     return item
   }
-  const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:22,longitude,info:'UNESCO in amber · Fossils in mint · Simulated orbits'})
+  const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:22,longitude,info:'Fossils in mint · Simulated satellite orbits'})
   locate(home,canvas)
   const sky=motion({globe,camera,add,home,select,normal,starDirection})
   const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
@@ -59,6 +59,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     points.userData.items=items
     body.add(points)
     pins.push(points)
+    return points
   }
   const equipmentSites=[]
   for(const [mission,parts] of Object.entries(equipment)) for(const [part,[latitude,longitude]] of Object.entries(parts)){
@@ -78,7 +79,10 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
       const [latitude,longitude]=s.location
       sites.push(add({type:'earth',latitude,longitude,name:s.name,landmark:s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
     }
-    markers(globe,sites,0xffbb49,3)
+    const heritage=markers(globe,sites,0xffbb49,3)
+    const toggle=$('layer-unesco')
+    heritage.visible=toggle.checked
+    toggle.onchange=()=>{heritage.visible=toggle.checked}
   })
   catalog('./dinosaurs/collections.json','Fossils',data=>{
     const sites=[]
@@ -112,6 +116,8 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     sky.choose(item)
     showLayers(false)
     active=item
+    $('sceneTitle').textContent=item.name
+    $('sceneDescription').textContent=item.info||item.kind
     exhibit.clear()
     if(item.model)reconstruct(item)
     if(item.body===moon && !moon.material.map)texture('./lunar/half-moon.jpg',moon.material)
@@ -233,7 +239,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
     ray.params.Points.threshold=active.body.scale.x*.025
-    const hit=ray.intersectObjects(pins.filter(p=>p.parent===active.body),false)[0]
+    const hit=ray.intersectObjects(pins.filter(p=>p.visible&&p.parent===active.body),false)[0]
     if(hit){
       const site=hit.object.userData.items[hit.index]
       const eye=camera.position.clone().sub(active.body.position)
