@@ -77,10 +77,20 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   bottom:auto;left:auto;transform:none;justify-items:end
 }
 .terrain-credit{
-  position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
-  padding:3px 6px;border-radius:4px;background:#081421aa;font-size:.69rem
+  position:absolute;top:max(3px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));z-index:2
 }
-.terrain-credit a{color:#dbe7ef}
+.terrain-credit button{
+  display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;
+  border:0;border-radius:50%;background:#08142199;color:#e3edf5;touch-action:manipulation
+}
+.terrain-credit button:hover,.terrain-credit button:focus-visible{background:#18334b}
+#terrainSources{
+  position:fixed;inset:max(40px,env(safe-area-inset-top)) auto auto max(8px,env(safe-area-inset-left));
+  width:min(310px,calc(100vw - 52px));margin:0;padding:14px 16px;border:1px solid #587187;
+  border-radius:12px;background:#081b2bf5;color:#eef8ff;font:14px/1.6 system-ui
+}
+#terrainSources a{color:#aee8ff}
+#terrainSources strong{display:block;margin-bottom:6px}
 .terrain-tour-title{
   position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:max-content;max-width:90%;
   border-radius:6px;background:#081421e8;font-weight:700;padding:8px 12px;color:#eaf5ff;text-align:center;pointer-events:none
@@ -519,11 +529,19 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </dialog>
   <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
   <div class="terrain-credit" id="terrainCredits" hidden>
+    <button type="button" popovertarget="terrainSources" aria-label="Terrain credits" title="Terrain credits">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div id="terrainSources" popover="auto">
+    <strong>Terrain credits</strong>
     <div id="trenchCredit" hidden><a href="https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html" target="_blank" rel="noopener">NOAA NCEI · 75 m multibeam bathymetry</a></div>
     <div id="reefCredit" hidden><a href="https://doi.org/10.25921/ds9v-ky35" target="_blank" rel="noopener">NOAA depths</a> · <a href="https://www.usgs.gov/media/images/coral-seafloor-west-coast-maui" target="_blank" rel="noopener">USGS reef texture</a> · Illustrated marine life</div>
     <div id="terrainDataCredit" hidden>
     <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen elevation</a>
     <a id="terrainImageryCredit" href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener" hidden> · Esri, Maxar, Earthstar, GIS community</a>
+    </div>
     </div>
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>

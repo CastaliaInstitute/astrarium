@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'atlas-shell-v430-routes';
+const SHELL_CACHE = 'atlas-shell-v431-terrain-info';
 const OBSERVATION_CACHE = 'atlas-observation-v1';
 const TERRAIN_CACHE = 'atlas-earth-terrain-v1';
 const LANDMARK_CACHE = 'atlas-landmarks-v1';
