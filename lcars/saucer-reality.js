@@ -1,4 +1,4 @@
-import { createSurround } from './saucer-surround.js?v=430';
+import { createSurround } from './saucer-surround.js?v=432';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -74,6 +74,7 @@ function survey(scene, floor, surround) {
   wash.addColorStop(1,'rgba(100,130,150,0)');
   g.fillStyle = wash;
   g.fillRect(-51,-51,102,102);
+  const blank=g.createImageData(1024,1024);
   const base=g.getImageData(0,0,1024,1024);
   g.clearRect(-52,-52,104,104);
   g.lineWidth=.07;
@@ -113,7 +114,7 @@ function survey(scene, floor, surround) {
     refresh+=s.dt;
     if(s.height>450 || s.speed>100) surround.hide();
     else if(refresh>.18) {
-      const changed=surround.update(s,mesh.visible?g:null,base);
+      const changed=surround.update(s,mesh.visible?g:null,s.driveway?blank:base);
       if(mesh.visible && changed!==false) {
         g.drawImage(marks,-51.2,-51.2,102.4,102.4);
         map.needsUpdate=true;
@@ -273,10 +274,12 @@ export function createReality(scene, camera, root, floor) {
     else {terrain.mesh.visible=false;surround.hide();}
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
-    const distance = (overhead ? 70 : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
+    const drivewayParked=s.driveway && !driving && !flying &&
+      Math.hypot(origin.x-s.driveway.group.position.x-15.5, origin.z-s.driveway.group.position.z)<10;
+    const distance = (overhead ? (drivewayParked ? 105 : 70) : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
       Math.max(1, .86 / camera.aspect);
-    const elevation = overhead ? 1.43 : clamp((landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
-    const angle = heading - yaw + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air));
+    const elevation = overhead ? (drivewayParked ? 1.16 : 1.43) : clamp((drivewayParked ? .67 : landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
+    const angle = (drivewayParked && !overhead ? -1.08 : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
     desired.set(-Math.sin(angle)*Math.cos(elevation), Math.sin(elevation),
       Math.cos(angle)*Math.cos(elevation)).multiplyScalar(distance);
     const alpha = 1 - Math.exp(-dt * 5);
@@ -288,6 +291,7 @@ export function createReality(scene, camera, root, floor) {
     offset.lerp(desired, alpha);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
+    if(drivewayParked)desired.set(-9,0,3);
     aim.lerp(desired, alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.

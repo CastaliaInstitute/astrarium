@@ -87,7 +87,24 @@ export function createSurround(root) {
         if(!data){complete=false;continue;}
         for(const f of data) if(f.maxX>=x-extent && f.minX<=x+extent && f.maxY>=y-extent && f.minY<=y+extent) shapes.push(f);
       }
-    const frame=[x,y,s.heading,s.bearing,s.flying,s.driving,!!g,s.height<10].join('/');
+    if(s.driveway){
+      const originX=x+(s.driveway.group.position.x-s.origin.x)/scale;
+      const originY=y+(s.driveway.group.position.z-s.origin.z)/scale;
+      for(const r of s.driveway.footprints){
+        const ox=originX+r.x/scale,oy=originY+r.z/scale;
+        const path=new Path2D(),edges=[],c=Math.cos(r.angle),sn=Math.sin(r.angle);
+        let prev;
+        for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]]){
+          const a=(i*r.w*c+j*r.d*sn)/(2*scale),b=(j*r.d*c-i*r.w*sn)/(2*scale);
+          if(prev){path.lineTo(a,b);edges.push([...prev,ox+a,oy+b]);}
+          else path.moveTo(a,b);
+          prev=[ox+a,oy+b];
+        }
+        path.closePath();
+        shapes.push({kind:'building',path,edges,ox,oy});
+      }
+    }
+    const frame=[!!s.driveway,x,y,s.heading,s.bearing,s.flying,s.driving,!!g,s.height<10].join('/');
     if(complete && previous===frame) return false;
     previous=complete ? frame : undefined;
     let nearest=Infinity;
@@ -133,6 +150,7 @@ export function createSurround(root) {
 
       c.lineJoin=c.lineCap='round';
       for(const f of paint) {
+        if(s.driveway && k!==1)continue;
         const {kind,path}=f;
         c.save();
         c.translate(f.ox-x,f.oy-y);

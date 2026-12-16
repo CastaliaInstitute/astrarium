@@ -19,13 +19,13 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=430';
+import { createReality } from './saucer-reality.js?v=432';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=427';
 import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=432';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -2581,7 +2581,9 @@ async function start() {
         const tangent = steerTo.copy(courseTarget).addScaledVector(outward,-outward.dot(courseTarget));
         bearing = Math.atan2(tangent.dot(east),-tangent.dot(south));
       }
-      reality.update({ roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+      const driveway = detail?.woodland && detail.group.visible &&
+        Math.hypot(x-detail.group.position.x,z-detail.group.position.z)<98 ? detail : null;
+      reality.update({ driveway, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
         latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
@@ -2789,7 +2791,9 @@ async function start() {
   if (hasLaunchSite) {
     activateEarth(fromLat, fromLon, Number.isFinite(bearing) ? bearing % 360 : 180);
   } else if (drivewayStart) {
-    activateEarth(monumentDriveway.latitude, monumentDriveway.longitude, monumentDriveway.bearing);
+    // Leave the raster anchor fixed; park lengthwise on the open gravel.
+    const bayOffset = 15.5 / (earthRadius * radians * Math.cos(monumentDriveway.latitude * radians));
+    activateEarth(monumentDriveway.latitude, monumentDriveway.longitude + bayOffset, 82);
   } else activateEarth(defaultSite.latitude, defaultSite.longitude);
   const transferredAltitude = parseFloat(route.get('msl'));
   if (route.get('driving') === '1') {

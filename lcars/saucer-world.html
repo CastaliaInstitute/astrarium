@@ -546,5 +546,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
 </main>
-<script type="module" src="./saucer-world.js?v=430"></script>
+<script>
+if (new URLSearchParams(location.search).get('site') === 'monument') {
+  for (const file of ['dem.tif','aerial.jpg','woodland.png']) {
+    const link=document.createElement('link');
+    link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
+    link.href='./earth-landing/monument/'+file;
+    document.head.append(link);
+  }
+}
+</script>
+<script type="module" src="./saucer-world.js?v=432"></script>
 </body></html>

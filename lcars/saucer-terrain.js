@@ -1,4 +1,4 @@
-import { addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js';
+import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=432';
 import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 
@@ -87,11 +87,24 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
     return Number.isFinite(value) ? value - elevation - (x * x + z * z) / (2 * planetRadius) : NaN;
   }
 
-  const size = 256;
+  // Preserve the outer 3/4 at its original spacing. Use one vertex per
+  // source cell in the central quarter with no seams between resolutions.
+  const size = localTerrain?.woodland && Math.min(width, height) >= 1024 ? 448 : 256;
   const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, size, size);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((maxX + minX) / 2, 0, (maxZ + minZ) / 2);
   const vertices = geometry.attributes.position;
+  if (size === 448) {
+    const uv = geometry.attributes.uv;
+    const fraction = i => i <= 96 ? i / 256 : i >= 352 ? 1 - (448 - i) / 256 : .375 + (i - 96) / 1024;
+    geometry.userData.cellAt = t => t <= .375 ? t * 256 : t >= .625 ? 448 - (1 - t) * 256 : 96 + (t - .375) * 1024;
+    for (let i = 0; i < vertices.count; i++) {
+      const u = fraction(i % (size + 1)), v = fraction(Math.floor(i / (size + 1)));
+      vertices.setX(i, THREE.MathUtils.lerp(minX, maxX, u));
+      vertices.setZ(i, THREE.MathUtils.lerp(minZ, maxZ, v));
+      uv.setXY(i, u, 1 - v);
+    }
+  }
   for (let index = 0; index < vertices.count; index++) {
     const value = ground(THREE.MathUtils.clamp(vertices.getX(index), minX, maxX),
       THREE.MathUtils.clamp(vertices.getZ(index), minZ, maxZ));
@@ -106,6 +119,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   if (texture) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.flipY = false;
+    if (localTerrain?.woodland) texture.anisotropy = 8;
     texture.needsUpdate = true;
     const uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -116,7 +130,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   group.add(new THREE.Mesh(geometry, localTerrain?.woodland ? drivewaySurface(surface) : surface));
   if (localTerrain?.woodland) {
     const { x, z } = drivewayDetail;
-    const apron = new THREE.PlaneGeometry(x * 2, z * 2, 120, 100).rotateX(-Math.PI / 2);
+    const apron = new THREE.PlaneGeometry(x * 2, z * 2, 144, 164).rotateX(-Math.PI / 2);
     const points = apron.attributes.position, uv = apron.attributes.uv;
     for (let i = 0; i < points.count; i++) {
       const east = points.getX(i), south = points.getZ(i);
@@ -138,7 +152,7 @@ export async function loadLandingTerrain(site, signal, localTerrain) {
   if (localTerrain?.woodland) addDrivewayStructure(group, contactHeight);
   cover?.close();
   return {
-    group, apron: apronDetail, ground: contactHeight, elevation, aerial: !!aerial, trees,
+    group, footprints: localTerrain?.woodland ? roofs : null, apron: apronDetail, ground: contactHeight, elevation, aerial: !!aerial, trees,
     map: aerial ? { image: aerial, west, south, east, north } : null,
     dispose() {
       group.traverse(part => {
@@ -157,8 +171,10 @@ export function createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ) {
   const { widthSegments: xSegments, heightSegments: zSegments } = geometry.parameters;
   return (x, z) => {
     if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
-    const u = (x - minX) / (maxX - minX) * xSegments;
-    const v = (z - minZ) / (maxZ - minZ) * zSegments;
+    const tx = (x - minX) / (maxX - minX), tz = (z - minZ) / (maxZ - minZ);
+    const cellAt = geometry.userData.cellAt;
+    const u = cellAt ? cellAt(tx) : tx * xSegments;
+    const v = cellAt ? cellAt(tz) : tz * zSegments;
     const col = Math.min(Math.floor(u), xSegments - 1), row = Math.min(Math.floor(v), zSegments - 1);
     const du = u - col, dv = v - row;
     const i = row * (xSegments + 1) + col;
@@ -187,7 +203,7 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland) {
     for (let col = minX + 8; col < maxX - 8; col += spacing) {
       const x = col + (random() - .5) * spacing * .66, z = row + (random() - .5) * spacing * .66;
       const distance = Math.hypot(x, z);
-      if (woodland && x > -29 && x < -8 && z > -.8 && z < 14) continue;
+      if (woodland && insideDriveway(x,z)) continue;
       if (distance < (woodland ? 10 : 22) || (distance > (woodland ? 160 : 360) && random() > (woodland ? .092 : .47))) continue;
       const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
         Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
