@@ -1,0 +1,41 @@
+#world>.astrolabeMirror,.astrolabeZoom .astrolabeMirror{
+  display:grid;justify-items:center;gap:4px;padding:0;border:none;
+  color:#d6faf5;background:none;font:550 11px system-ui;cursor:zoom-in;
+}
+#world>.astrolabeMirror{
+  --face:min(17vw,25dvh,208px);
+  position:absolute;z-index:2;width:var(--face);
+  filter:drop-shadow(0 3px 8px #0007);
+}
+#world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=warp]{left:calc(var(--display-left) + 12px)}
+#world .astrolabeMirror[data-station=navigation],#world .astrolabeMirror[data-station=science]{right:calc(var(--display-right) + 12px)}
+#world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 50px)}
+#world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 56px)}
+#world .astrolabeMirror canvas,.astrolabeZoom canvas{
+  display:block;aspect-ratio:1;width:100%;height:auto;box-sizing:border-box;
+  border-radius:50%;background:#081326;box-shadow:0 0 0 2px #63808e,0 4px 12px #03081199;
+}
+.astrolabeMirror span{padding:2px 7px;background:#071826e8;border-radius:10px}
+.astrolabeZoom{
+  background:none;border:none;padding:8px;color:white;overflow:visible;
+  width:min(466px,90vw,85dvh);max-width:none;max-height:none;
+}
+.astrolabeZoom::backdrop{background:#010911d9;backdrop-filter:blur(6px)}
+.astrolabeZoom .astrolabeMirror{width:100%;cursor:zoom-out}
+#world:has(>.astrolabeMirror) #surroundMap:not([hidden]){bottom:auto;top:50%;transform:translateY(-50%);width:min(14vw,17dvh)}
+#world:has(>.astrolabeMirror) #atlasDock{bottom:calc(55px + env(safe-area-inset-bottom))}
+@media(max-width:800px),(max-height:540px){
+  #world>.astrolabeMirror{--face:clamp(48px,min(17vw,18dvh),96px)}
+  #world>.astrolabeMirror span{position:absolute;bottom:0;font-size:9px}
+  #world>.astrolabeMirror[data-source=preview] span{display:none}
+  #world:has(>.astrolabeMirror) #surroundMap:not([hidden]){display:none}
+}
+@media(max-width:650px){
+  #world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 136px)}
+  #world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 158px)}
+  #world #atlasStatus:not(:empty){max-height:44px}
+}
+@media(max-height:540px){
+  #world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 46px)}
+  #world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 54px)}
+}

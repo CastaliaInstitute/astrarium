@@ -170,6 +170,7 @@ async function start() {
   const navigationDisplay = fitScreen(helmDisplays.navigation);
   const drawNavigation = createMapPainter(navigationDisplay.screen);
   const drawDiveNavigation = createDiveNavigation(navigationDisplay.screen);
+  let lastMirrorMap=0
   const webMap = $('miniMapCanvas');
   const drawWebMap = !projectionMode && createMapPainter(webMap);
   const drawDiveMiniMap = !projectionMode && createDiveNavigation(webMap);
@@ -3389,14 +3390,16 @@ async function start() {
       updateTouchPilot();
       updateWaterControls();
     }
-    if (navigationDrawer.open || cabin.visible) {
+    const mirrorMap=!projectionMode && now-lastMirrorMap>500
+    if(mirrorMap)lastMirrorMap=now
+    if (navigationDrawer.open || cabin.visible || mirrorMap) {
       const mapState = layer === 'earth' ? {
         layer, latitude: latitude / radians, longitude: longitude / radians, altitude,
         heading: Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)),
         earthTarget: course?.type === 'earth' ? course : null, aerialMap: detail?.map
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === 'earth' && medium === 'water' && diveNavigation && { ...mapState, ...diveNavigation };
-      if (!projectionMode && navigationDrawer.open) {
+      if (!projectionMode && (navigationDrawer.open || mirrorMap)) {
         if (dive) drawDiveMiniMap(dive);
         $('miniMapCaption').textContent = dive ? 'Underwater route · ' + dive.phase : drawWebMap(mapState);
       }
