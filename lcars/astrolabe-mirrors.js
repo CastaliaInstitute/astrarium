@@ -86,7 +86,41 @@ for(const [station,details] of Object.entries(stations)){
   const enlarged=mirror.cloneNode(true)
   enlarged.setAttribute('aria-label','Close enlarged Astrolabe')
   dialog.append(enlarged)
-  mirror.onclick=()=>{dialog.showModal();copy()}
+  const summary=drawer.querySelector(':scope > summary')
+  const label=summary.getAttribute('aria-label')
+  mirror.setAttribute('aria-label',label)
+  mirror.setAttribute('aria-controls',drawer.id)
+  mirror.title=label
+  const tools=document.createElement('div')
+  tools.className='dialTools'
+  const zoom=document.createElement('button')
+  zoom.type='button'
+  zoom.textContent='⤢'
+  zoom.title='Enlarge '+details[0]+' Astrolabe'
+  zoom.setAttribute('aria-label',zoom.title)
+  zoom.onclick=()=>{dialog.showModal();copy()}
+  const close=document.createElement('button')
+  close.type='button'
+  close.textContent='×'
+  close.title='Close '+label
+  close.setAttribute('aria-label',close.title)
+  tools.append(label,zoom,close)
+  drawer.append(tools)
+  drawer.classList.add('dialControlled')
+  function syncDrawer(){
+    mirror.setAttribute('aria-expanded',String(drawer.open))
+    if(!drawer.open && (tools.contains(document.activeElement)||document.activeElement===summary))mirror.focus({preventScroll:true})
+  }
+  mirror.onclick=()=>{
+    drawer.open=!drawer.open
+    if(drawer.open)close.focus({preventScroll:true})
+  }
+  close.onclick=()=>{
+    drawer.open=false
+    mirror.focus({preventScroll:true})
+  }
+  drawer.addEventListener('toggle',syncDrawer)
+  syncDrawer()
   dialog.onclick=()=>dialog.close()
   function copy(){
     if(!dialog.open)return

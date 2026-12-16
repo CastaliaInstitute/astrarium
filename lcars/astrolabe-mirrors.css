@@ -39,3 +39,25 @@
   #world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 46px)}
   #world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 54px)}
 }
+
+#world>.astrolabeMirror{cursor:pointer}
+#world>.astrolabeMirror:is(:hover,:focus-visible) canvas{box-shadow:0 0 0 3px #88e9dc,0 0 18px #60d7ff66}
+#world .ship-display.dialControlled>.display-handle{display:none}
+#world .ship-display[open]>.dialTools{
+  position:fixed;display:flex;align-items:center;gap:5px;
+  color:#e2f6ff;background:#081b2df5;border-radius:10px;
+  padding:0 2px 0 12px;font:600 13px system-ui;height:var(--handle-height);
+}
+#world .front>.dialTools{top:var(--dock)}
+#world .rear>.dialTools{bottom:var(--dock)}
+#world .port>.dialTools{left:var(--edge)}
+#world .starboard>.dialTools{right:var(--edge)}
+#world .dialTools button{
+  min-height:0;width:36px;height:36px;padding:0;border:0;
+  font:22px/1 system-ui;cursor:pointer;background:transparent;
+}
+#world .dialTools button:hover{background:#25435c}
+#world:has(>.astrolabeMirror) #realityHud:not([hidden]){top:var(--display-top)}
+@media(min-width:651px) and (min-height:541px){
+ #world .astrolabeMirror:is([data-station=flight],[data-station=navigation]){top:calc(var(--display-top) + 12px)}
+}
