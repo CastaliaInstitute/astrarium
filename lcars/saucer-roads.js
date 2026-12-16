@@ -28,6 +28,17 @@ function continuation(edge,links,scale) {
   for(const e of links) {
     if(e===edge)continue;
     if(Math.hypot(edge.u-e.x,edge.v-e.y)*scale>.65) {
+      // A driveway can end midway along a simplified street segment.
+      // Split only at the terminus, at the same level, and follow its legal direction.
+      if(e.level===edge.level && e.name!==edge.name) {
+        const t=project(e,edge.u,edge.v);
+        const dot=edge.dx*e.dx+edge.dy*e.dy;
+        if(t*scale>.65 && (e.length-t)*scale>.65 && dot>-.35 &&
+           Math.hypot(e.x+e.dx*t-edge.u,e.y+e.dy*t-edge.v)*scale<.65 && dot>score){
+          best={...e,x:e.x+e.dx*t,y:e.y+e.dy*t,length:e.length-t};
+          score=dot;
+        }
+      }
       // Adjacent vector tiles may clip the same way at different positions.
       if(e.name!==edge.name || e.level!==edge.level || e.dx*edge.dx+e.dy*edge.dy<.98)continue;
       const t=project(e,edge.u,edge.v);

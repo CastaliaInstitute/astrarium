@@ -1,4 +1,4 @@
-import { createSurround } from './saucer-surround.js?v=432';
+import { createSurround } from './saucer-surround.js?v=436';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -62,20 +62,21 @@ function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor) 
 }
 
 // Heading-up terrain overlay. Sample the same surface used by the chase camera.
-function survey(scene, floor, surround) {
+function survey(scene, floor, surround, compactGpu) {
   const texture = document.createElement('canvas');
-  texture.width = texture.height = 1024;
-  const g = texture.getContext('2d');
-  g.translate(512,512);
-  g.scale(10,10);
+  const size=compactGpu ? 512 : 1024;
+  texture.width=texture.height=size;
+  const g=texture.getContext('2d',{willReadFrequently:compactGpu});
+  g.translate(size/2,size/2);
+  g.scale(size/102.4,size/102.4);
   const wash = g.createRadialGradient(0,0,4,0,0,50);
   wash.addColorStop(0,'rgba(144,160,174,.98)');
   wash.addColorStop(.6,'rgba(125,143,158,.93)');
   wash.addColorStop(1,'rgba(100,130,150,0)');
   g.fillStyle = wash;
   g.fillRect(-51,-51,102,102);
-  const blank=g.createImageData(1024,1024);
-  const base=g.getImageData(0,0,1024,1024);
+  const blank=g.createImageData(size,size);
+  const base=g.getImageData(0,0,size,size);
   g.clearRect(-52,-52,104,104);
   g.lineWidth=.07;
   g.strokeStyle='#ddf7ff55';
@@ -96,9 +97,17 @@ function survey(scene, floor, surround) {
     g.beginPath(); g.arc(0,0,19,i*Math.PI/2-.5,i*Math.PI/2+.5); g.stroke();
   }
   const marks=document.createElement('canvas');
-  marks.width=marks.height=1024;
+  marks.width=marks.height=size;
   marks.getContext('2d').drawImage(texture,0,0);
-  const map=new THREE.CanvasTexture(texture);
+  // A moving drive map changes every few frames. Avoid transferring a new
+  // full-size GPU-backed canvas and generating mipmaps on mobile WebKit.
+  const pixels=compactGpu ? new Uint8Array(size*size*4) : null;
+  const map=compactGpu ? new THREE.DataTexture(pixels,size,size) : new THREE.CanvasTexture(texture);
+  if(compactGpu){
+    map.minFilter=map.magFilter=THREE.LinearFilter;
+    map.flipY=true;
+    map.generateMipmaps=false;
+  }
   map.colorSpace=THREE.SRGBColorSpace;
   const geo=new THREE.PlaneGeometry(102.4,102.4,24,24);
   const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,transparent:true,
@@ -117,6 +126,7 @@ function survey(scene, floor, surround) {
       const changed=surround.update(s,mesh.visible?g:null,s.driveway?blank:base);
       if(mesh.visible && changed!==false) {
         g.drawImage(marks,-51.2,-51.2,102.4,102.4);
+        if(pixels)pixels.set(g.getImageData(0,0,size,size).data);
         map.needsUpdate=true;
       }
       refresh=0;
@@ -137,10 +147,10 @@ function survey(scene, floor, surround) {
   }};
 }
 
-export function createReality(scene, camera, root, floor) {
+export function createReality(scene, camera, root, floor, compactGpu=false) {
   const ribbon = trajectory();
   const surround=createSurround(root);
-  const terrain=survey(scene,floor,surround);
+  const terrain=survey(scene,floor,surround,compactGpu);
   const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
   const key=new THREE.DirectionalLight(0xfff6e5,2);
   fill.visible=key.visible=false;
@@ -256,6 +266,16 @@ export function createReality(scene, camera, root, floor) {
   function update(s) {
     if(s.cockpit) {
       if(active) hide();
+      // Keep the road visible through the windscreen after sunset.
+      fill.visible=key.visible=s.driving;
+      if(s.driving){
+        const night=1-clamp(s.sun/2.4,0,1);
+        fill.intensity=.95*night;
+        key.intensity=1.7*night;
+        key.target.position.copy(s.origin);
+        key.position.set(s.origin.x-28*Math.sin(s.heading),s.origin.y+24,
+          s.origin.z+28*Math.cos(s.heading));
+      }
       instruments(s,false);
       return;
     }
@@ -285,6 +305,9 @@ export function createReality(scene, camera, root, floor) {
     const angle = (drivewayParked && !overhead ? Math.PI : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
     desired.set(-Math.sin(angle)*Math.cos(elevation), Math.sin(elevation),
       Math.cos(angle)*Math.cos(elevation)).multiplyScalar(distance);
+    // Keep the drive camera above the trees and out of the roof line, even
+    // when a parked inspection or a touch drag left the view near ground level.
+    if(driving && !overhead)desired.y=Math.max(desired.y,24);
     const alpha = 1 - Math.exp(-dt * 5);
     if (!active) {
       offset.copy(desired);
@@ -302,6 +325,7 @@ export function createReality(scene, camera, root, floor) {
         19+range*Math.cos(az)*Math.cos(el));
     }
     offset.lerp(desired, alpha);
+    if(driving)offset.y=Math.max(offset.y,20);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
     if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
