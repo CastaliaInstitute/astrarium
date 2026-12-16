@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
-<link rel="stylesheet" href="./saucer-displays.css?v=3">
+<link rel="stylesheet" href="./saucer-displays.css?v=440">
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
@@ -84,7 +84,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   bottom:auto;left:auto;transform:none;justify-items:end
 }
 .terrain-credit{
-  position:absolute;top:max(3px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));z-index:2
+  position:absolute;top:calc(var(--display-top) + 52px);left:var(--display-left);z-index:2
 }
 .terrain-credit button{
   display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;
@@ -92,7 +92,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 }
 .terrain-credit button:hover,.terrain-credit button:focus-visible{background:#18334b}
 #terrainSources{
-  position:fixed;inset:max(40px,env(safe-area-inset-top)) auto auto max(8px,env(safe-area-inset-left));
+  position:fixed;inset:calc(var(--display-top) + 88px) auto auto max(8px,env(safe-area-inset-left));
   width:min(310px,calc(100vw - 52px));margin:0;padding:14px 16px;border:1px solid #587187;
   border-radius:12px;background:#081b2bf5;color:#eef8ff;font:14px/1.6 system-ui
 }
@@ -145,7 +145,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
-</style><link rel="stylesheet" href="./saucer-reality.css?v=430">
+</style><link rel="stylesheet" href="./saucer-reality.css?v=440">
 </head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>

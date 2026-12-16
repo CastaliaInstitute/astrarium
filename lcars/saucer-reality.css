@@ -1,30 +1,40 @@
 #realityHud:not([hidden]) {
-  position:absolute;z-index:2;top:calc(32px + env(safe-area-inset-top));left:50%;
-  transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;
-  background:rgba(6,21,33,.88);color:#f3faff;border:1px solid #b4e4ff42;
-  border-radius:14px;padding:10px 0;box-shadow:0 6px 22px #00152833;
-  font:500 14px/1.25 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;
+  position:absolute;z-index:2;top:var(--display-top);
+  left:var(--display-left);right:var(--display-right);margin:auto;
+  display:flex;align-items:center;pointer-events:none;box-sizing:border-box;
+  width:max-content;min-height:48px;
+  max-width:calc(100% - var(--display-left) - var(--display-right) - 2 * var(--handle-width) - 10px);
+  background:rgba(6,21,33,.91);color:#f3faff;border:1px solid #b4e4ff42;
+  border-radius:12px;padding:6px 0;box-shadow:0 6px 22px #00152833;
+  font:500 14px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-#realityHud div {padding:0 17px}
-#realityHud div+div {border-left:1px solid #bcdeed38}
-#realityHud small {color:#9deaff;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:1.3px}
-#realityHud strong {display:block;font-weight:540;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
-#realityHud b {font-size:26px;font-weight:550}
+#realityHud > div {padding:0 clamp(6px,1.2vw,17px);flex:none}
+#realityHud > div+div {border-left:1px solid #bcdeed38}
+#realityHud small {display:block;color:#9deaff;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:1px}
+#realityHud strong {display:block;font-weight:540;font-size:clamp(13px,1.5vw,19px)}
+#realityHud b {font-size:clamp(26px,3vw,38px);font-weight:550;line-height:1}
+#realityHud > div:first-child {display:flex;align-items:baseline;gap:4px}
+#realityHud > div:last-of-type {min-width:0;flex:1 1 auto}
+#realityHud > div:last-of-type small {color:#66e6be;overflow:hidden;text-overflow:ellipsis}
+#realityHud > div:last-of-type strong {
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;overflow-wrap:anywhere;white-space:normal;max-width:26vw;
+}
 #world.reality-active #hotasStatus {bottom:3% !important;max-width:65% !important}
 @media(max-width:720px){
-  #realityHud div {padding:0 7px}
-  #realityHud small {font-size:9px;letter-spacing:.4px}
-  #realityHud strong {font-size:12px}
-  #realityHud b {font-size:19px}
+  #realityHud:not([hidden]) {width:400px;padding:4px 0}
+  #realityHud > div {padding:0 clamp(4px,1.45vw,9px)}
+  #realityHud small {font-size:9px;letter-spacing:.2px}
+  #realityHud > div:first-child {display:block;text-align:center}
+  #realityHud > div:last-of-type strong {max-width:none;font-size:12px}
 }
-#realityHud b {font-size:clamp(26px,3.5vw,44px);line-height:1}
-#realityHud strong {font-size:clamp(13px,1.5vw,19px)}
-#realityHud div:last-child small {color:#66e6be}
-@media(max-width:600px){
-  #realityHud:not([hidden]) {top:calc(86px + env(safe-area-inset-top));max-width:98vw}
-  #realityHud div {padding:0 5px;min-width:0}
+@media(max-width:370px){
+  #realityHud > div {padding:0 4px}
   #realityHud small {font-size:8px;letter-spacing:0}
-  #realityHud strong {max-width:22vw}
+  #realityHud b {font-size:22px}
+  #realityHud > div:nth-child(2) small {font-size:0}
+  #realityHud > div:nth-child(2) small::before {content:"AGL";font-size:8px}
+  #realityHud strong,#realityHud > div:last-of-type strong {font-size:11px}
 }
 #surroundMap:not([hidden]) {
  position:absolute;z-index:2;right:18px;bottom:102px;width:clamp(150px,16vw,235px);
@@ -52,7 +62,6 @@
 #realityHud .flightData strong {font-size:15px}
 #realityHud .flightData svg {width:64px;height:64px}
 #realityHud .flightData i {display:block;margin-top:4px;height:3px;background:linear-gradient(90deg,#68edc2 var(--power),#456170 var(--power))}
-#realityHud:not([hidden]) {transform:none;left:0;right:0;margin:auto;width:max-content}
 #realityHud .flightData {bottom:calc(28px + env(safe-area-inset-bottom))}
 @media(max-width:720px),(max-height:560px) {
   #realityHud .flightData:not([hidden]) {gap:4px;padding:3px 8px;bottom:10px}
@@ -61,7 +70,6 @@
   #realityHud .flightData svg {width:46px;height:46px}
 }
 @media(max-height:500px) {
-  #realityHud:not([hidden]) {top:8px}
   #world #realityHud .headingTape {width:260px}
 }
 #world:has(#realityHud:not([hidden])) #touchTelemetry {display:none}
@@ -71,7 +79,6 @@
 @media(max-height:559px) {
   #world #surroundMap:not([hidden]) {bottom:auto;top:90px;width:92px}
   #world #surroundMap a {font-size:7px}
-  #world #realityHud:not([hidden]) {top:24px;padding:5px 0}
   #world #realityHud b {font-size:24px}
 }
 @media(max-height:420px) and (min-width:600px) {
@@ -102,6 +109,3 @@
 #roadPlanner summary {cursor:pointer;font-weight:600}
 #roadPlanner ol {max-height:120px;overflow:auto;padding-left:28px}
 #roadPlanner li {margin:5px 0}
-@media(max-width:600px) {
-  #realityHud div:last-of-type strong {white-space:normal;overflow-wrap:anywhere;max-width:26vw;max-height:3.75em}
-}
