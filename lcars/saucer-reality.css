@@ -26,3 +26,15 @@
   #realityHud small {font-size:8px;letter-spacing:0}
   #realityHud strong {max-width:22vw}
 }
+#surroundMap:not([hidden]) {
+ position:absolute;z-index:2;right:18px;bottom:102px;width:clamp(150px,16vw,235px);
+ display:grid;justify-items:center;gap:6px;padding:9px;border-radius:20px;
+ background:#081b2df2;color:white;border:1px solid #c8edff40;
+ font:600 13px system-ui;box-shadow:0 5px 22px #00152533;
+}
+#world #surroundMap canvas {display:block;position:static;width:100%;height:auto;aspect-ratio:1;border-radius:50%}
+#surroundMap a {font:10px system-ui;color:#c0d8e9}
+@media(max-width:700px),(max-height:530px){
+ #surroundMap:not([hidden]){right:6px;bottom:88px;width:112px;padding:5px;gap:3px;font-size:11px}
+ #surroundMap a{font-size:8px}
+}

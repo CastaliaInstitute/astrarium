@@ -1,3 +1,4 @@
+import { createSurround } from './saucer-surround.js?v=422';
 import * as THREE from './vendor/three.module.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -61,18 +62,20 @@ function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor) 
 }
 
 // Heading-up terrain overlay. Sample the same surface used by the chase camera.
-function survey(scene, floor) {
+function survey(scene, floor, surround) {
   const texture = document.createElement('canvas');
   texture.width = texture.height = 1024;
   const g = texture.getContext('2d');
   g.translate(512,512);
   g.scale(10,10);
   const wash = g.createRadialGradient(0,0,4,0,0,50);
-  wash.addColorStop(0,'rgba(150,174,190,.53)');
-  wash.addColorStop(.6,'rgba(125,151,170,.34)');
+  wash.addColorStop(0,'rgba(144,160,174,.98)');
+  wash.addColorStop(.6,'rgba(125,143,158,.93)');
   wash.addColorStop(1,'rgba(100,130,150,0)');
   g.fillStyle = wash;
   g.fillRect(-51,-51,102,102);
+  const base=g.getImageData(0,0,1024,1024);
+  g.clearRect(-52,-52,104,104);
   g.lineWidth=.07;
   g.strokeStyle='#ddf7ff55';
   for(let i=-40;i<=40;i+=10) {
@@ -91,6 +94,9 @@ function survey(scene, floor) {
   for(let i=0;i<4;i++) {
     g.beginPath(); g.arc(0,0,19,i*Math.PI/2-.5,i*Math.PI/2+.5); g.stroke();
   }
+  const marks=document.createElement('canvas');
+  marks.width=marks.height=1024;
+  marks.getContext('2d').drawImage(texture,0,0);
   const map=new THREE.CanvasTexture(texture);
   map.colorSpace=THREE.SRGBColorSpace;
   const geo=new THREE.PlaneGeometry(102.4,102.4,24,24);
@@ -101,9 +107,19 @@ function survey(scene, floor) {
   mesh.visible=false;
   scene.add(mesh);
   const pos=geo.attributes.position, uv=geo.attributes.uv;
-  let elapsed=1;
+  let elapsed=1, refresh=1;
   return {mesh,update(s) {
     mesh.visible=s.height<65;
+    refresh+=s.dt;
+    if(s.height>450 || s.speed>100) surround.hide();
+    else if(refresh>.18) {
+      const changed=surround.update(s,mesh.visible?g:null,base);
+      if(mesh.visible && changed!==false) {
+        g.drawImage(marks,-51.2,-51.2,102.4,102.4);
+        map.needsUpdate=true;
+      }
+      refresh=0;
+    }
     if(!mesh.visible) {elapsed=1;return;}
     mesh.material.opacity=1-smoothstep(s.height,25,65);
     elapsed+=s.dt;
@@ -122,7 +138,8 @@ function survey(scene, floor) {
 
 export function createReality(scene, camera, root, floor) {
   const ribbon = trajectory();
-  const terrain=survey(scene,floor);
+  const surround=createSurround(root);
+  const terrain=survey(scene,floor,surround);
   const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
   const key=new THREE.DirectionalLight(0xfff6e5,2);
   fill.visible=key.visible=false;
@@ -141,6 +158,7 @@ export function createReality(scene, camera, root, floor) {
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
   let active = false, manual = null, automatic = false, guide = true;
   function hide() {
+    surround.hide();
     panel.hidden = true;
     active = ribbon.visible = fill.visible = key.visible = terrain.mesh.visible = false;
     root.classList.remove('reality-active');
@@ -161,7 +179,7 @@ export function createReality(scene, camera, root, floor) {
     key.target.position.copy(origin);
     key.position.set(origin.x+32,origin.y+47,origin.z+22);
     if(guide) terrain.update(s);
-    else terrain.mesh.visible=false;
+    else {terrain.mesh.visible=false;surround.hide();}
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
     const distance = (overhead ? 70 : 54 + 12 * air + 35 * fast) * Math.max(.85, zoom) *
