@@ -3,7 +3,7 @@ import { balanceLayers } from './imagery-balance.js?v=1';
 import { buildBlocks, releaseBlocks, streetData } from './piazza-blocks.js?v=origins-1';
 import { landscapeImage } from '/lcars/landscape-cache.js';
 import * as THREE from '/lcars/vendor/three.module.js';
-import { createNautilusEscort } from './nautilus-escort.js?v=mounds-1';
+import { createNautilusEscort } from './nautilus-escort.js?v=reality-444';
 import { elevationSampler, regionalElevationSampler } from './earth-elevation.js?v=slices-1';
 import { localWorldImagery, inspectionImagery } from './earth-imagery.js?v=slices-1';
 import { createStreamTerrain } from '/lcars/saucer-stream-terrain.js?v=void-1';
@@ -1133,6 +1133,12 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     if (simulator) pin.visible = ring.visible = false;
     renderSpace(renderer, up);
     pin.visible = ring.visible = visible;
+    if (escort) {
+      const {ship,direction}=escort.pose;
+      return {point:ship.position, metres:radiusMetres,
+        height:(ship.position.length()-1)*radiusMetres,
+        heading:Math.atan2(direction.dot(east),direction.dot(north))};
+    }
   }
 
   function worldPose(eye, aim) {
@@ -1295,6 +1301,13 @@ export function createEarthApproach(onTextureReady, onLocalImagery) {
     renderSpace(renderer, aim, (eye.length() - terrainRadius) * .85,
       point => groundRadius(point) + clearance / 3, forward, weight ? { ...departure, weight } : null);
     pin.visible = ring.visible = true;
+    if (escort && flight.onPose) {
+      const {ship,direction}=escort.pose;
+      const point=ship.position;
+      const {east,north}=frame(coordinates(point.clone().normalize()));
+      flight.onPose(point,radiusMetres,(point.length()-groundRadius(point))*radiusMetres,
+        Math.atan2(direction.dot(east),direction.dot(north)));
+    }
     return progress;
   }
 

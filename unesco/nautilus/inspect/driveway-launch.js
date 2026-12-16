@@ -48,6 +48,8 @@ export async function createDrivewayLaunch(rasters, useHomeBackup = false) {
   const { ship, setPaint, setUnderway, updateLandingGear } = createAluminumSaucer();
   setPaint(unescoLivery);
   ship.scale.set(hullMetresPerUnit * hullLengthScale, hullMetresPerUnit, hullMetresPerUnit);
+  const displayScale = .21;
+  ship.scale.multiplyScalar(displayScale);
   const side = new THREE.Vector3(-forward.z, 0, forward.x);
   ship.rotation.y = Math.atan2(-forward.z, forward.x);
   scene.add(ship);
@@ -59,13 +61,13 @@ export async function createDrivewayLaunch(rasters, useHomeBackup = false) {
     const lift = THREE.MathUtils.smoothstep(elapsed, liftOff, duration);
     const departure = THREE.MathUtils.smoothstep(elapsed, 4, duration);
     ship.position.copy(forward).multiplyScalar(58 * departure);
-    ship.position.y = ground + wheelClearance * hullMetresPerUnit + 219 * lift + 14 * departure;
+    ship.position.y = ground + wheelClearance * ship.scale.y + 219 * lift + 14 * departure;
     setUnderway(elapsed > liftOff);
     updateLandingGear(elapsed < 3.1);
     camera.aspect = aspect;
-    camera.position.copy(ship.position).addScaledVector(side, 15 + 15 * departure)
-      .addScaledVector(forward, -15 - 29 * departure);
-    camera.position.y += 21 - 5 * lift;
+    camera.position.copy(ship.position).addScaledVector(side, 3 + 27 * departure)
+      .addScaledVector(forward, -23 - 21 * departure);
+    camera.position.y += 16;
     aim.copy(ship.position).addScaledVector(forward, 1.6 + 18 * departure);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
@@ -121,6 +123,8 @@ export async function createDrivewayLaunch(rasters, useHomeBackup = false) {
       positionCamera(aspect, elapsed);
       cullTrees();
       renderer.render(scene, camera);
+      return {position:ship.position, heading:bearing,
+        height:ship.position.y-ground-wheelClearance*ship.scale.y};
     },
     dispose: () => terrain.dispose(),
   };

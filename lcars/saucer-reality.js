@@ -147,14 +147,7 @@ function survey(scene, floor, surround, compactGpu) {
   }};
 }
 
-export function createReality(scene, camera, root, floor, compactGpu=false) {
-  const ribbon = trajectory();
-  const surround=createSurround(root);
-  const terrain=survey(scene,floor,surround,compactGpu);
-  const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
-  const key=new THREE.DirectionalLight(0xfff6e5,2);
-  fill.visible=key.visible=false;
-  scene.add(ribbon,fill,key,key.target);
+export function createRealityHud(root,hasGrid=()=>false) {
   const panel = document.createElement('section');
   panel.id = 'realityHud';
   panel.hidden = true;
@@ -173,7 +166,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
   function syncHud() {
     toggle.textContent=enabled?'HUD on':'HUD off';
     toggle.setAttribute('aria-pressed',String(enabled));
-    if(!enabled) panel.hidden=true;
+    panel.hidden=!enabled || !panel.dataset.ready;
   }
   syncHud();
   toggle.onclick=()=>{
@@ -207,6 +200,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
   const cardinal=['N','NE','E','SE','S','SW','W','NW'];
   let nextHud=0;
   function instruments(s,overhead) {
+    panel.dataset.ready='1';
     panel.hidden=!enabled;
     if(!enabled) return;
     const now=performance.now();
@@ -215,14 +209,14 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     const {heading,speed,height,landing,flying,driving}=s;
     const degrees=heading/rad;
     const relative=s.bearing-heading;
-    const phase=landing?'Landing':flying?'Flight':driving?'Drive':'Parked';
+    const phase=s.phase || (landing?'Landing':flying?'Flight':driving?'Drive':'Parked');
     mode.textContent=phase+(overhead?' · Overhead':'');
     const metres=Math.max(0,height);
     altitude.textContent=metres>=10000?(metres/1000).toFixed(1)+' km':Math.round(metres)+' m';
     speedText.textContent=Math.round(speed*3.6);
     headingText.textContent=String((Math.round(degrees)+360)%360).padStart(3,'0')+'°';
     const arrow=Number.isFinite(relative)?'↑↗→↘↓↙←↖'[(Math.round(relative*4/Math.PI)+8)%8]+' ':'';
-    nav.textContent=s.roadLabel || arrow+(s.navigation || (s.cockpit?'Cockpit':terrain.mesh.visible?'10 m grid':flying?'Free flight':'Exterior'));
+    nav.textContent=s.roadLabel || arrow+(s.navigation || (s.cockpit?'Cockpit':hasGrid()?'10 m grid':flying?'Free flight':'Exterior'));
     ctx.clearRect(0,0,400,38);
     ctx.textAlign='center';
     for(let d=Math.floor(degrees/5)*5-50;d<=degrees+50;d+=5) {
@@ -252,6 +246,18 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     bar.style.setProperty('--power',s.throttle+'%');
   }
 
+  return {panel,instruments};
+}
+
+export function createReality(scene, camera, root, floor, compactGpu=false) {
+  const ribbon = trajectory();
+  const surround=createSurround(root);
+  const terrain=survey(scene,floor,surround,compactGpu);
+  const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
+  const key=new THREE.DirectionalLight(0xfff6e5,2);
+  fill.visible=key.visible=false;
+  scene.add(ribbon,fill,key,key.target);
+  const {panel,instruments}=createRealityHud(root,()=>terrain.mesh.visible);
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
   let active = false, manual = null, automatic = false, guide = true;
   const siteView=new URLSearchParams(location.search).get('view');

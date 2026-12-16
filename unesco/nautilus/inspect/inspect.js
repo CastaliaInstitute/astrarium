@@ -1,3 +1,4 @@
+import {createRealityHud} from '/lcars/saucer-reality.js?v=444';
 import {caveBuffer} from './cave-build.js?v=1';
 import { districts } from './surfaces/districts.js?v=karnak-1';
 import { parks } from './surfaces/parks.js?v=rw-1';
@@ -12,14 +13,38 @@ import { createFossilViewer } from './fossils.js?v=rock-1';
 import * as THREE from '/lcars/vendor/three.module.js';
 import { GLTFLoader } from '/lcars/vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '/lcars/vendor/meshopt-decoder-1.3.0.js';
-import { createEarthApproach } from './earth-approach.js?v=origins-1';
-import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=mounds-1';
+import { createEarthApproach } from './earth-approach.js?v=reality-444';
+import { createNautilusEscort, escortPosition } from './nautilus-escort.js?v=reality-444';
 import { createNavigationMap, flightArc } from './navigation-map.js';
 import { createScienceProjector, projectorFeatures, projectorSurface } from './science-projector.js?v=visible-surfaces-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const simulator = document.body.classList.contains('simulator');
+const realityHud = simulator && $('hudToggle') ? createRealityHud($('world')) : null;
+const lastPoint=new THREE.Vector3();
+let lastScene, lastSample=0;
+function showPose(key,point,metres,height,heading,phase,navigation) {
+  if (!realityHud) return;
+  const now=performance.now(), dt=(now-lastSample)/1000;
+  if(key===lastScene && dt<.06)return;
+  const speed=key===lastScene && dt<1 ? point.distanceTo(lastPoint)*metres/dt : 0;
+  lastScene=key;
+  lastPoint.copy(point);
+  lastSample=now;
+  realityHud.instruments({speed,height,heading,phase,navigation});
+}
+function drawApproach(phase,height){
+  const pose=earth.draw(renderer,camera.aspect,phase,height);
+  if(realityHud && pose)showPose(earth,pose.point,pose.metres,pose.height,pose.heading,
+    'Approach',$('property').textContent || 'UNESCO');
+}
+function drawLaunch(stage,elapsed){
+  const pose=stage.draw(renderer,camera.aspect,elapsed);
+  if(pose) showPose(stage,pose.position,1,pose.height,pose.heading,
+    elapsed<=stage.liftOff?'Parked':'Launch','Home');
+}
+
 const fossils = simulator && createFossilViewer();
 const navigation = simulator ? createNavigationMap($('navigationDrawer')) : null;
 let constructionDates = {};
@@ -2041,14 +2066,14 @@ function render(now) {
       if (launch.waiting && !needsRender) return;
       launch.waiting = true;
       needsRender = false;
-      launch.scene.draw(renderer, camera.aspect, launch.elapsed);
+      drawLaunch(launch.scene,launch.elapsed);
       tourFrameReady();
       return;
     }
     launch.waiting = false;
     if (launch.previous !== null) launch.elapsed += Math.min(.12, (now - launch.previous) / 1000);
     launch.previous = now;
-    launch.scene.draw(renderer, camera.aspect, Math.min(launch.elapsed, launch.scene.duration));
+    drawLaunch(launch.scene,Math.min(launch.elapsed, launch.scene.duration));
     tourFrameReady();
     if (launch.elapsed >= launch.scene.duration) {
       const { from } = launch.scene;
@@ -2061,7 +2086,7 @@ function render(now) {
     return;
   }
   if (!playlist && paused?.launch && paused.loadId === loadId) {
-    paused.launch.scene.draw(renderer, camera.aspect, paused.launch.elapsed);
+    drawLaunch(paused.launch.scene,paused.launch.elapsed);
     tourFrameReady();
     return;
   }
@@ -2087,6 +2112,8 @@ function render(now) {
     const progress = transit.elapsed / transit.duration;
     // Keep presenting the last inspection frame while the departure corridor loads.
     if (progress === 0) return;
+    if(realityHud) transit.onPose ??= (point,m,h,heading)=>
+      showPose(transit,point,m,h,heading,'Flight',transit.destination);
     navigation?.update(earth.drawTransit(renderer, camera.aspect, transit, progress));
     tourFrameReady();
     if (arrivalReady && progress >= 1) {
@@ -2165,7 +2192,7 @@ function render(now) {
     const earthDuration = anchor && !simulator ? 2.8 : 0;
     if (elapsed < earthDuration) {
       status(simulator ? 'Descending toward the site' : 'Approaching the site from Earth orbit');
-      earth.draw(renderer, camera.aspect, elapsed / earthDuration, simulator || animation.arrival ? .003 : 2.15);
+      drawApproach(elapsed / earthDuration, simulator || animation.arrival ? .003 : 2.15);
       tourFrameReady();
       return;
     }
@@ -2195,7 +2222,7 @@ function render(now) {
     if (simulator && holdUntil && earth.ground.visible && earth.ground.material.map) {
       terrainInspection(motion, target, 1 - (holdUntil - now) / terrainDuration());
     } else {
-      earth.draw(renderer, camera.aspect, holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
+      drawApproach(holdUntil ? .55 : 0, simulator ? .00045 : 2.15);
       tourFrameReady();
       needsRender = false;
       return;
@@ -2219,6 +2246,13 @@ function render(now) {
   positionNautilus(camera, target, separation, Boolean(asset || holdUntil || paused?.holdUntil) && (!asset?.userData.specimen || projecting),
     Boolean(asset || (simulator && (pilot || holdUntil) && earth.ground.visible)) && !asset?.userData.specimen && headlights.checked,
     anchor?.blocks ? .16 : asset?.userData.headlightPower, undefined, forward, passage, !asset || anchor?.earthwork || anchor?.park || anchor?.precinct ? .27 : 1);
+  if(realityHud && (asset || anchor)){
+    const {ship,direction}=positionNautilus.pose;
+    const p=ship.visible?ship.position:camera.position, m=flightMetres();
+    const dir=ship.visible?direction:camera.getWorldDirection(new THREE.Vector3());
+    showPose(asset || anchor,p,m,(p.y-pilotFloor(p.x,p.z))*m,Math.atan2(dir.x,-dir.z),
+      pilot?'Pilot':'Tour',$('property').textContent || 'UNESCO');
+  }
   earth.lightTerrain(positionNautilus.fixtures);
   projector?.draw(projecting ? projectorMode : 'off', camera, now);
   if (cityRenderer) {
@@ -2240,7 +2274,7 @@ function render(now) {
 async function prepareDriveway(route, validRoute, shortRoute, prepared) {
   try {
     const scene = prepared ? await prepared :
-      await (await import('./driveway-launch.js?v=home-recovery-1')).createDrivewayLaunch(null, route.useHomeBackup);
+      await (await import('./driveway-launch.js?v=reality-444')).createDrivewayLaunch(null, route.useHomeBackup);
     if (scene.error) throw scene.error;
     if (playlist !== route) {
       scene.dispose();
@@ -2523,7 +2557,7 @@ async function start() {
   // A slow catalog should not keep the already textured launch scene hidden.
   if (prepared) prepared.then(scene => {
     if (scene.error || catalog || !firstFrame) return;
-    scene.draw(renderer, camera.aspect, 0);
+    drawLaunch(scene,0);
     needsRender = false;
     tourFrameReady();
   });

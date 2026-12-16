@@ -136,6 +136,7 @@ export function createNautilusEscort(scene, { globe = false } = {}) {
       beam.scale.set(reach, reach, reach);
     }
   }
+  positionNautilus.pose = {ship,direction};
   positionNautilus.fixtures = fixtures;
   return positionNautilus;
 }

@@ -4,7 +4,7 @@
   <base href="/unesco/nautilus/inspect/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="modulepreload" href="inspect.js?v=navigation-caves-1">
+  <link rel="modulepreload" href="inspect.js?v=reality-444">
   <link rel="modulepreload" href="/lcars/vendor/three.module.js">
   <link rel="modulepreload" href="/lcars/vendor/three.core.js">
   <link rel="preload" as="fetch" crossorigin href="../../catalog.json">
@@ -39,7 +39,7 @@
         openingRaster('driveway/aerial.jpg', 418773),
         openingRaster('/lcars/earth-landing/monument/woodland.png', 39891).catch(() => null),
       ]).catch(() => null);
-      window.departureScene = import('./driveway-launch.js?v=home-recovery-1')
+      window.departureScene = import('./driveway-launch.js?v=reality-444')
         .then(async module => module.createDrivewayLaunch(await rasters))
         .catch(error => ({ error }));
     }
@@ -48,6 +48,14 @@
   <link rel="stylesheet" href="inspect.css?v=unesco-blue">
   <link rel="stylesheet" href="/lcars/saucer-displays.css?v=3">
   <link rel="stylesheet" href="../music/tour.css">
+  <link rel="stylesheet" href="/lcars/saucer-reality.css?v=440">
+  <style>
+    #world #realityHud .headingTape { inset:100% auto auto 50%; cursor:default; }
+    #world #realityHud {z-index:4}
+    #world #realityHud b {font-variant-numeric:tabular-nums}
+    #world #realityHud > div:first-child {flex-direction:column;align-items:center;gap:1px}
+    @media(max-width:480px){#world #realityHud b {font-size:22px}}
+  </style>
 <style>
 #tour-startup:not([hidden]) {
   position:fixed;inset:0;z-index:1;display:grid;place-items:center;text-align:center;
@@ -58,17 +66,11 @@
 #tour-startup h2 { color:white;font:normal clamp(26px,5vw,42px)/1.12 Georgia,serif;margin:0 }
 #tour-startup p { color:#e2f5ff;margin:16px 0 }
 #tour-startup a:not([hidden]) { color:#a8e6ff;display:inline-block;padding:6px }
-.simulator .ship-display { --handle-width:74px; --handle-height:54px }
-.simulator .ship-display > .display-handle {
-  display:flex; flex-direction:column; justify-content:center; align-items:center;
-  gap:2px; padding:3px; font:600 11px/1.15 system-ui,sans-serif;
-}
-.simulator .display-handle::after { display:none }
-.simulator .display-handle svg { width:22px;height:22px }
-@media(max-width:360px) {
-  .simulator .ship-display { --handle-width:62px }
-  .simulator .ship-display > .display-handle { font-size:10px }
-}
+.simulator .ship-display > .display-handle {font-size:0;gap:0}
+.simulator .display-handle::after {display:none}
+.simulator .display-handle svg {flex:none}
+#world #realityHud {pointer-events:none}
+#world #realityHud .headingTape {touch-action:auto}
     .science-specimens figure { margin: .65rem 0; }
     .science-specimens img { display: block; width: 100%; height: auto; max-height: 16rem; object-fit: contain; }
     .science-specimens figcaption { margin-top: .4rem; }
@@ -127,7 +129,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><path d="M12 9v6m-3-3h6"/></svg><span aria-hidden="true">Warp</span>
     </summary>
         <div class="display-panel">
-          <a href="/lcars/saucer-world.html?camera=reality&amp;v=443" style="color:#8be4ff">Reality View</a>
+          <a href="/lcars/saucer-world.html?camera=reality&amp;v=443" style="color:#8be4ff">World Flight</a>
       <button id="next" type="button" disabled>Jump to next modeled stop</button>
           <button id="demo" type="button" disabled>Play inspection demo</button>
           <button id="tour" type="button" disabled>Play modeled route</button>
@@ -138,6 +140,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span aria-hidden="true">Control</span>
     </summary>
         <div class="display-panel">
+          <button type="button" id="hudToggle" aria-label="Reality View HUD">HUD on</button>
           <div id="camera-controls" class="controls">
             <button id="flyby" type="button" disabled>Fly by model</button>
             <button id="pause" type="button" disabled>Hold position</button>
@@ -1532,7 +1535,7 @@
   <figcaption></figcaption>
 </dialog>
 <script src="../route-data.js"></script>
-<script type="module" src="inspect.js?v=navigation-caves-1"></script>
+<script type="module" src="inspect.js?v=reality-444"></script>
 <script src="../music/tour-data.js"></script><script src="../music/tour.js?v=default-sound-2"></script>
 <section id="street-panel" hidden aria-label="Google Street View" style="position:fixed;inset:0;z-index:1000;background:#fff">
   <div style="display:flex;height:48px">
