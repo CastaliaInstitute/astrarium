@@ -83,24 +83,44 @@ export function createSurround(root) {
         if(!data){complete=false;continue;}
         for(const f of data) if(f.maxX>=x-extent && f.minX<=x+extent && f.maxY>=y-extent && f.minY<=y+extent) shapes.push(f);
       }
-    const frame=[x,y,s.heading,s.bearing,!!g,s.height<10].join('/');
+    const frame=[x,y,s.heading,s.bearing,s.flying,s.driving,!!g,s.height<10].join('/');
     if(complete && previous===frame) return false;
     previous=complete ? frame : undefined;
     let nearest=Infinity;
-    const paint=[];
+    const paint=[], caution=new Path2D(), close=new Path2D();
+    // Approximate the plan view in metres: central capsule, engines and port steps.
+    const cos=Math.cos(s.heading),sin=Math.sin(s.heading);
+    function clearance(east,south) {
+      const side=east*cos+south*sin, aft=south*cos-east*sin;
+      const hull=Math.hypot(side,Math.max(0,Math.abs(aft)-8))-6.5;
+      const pods=Math.hypot(Math.abs(side)-5.7,Math.max(0,Math.abs(aft-12)-3.8))-2.1;
+      const steps=!s.flying&&!s.driving ? Math.hypot(Math.max(0,Math.abs(side+8)-2.5),
+        Math.max(0,Math.abs(aft-2)-2.2)) : Infinity;
+      return Math.max(0,Math.min(hull,pods,steps));
+    }
     shapes.sort((a,b)=>layersOrder(a.kind)-layersOrder(b.kind));
     for(const f of shapes) {
-      let gap=Infinity;
       if(f.kind==='building' && s.height<10) {
-        if(probe.isPointInPath(f.path,x-f.ox,y-f.oy,'evenodd')) gap=0;
+        if(probe.isPointInPath(f.path,x-f.ox,y-f.oy,'evenodd')) nearest=0;
         for(const [a,b,c,d] of f.edges) {
-          const dx=c-a,dy=d-b;
-          const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));
-          gap=Math.min(gap,Math.max(0,Math.hypot(x-a-dx*t,y-b-dy*t)*scale-19));
+          const dx=(c-a)*scale,dy=(d-b)*scale,ax=(a-x)*scale,ay=(b-y)*scale;
+          const len=Math.hypot(dx,dy);
+          if(!len) continue;
+          const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(len*len)));
+          if(Math.hypot(ax+dx*t,ay+dy*t)>32) continue;
+          const end=Math.min(1,t+32/len);
+          for(let u=Math.max(0,t-32/len);u<end;u+=.5/len) {
+            const v=Math.min(end,u+.5/len);
+            const gap=clearance(ax+dx*(u+v)/2,ay+dy*(u+v)/2);
+            nearest=Math.min(gap,nearest);
+            if(gap>=12) continue;
+            const path=gap<3?close:caution;
+            path.moveTo(ax+dx*u,ay+dy*u);
+            path.lineTo(ax+dx*v,ay+dy*v);
+          }
         }
-        nearest=Math.min(nearest,gap);
       }
-      paint.push([f,gap]);
+      paint.push(f);
     }
     function draw(c,k) {
       c.save();
@@ -108,7 +128,7 @@ export function createSurround(root) {
       c.scale(scale,scale);
 
       c.lineJoin=c.lineCap='round';
-      for(const [f,gap] of paint) {
+      for(const f of paint) {
         const {kind,path}=f;
         c.save();
         c.translate(f.ox-x,f.oy-y);
@@ -119,15 +139,19 @@ export function createSurround(root) {
         } else if(kind==='tree') {
           c.fillStyle='#649581'; c.beginPath();c.arc(f.minX-f.ox,f.minY-f.oy,2/scale,0,2*Math.PI);c.fill();
         } else {
-          c.fillStyle={building:'#526678',lot:'#bdcbd6',water:'#74bad8',green:'#93b4a4'}[kind];
+          c.fillStyle={building:'#526678',lot:'#bdcbd6',water:'#74bad8',green:'#a3b8b2'}[kind];
           c.fill(path,'evenodd');
           if(kind==='building'||kind==='lot') {
-            c.strokeStyle=gap<3?'#ff483e':gap<12?'#ffb429':'#f4faff';
-            c.lineWidth=(gap<12?2:Math.max(.35,1/k))/scale;c.stroke(path);
+            c.strokeStyle='#f4faff';
+            c.lineWidth=Math.max(.35,1/k)/scale;c.stroke(path);
           }
         }
         c.restore();
       }
+      c.scale(1/scale,1/scale);
+      c.lineWidth=Math.max(.85,3/k);
+      c.strokeStyle='#ffb429';c.stroke(caution);
+      c.strokeStyle='#ff483e';c.stroke(close);
       c.restore();
     }
     if(g) {
@@ -152,9 +176,9 @@ export function createSurround(root) {
     }
     ctx.fillStyle='#00baff';ctx.strokeStyle='white';ctx.lineWidth=4;
     ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(16,18);ctx.lineTo(0,10);ctx.lineTo(-16,18);ctx.closePath();ctx.fill();ctx.stroke();
-    status.textContent=nearest<12?'Building gap ~'+Math.floor(nearest)+' m':
+    status.textContent=nearest<12?'Building gap ~'+Math.round(nearest)+' m':
       !complete?'Partial map':shapes.length?'50 m rings':'No mapped features';
-    status.title='Estimated horizontal gap from a 19 m circle around Nautilus to mapped buildings';
+    status.title='Estimated horizontal gap from the approximate Nautilus outline to mapped buildings';
     status.style.color=nearest<3?'#ff827a':nearest<12?'#ffd17b':'white';
   }
   return {update,hide(){previous=undefined;box.hidden=true;}};
