@@ -19,7 +19,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=423';
+import { createReality } from './saucer-reality.js?v=428';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
@@ -231,6 +231,7 @@ async function start() {
     $('scienceView').textContent = 'Science station';
     if (view !== 'reality') reality.hide();
     realitySelected = view === 'reality';
+    $('hudToggle').hidden = projectionMode || !(realitySelected || view === 'cockpit');
     for (const id of ['realityTop','realityGuide','realityCenter']) $(id).hidden = !realitySelected;
     if (cameraView !== view) {
       releaseYoke();
@@ -2535,13 +2536,14 @@ async function start() {
     wakeHeading.value.set(sight.x, sight.z).normalize();
     wakeAmount.value = afloat ? smooth(speed, .35, surfaceSpeed * .76) * (.2 + .8 * smooth(earthSun.intensity, 0, 1.5)) : 0;
     drawCabinCamera();
-    if (realitySelected && medium === 'air' && !inspectedLandmark) {
+    if ((realitySelected || cameraView === 'cockpit') && !projectionMode && medium === 'air' && !inspectedLandmark && !scienceView) {
       let bearing;
       if (course?.type === 'earth' && !arrived) {
         const tangent = steerTo.copy(courseTarget).addScaledVector(outward,-outward.dot(courseTarget));
         bearing = Math.atan2(tangent.dot(east),-tangent.dot(south));
       }
-      reality.update({ latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
+      reality.update({ cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+        latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
         navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '' });

@@ -38,3 +38,45 @@
  #surroundMap:not([hidden]){right:6px;bottom:88px;width:112px;padding:5px;gap:3px;font-size:11px}
  #surroundMap a{font-size:8px}
 }
+#world #realityHud .headingTape {
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  display:block;width:min(100%,400px);height:auto;border-radius:0 0 14px 14px;
+  background:linear-gradient(90deg,#061521b3,#061521ed 25% 75%,#061521b3);
+}
+#realityHud .flightData:not([hidden]) {
+  position:fixed;display:flex;align-items:center;justify-content:center;gap:12px;
+  left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:40px;
+  background:#061521e6;border:1px solid #b4e4ff42;
+}
+#realityHud .flightData span {min-width:82px;text-align:center}
+#realityHud .flightData strong {font-size:15px}
+#realityHud .flightData svg {width:64px;height:64px}
+#realityHud .flightData i {display:block;margin-top:4px;height:3px;background:linear-gradient(90deg,#68edc2 var(--power),#456170 var(--power))}
+#realityHud:not([hidden]) {transform:none;left:0;right:0;margin:auto;width:max-content}
+#realityHud .flightData {bottom:calc(28px + env(safe-area-inset-bottom))}
+@media(max-width:720px),(max-height:560px) {
+  #realityHud .flightData:not([hidden]) {gap:4px;padding:3px 8px;bottom:10px}
+  #realityHud .flightData span {min-width:64px}
+  #realityHud .flightData strong {font-size:12px}
+  #realityHud .flightData svg {width:46px;height:46px}
+}
+@media(max-height:500px) {
+  #realityHud:not([hidden]) {top:8px}
+  #world #realityHud .headingTape {width:260px}
+}
+#world:has(#realityHud:not([hidden])) #touchTelemetry {display:none}
+@media(max-width:700px) and (min-height:560px) {
+  #world:has(#touchSteeringPad:not([hidden])) #surroundMap {bottom:calc(165px + env(safe-area-inset-bottom))}
+}
+@media(max-height:559px) {
+  #world #surroundMap:not([hidden]) {bottom:auto;top:90px;width:92px}
+  #world #surroundMap a {font-size:7px}
+  #world #realityHud:not([hidden]) {top:24px;padding:5px 0}
+  #world #realityHud b {font-size:24px}
+}
+@media(max-height:420px) and (min-width:600px) {
+  #world #surroundMap:not([hidden]) {right:116px;top:100px}
+}
+@media(max-height:559px),(max-width:720px) {
+  #world #realityHud .flightData:not([hidden]) {bottom:3px;padding:1px 7px}
+}
