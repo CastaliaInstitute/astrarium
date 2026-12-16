@@ -17,7 +17,7 @@ export const roofs = [
   {x:-23.4,z:6.1,w:7.1,d:12.9,angle:0,h:3.43},
   {x:4.1,z:-17.3,w:7.2,d:13.4,angle:.025,h:3.18}
 ];
-const lane=[[-12,6],[-6,4],[0,1],[8,.6],[14,.4],[18,-1],[22,-4],[25,-8],[27,-14],[28.5,-23],[28.6,-37],[28,-55]];
+const lane=[[-12,6],[-6,4],[0,1],[8,.6],[14,.4],[18,-1],[22,-4],[25,-8],[27,-14],[28.5,-23],[28.6,-37],[28,-56.78]];
 function clearance(x,z){
   let dist=Infinity;
   for(let i=1;i<lane.length;i++){
@@ -28,7 +28,7 @@ function clearance(x,z){
   return dist;
 }
 export function insideDriveway(x,z){
-  if(Math.abs(z+56)<5 && Math.abs(x)<105)return true;
+  if(Math.abs(z+57.06-.00504*x)<5 && Math.abs(x)<105)return true;
   if(x>26&&x<43&&Math.abs(z)<6)return true;
   if(x>-28 && x<0 && z>10 && z<34)return true;
   if(x< -34||x>37||z< -64||z>32)return false;
@@ -94,7 +94,7 @@ export function drivewaySurface(surface, close = false) {
         wear=max(apron(groundMetres),1.-smoothstep(width-.38,width+.32,laneDistance+edge));
         wear=max(wear,1.-smoothstep(3.8,4.9,segment(groundMetres,vec2(2.,0.),vec2(3.,-11.))+edge));
       }
-      float street=1.-smoothstep(3.2,3.9,abs(groundMetres.y+56.0));
+      float street=1.-smoothstep(3.2,3.9,abs(groundMetres.y+57.06-.00504*groundMetres.x));
       street*=1.-smoothstep(44.,59.,abs(groundMetres.x));
       wear=max(wear,street);
       float groundFootprint=max(length(dFdx(groundMetres)),length(dFdy(groundMetres)));

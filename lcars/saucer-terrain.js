@@ -1,4 +1,4 @@
-import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=434';
+import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=437';
 import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 
@@ -6,7 +6,11 @@ export const defaultSite = { latitude: 40.3356, longitude: -105.585 };
 export const monumentDriveway = {
   latitude: 39.124146, longitude: -104.880685, bearing: 37,
   terrain: { dem: './earth-landing/monument/dem.tif', aerial: './earth-landing/monument/aerial.jpg',
-    cover: './earth-landing/monument/woodland.png', woodland: true }
+    cover: './earth-landing/monument/woodland.png', woodland: true,
+    // USGS MapServer export extent, EPSG:4326. The square JPEG and its
+    // woodland mask cover more latitude than the square-in-metres DEM.
+    aerialBounds: {west:-104.89232549082082,east:-104.86914050917919,
+      south:39.11265450917918,north:39.135839490820814} }
 };
 export const planetRadius = 6371000;
 const degrees = Math.PI / 180;
@@ -36,6 +40,7 @@ function rasterUrls(site) {
   const common = { bbox: bounds.join(','), bboxSR: 4326, imageSR: 4326,
     size: '1024,1024', f: 'image', adjustAspectRatio: 'false' };
   return {
+    aerialBounds:{west:bounds[0],east:bounds[2],south:site.latitude-lonOffset,north:site.latitude+lonOffset},
     dem: urlWith('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage',
       { ...common, format: 'tiff', pixelType: 'F32' }),
     aerial: urlWith('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export',
@@ -83,6 +88,10 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
   const metresPerDegree = degrees * planetRadius;
   const longitudeScale = metresPerDegree * Math.cos(site.latitude * degrees);
   // +X is east and +Z is south. The elevation scene is in metres from this origin.
+  // Keep georeferencing for imagery independent of the terrain samples.
+  const photoBounds=urls.aerialBounds ?? {west,south,east,north};
+  const photoU=x=>(x/longitudeScale+(site.longitude-photoBounds.west))/(photoBounds.east-photoBounds.west);
+  const photoV=z=>(z/metresPerDegree+(photoBounds.north-site.latitude))/(photoBounds.north-photoBounds.south);
   const minX = (west - site.longitude) * longitudeScale, maxX = (east - site.longitude) * longitudeScale;
   const minZ = (site.latitude - north) * metresPerDegree, maxZ = (site.latitude - south) * metresPerDegree;
   function sample(x, z) {
@@ -140,7 +149,9 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
     if (localTerrain?.woodland) texture.anisotropy = compactGpu ? 2 : 8;
     texture.needsUpdate = true;
     const uv = geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    for (let i=0;i<uv.count;i++) {
+      uv.setXY(i,photoU(vertices.getX(i)),photoV(vertices.getZ(i)));
+    }
   }
   const group = new THREE.Group();
   const surface = new THREE.MeshStandardMaterial({ map: texture,
@@ -155,7 +166,7 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
       const edge = Math.min(x - Math.abs(east), z - Math.abs(south));
       const blend = THREE.MathUtils.smoothstep(edge, 0, 9);
       points.setY(i, THREE.MathUtils.lerp(meshHeight(east, south), ground(east, south), blend));
-      uv.setXY(i, (east - minX) / (maxX - minX), (south - minZ) / (maxZ - minZ));
+      uv.setXY(i,photoU(east),photoV(south));
     }
     apron.computeVertexNormals();
     apron.computeBoundingBox();
@@ -166,12 +177,12 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
     contactHeight = (east, south) => Math.abs(east) <= x && Math.abs(south) <= z
       ? near(east, south) : meshHeight(east, south);
   }
-  const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland, compactGpu) : 0;
+  const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland, compactGpu, photoU, photoV) : 0;
   if (localTerrain?.woodland) addDrivewayStructure(group, contactHeight);
   cover?.close();
   return {
     group, footprints: localTerrain?.woodland ? roofs : null, apron: apronDetail, ground: contactHeight, elevation, aerial: !!aerial, trees,
-    map: aerial ? { image: aerial, west, south, east, north } : null,
+    map: aerial ? { image: aerial, ...photoBounds } : null,
     dispose() {
       group.traverse(part => {
         part.geometry?.dispose();
@@ -203,7 +214,7 @@ export function createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ) {
   };
 }
 
-function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland, compactGpu) {
+function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland, compactGpu, photoU, photoV) {
   const canvas = document.createElement('canvas');
   canvas.width = cover.width;
   canvas.height = cover.height;
@@ -224,8 +235,9 @@ function addForest(group, cover, ground, minX, maxX, minZ, maxZ, woodland, compa
       if (compactGpu && woodland && distance>350)continue;
       if (woodland && insideDriveway(x,z)) continue;
       if (distance < (woodland ? 10 : 22) || (distance > (woodland ? 160 : 360) && random() > (woodland ? .092 : .47))) continue;
-      const i = (Math.floor((z - minZ) / (maxZ - minZ) * cover.height) * cover.width +
-        Math.floor((x - minX) / (maxX - minX) * cover.width)) * 4;
+      const u=woodland ? photoU(x) : (x-minX)/(maxX-minX);
+      const v=woodland ? photoV(z) : (z-minZ)/(maxZ-minZ);
+      const i=(Math.floor(v*cover.height)*cover.width+Math.floor(u*cover.width))*4;
       if (!forestColors.has(pixels.slice(i, i + 3).join(','))) continue;
       const y = ground(x, z);
       if (Number.isFinite(y)) trees.push([x, y, z, woodland ? 5.5 + random() * 10 : 18 + random() * 14]);
