@@ -6,7 +6,7 @@ export const faeSites = [
     latitude:20.682989, longitude:-88.568641, height:30, interior:true,
     aliases:['Xibalbá','Chichén Itzá','Chichen Itza','cenote','Popol Vuh','haunted house'],
     credit:'Castalia Institute · imagined journey', source:'./xibalba/art.html',
-    visit:'./saucer-world.html?camera=reality&dimension=fae&landmark=xibalba', info:'Descend through the cenote beneath El Castillo into six haunted houses inspired by the Hero Twins of the K’iche’ Maya Popol Vuh.' },
+    visit:'./saucer-world.html?camera=reality&dimension=reality&landmark=xibalba', info:'Descend through the cenote beneath El Castillo into six haunted houses inspired by the Hero Twins of the K’iche’ Maya Popol Vuh.' },
   { id: 'atlantis', name: 'Insula Atlantis (Fae)', dimension: 'fae', latitude, longitude,
     aliases: ['Great Meteor', 'Great Meteor Seamount'], range: 85000,
     height: 162, viewHeight: cityLevel + 45, viewDistance: 810, islandDistance: 85000,
