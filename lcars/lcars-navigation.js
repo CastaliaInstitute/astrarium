@@ -19,7 +19,48 @@ preview.height=432
 preview.hidden=true
 map.prepend(preview)
 body.append(side,map)
-panel.append(tabs,body,controls)
+const art=make('artGrid')
+panel.append(tabs,body,controls,art)
+const flight=make('artFlight','dialog')
+flight.setAttribute('aria-label','Landscape flight')
+document.body.append(flight)
+flight.onclose=()=>flight.replaceChildren()
+window.addEventListener('message',event=>{
+  if(event.origin===location.origin && event.source===flight.firstChild?.contentWindow &&
+     event.data==='close-art-flight') flight.close()
+})
+function fly(index,title){
+  const frame=make('','iframe')
+  frame.title=title
+  frame.src='./landscapes/fly.html?reality#'+index
+  flight.replaceChildren(frame)
+  flight.showModal()
+  frame.focus()
+}
+async function showArt(){
+  if(art.childElementCount) return
+  art.textContent='Loading paintings…'
+  try {
+    const {default:works}=await import('./landscapes/works.js')
+    art.replaceChildren()
+    works.forEach(({properties:p},index)=>{
+      const button=make('','button'),image=make('','img'),text=make('','span'),info=make('','small')
+      button.type='button'
+      image.src='./landscapes/'+p.image
+      image.alt=''
+      image.loading='lazy'
+      text.textContent=p.title
+      info.textContent=p.artist+' · '+p.date+' · '+p.place
+      text.append(info)
+      button.append(image,text)
+      button.title='Fly into '+p.title
+      button.onclick=()=>fly(index,p.title)
+      art.append(button)
+    })
+  } catch {
+    art.textContent='Could not load paintings. Select Art to retry.'
+  }
+}
 function tab(name,action){
   const b=make('lcarsTab','button')
   b.type='button'
@@ -31,11 +72,13 @@ function tab(name,action){
 function activate(name){
   const tools=name==='Controls'
   controls.hidden=!tools
-  body.hidden=tools
+  art.hidden=name!=='Art'
+  body.hidden=tools || !art.hidden
   for(const [key,b] of pages)b.setAttribute('aria-pressed',String(key===name))
 }
 tab('Find',()=>document.getElementById('dockSearch').click())
 tab('Earth',()=>document.getElementById('dockEarth').click())
+tab('Art',showArt)
 tab('Layers',()=>document.getElementById('dockLayers').click())
 tab('Controls',()=>{})
 const heading=make('lcarsHeading','strong')
@@ -46,5 +89,10 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Earth'],['dockSear
  document.getElementById(id).addEventListener('click',()=>activate(name))
 }
 document.getElementById('navigationDrawer').addEventListener('toggle',e=>{
- if(e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
+ if(art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
 })
+
+if(new URLSearchParams(location.search).get('atlas')==='art'){
+  document.getElementById('navigationDrawer').open=true
+  pages.get('Art').click()
+}
