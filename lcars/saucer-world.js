@@ -1,7 +1,7 @@
 import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=sky1';
+import { installPaintingFlight } from './painting-flight.js?v=launch1';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
@@ -3556,7 +3556,13 @@ async function start() {
       orbit:{latitude:90-phi/radians,longitude:wrap(theta/radians+180,360)-180,zoom:1/cameraZoom}})
   }
 
-  const paintings = installPaintingFlight({renderer,camera,hotas,demand,actions});
+  const paintings = installPaintingFlight({renderer,camera,hotas,demand,actions,
+    vehicle:{ship,boarding,updateLandingGear,setCockpitHull,setUnderway,
+      restoreFlight(){
+        setUnderway(domain==='space' || isFlying || driving || medium==='surface');
+        updateLandingGear(domain==='earth' && !isFlying && medium==='air');
+      }}
+  });
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
     if (bodyActive) dimension.control.hidden = true;

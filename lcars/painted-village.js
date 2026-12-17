@@ -476,13 +476,18 @@ export function createVillage(art,id,study,panorama) {
     renderer.setClearColor(0x080a11);
     renderer.clear();
     renderer.setClearColor(previous,alpha);
-    const approach=smoothstep(t,0,.56), turn=smoothstep(t,.43,1);
+    const approach=smoothstep(t,0,.56), turn=smoothstep(t,.43,.92);
     const yaw=turn*3.66+x*approach;
     const radius=reach/Math.min(1,Math.sqrt(camera.aspect));
     const dest=V(Math.sin(yaw)*radius,extent*((swirl?.08:.28)+y*.36),Math.cos(yaw)*radius).add(focus);
     camera.position.copy(start).lerp(dest,approach);
     const target=V(0,eye,-baseDepth).lerp(focus,approach);
     target.y+=approach*extent*(swirl?.245:.135);
+    // The chase camera climbs just before the ship crosses the roofline.
+    const over=smoothstep(t,.79,1);
+    camera.position.lerp(focus,.51*over);
+    camera.position.y+=extent*1.22*over;
+    target.y+=extent*.95*over;
     camera.lookAt(target);
     const fit=Math.max(1,ratio/camera.aspect);
     const half=lerp(fit*h/(2*focal),swirl ? .64 : .56,approach);
