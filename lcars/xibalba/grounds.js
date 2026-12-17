@@ -1,6 +1,6 @@
 import {addOsario,osarioX,osarioZ} from './osario.js?v=journey1'
 import {satelliteLayers,drape} from './satellite.js?v=journey1'
-import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=photo1'
+import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=masonry2'
 import * as T from '../vendor/three.module.js'
 import {GLTFLoader} from '../vendor/GLTFLoader.js'
 

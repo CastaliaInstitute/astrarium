@@ -1,8 +1,8 @@
-import {restoreSculptures} from './xibalba/sculptures.js?v=journey1'
+import {restoreSculptures} from './xibalba/sculptures.js?v=masonry2'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
-import {createSection} from './xibalba/section.js?v=solid1'
-import {weatherTemple} from './xibalba/surfaces.js?v=solid1'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=journey1'
+import {createSection} from './xibalba/section.js?v=masonry2'
+import {weatherTemple} from './xibalba/surfaces.js?v=masonry2'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=masonry2'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -1623,7 +1623,7 @@ async function start() {
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(site.id==='el-castillo'&&chichenGrounds){
-        const {createXibalba}=await import('./xibalba/night.js?v=holtun2')
+        const {createXibalba}=await import('./xibalba/night.js?v=masonry2')
         xibalba ??= createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')

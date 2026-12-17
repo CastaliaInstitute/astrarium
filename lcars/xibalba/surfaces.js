@@ -46,14 +46,47 @@ export function canopy(outer=false){
 export function stoneMaterial(kind='rock',tint=0xffffff){
   const m=new T.MeshStandardMaterial({color:tint,roughness:.84,flatShading:true,side:T.DoubleSide})
   const block=kind==='block', dark=kind==='basalt'
-  return projected(m,'rock-'+kind,{stoneTex:texture(block?'mossy_sandstone':'rock_face_03')},`
-    vec3 p=worldP*${block?'.27':'.31'};
-    vec3 w=abs(normalize(cross(dFdx(p),dFdy(p))));
-    w=pow(w,vec3(5.)); w/=max(.001,w.x+w.y+w.z);
+  const material=projected(m,'rock-'+kind,{stoneTex:texture(block?'mossy_sandstone':'rock_face_03')},`
+    vec3 p=worldP* ${block?'.27':'.31'};
+    vec3 geomN=normalize(cross(dFdx(worldP),dFdy(worldP)));
+    vec3 w=pow(abs(geomN),vec3(5.)); w/=max(.001,w.x+w.y+w.z);
     vec3 stone=texture2D(stoneTex,p.zy).rgb*w.x+texture2D(stoneTex,p.xz).rgb*w.y+texture2D(stoneTex,p.xy).rgb*w.z;
     vec3 fine=texture2D(stoneTex,(p.xy+p.z*vec2(.6,.83))*3.1).rgb;
+    float relief=dot(stone,vec3(.333))*.045+dot(fine,vec3(.333))*.012;
     diffuseColor.rgb*=stone*(.78+fine*1.4)*${dark?'vec3(.38,.51,.58)':block?'vec3(2.2,2.35,2.55)':'vec3(1.55,1.73,1.83)'};
+    ${block?`
+      // Limestone courses follow the wall; horizontal surfaces use paving.
+      bool top=abs(geomN.y)>.72;
+      vec2 uv=top?worldP.xz:(abs(geomN.x)>abs(geomN.z)?worldP.zy:worldP.xy);
+      float row=floor(uv.y/.43);
+      float rowHash=fract(sin(row*17.73+3.1)*4375.13);
+      vec2 cell=vec2(uv.x/(.91+rowHash*.27)+rowHash*.8,uv.y/.43);
+      vec2 f=fract(cell);
+      vec2 edge=min(f,1.-f)*vec2(1.,.43);
+      float distanceToJoint=min(edge.x,edge.y);
+      float aa=max(.008,fwidth(distanceToJoint));
+      float joint=1.-smoothstep(.012-aa,.035+aa,distanceToJoint);
+      float visibleDetail=1.-smoothstep(.06,.22,max(fwidth(uv.x),fwidth(uv.y)));
+      joint*=visibleDetail;
+      float blockTone=fract(sin(dot(floor(cell),vec2(23.17,71.31)))*4375.13);
+      diffuseColor.rgb*=mix(1.,.83+.31*blockTone,visibleDetail);
+      diffuseColor.rgb*=1.-joint*.46;
+      relief-=joint*.021;
+    `:''}
   `)
+  const compile=material.onBeforeCompile
+  material.onBeforeCompile=shader=>{
+    compile(shader)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
+      vec3 r1=cross(sy,normal), r2=cross(normal,sx);
+      float det=dot(sx,r1);
+      vec3 gradient=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);
+      normal=normalize(abs(det)*normal-gradient);
+    `)
+  }
+  return material
 }
 
 // Bake a small, directional occlusion mask in survey metres. Only built once.
@@ -211,13 +244,21 @@ export function weatherTemple(model){
     if(!child.isMesh||materials.has(child.material))return
     const m=child.material
     materials.add(m)
-    projected(m,'castillo-weather',{grain:texture('rock_face_03')},`
+    projected(m,'castillo-weather',{grain:texture('mossy_sandstone')},`
       vec3 p=siteP;
       vec3 n=abs(normalize(cross(dFdx(p),dFdy(p))));
       vec2 uv=p.xz*n.y+p.xy*n.z+p.zy*n.x;
       float broad=texture2D(grain,uv*.064).r;
       float patina=texture2D(grain,uv*.42).g;
       float pits=texture2D(grain,uv*2.3).r;
+      vec2 course=n.y>.72?p.xz:(n.x>n.z?p.zy:p.xy);
+      float row=floor(course.y/.43);
+      float h=fract(sin(row*17.73+3.1)*4375.13);
+      vec2 cell=vec2(course.x/(.91+h*.27)+h*.8,course.y/.43);
+      vec2 e=min(fract(cell),1.-fract(cell))*vec2(1.,.43);
+      float detail=1.-smoothstep(.06,.22,max(fwidth(course.x),fwidth(course.y)));
+      float joint=(1.-smoothstep(.008,.045+fwidth(e.y),min(e.x,e.y)))*detail;
+      diffuseColor.rgb*=1.-joint*.38;
       float damp=(1.-smoothstep(.1,3.,p.y))*(1.-smoothstep(.03,.32,patina));
       diffuseColor.rgb*=vec3(.79,.81,.84)*(.57+.91*broad+1.12*patina+.54*pits);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.46,.59,.48),damp*.7);
