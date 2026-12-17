@@ -14,7 +14,7 @@ const routes={
   11:[160,2,[87,10,323,132],[135,186,290,220],[152,214,242,242],[161,207,251,222]]
 };
 
-export function createVillage(art,id,study) {
+export function createVillage(art,id,study,panorama) {
   const [w,h]=study.size;
   const [horizon,subject,skyBox,soil,stone,tile]=routes[id];
   const ink=id===0 || id===4, swirl=id===11;
@@ -136,18 +136,18 @@ export function createVillage(art,id,study) {
     parent.add(obj);
     return obj;
   }
-  const sky=canvas(1536,768);
-  patch(sky,skyBox,0,0,1536,768);
-  if(id===0) {
-    sky.fillStyle='#a9875b';sky.fillRect(0,0,1536,768);
-    marks(sky,skyBox,35000,24);
-  }
-  const domeMap=texture(sky);
-  domeMap.repeat.set(5,1);domeMap.offset.x=.5;
-  const dome=mesh(new THREE.CylinderGeometry(82,82,65,128,1,true),mat(domeMap));
-  dome.position.y=30;
-  const top=mesh(new THREE.CircleGeometry(83,64),mat(domeMap));
-  top.rotation.x=Math.PI/2;top.position.y=62.5;
+  // Panoramas wrap once. The sphere extends above the camera as well as
+  // below the horizon, so looking up in Roam cannot reveal a ceiling edge.
+  const horizonMap=new THREE.Texture(panorama||art);
+  horizonMap.colorSpace=THREE.SRGBColorSpace;
+  horizonMap.needsUpdate=true;
+  maps.add(horizonMap);
+  const skyMaterial=mat(horizonMap);
+  skyMaterial.fog=false;
+  const dome=mesh(new THREE.SphereGeometry(148,64,40),skyMaterial);
+  dome.frustumCulled=false;
+
+  const horizonHeight=({0:.14,2:.12,3:.123,4:.135,5:.11,10:.153,11:.178})[id];
   // Feather many small strokes across the ground to avoid stamping the same
   // recognizable feature once per tile.
   const groundPaint=wash(soil,768);
@@ -159,8 +159,10 @@ export function createVillage(art,id,study) {
   }
   const floorMap=texture(groundPaint);
   floorMap.repeat.set(16,16);
+  const groundMaterials=new Set();
   function ground(map,width,length,y,z) {
     const floor=mesh(new THREE.PlaneGeometry(width,length),mat(map));
+    groundMaterials.add(floor.material);
     floor.rotation.x=-Math.PI/2;floor.position.set(0,y,z);
     return floor;
   }
@@ -362,20 +364,10 @@ export function createVillage(art,id,study) {
     tuft(x,.21*size,z,a*.32,.4*size,a*.3);
   }
   foliage.count=trees;shadows.count=shadowCount;
-  const ring=new THREE.PlaneGeometry(1,1,192,12);
-  const attr=ring.attributes.position;
-  for(let i=0;i<attr.count;i++) {
-    const theta=i%193*Math.PI*2/192;
-    const v=Math.floor(i/193)/12;
-    const rad=41-12*v;
-    const high=(id===2||id===4||swirl?9:3)*(1+.25*Math.sin(theta*7)+.23*Math.cos(theta*13)+.09*Math.cos(theta*36));
-    attr.setXYZ(i,Math.cos(theta)*rad,high*(1-v)-.1,Math.sin(theta)*rad+focus.z);
-  }
-  const hill=texture(wash(leafRect,512));hill.repeat.set(12,1);
-  mesh(ring,mat(hill,1.36));
+  // Let the illustrated skyline replace the old opaque, leaf-textured ridge.
+  // Nearby surfaces retain their geometry and parallax.
   const haze=new THREE.Color(sample(skyBox));
-  scene.fog=new THREE.FogExp2(haze,.038);
-  for(const obj of [dome,top])obj.material.fog=false;
+  scene.fog=new THREE.FogExp2(haze,.018);
   scene.background=haze;
   // At the initial eye point all surfaces share one perspective projection
   // of the original. Each surface then reveals its own UV painting as the
@@ -388,6 +380,12 @@ export function createVillage(art,id,study) {
   for(const m of materials){
     if(!m.map) continue;
     m.onBeforeCompile=shader=>{
+      shader.uniforms.horizonMap={value:horizonMap};
+      shader.uniforms.isSky={value:m===skyMaterial};
+      shader.uniforms.onGround={value:groundMaterials.has(m)};
+      shader.uniforms.skyTurn={value:swirl ? .13 : 0};
+      shader.uniforms.horizonHeight={value:horizonHeight};
+      shader.uniforms.skySlope={value:swirl ? .96 : .82};
       shader.uniforms.artSource={value:source};
       shader.uniforms.reveal=reveal;
       shader.uniforms.lens={value:new THREE.Vector4(focal/w,focal/h,horizon/h,eye)};
@@ -400,6 +398,34 @@ export function createVillage(art,id,study) {
         #include <project_vertex>
       `);
       shader.fragmentShader=`
+        uniform sampler2D horizonMap;
+        uniform float horizonHeight;
+        uniform float skySlope;
+        uniform bool isSky;
+        uniform bool onGround;
+        uniform float skyTurn;
+        // Crossfade an overlap at the longitude wrap. Explicit derivatives
+        // prevent a stripe of blurred mip levels at the atan discontinuity.
+        vec3 skyPaint(vec3 ray) {
+          vec3 d=normalize(ray);
+          float lon=fract(atan(d.x,-d.z)/6.2831853+.5+skyTurn);
+          float alt=asin(clamp(d.y,-1.,1.));
+          float u=.06+.94*lon;
+          float v=clamp(horizonHeight+alt*skySlope,.002,.998);
+          vec2 p=vec2(u,v);
+          vec2 dx=dFdx(p), dy=dFdy(p);
+          dx.x=clamp(dx.x,-.01,.01);
+          dy.x=clamp(dy.x,-.01,.01);
+          vec3 col=textureGrad(horizonMap,p,dx,dy).rgb;
+          if(u>.94){
+            vec3 wrap=textureGrad(horizonMap,p-vec2(.94,0.),dx,dy).rgb;
+            col=mix(col,wrap,smoothstep(.94,1.,u));
+          }
+          // Use a planar patch overhead so the poles never pinch or streak.
+          vec2 cap=vec2(.48,.79)+d.xz*vec2(.115,.30);
+          vec3 overhead=texture2D(horizonMap,cap).rgb;
+          return mix(col,overhead,smoothstep(.74,1.,v));
+        }
         uniform sampler2D artSource;
         uniform vec4 lens;
         uniform float reveal;
@@ -421,12 +447,22 @@ export function createVillage(art,id,study) {
         painted.rgb*=1.+stroke*.135+fiber*.18;
         diffuseColor*=painted;
       `).replace('#include <colorspace_fragment>',`
+        vec3 ray=originalRay-cameraPosition;
+        float distanceFade=onGround ? smoothstep(12.,34.,length(ray)) : smoothstep(21.,35.,length(ray));
+        if(isSky || distanceFade>0.) {
+          vec3 sky=skyPaint(ray);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,isSky?1.:distanceFade);
+        }
         vec2 uv=vec2(.5,1.-lens.z)+vec2(originalRay.x,originalRay.y-lens.w)*lens.xy/max(.001,-originalRay.z);
         float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
         vec3 original=texture2D(artSource,uv).rgb;
         float blend=(1.-reveal)*smoothstep(-.035,.002,edge)*step(originalRay.z,0.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
+      `).replace('#include <fog_fragment>',`
+        vec3 unfogged=gl_FragColor.rgb;
+        #include <fog_fragment>
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,unfogged,distanceFade);
       `);
     };
   }
@@ -446,16 +482,17 @@ export function createVillage(art,id,study) {
     const dest=V(Math.sin(yaw)*radius,extent*((swirl?.08:.28)+y*.36),Math.cos(yaw)*radius).add(focus);
     camera.position.copy(start).lerp(dest,approach);
     const target=V(0,eye,-baseDepth).lerp(focus,approach);
+    target.y+=approach*extent*(swirl?.245:.135);
     camera.lookAt(target);
     const fit=Math.max(1,ratio/camera.aspect);
-    const half=lerp(fit*h/(2*focal),.45,approach);
+    const half=lerp(fit*h/(2*focal),swirl ? .64 : .56,approach);
     camera.fov=2*Math.atan(half)*180/Math.PI;
     camera.far=240;
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9]=-offset/fit*(1-approach);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     reveal.value=smoothstep(t,.06,.44);
-    scene.fog.density=.038*reveal.value;
+    scene.fog.density=.018*reveal.value;
     if(t<.29) {
       const enter=smoothstep(t,.05,.29);
       const cw=rendererSize.x,ch=rendererSize.y;

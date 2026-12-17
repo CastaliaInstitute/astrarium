@@ -1,6 +1,6 @@
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
 import { makeLandscape,studies } from './painted-terrain.js?v=3';
-import { createVillage } from './painted-village.js?v=1';
+import { createVillage } from './painted-village.js?v=sky1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -121,12 +121,17 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     play.disabled=reset.disabled=model.disabled=slider.disabled=true;
     try {
       const path='./landscapes/'+work.image;
-      const images=await Promise.all([image(path),image(path.replace('/images/','/depth/').replace('.jpg','.png'))]);
-      if (saved!==session) return;
       const id=Number(work.image.split('/').pop().split('.')[0]);
-      current=studies[id].buildings
-        ? {village:createVillage(images[0],id,studies[id])}
-        : makeLandscape(...images,id);
+      const village=studies[id].buildings;
+      const [art,environment]=await Promise.all([
+        image(path),
+        village ? image('./landscapes/horizons/'+id+'.webp').catch(()=>null)
+          : image(path.replace('/images/','/depth/').replace('.jpg','.png'))
+      ]);
+      if (saved!==session) return;
+      current=village
+        ? {village:createVillage(art,id,studies[id],environment)}
+        : makeLandscape(art,environment,id);
       camera.position.set(0,0,0);
       camera.quaternion.identity();
       camera.zoom=1;
