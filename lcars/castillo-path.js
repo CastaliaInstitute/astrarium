@@ -12,18 +12,23 @@ const length=route.getLength(),at=d=>route.getPointAt(T.MathUtils.clamp(d/length
 export {length,at};
 export function castilloPose(distance){
  const pos=at(distance),dir=at(distance+.21).sub(at(distance-.21)).normalize();
+ // +X is the nose. Pitch around the local lateral axis after heading.
  const yaw=Math.atan2(-dir.z,dir.x);
- const size=Math.min(flight.size,.035);
- const back=1.8*(size/.03)**.72;
+ const pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+ const up=new T.Vector3(0,1,0).addScaledVector(dir,-dir.y).normalize();
+ // Tighten the chase as the staircase levels out under the low lintel.
+ const crest=T.MathUtils.smoothstep(pos.z,5.7,8)*(1-T.MathUtils.smoothstep(pos.z,8.5,10.5));
+ const back=(1.8-.55*crest)*(Math.min(flight.size,.03)/.03)**.72;
+ // Follow the passage around corners, keeping the eye above the hull plane.
  const eye=at(distance-back);
  if(distance<back)eye.addScaledVector(dir,distance-back);
- eye.y+=.28*back/1.8;
- eye.y-=.51*T.MathUtils.smoothstep(pos.z,32,60);
- eye.x-=.42*T.MathUtils.smoothstep(distance,length-2,length);
+ const rise=eye.clone().sub(pos).dot(up);
+ eye.addScaledVector(up,Math.max(.14*back,(.31-.12*crest)*back-rise));
+ const target=pos.clone().addScaledVector(dir,.55*back);
  const aim=at(distance+1.55);
  if(distance>length-1.55)aim.lerp(new T.Vector3(-.17,17.87,-1.65),T.MathUtils.smoothstep(distance,length-1.55,length));
 
- return {pos,eye,aim,yaw,phase:pos.z>28?'North staircase · west entrance':pos.z>20.5?'Excavation tunnel':pos.z>8.4?'Buried north staircase':pos.z>3.45?'Castillo-sub · sanctuary':pos.z>.2?'Chacmool chamber':'Red Jaguar chamber'};
+ return {pos,eye,target,aim,yaw,pitch,phase:pos.z>28?'North staircase · west entrance':pos.z>20.5?'Excavation tunnel':pos.z>8.4?'Buried north staircase':pos.z>3.45?'Castillo-sub · sanctuary':pos.z>.2?'Chacmool chamber':'Red Jaguar chamber'};
 }
 export function castilloSpeed(distance){
  const z=at(distance).z;

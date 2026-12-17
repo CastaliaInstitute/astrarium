@@ -1,5 +1,5 @@
 import {dreamWarp} from './dream-warp.js?v=dream1';
-import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
+import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js?v=chase1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
 import { installPaintingFlight } from './painting-flight.js?v=dream1';
@@ -1245,11 +1245,11 @@ async function start() {
     if(!pass)return;
     if(inspectedLandmark?.id!=='el-castillo'){leaveCastillo();return}
     if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
-    const {pos,eye,aim,yaw,phase}=castilloPose(pass.distance);
+    const {pos,eye,target,aim,yaw,pitch:incline,phase}=castilloPose(pass.distance);
     const origin=landmarkScenery.place(inspectedLandmark);
-    for(const v of [pos,eye,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
+    for(const v of [pos,eye,target,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
     cabin.visible=false;ship.visible=true;ship.position.copy(pos);
-    ship.rotation.set(0,yaw+northStair,0);
+    ship.rotation.set(0,yaw+northStair,incline,'YXZ');
     updateLandingGear(false,Infinity);
     passageLight.position.copy(pos);passageLight.intensity=.17;
     for(const {lens,light} of passageLamps){
@@ -1257,7 +1257,7 @@ async function start() {
       light.target.position.copy(aim);
       light.intensity=pass.distance>passageLength-5?.045:.22;
     }
-    camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(aim);
+    camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(target);
     if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
     $('landmarkViewName').textContent=phase;
     enterCastillo.textContent=pass.distance===passageLength?'Replay':pass.held?'Resume':'Hold';
