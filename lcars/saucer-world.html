@@ -8,6 +8,34 @@
 <link rel="stylesheet" href="./meteor-dimension.css">
 <link rel="stylesheet" href="./meteor-swim.css">
 <style>
+#flightDrawer > .display-handle,
+#flightDrawer[open] > .display-handle {
+  position:fixed;inset:auto auto max(6px,env(safe-area-inset-bottom)) 50%;
+  transform:translateX(-50%);width:150px;height:38px;box-sizing:border-box;
+  border-radius:14px;display:flex;align-items:center;justify-content:center;
+  gap:7px;touch-action:none;cursor:pointer;animation:none;z-index:5;
+  font:600 13px system-ui;
+}
+#flightDrawer > .display-handle::before {content:none}
+#flightDrawer > .display-handle svg {width:17px;height:17px}
+#flightDrawer > .display-handle::after {
+  content:"";position:absolute;top:3px;left:50%;transform:translateX(-50%);
+  width:28px;height:2px;border-radius:2px;background:#9db9ca;
+}
+#flightDrawer > .display-panel {display:flex;flex-direction:column}
+#flightDrawer > .display-panel > .pilot-helm {order:-1}
+#flightDrawer > .display-panel > * {flex-shrink:0}
+#flightDrawer > .display-panel {
+  position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(max(6px,env(safe-area-inset-bottom)) + 44px) max(8px,env(safe-area-inset-left));
+  width:auto;max-width:560px;margin-inline:auto;box-sizing:border-box;
+  max-height:min(68dvh,620px);overflow:auto;overscroll-behavior:contain;
+  border-radius:18px;background:linear-gradient(155deg,#192938f5,#091522f5);
+  z-index:4;padding:14px 16px;
+}
+@media (any-pointer:coarse) {
+  .touch-flight:not([hidden]) {bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+}
+
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
 a{color:#ffd298}button,input,select{font:inherit}
@@ -237,9 +265,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </label>
     </div>
   </section>
-  <details id="flightDrawer" class="ship-display front port">
+  <details id="flightDrawer" class="ship-display rear port">
     <summary class="display-handle" aria-label="Flight controls">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2 4 4-8 2 4h4"/><path d="M4 5v3m0-3h3m13 0h-3m3 0v3M4 19v-3m0 3h3m13 0h-3m3 0v-3"/></svg>
+    <span>Flight controls</span>
     </summary>
   <section class="display-panel console" aria-label="Nautilus controls">
     <section aria-label="Connected devices">
@@ -769,6 +798,35 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
     document.head.append(link);
   }
 }
+</script>
+<script>
+(() => {
+  const drawer = document.getElementById('flightDrawer');
+  const handle = drawer.querySelector('summary');
+  let gesture = null, suppressClick = false;
+  handle.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    gesture = {id:event.pointerId, y:event.clientY};
+    suppressClick = false;
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointerup', event => {
+    if (!gesture || gesture.id !== event.pointerId) return;
+    const dy = event.clientY - gesture.y;
+    gesture = null;
+    if (Math.abs(dy) >= 24) {
+      suppressClick = true;
+      drawer.open = dy < 0;
+    }
+  });
+  handle.addEventListener('pointercancel', () => { gesture = null; });
+  handle.addEventListener('click', event => {
+    if (suppressClick) { event.preventDefault(); suppressClick = false; }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && drawer.open) { drawer.open = false; handle.focus(); }
+  });
+})();
 </script>
 <script type="module" src="./saucer-world.js?v=journey1"></script>
 </body></html>
