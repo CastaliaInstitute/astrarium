@@ -1235,6 +1235,11 @@ async function start() {
   };
   function leaveCastillo(){
     if(!insideCastillo)return;
+    if(insideCastillo.destination){
+      const label=document.querySelector('#realityHud>div:nth-child(2) small')
+      if(label)label.textContent='Above ground'
+    }
+    $('xib-flight').hidden=true
     if(cenote)cenote.visible=false;
     canvas.style.filter='';
     sizeLimit(100,insideCastillo.size);
@@ -1254,12 +1259,69 @@ async function start() {
       insideCastillo.distance=0;insideCastillo.held=false;
     }else insideCastillo.held=!insideCastillo.held;
   };
+  // Approach from above the canopy, tangent to the first leg of the north stair flight.
+  const arrivalSeconds=12
+  function arrivalPose(seconds){
+    const pose=castilloPose(0)
+    const axis=pose.pos.clone().sub(pose.eye)
+    const direction=V(Math.cos(pose.yaw)*Math.cos(pose.pitch),Math.sin(pose.pitch),-Math.sin(pose.yaw)*Math.cos(pose.pitch))
+    const remaining=seconds/arrivalSeconds
+    const offset=direction.multiplyScalar(-castilloSpeed(0)*seconds-430*remaining**2)
+    for(const point of [pose.pos,pose.eye,pose.target,pose.aim]) point.add(offset)
+    pose.eye.addScaledVector(axis,-Math.min(1,remaining*4)*.65)
+    pose.target.lerp(V(0,12,0),Math.min(1,remaining*4))
+    pose.phase='Flying to Chichén Itzá'
+    return pose
+  }
+  function startXibalbaFlight(destination, distance){
+    inspectedLandmark=landmarks.find(l=>l.id==='el-castillo')
+    enterCastillo.onclick()
+    const pass=insideCastillo
+    pass.destination=destination
+    pass.distance=distance
+    $('xib-bar').hidden=true
+    $('xib-flight').hidden=false
+    $('xib-hold').textContent='Hold'
+    $('xib-hold').onclick=()=>{
+      pass.held=!pass.held
+      $('xib-hold').textContent=pass.held?'Resume':'Hold'
+    }
+    $('xib-advance').onclick=()=>{
+      if(pass.distance>=lakeStart){
+        leaveCastillo()
+        inspectedLandmark=destination
+        cameraYaw=cameraPitch=0
+        cameraZoom=1
+        $('xib-bar').hidden=false
+        xibalba.begin()
+        return
+      }
+      pass.distance=pass.distance<0?0:lakeStart
+      pass.held=false
+      $('xib-hold').textContent='Hold'
+    }
+    $('xib-ship').onclick=endLandmarkInspection
+  }
   function drawCastillo(dt){
     const pass=insideCastillo;
     if(!pass)return;
     if(inspectedLandmark?.id!=='el-castillo'){leaveCastillo();return}
-    if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
-    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade}=castilloPose(pass.distance);
+    if(pass.distance<0){
+      if(!pass.held)pass.distance=Math.min(0,pass.distance+dt)
+    }else if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
+    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade}=pass.distance<0?arrivalPose(-pass.distance):castilloPose(pass.distance);
+    if(pass.destination){
+      const arrived=pass.distance===passageLength
+      $('xib-route').textContent=underground?'Cenote beneath El Castillo · illustrative flight':phase
+      const velocity=arrived||pass.held?0:pass.distance<0?
+        castilloSpeed(0)-860*pass.distance/arrivalSeconds**2:castilloSpeed(pass.distance)
+      reality.instruments({phase:pass.held?'Holding':'Guided flight',navigation:phase,
+        speed:velocity,height:Math.abs(pos.y),heading:wrap(yaw+northStair+Math.PI/2,2*Math.PI)})
+      const label=document.querySelector('#realityHud>div:nth-child(2) small')
+      if(label)label.textContent=underground?'Below plaza':'Above plaza'
+      $('xib-hold').hidden=arrived
+      $('xib-advance').textContent=underground?'Enter Xibalba':pass.distance<0?'Skip approach':'Skip to cenote'
+    }
     const origin=landmarkScenery.place(inspectedLandmark);
     if(underground&&!cenote){
       cenote=createCenote();earth.add(cenote);cenote.rotation.y=northStair;
@@ -1363,6 +1425,7 @@ async function start() {
   }
 
   async function inspectLandmark(landmark) {
+    const progress=insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:-arrivalSeconds)
       leaveCastillo();
     const status = $('landmarkStatus');
     $('visitLandmark').disabled = true;
@@ -1373,8 +1436,8 @@ async function start() {
       const model = await landmarkScenery.load(site);
       if(interior){
         dimension.select('fae')
-        const {createXibalba}=await import('./xibalba/night.js')
-        xibalba ??= createXibalba(model,endLandmarkInspection)
+        const {createXibalba}=await import('./xibalba/night.js?v=flight2')
+        xibalba ??= createXibalba(model,endLandmarkInspection,()=>startXibalbaFlight(landmark,-arrivalSeconds))
       }
       chooseCamera(interior || landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
@@ -1389,8 +1452,7 @@ async function start() {
       if(interior){
         cameraYaw=cameraPitch=0
         cameraZoom=1
-        xibalba.begin()
-        $('xib-bar').hidden=false
+        startXibalbaFlight(landmark,progress)
         navigationDrawer.open=false
         navigationDrawer.classList.remove('expanded')
       }
@@ -3867,7 +3929,7 @@ async function start() {
     if(atlas){
     const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
     if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
-    $('sceneDock').hidden=$('atlasDock').hidden || !!insideCastillo || inspectedLandmark?.id==='el-castillo'
+    $('sceneDock').hidden=$('atlasDock').hidden || (!insideCastillo?.destination && (!!insideCastillo || inspectedLandmark?.id==='el-castillo'))
     const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     atlas.update(state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden)
     }
@@ -3881,7 +3943,10 @@ async function start() {
       cabin.scale.copy(ship.scale).multiplyScalar(.993);
       cabin.visible = true;
     }
-    if(inspectedLandmark?.id==='xibalba') xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
+    if(inspectedLandmark?.id==='xibalba'){
+      reality.instruments({phase:'Fae',navigation:'Xibalba',speed:0,height:0,heading:cameraYaw})
+      xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
+    }
     else renderer.render(viewScene, displayCamera);
     const faeView=nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){

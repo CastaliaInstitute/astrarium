@@ -188,6 +188,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <meta name="astrarium-build" content="511-atlantis">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 <style>
+#xib-flight:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;gap:5px;grid-column:1/-1}
+#xib-route{width:100%;text-align:center;color:#98eadc}
+#sceneDock #xib-flight button{background:#15334a;padding:9px 12px;font-size:13px}
+#sceneDock #xib-flight button[hidden]{display:none}
+#sceneDock:has(#xib-flight:not([hidden])) > :not(#xib-flight),
 #sceneDock:has(#xib-bar:not([hidden])) > :not(#xib-bar){display:none!important}
 #xib-bar:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%;color:#e1f4ff;font:14px/1.35 system-ui;text-align:center}
 #xib-bar>div{width:100%}
@@ -704,6 +709,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </form>
 </dialog>
 <section id="sceneDock" aria-label="Current scene" hidden>
+ <div id="xib-flight" hidden>
+   <strong id="xib-route" aria-live="polite">Flying to Chichén Itzá</strong>
+   <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
+ </div>
  <div id="xib-bar" hidden>
    <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
    <button id="xib-back" hidden>Back</button><button id="xib-next">Descend</button>
@@ -744,5 +753,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=plaza1"></script>
+<script type="module" src="./saucer-world.js?v=xibflight2"></script>
 </body></html>

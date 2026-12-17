@@ -8,9 +8,9 @@ const rooms = [
   ['Jaguars','Count the eyes. Now count them again. One pair has crept much closer.','Scatter bones',0xffae39,'Bone cracks against tooth. Outside, the guards hear the crunching and assume the worst. You slip past.'],
   ['Fire','The stones glow through the soles of your feet. Ahead, your shadow walks into the furnace without you.','Follow your shadow',0xff4718,'You pass through unburned, as the twins did. Your shadow waits on the far wall.'],
   ['Bats','Hide inside the blowgun. Wingbeats stop. A blade brushes the opening. Is it morning yet?','Wait in hiding',0xc194ff,'The wings return just above your head. In the story Hunahpu looks out too soon and loses his head. Here you get to wait.'],
-  ['Daybreak','A ball bounces once beneath the stones. The twins’ story continues on the ballcourt. Your boat has brought you back.','Begin again']
+  ['Daybreak','A ball bounces once beneath the stones. The twins’ story continues on the ballcourt. Your boat has brought you back.','Fly again']
 ]
-export function createXibalba(model, leave){
+export function createXibalba(model, leave, replay){
 const $=id=>document.getElementById('xib-'+id)
 $('exit').onclick=leave
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(58,1,.08,450)
@@ -113,10 +113,11 @@ function update(){
   $('title').textContent=name
   $('line').textContent=solved?result:line
   $('next').textContent=solved?(room===7?'Return to daylight':'Through the door'):action
-  $('back').hidden=!room
+  $('back').hidden=room<=1
 }
 $('back').onclick=()=>enter(room-1)
 $('next').onclick=()=>{
+  if(room===rooms.length-1)return replay()
   if(rooms[room][4]&&!solved){solved=true;start=performance.now();update()}
   else enter((room+1)%rooms.length)
 }
@@ -160,5 +161,5 @@ const pyramid=model.clone()
 pyramid.position.set(0,0,0)
 pyramid.visible=true
 surface.add(pyramid)
-return {draw,begin:()=>enter(0)}
+return {draw,begin:()=>enter(1)}
 }
