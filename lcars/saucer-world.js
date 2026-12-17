@@ -1,6 +1,6 @@
-import {weatherTemple} from './xibalba/surfaces.js?v=1'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=stone1'
-import {createCenote} from './cenote.js?v=stone1';
+import {weatherTemple} from './xibalba/surfaces.js?v=photo1'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=photo1'
+import {createCenote} from './cenote.js?v=photo1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=cenote1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
@@ -1382,6 +1382,7 @@ async function start() {
     endSwim();
     if (!inspectedLandmark) return;
     $('xib-bar').hidden=true
+    $('chichenImagery').hidden=true
     inspectedLandmark = undefined;
     streets.stop()
     refreshCityBar()
@@ -1484,7 +1485,7 @@ async function start() {
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(interior){
-        const {createXibalba}=await import('./xibalba/night.js?v=stone1')
+        const {createXibalba}=await import('./xibalba/night.js?v=photo1')
         xibalba ??= createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
@@ -3882,6 +3883,7 @@ async function start() {
       landmarkScenery.update(now);
       if(chichenGrounds){
         chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!(insideCastillo?.distance>=lakeStart)
+        $('chichenImagery').hidden=!chichenGrounds.visible
         if(chichenGrounds.visible)chichenGrounds.position.copy(landmarkScenery.place(inspectedLandmark))
       }
       updateWeatherPosition(now);

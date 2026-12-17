@@ -35,19 +35,11 @@ function projected(material,kind,uniforms,body,output=false){
   return material
 }
 
-// Project across the actual 3D crowns, suppressing hard polygon boundaries.
+// Leave relief shading on the crown geometry. The image itself comes from the site.
 export function canopy(outer=false){
-  const m=new T.MeshBasicMaterial()
-  return projected(m,'canopy'+outer,{leaves:texture('canopy'),cliff:texture('rock_face_03')},`
-    vec2 uv=siteP.xz+vec2(.36,-.24)*siteP.y;
-    vec3 a=texture2D(leaves,uv/58.).rgb;
-    vec3 b=texture2D(leaves,mat2(.8,-.6,.6,.8)*uv/34.+.42).rgb;
-    vec3 w=abs(normalize(cross(dFdx(siteP),dFdy(siteP))));
-    vec3 sides=texture2D(leaves,vec2(siteP.x+siteP.z*.72,siteP.y)/47.).rgb;
-    vec3 foliage=mix(sides,mix(a,b,.32+.26*sin(dot(uv,vec2(.18,.23)))),smoothstep(.04,.44,w.y));
-    float sun=smoothstep(1.,14.,siteP.y);
-    diffuseColor.rgb=foliage*vec3(.88,1.18,1.06)*(.31+sun*.96)+vec3(.004,.012,.012);
-    ${outer?'if(siteP.y<2.1) diffuseColor.rgb=mix(texture2D(cliff,uv*.43).rgb, diffuseColor.rgb,smoothstep(1.,2.1,siteP.y));':''}
+  return projected(new T.MeshBasicMaterial(),'canopy'+outer,{cliff:texture('rock_face_03')},`
+    diffuseColor.rgb=vec3(.014,.038,.015)*smoothstep(0.,15.,siteP.y);
+    ${outer?'if(siteP.y<2.1) diffuseColor.rgb=texture2D(cliff,siteP.xz*.45).rgb;':''}
   `)
 }
 
@@ -126,14 +118,8 @@ export function soil(shade,path=false){
     diffuseColor.rgb=${path?'vec3(.53,.42,.29)*(.74+detail.r*1.45)':'ground'}*(1.-occlusion*.92);
   `)
 }
-export function outlyingTerrain(map){
-  return projected(new T.MeshBasicMaterial({map}),'outer',{leaves:texture('canopy')},`
-    vec2 q=siteP.xy;
-    vec3 forest=texture2D(leaves,q/60.).rgb;
-    float green=smoothstep(-.015,.035,diffuseColor.g-diffuseColor.r);
-    float near=1.-smoothstep(180.,680.,length(cameraPosition-worldP));
-    diffuseColor.rgb=mix(diffuseColor.rgb,forest*vec3(.82,1.06,.95),near*(.47+.46*green));
-  `)
+export function outlyingTerrain(){
+  return projected(new T.MeshBasicMaterial(),'outer',{},'')
 }
 
 // View-dependent reflection and absorption above an irregular limestone shelf.
@@ -141,7 +127,7 @@ export function poolSurface(x,z,r,mode='open'){
   const m=new T.MeshBasicMaterial({side:T.DoubleSide})
   m.onBeforeRender=()=>{if(!still)clock.value=performance.now()*.001}
   const cave=mode==='cave',story=mode==='story',under=cave||story
-  return projected(m,'pool-'+mode,{noiseMap:texture('rock_face_03'),leaves:texture('canopy'),seconds:clock,basin:new T.Vector3(x,z,r)},`
+  return projected(m,'pool-'+mode,{noiseMap:texture('rock_face_03'),seconds:clock,basin:new T.Vector3(x,z,r)},`
     vec2 p=${under?'siteP.xy':'siteP.xz'};
     vec2 q=(p-basin.xy)/basin.z;
     float t=seconds;
@@ -163,7 +149,7 @@ export function poolSurface(x,z,r,mode='open'){
     vec3 scatter=texture2D(noiseMap,p*.041+slope*.2).rgb;
     floorColor*=.71+scatter.g*2.1;
     vec3 sky=vec3(.48,.7,.87);
-    vec3 trees=texture2D(leaves,q*.36+R.xz*.57+slope).rgb;
+    vec3 trees=vec3(.02,.09,.046)*(.66+waveA.g*2.);
     vec3 reflection=mix(sky,trees, smoothstep(.14,.93,edge+R.x*.5+R.z*.4));
     ${under?`
       reflection=texture2D(noiseMap,R.xz*.4+uv*.27+slope).rgb*vec3(.9,1.15,1.21);

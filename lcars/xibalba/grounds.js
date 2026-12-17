@@ -1,10 +1,12 @@
-import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=1'
+import {satelliteLayers,drape} from './satellite.js?v=1'
+import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=photo1'
 import * as T from '../vendor/three.module.js'
 import {GLTFLoader} from '../vendor/GLTFLoader.js'
 
 // Shared with the Chichén expedition. Local metres east, up and south.
 // Keep the detailed, traversable Castillo in place of the outer study mesh.
 export async function loadGrounds(){
+  const images=satelliteLayers()
   const url=new URL('../../puppets/chichen-itza/site.bin',import.meta.url)
   const response=await fetch(url.pathname.startsWith("/puppets/") && ["localhost","127.0.0.1"].includes(url.hostname) ? "https://astrarium.castalia.institute"+url.pathname : url)
   if(!response.ok)throw Error('Chichén Itzá grounds unavailable')
@@ -17,21 +19,28 @@ export async function loadGrounds(){
   const temple=scene.getObjectByName('El_Castillo')||scene.getObjectByName('El Castillo')
   if(!temple)throw Error('Missing Chichén registration landmark')
   temple.removeFromParent()
+  await images
   const shade=groundShade(scene)
-  const trees=canopy(),grass=soil(shade),paths=soil(shade,true)
+  const trees=drape(canopy(),'siteP.xz','.94')
+  const grass=drape(soil(shade),'siteP.xz','.97')
+  const paths=drape(soil(shade,true),'siteP.xz','.96')
   const walls=stoneMaterial('block'),cliffs=stoneMaterial()
+  const rim=drape(stoneMaterial(),'siteP.xz','.57')
   scene.traverse(m=>{
     if(!m.isMesh)return
     const name=m.name
     if(/water/i.test(name)){
-      m.material=/Xtoloc/i.test(name)?poolSurface(-45,266,25,'south'):poolSurface(96,-554,30)
+      const pool=/Xtoloc/i.test(name)?poolSurface(-45,266,25,'south'):poolSurface(96,-554,30)
+      // The canopy hides much of Xtoloc in the aerial photo. Keep the
+      // depth and reflection model visible through the mapped opening.
+      m.material=drape(pool,'siteP.xz',/Xtoloc/i.test(name)?'.12':'.31')
     }else if(/trunk/i.test(name))m.material=cliffs
     else if(/forest|canopy|understory|scrub/i.test(name))m.material=trees
     else if(/ground|clearing/i.test(name))m.material=grass
     else if(/paths/i.test(name))m.material=paths
-    else m.material=/limestone/i.test(name)?cliffs:walls
+    else m.material=/limestone/i.test(name)?rim:walls
   })
-  await outerGrounds(scene)
+  outerGrounds(scene)
   scene.position.set(-.922,0,27.529)
   const group=new T.Group()
   group.add(scene)
@@ -41,10 +50,7 @@ export async function loadGrounds(){
 
 // Approximate outer sites, in the expedition's survey frame. See Art & story.
 const eastPool=[2400,-28], westPool=[-2599,-28]
-async function outerGrounds(scene){
-  const map=await new T.TextureLoader().loadAsync(new URL('../terrain-data/chichen/satellite.jpg',import.meta.url).href)
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
+function outerGrounds(scene){
   // Work in XY (east, north), then rotate the terrain into Three's XZ plane.
   const square=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]].map(p=>new T.Vector2(...p))
   const land=new T.Shape(square(8000,8000))
@@ -64,16 +70,17 @@ async function outerGrounds(scene){
     const sides=wall.groups[1]
     wall.clearGroups()
     wall.setDrawRange(sides.start,sides.count)
-    const shaft=new T.Mesh(wall,stoneMaterial())
+    const offset='vec2('+x+'.0,'+z+'.0)'
+    const shaft=new T.Mesh(wall,drape(stoneMaterial(),'siteP.xy*vec2(1.,-1.)+'+offset,'.33'))
     shaft.rotation.x=-Math.PI/2
     shaft.position.set(x,-depth,z)
     scene.add(shaft)
     const poolGeometry=new T.ShapeGeometry(new T.Shape(rim))
     poolGeometry.rotateX(-Math.PI/2)
-    const water=new T.Mesh(poolGeometry,poolSurface(0,0,rectangular?6:23,rectangular?'shaft':'east'))
+    const water=new T.Mesh(poolGeometry,drape(poolSurface(0,0,rectangular?6:23,rectangular?'shaft':'east'),'siteP.xz+'+offset,'.18'))
     water.position.set(x,.05-depth,z)
     scene.add(water)
-    const scatter=new T.InstancedMesh(stone,canopy(true),1700)
+    const scatter=new T.InstancedMesh(stone,drape(canopy(true),'siteP.xz','.38+smoothstep(1.,3.,siteP.y)*.58'),1700)
     const obj=new T.Object3D()
     for(let i=0;i<scatter.count;i++){
       const a=random()*Math.PI*2
@@ -96,7 +103,7 @@ async function outerGrounds(scene){
   const geometry=new T.ShapeGeometry(land)
   const {position,uv}=geometry.attributes
   for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/16000,.5+position.getY(i)/16000)
-  const ground=new T.Mesh(geometry,outlyingTerrain(map))
+  const ground=new T.Mesh(geometry,drape(outlyingTerrain(),'siteP.xy*vec2(1.,-1.)','1.'))
   ground.rotation.x=-Math.PI/2
   ground.position.y=-.04
   scene.add(ground)

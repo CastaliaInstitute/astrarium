@@ -1,4 +1,4 @@
-import {stoneMaterial,poolSurface} from './xibalba/surfaces.js?v=1'
+import {stoneMaterial,poolSurface} from './xibalba/surfaces.js?v=photo1'
 // Interpretive chamber beneath El Castillo. Local metres, plaza at y=0.
 // Geometry and water level are illustrative, as in the karst cutaway.
 import * as T from './vendor/three.module.js';

@@ -1,4 +1,4 @@
-import {stoneMaterial,poolSurface,flameMaterial,halo} from './surfaces.js?v=1'
+import {stoneMaterial,poolSurface,flameMaterial,halo} from './surfaces.js?v=photo1'
 import * as T from '../vendor/three.module.js'
 const rooms = [
   ['Xibalba','Beneath the pyramid, something knocks three times. The last knock comes from inside your boat.','Descend'],
