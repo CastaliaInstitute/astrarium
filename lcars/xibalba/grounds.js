@@ -21,6 +21,7 @@ export async function loadGrounds(){
     m.material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
     if(/water/i.test(m.name))m.material.roughness=.24
   })
+  await outerGrounds(scene)
   scene.position.set(-.922,0,27.529)
   const group=new T.Group()
   group.add(scene)
@@ -28,34 +29,118 @@ export async function loadGrounds(){
   return group
 }
 
-// Keyframes use the survey frame. Times are seconds before the entrance flight.
-// The final approach aligns with castilloPose(0) in the north-stair frame.
-const stops=[
+// Approximate outer sites, in the expedition's survey frame. See Art & story.
+const eastPool=[2400,-28], westPool=[-2599,-28]
+async function outerGrounds(scene){
+  const map=await new T.TextureLoader().loadAsync(new URL('../terrain-data/chichen/satellite.jpg',import.meta.url).href)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  // Work in XY (east, north), then rotate the terrain into Three's XZ plane.
+  const square=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]].map(p=>new T.Vector2(...p))
+  const land=new T.Shape(square(8000,8000))
+  land.holes.push(new T.Path(square(650,750).map(p=>p.add(new T.Vector2(0,160)))))
+  const stone=new T.DodecahedronGeometry(1,0)
+  let seed=483
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  function pool([x,z],rectangular){
+    const rim=rectangular?square(6,4):Array.from({length:48},(_,i)=>{
+      const a=i*Math.PI/24,r=23+Math.sin(5*a)+random()*1.4
+      return new T.Vector2(Math.cos(a)*r,Math.sin(a)*r*.84)
+    })
+    land.holes.push(new T.Path(rim.map(p=>new T.Vector2(x+p.x,-z+p.y))))
+    const depth=rectangular?21:11
+    const wall=new T.ExtrudeGeometry(new T.Shape(rim),{depth,bevelEnabled:false})
+    // Remove both caps so the water is visible down the shaft.
+    const sides=wall.groups[1]
+    wall.clearGroups()
+    wall.setDrawRange(sides.start,sides.count)
+    const shaft=new T.Mesh(wall,new T.MeshStandardMaterial({color:0x9a896a,side:T.DoubleSide,flatShading:true}))
+    shaft.rotation.x=-Math.PI/2
+    shaft.position.set(x,-depth,z)
+    scene.add(shaft)
+    const water=new T.Mesh(new T.ShapeGeometry(new T.Shape(rim)),new T.MeshStandardMaterial({
+      color:rectangular?0x0b4651:0x138478,emissive:0x042a2e,roughness:.24
+    }))
+    water.rotation.x=-Math.PI/2
+    water.position.set(x,.05-depth,z)
+    scene.add(water)
+    const scatter=new T.InstancedMesh(stone,new T.MeshStandardMaterial({flatShading:true}),1700)
+    const obj=new T.Object3D()
+    const color=new T.Color()
+    for(let i=0;i<scatter.count;i++){
+      const a=random()*Math.PI*2
+      const c=Math.cos(a),s=Math.sin(a)
+      const radius=rectangular?Math.min(6/Math.abs(c),4/Math.abs(s)):24/Math.hypot(c,s/.84)
+      const rock=i<240
+      const size=rock ? .55+random()*1.4:3+random()*6
+      const offset=rock?size*.6:11+random()**1.5*188
+      const height=rock?size*(.4+random()):size*.84
+      obj.position.set(x+c*(radius+offset),rock?0:height*.78,z+s*(radius+offset))
+      obj.scale.set(size,height,size*.92)
+      obj.rotation.y=a
+      obj.updateMatrix()
+      scatter.setMatrixAt(i,obj.matrix)
+      if(rock)color.setHex(0xad9976).multiplyScalar(.5+.6*random())
+      else color.setHSL(.22+random()*.14,.25+random()*.24,.17+random()*.19)
+      scatter.setColorAt(i,color)
+    }
+    scene.add(scatter)
+  }
+  pool(eastPool,false)
+  pool(westPool,true)
+  const geometry=new T.ShapeGeometry(land)
+  const {position,uv}=geometry.attributes
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/16000,.5+position.getY(i)/16000)
+  const ground=new T.Mesh(geometry,new T.MeshBasicMaterial({map}))
+  ground.rotation.x=-Math.PI/2
+  ground.position.y=-.04
+  scene.add(ground)
+}
+
+// Unlabelled waypoints shape each turn without adding entries to Navigation.
+const keys=[
   [0,'Chichén Itzá · airfield',[191,198,-774]],
-  [6,'Sacred Cenote',[106,95,-617]],
-  [11,'Sacred causeway',[78,82,-460]],
-  [19,'Temple of the Warriors',[132,97,-148]],
-  [23,'Group of a Thousand Columns',[159,86,-32]],
-  [30,'Xtoloc Cenote',[0,107,201]],
-  [36,'El Caracol · observatory',[-155,106,356]],
-  [40,'Southern grounds',[-295,98,341]],
-  [46,'El Osario',[-255,105,183]],
-  [54,'Great Ball Court',[-173,104,-112]],
-  [59,'North plaza',[-106,94,-247]],
-  [64,'El Castillo',[9,61,-201]],
-  [68,'North entrance',[14,34,-135]]
+  [5,null,[102,98,-624]],
+  [9,'1 · Sacred Cenote · north',[95.742,82,-553.733]],
+  [13,'Sacred causeway',[100,91,-460]],
+  [19,null,[422,195,-414]],
+  [31,null,[1790,240,-395]],
+  [38,null,[2355,94,-125]],
+  [42,'2 · Xkanjuyum · east (approx.)',[eastPool[0],64,eastPool[1]]],
+  [46,null,[2352,98,68]],
+  [54,null,[1660,234,206]],
+  [66,null,[409,147,42]],
+  [71,'Temple of the Warriors',[159,89,-44]],
+  [75,'Group of a Thousand Columns',[136,84,45]],
+  [80,null,[9,84,206]],
+  [84,'3 · Xtoloc · south',[-45,72,266]],
+  [90,'El Caracol · observatory',[-187,105,365]],
+  [94,'Southern grounds',[-295,98,341]],
+  [100,'El Osario',[-255,105,183]],
+  [106,null,[-564,170,112]],
+  [118,null,[-2070,220,208]],
+  [125,null,[-2568,76,34]],
+  [129,'4 · Holtún · west (approx.)',[westPool[0],34,westPool[1]]],
+  [133,null,[-2564,82,-88]],
+  [140,null,[-2056,195,-258]],
+  [154,null,[-471,154,-203]],
+  [160,'Great Ball Court',[-146,104,-196]],
+  [165,'North plaza',[-76,94,-240]],
+  [170,'El Castillo',[9,61,-201]],
+  [174,'North entrance',[14,34,-135]]
 ]
-export const arrivalSeconds=72
+const stops=keys.filter(([,label])=>label)
+export const arrivalSeconds=178
 export function siteApproach(angle,entry){
   const up=new T.Vector3(0,1,0)
-  const points=stops.map(([, ,p])=>new T.Vector3(...p).add(new T.Vector3(-.922,0,27.529)).applyAxisAngle(up,-angle))
-  const times=stops.map(s=>s[0]).concat(arrivalSeconds)
+  const points=keys.map(([, ,p])=>new T.Vector3(...p).add(new T.Vector3(-.922,0,27.529)).applyAxisAngle(up,-angle))
+  const times=keys.map(s=>s[0]).concat(arrivalSeconds)
   const curve=new T.CatmullRomCurve3([...points,entry.pos])
   const at=t=>{
     t=T.MathUtils.clamp(t,0,arrivalSeconds)
     let i=0
-    while(i<stops.length-1&&t>times[i+1])i++
-    return curve.getPoint((i+(t-times[i])/(times[i+1]-times[i]))/stops.length)
+    while(i<keys.length-1&&t>times[i+1])i++
+    return curve.getPoint((i+(t-times[i])/(times[i+1]-times[i]))/keys.length)
   }
   function pose(remaining){
     const t=arrivalSeconds-remaining
@@ -65,14 +150,22 @@ export function siteApproach(angle,entry){
     const yaw=Math.atan2(-direction.z,direction.x)
     const pitch=Math.asin(direction.y)
     const blend=T.MathUtils.smoothstep(remaining,0,4)
-    const tilt=T.MathUtils.smoothstep(t,59,64)
+    const tilt=T.MathUtils.smoothstep(t,165,170)
     const forward=direction.clone().setY(0).normalize()
     forward.lerp(pos.clone().setY(0).normalize().negate(),tilt).normalize()
-    const back=forward.multiplyScalar(-2.7-tilt).addScaledVector(up,2.95-1.35*tilt)
+    // Look down through each mouth, keeping the hull below the centre of the view.
+    const overhead=1-T.MathUtils.smoothstep(Math.min(...[9,42,84,129].map(time=>Math.abs(t-time))),0,3.4)
+    const back=forward.multiplyScalar(-2.7-tilt+.15*overhead).addScaledVector(up,2.95-1.35*tilt+2.15*overhead)
     const eye=pos.clone().add(entry.eye.clone().sub(entry.pos).lerp(back,blend))
     const target=pos.clone().add(entry.target.clone().sub(entry.pos).lerp(new T.Vector3(0,-.78+.22*tilt,0),blend))
+    if(overhead>0){
+      const ahead=direction.clone().setY(0).normalize()
+      target.addScaledVector(ahead,-2.17*overhead)
+    }
     const index=stops.findLastIndex(stop=>stop[0]<=t)
-    return {pos,eye,target,aim:at(t+.5),yaw,pitch,speed,phase:stops[index][1],index}
+    const phase=t>17&&t<39?'Flying east to Xkanjuyum':t>46&&t<68?'Returning to the plaza':
+      t>104&&t<126?'Flying west to Holtún':t>133&&t<157?'Returning to the ball court':stops[index][1]
+    return {pos,eye,target,aim:at(t+.5),yaw,pitch,speed,phase,index}
   }
   return {pose,stops}
 }
