@@ -11,6 +11,45 @@ window.addEventListener('astrolabe-state',e=>{boards=e.detail;seen=Date.now()})
 const get = id => document.getElementById(id)
 const size = 466
 
+const openBoard=new Map()
+const images=new Map()
+function picture(path){
+  if(!images.has(path)){
+    const image=new Image()
+    image.src=new URL(path,import.meta.url)
+    images.set(path,image)
+  }
+  return images.get(path)
+}
+const photos=new Map([['Pisa','site395'],['Borobudur','site592'],['Machu Picchu','machu274'],['Tikal','tikal64']])
+
+function deviceCards(online){
+  const panel=get('crewDials')
+  if(!panel)return
+  const ids=online.map(b=>b.id).join(',')
+  if(panel.dataset.ids!==ids){
+    panel.dataset.ids=ids
+    panel.replaceChildren(...online.map(board=>{
+      const button=document.createElement('button')
+      button.type='button'
+      button.innerHTML='<canvas width="466" height="466"></canvas><span></span>'
+      button.onclick=()=>{
+        const current=boards.find(b=>b.id===board.id)
+        if(current && Date.now()-seen<5500)openBoard.get(stationFor[current.page]||'flight')?.(current.id)
+      }
+      return button
+    }))
+  }
+  if(!panel.getClientRects().length)return
+  online.forEach((board,i)=>{
+    const button=panel.children[i]
+    const station=stationFor[board.page]||'flight'
+    const label=[board.role,board.page,board.id].join(' · ')
+    if(button.lastChild.textContent!==label)button.lastChild.textContent=label
+    preview(button.firstChild.getContext('2d'),station,stations[station],board)
+  })
+}
+
 function preview(ctx,station,[title,source,readout],board,manualPage) {
   const page=manualPage||board?.page||title
   const values=board?.instruments||{}
@@ -42,10 +81,40 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     if(map){
       if(!board)ctx.drawImage(get('miniMapCanvas'),47,136,372,185)
       if(board){
-        text(location.slice(0,26),187,27)
-        text([board.globe?.lat,board.globe?.lon].map(v=>Number.isFinite(v)?v.toFixed(2)+'°':'').join('  '),252,27,'#82efdc')
-        text(values.azimuth!=null?'Heading '+values.azimuth+'°':board.role,302,23)
+        const {lat,lon}=board.globe||{}
+        const earth=picture('./sky/planets/earth.jpg')
+        if(earth.naturalWidth && Number.isFinite(lat) && Number.isFinite(lon)){
+          ctx.drawImage(earth,65,143,336,168)
+          const x=233+lon*336/360,y=227-lat*168/180
+          ctx.beginPath()
+          ctx.arc(x,y,7,0,Math.PI*2)
+          ctx.strokeStyle='#fff'
+          ctx.stroke()
+          ctx.fillStyle='#ff693a'
+          ctx.fill()
+        }
+        text(location.slice(0,26),126,23)
+        text([lat,lon].map(v=>Number.isFinite(v)?v.toFixed(2)+'°':'').join('  '),342,22,'#82efdc')
+        if(values.azimuth!=null)text('Heading '+values.azimuth+'°',397,17)
       }
+    }else if(page==='Explore' && Array.isArray(board?.choices) && board.choices.length){
+      text(board.prompt||location,123,23)
+      board.choices.slice(0,4).forEach((choice,i)=>{
+        const x=67+i%2*170,y=144+Math.floor(i/2)*103
+        const name=photos.get(choice)
+        const img=name && picture('./heritage/story/'+name+'-1.jpg')
+        ctx.fillStyle=['#32557b','#356965','#805541','#5c5181'][i]
+        ctx.fillRect(x,y,162,96)
+        if(img?.naturalWidth){
+          const scale=Math.max(162/img.width,96/img.height)
+          ctx.drawImage(img,(img.width-162/scale)/2,(img.height-96/scale)/2,162/scale,96/scale,x,y,162,96)
+        }
+        ctx.fillStyle='#041121dc'
+        ctx.fillRect(x,y+64,162,32)
+        ctx.fillStyle='#fff'
+        ctx.font='600 19px system-ui'
+        ctx.fillText(choice,x+81,y+87,152)
+      })
     }else if(page==='Fly'||page==='Drive'){
       text(values.speed!=null?values.speed+' km/h':get('flightLayer').textContent,220,44)
       text(values.altitude>=0?values.altitude+' m':get('throttleValue').textContent,279,28,'#82efdc')
@@ -219,6 +288,7 @@ for(const [station,details] of Object.entries(stations)){
   function refresh(){
     if(document.hidden)return
     const online=Date.now()-seen<5500?boards:[]
+    if(station==='flight')deviceCards(online)
     const ids=online.map(b=>b.id).join(',')
     if(ids!==signature){
       signature=ids
@@ -235,6 +305,12 @@ for(const [station,details] of Object.entries(stations)){
     mirror.lastElementChild.textContent=board?'USB · '+board.id:manual||'Nautilus preview'
     copy()
   }
+  openBoard.set(station,id=>{
+    refresh()
+    selector.value='board:'+id
+    refresh()
+    zoom.click()
+  })
   selector.onchange=refresh
   dialog.onclick=e=>{if(e.target===dialog||enlarged.contains(e.target))dialog.close()}
   drawer.addEventListener('toggle',refresh)
