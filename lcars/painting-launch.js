@@ -164,7 +164,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     try {renderer.render(warp,ortho);} finally {renderer.autoClear=clear;}
   }
   const point=V(),heading=V(),side=V(),above=V(),basis=new THREE.Matrix4();
-  function fly(scene,t,reach,manual=false,overflight=false) {
+  function fly(scene,t,reach,manual=false,overflight=false,constrain) {
     if(t<=0&&!manual){restore();return;}
     attach(scene,true);
     updateLandingGear(false,Infinity);
@@ -183,6 +183,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
       (v+camera.projectionMatrix.elements[9])*half*range,-range);
     ship.position.copy(point.applyMatrix4(camera.matrixWorld));
     const scale=reach*half*narrow*(manual ? .025 : .037)*Math.sqrt(flight.size);
+    if(constrain) constrain(ship.position,scale*3.8+.09);
     ship.scale.set(hullLengthScale,1,1).multiplyScalar(scale);
     const turn=overflight ? ease(.42,.63,t)*(1-ease(.76,.93,t)) : 0;
     heading.set(manual?0:lerp(-.48*Math.sin(t*7+.4),1.9,turn),.24*(1-enter)+.05+.21*leave,-1)

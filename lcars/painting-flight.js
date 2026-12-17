@@ -1,4 +1,5 @@
-import { createPaintingLaunch } from './painting-launch.js?v=launch1';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=terrain1';
+import { createPaintingLaunch } from './painting-launch.js?v=terrain1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
 import { makeLandscape,studies } from './painted-terrain.js?v=3';
 import { createVillage } from './painted-village.js?v=launch1';
@@ -31,6 +32,15 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   const [back,play,reset,model]=bar.querySelectorAll('button');
   const slider=bar.querySelector('input'), label=bar.querySelector('output');
   let returnURL, key;
+  const credit=document.createElement('a');
+  credit.href='./landscapes/terrain/credits.html';
+  credit.textContent='DEM';
+  credit.title='Elevation data and terrain credits';
+  credit.style.cssText='color:#bae3eb;font:11px system-ui';
+  credit.target='_blank';
+  credit.rel='noopener';
+  credit.hidden=true;
+  label.before(credit);
   const share=copyButton(()=>key);
   label.before(share);
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
@@ -47,21 +57,25 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       preview=false;
       if(t<.5) {
         seek(entry+(duration-entry)*.5);
-        current.village.draw(camera,t,x,y,renderer);
+        current.world.draw(camera,t,x,y,renderer);
         renderer.setScissorTest(false);
       }
       heading.setFromQuaternion(camera.quaternion,'YXZ');
     }
   }
   function move(distance,side=0) {
-    const {focus,reach}=current.village;
+    const {focus,reach}=current.world;
     camera.translateZ(-distance*reach);
     camera.translateX(side*reach);
+    if(current.world.constrain) {
+      current.world.constrain(camera.position,.7);
+      return;
+    }
     camera.position.sub(focus).clampLength(0,Math.min(24,reach*4.5)).add(focus);
     camera.position.y=clamp(camera.position.y,.19,12);
   }
   function inspect(enabled) {
-    if(current?.village) return roam(enabled);
+    if(current?.world) return roam(enabled);
     inspecting=enabled;
     current?.model(enabled);
     model.setAttribute('aria-pressed',String(enabled));
@@ -73,7 +87,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   model.onclick=()=>{
     pause();
-    if(!current?.village) {
+    if(!current?.world) {
       if(inspecting)seek(entry+t*(duration-entry));
       else launch.restore();
     }
@@ -83,7 +97,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   function pause() {
     auto=false;
     power=0;
-    play.textContent=inspecting && current?.village?'Forward':'Fly in';
+    play.textContent=inspecting && current?.world?'Forward':'Fly in';
   }
   function home() {
     launch.restore();
@@ -102,7 +116,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     actions.clear();
     drag=null;
     launch.close();
-    current?.village?.dispose();
+    current?.world?.dispose();
     current?.dispose?.();
     current=null;
     const aspect=camera.aspect;
@@ -145,14 +159,20 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const path='./landscapes/'+work.image;
       const id=Number(work.image.split('/').pop().split('.')[0]);
       const village=studies[id].buildings;
+      const mountain=hasMountain(id);
+      credit.hidden=!mountain;
       const [art,environment]=await Promise.all([
         image(path),
-        village ? image('./landscapes/horizons/'+id+'.webp').catch(()=>null)
+        mountain ? loadMountain(id,image).catch(error=>{
+          console.warn('Elevation unavailable, using relief preview',error);
+          return image(path.replace('/images/','/depth/').replace('.jpg','.png'));
+        }) : village ? image('./landscapes/horizons/'+id+'.webp').catch(()=>null)
           : image(path.replace('/images/','/depth/').replace('.jpg','.png'))
       ]);
       if (saved!==session) return;
-      current=village
-        ? {village:createVillage(art,id,studies[id],environment)}
+      current=environment?.samples
+        ? {world:createMountain(art,id,environment)}
+        : village ? {world:createVillage(art,id,studies[id],environment)}
         : makeLandscape(art,environment,id);
       camera.position.set(0,0,0);
       camera.quaternion.identity();
@@ -162,14 +182,14 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       camera.clearViewOffset();
       play.disabled=reset.disabled=model.disabled=slider.disabled=false;
       label.textContent=current.caption=work.title+'  ·  W/S or scroll to fly  ·  Drag to steer';
-      model.textContent=current.village?'Roam':'Model';
+      model.textContent=current.world?'Roam':'Model';
     } catch(error) {
       if (saved===session) label.textContent='Painting unavailable. Return to Art to retry.';
       console.error(error);
     }
   });
   function steer(dx,dy) {
-    if(current?.village && inspecting) {
+    if(current?.world && inspecting) {
       heading.y-=dx*1.8;
       heading.x=clamp(heading.x+dy*1.4,-1.45,1.45);
       camera.quaternion.setFromEuler(heading);
@@ -180,7 +200,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       elevation=clamp(elevation+dy*1.4,-.15,1.45);
       return;
     }
-    x=current?.village ? x+dx*2 : clamp(x+dx,-1,1);
+    if(current?.world?.constrain && !auto && (dx||dy) && (preview||t===0) && !inspecting) {
+      seek(entry+.3*(duration-entry));
+    }
+    x=current?.world ? x+dx*(current.world.constrain?Math.PI:2) : clamp(x+dx,-1,1);
     y=clamp(y+dy,-1,1);
   }
   for (const type of ['keydown','keyup']) window.addEventListener(type,e=>{
@@ -200,7 +223,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     e.preventDefault();
     e.stopImmediatePropagation();
     pause();
-    if (current.village && inspecting) return move(clamp(e.deltaY*.001,-.12,.12));
+    if (current.world && inspecting) return move(clamp(e.deltaY*.001,-.12,.12));
     if(inspecting){t=clamp(t+e.deltaY*.00055,0,1);return;}
     seek(elapsed+clamp(e.deltaY*.015,-2,2));
   },{capture:true,passive:false});
@@ -229,13 +252,13 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     const forward=Number(held.has('KeyW'))-Number(held.has('KeyS'));
     if (forward && (auto||power)) pause();
     steer(demand('right','left')*dt*.65,demand('up','down')*dt*.65);
-    if(current.village && inspecting) {
+    if(current.world && inspecting) {
       const side=Number(held.has('KeyD'))-Number(held.has('KeyA'));
       move(dt*(forward*.55+(auto?.23:power*.42)),dt*side*.48);
       camera.fov=56;
       camera.updateProjectionMatrix();
-      launch.fly(current.village.scene,t,current.village.reach,true);
-      renderer.render(current.village.scene,camera);
+      launch.fly(current.world.scene,t,current.world.reach,true,false,current.world.constrain);
+      renderer.render(current.world.scene,camera);
       return;
     }
     if(forward || power) preview=false;
@@ -277,10 +300,12 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       renderer.render(scene,camera);
       return;
     }
-    if (current.village) {
-      current.village.draw(camera,t,x,y,renderer);
-      launch.fly(current.village.scene,t,current.village.reach,false,true);
-      renderer.render(current.village.scene,camera);
+    if (current.world) {
+      current.world.draw(camera,t,x,y,renderer);
+      const {reach,constrain}=current.world;
+      const scale=constrain?1-.63*smoothstep(t,.82,1):1;
+      launch.fly(current.world.scene,t,reach*scale,false,true,constrain);
+      renderer.render(current.world.scene,camera);
       renderer.setScissorTest(false);
       launch.transition(elapsed);
       return;
