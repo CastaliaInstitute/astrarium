@@ -21,29 +21,13 @@ map.prepend(preview)
 body.append(side,map)
 const art=make('artGrid')
 panel.append(tabs,body,controls,art)
-const flight=make('artFlight','dialog')
-flight.setAttribute('aria-label','Landscape flight')
-document.body.append(flight)
-flight.onclose=()=>flight.replaceChildren()
-window.addEventListener('message',event=>{
-  if(event.origin===location.origin && event.source===flight.firstChild?.contentWindow &&
-     event.data==='close-art-flight') flight.close()
-})
-function fly(index,title){
-  const frame=make('','iframe')
-  frame.title=title
-  frame.src='./landscapes/fly.html?reality#'+index
-  flight.replaceChildren(frame)
-  flight.showModal()
-  frame.focus()
-}
 async function showArt(){
   if(art.childElementCount) return
   art.textContent='Loading paintings…'
   try {
     const {default:works}=await import('./landscapes/works.js')
     art.replaceChildren()
-    works.forEach(({properties:p},index)=>{
+    works.forEach(({properties:p})=>{
       const button=make('','button'),image=make('','img'),text=make('','span'),info=make('','small')
       button.type='button'
       image.src='./landscapes/'+p.image
@@ -54,7 +38,20 @@ async function showArt(){
       text.append(info)
       button.append(image,text)
       button.title='Fly into '+p.title
-      button.onclick=()=>fly(index,p.title)
+      button.onclick=()=>{
+        const launch=()=>button.dispatchEvent(new CustomEvent('painting-flight',{bubbles:true,detail:{button,work:p}}))
+        if (document.getElementById('paintingHelm')) launch()
+        else {
+          button.disabled=true
+          const title=text.firstChild
+          title.data='Starting Astrarium…'
+          window.addEventListener('painting-ready',()=>{
+            button.disabled=false
+            title.data=p.title
+            if(!art.hidden && document.getElementById('navigationDrawer').open) launch()
+          },{once:true})
+        }
+      }
       art.append(button)
     })
   } catch {

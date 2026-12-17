@@ -71,5 +71,20 @@
 #world #navigationDrawer .artGrid button:is(:hover,:focus-visible){background:#524978}
 .artGrid img{width:100%;height:82px;object-fit:cover}
 .artGrid small{display:block;color:#ffc385;margin-top:3px}
-dialog.artFlight{margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#101a18}
-.artFlight iframe{display:block;border:0;width:100%;height:100%}
+
+#paintingHelm,#world.paintingFlight > :not(#view,#paintingHelm,#flightRecovery){display:none!important}
+#world.paintingFlight #view{position:absolute;inset:0;width:100%;height:calc(100% - 58px);cursor:grab}
+#world.paintingFlight #paintingHelm{
+ position:absolute;bottom:0;left:0;right:0;height:58px;display:flex!important;
+ align-items:center;justify-content:center;gap:8px;background:#060714;color:#fff2d1;
+ font:14px system-ui;z-index:50;pointer-events:auto
+}
+#world #paintingHelm button{border:0;border-radius:20px;background:#b4a9ee;color:#101222;
+ height:34px;min-width:0;padding:0 14px;font:bold 13px system-ui;cursor:pointer}
+#world #paintingHelm button:nth-child(2){background:#ffbb76}
+#paintingHelm input{accent-color:#ffbb76;width:20vw;min-width:45px}
+#paintingHelm output{max-width:39vw;overflow:hidden;line-height:1.2}
+@media(max-width:740px){
+ #paintingHelm output{display:none}
+ #world #paintingHelm button{padding:0 9px}
+}

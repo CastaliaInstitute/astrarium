@@ -1,3 +1,4 @@
+import { installPaintingFlight } from './painting-flight.js?v=art2';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
@@ -2271,6 +2272,11 @@ async function start() {
   };
 
   function setAction(action, held) {
+    if ($('world').classList.contains('paintingFlight')) {
+      if (held) actions.add(action);
+      else actions.delete(action);
+      return;
+    }
     if (held) {
       actions.add(action);
       if (bodyActive && !bodyMode?.guided) bodyMode?.pilot();
@@ -3468,6 +3474,7 @@ async function start() {
       orbit:{latitude:90-phi/radians,longitude:wrap(theta/radians+180,360)-180,zoom:1/cameraZoom}})
   }
 
+  const paintings = installPaintingFlight({renderer,camera,hotas,demand,actions});
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
     if (bodyActive) dimension.control.hidden = true;
@@ -3475,6 +3482,11 @@ async function start() {
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
+    if (paintings.active) {
+      last=now;
+      paintings.step(dt);
+      return;
+    }
     pollHotas()
     if(hotas.rocker)cameraZoom=clamp(cameraZoom*Math.exp(hotas.rocker*dt),.45,2.5)
     last = now;
