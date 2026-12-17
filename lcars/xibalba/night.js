@@ -102,9 +102,9 @@ const vertices=water.geometry.attributes.position
 for(let i=0;i<vertices.count;i++) vertices.setZ(i,.16*Math.random())
 water.geometry.computeVertexNormals()
 for(let i=0;i<90;i++){
-  const a=i*2.4,r=12+Math.random()*6,x=Math.sin(a)*r,z=Math.cos(a)*r
+  const a=i*2.4,r=23+Math.random()*6,x=Math.sin(a)*r,z=Math.cos(a)*r
   shape(cave,rock,limestone,x,3,z,3+Math.random()*3,5+Math.random()*7,3).rotation.y=a
-  shape(cave,spike,limestone,x*.7,8,z*.7,.8,3+Math.random()*8,.8).rotation.z=Math.PI
+  shape(cave,spike,limestone,x*.85,12,z*.85,.8,3+Math.random()*8,.8).rotation.z=Math.PI
 }
 for(let i=0;i<18;i++){
   const seam=.55*Math.sin(i*14)

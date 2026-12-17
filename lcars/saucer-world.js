@@ -1623,7 +1623,7 @@ async function start() {
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(site.id==='el-castillo'&&chichenGrounds){
-        const {createXibalba}=await import('./xibalba/night.js?v=journey1')
+        const {createXibalba}=await import('./xibalba/night.js?v=holtun2')
         xibalba ??= createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
