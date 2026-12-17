@@ -1,8 +1,9 @@
-import {weatherTemple} from './xibalba/surfaces.js?v=photo1'
+import {createDescent} from './xibalba/descent.js?v=door1'
+import {weatherTemple} from './xibalba/surfaces.js?v=door1'
 import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=photo1'
 import {createCenote} from './cenote.js?v=photo1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
-import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=cenote1';
+import {castilloPose,castilloSpeed,templeEnd,doorway,galleryStart,pyramidView,shrine,cenoteDoor,lakeStart,length as passageLength} from './castillo-path.js?v=door1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
 import { installPaintingFlight } from './painting-flight.js?v=dream1';
@@ -1233,7 +1234,7 @@ async function start() {
   });
   const northStair=Math.PI-24*radians;
   const passageUp=V(0,1,0);
-  let cenote;
+  let cenote,descentModel,templeModel;
   $('xib-enter').onclick=()=>{
     $('landmarkChoice').value='xibalba'
     inspectLandmark(landmarks.find(l=>l.id==='xibalba'))
@@ -1251,6 +1252,8 @@ async function start() {
     }
     $('xib-flight').hidden=true
     if(cenote)cenote.visible=false;
+    if(descentModel)descentModel.visible=false
+    if(templeModel)templeModel.visible=true
     canvas.style.filter='';
     sizeLimit(100,insideCastillo.size);
     camera.fov=insideCastillo.fov;
@@ -1289,13 +1292,17 @@ async function start() {
     $(id).addEventListener('click',()=>{warpDrawer.open=false})
   }
   for(const [seconds,name] of approachPath.stops)siteMenu.add(new Option(name,seconds))
-  siteMenu.add(new Option('El Castillo · passage',arrivalSeconds))
+  siteMenu.add(new Option('1 · El Castillo · passage',arrivalSeconds))
+  siteMenu.add(new Option('2 · Red Jaguar chamber','jaguar'))
+  siteMenu.add(new Option('3 · Oldest pyramid · cutaway','oldest'))
+  siteMenu.add(new Option('3 · Shrine · cenote doorway','entrance'))
   siteMenu.add(new Option('Cenote below El Castillo',arrivalSeconds+1))
   siteMenu.onchange=()=>{
     const pass=insideCastillo
     if(!pass?.destination)return
     const offset=Number(siteMenu.value)-arrivalSeconds
-    pass.distance=offset>0?lakeStart+2:offset
+    const stops={jaguar:templeEnd-.52,oldest:pyramidView,entrance:shrine+1.2}
+    pass.distance=stops[siteMenu.value]??(offset>0?lakeStart+2:offset)
     pass.held=false
     $('xib-hold').textContent='Hold'
   }
@@ -1326,7 +1333,8 @@ async function start() {
         xibalba.begin()
         return
       }
-      pass.distance=pass.distance<0?0:lakeStart+2
+      pass.distance=pass.distance<0?0:pass.distance<templeEnd-.6?templeEnd-.52:
+        pass.distance<galleryStart?pyramidView:pass.distance<shrine?shrine+1.2:lakeStart+2
       pass.held=false
       $('xib-hold').textContent='Hold'
     }
@@ -1339,11 +1347,11 @@ async function start() {
     if(pass.distance<0){
       if(!pass.held)pass.distance=Math.min(0,pass.distance+dt)
     }else if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
-    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade,index,speed:approachSpeed}=pass.distance<0?approachPath.pose(-pass.distance):castilloPose(pass.distance);
+    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,index,speed:approachSpeed}=pass.distance<0?approachPath.pose(-pass.distance):castilloPose(pass.distance);
     if(pass.destination){
-      const selected=index??(approachPath.stops.length+Number(underground))
+      const selected=index??(approachPath.stops.length+(underground?4:pass.distance>=shrine?3:pass.distance>=galleryStart?2:pass.distance>=templeEnd-.6?1:0))
       if(document.activeElement!==siteMenu&&siteMenu.selectedIndex!==selected)siteMenu.selectedIndex=selected
-      pass.cenoteVisible=underground&&fade===0
+      pass.cenoteVisible=underground
       $('xib-advance').disabled=underground&&!pass.cenoteVisible
       const arrived=pass.distance===passageLength
       $('xib-route').textContent=underground?'Cenote beneath El Castillo · illustrative flight':phase
@@ -1352,16 +1360,31 @@ async function start() {
       reality.instruments({phase:pass.held?'Holding':'Guided flight',navigation:phase,
         speed:velocity,height:Math.abs(pos.y),heading:wrap(yaw+northStair+Math.PI/2,2*Math.PI)})
       const label=document.querySelector('#realityHud>div:nth-child(2) small')
-      if(label)label.textContent=underground?'Below plaza':'Above plaza'
+      if(label)label.textContent=pos.y<0?'Below plaza':'Above plaza'
       $('xib-hold').hidden=arrived
-      $('xib-advance').textContent=underground?'Enter Xibalba':pass.distance<0?'Skip approach':'Skip to cenote'
+      $('xib-advance').textContent=underground?'Enter Xibalba':pass.distance<0?'Skip approach':pass.distance<templeEnd-.6?'Red Jaguar':
+        pass.distance<galleryStart?'Oldest pyramid':pass.distance<shrine?'Cenote doorway':'Skip to cenote'
     }
     const origin=landmarkScenery.place(inspectedLandmark);
-    if(underground&&!cenote){
+    const atDoor=pass.distance>=templeEnd-4&&pass.distance<lakeStart+3
+    if(atDoor&&!descentModel){
+      descentModel=createDescent()
+      descentModel.rotation.y=northStair
+      earth.add(descentModel)
+    }
+    if(descentModel){
+      descentModel.visible=atDoor
+      if(atDoor){
+        descentModel.position.copy(origin)
+        descentModel.userData.follow(pass.distance)
+      }
+    }
+    const inCave=pass.distance>cenoteDoor+2
+    if(inCave&&!cenote){
       cenote=createCenote();earth.add(cenote);cenote.rotation.y=northStair;
     }
-    if(cenote){cenote.visible=underground;cenote.position.copy(origin)}
-    canvas.style.filter=fade?'brightness('+(1-fade)+')':'';
+    if(cenote){cenote.visible=inCave;cenote.position.copy(origin)}
+
     for(const v of [pos,eye,target,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
     cabin.visible=false;ship.visible=true;ship.position.copy(pos);
     ship.rotation.set(0,yaw+northStair,incline,'YXZ');
@@ -1370,7 +1393,7 @@ async function start() {
     for(const {lens,light} of passageLamps){
       lens.getWorldPosition(light.position);
       light.target.position.copy(aim);
-      light.intensity=underground?1.6:pass.distance>templeEnd-5?.045:.22;
+      light.intensity=inCave?1.6:pass.distance>doorway?.48:pass.distance>templeEnd-5?.045:.22;
     }
     camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(target);
     if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
@@ -1460,8 +1483,12 @@ async function start() {
   }
 
   async function inspectLandmark(landmark) {
-    const progress=insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:-arrivalSeconds)
-      leaveCastillo();
+    const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
+    const initial={oldest:pyramidView,entrance:shrine+1.2,jaguar:templeEnd-.52}
+    const progress=insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:
+      Object.hasOwn(initial,chapter)?initial[chapter]:-arrivalSeconds)
+    route.delete('stop')
+    leaveCastillo();
     const status = $('landmarkStatus');
     $('visitLandmark').disabled = true;
     status.textContent = 'Loading ' + landmark.name + '…';
@@ -1480,6 +1507,7 @@ async function start() {
       }
       const model = await landmarkScenery.load(site);
       if(site.id==='el-castillo'){
+        templeModel=model
         weatherTemple(model)
         await groundsRequest
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
@@ -3881,8 +3909,11 @@ async function start() {
         medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp,driving);
       updateEarthStars(now);
       landmarkScenery.update(now);
+      // Once the chase camera clears the lintel, the sealed bore replaces
+      // the solid pyramid fill and plaza until the flight returns outside.
+      if(templeModel&&insideCastillo?.distance>=templeEnd+5)templeModel.visible=false
       if(chichenGrounds){
-        chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!(insideCastillo?.distance>=lakeStart)
+        chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!(insideCastillo?.distance>=templeEnd+5)
         $('chichenImagery').hidden=!chichenGrounds.visible
         if(chichenGrounds.visible)chichenGrounds.position.copy(landmarkScenery.place(inspectedLandmark))
       }
