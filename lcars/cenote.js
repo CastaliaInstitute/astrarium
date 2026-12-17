@@ -1,3 +1,4 @@
+import {stoneMaterial,poolSurface} from './xibalba/surfaces.js?v=1'
 // Interpretive chamber beneath El Castillo. Local metres, plaza at y=0.
 // Geometry and water level are illustrative, as in the karst cutaway.
 import * as T from './vendor/three.module.js';
@@ -34,7 +35,7 @@ export function createCenote(){
  }
  wall.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  wall.computeVertexNormals();
- cave.add(new T.Mesh(wall,new T.MeshStandardMaterial({map:grainMap,bumpMap:grainMap,bumpScale:.08,vertexColors:true,side:T.BackSide,roughness:1})));
+ cave.add(new T.Mesh(wall,Object.assign(stoneMaterial(),{bumpMap:grainMap,bumpScale:.065,side:T.BackSide,vertexColors:true})));
  const calcite=new T.ConeGeometry(1,1,14,12);
  const verts=calcite.attributes.position;
  for(let i=0;i<verts.count;i++){
@@ -43,7 +44,7 @@ export function createCenote(){
    verts.setXYZ(i,verts.getX(i)*r+.08*sin(t*5),verts.getY(i),verts.getZ(i)*r);
  }
  calcite.computeVertexNormals();
- const spikes=new T.InstancedMesh(calcite,new T.MeshStandardMaterial({map:grainMap,color:0xc4af8d,flatShading:true}),340);
+ const spikes=new T.InstancedMesh(calcite,stoneMaterial('rock',0xc8b294),340);
  let seed=483;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const tip=new T.Object3D();
@@ -61,7 +62,7 @@ export function createCenote(){
    q.setZ(i,.024*sin(x*4+sin(z*3))+.015*cos(z*7+x*2)+.009*sin(x*9-z*5));
  }
  pool.computeVertexNormals();
- const lake=new T.Mesh(pool,new T.MeshStandardMaterial({color:0x09898f,emissive:0x003841,roughness:.22,metalness:.18}));
+ const lake=new T.Mesh(pool,poolSurface(0,0,14,'cave'));
  lake.rotation.x=-Math.PI/2;lake.position.y=-12;cave.add(lake);
  for(const [x,y,z,color,power] of [[-6,-9,-5,0x50ffef,75],[5,-7,3,0xffcc85,56],[0,-10,8,0x5ae9ff,45]]){
    const light=new T.PointLight(color,power,21);light.position.set(x,y,z);cave.add(light);

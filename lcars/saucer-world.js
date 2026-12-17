@@ -1,5 +1,6 @@
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=four1'
-import {createCenote} from './cenote.js';
+import {weatherTemple} from './xibalba/surfaces.js?v=1'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=stone1'
+import {createCenote} from './cenote.js?v=stone1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=cenote1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
@@ -1478,11 +1479,12 @@ async function start() {
       }
       const model = await landmarkScenery.load(site);
       if(site.id==='el-castillo'){
+        weatherTemple(model)
         await groundsRequest
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(interior){
-        const {createXibalba}=await import('./xibalba/night.js?v=site2')
+        const {createXibalba}=await import('./xibalba/night.js?v=stone1')
         xibalba ??= createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')

@@ -1,3 +1,4 @@
+import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=1'
 import * as T from '../vendor/three.module.js'
 import {GLTFLoader} from '../vendor/GLTFLoader.js'
 
@@ -16,10 +17,19 @@ export async function loadGrounds(){
   const temple=scene.getObjectByName('El_Castillo')||scene.getObjectByName('El Castillo')
   if(!temple)throw Error('Missing Chichén registration landmark')
   temple.removeFromParent()
+  const shade=groundShade(scene)
+  const trees=canopy(),grass=soil(shade),paths=soil(shade,true)
+  const walls=stoneMaterial('block'),cliffs=stoneMaterial()
   scene.traverse(m=>{
     if(!m.isMesh)return
-    m.material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
-    if(/water/i.test(m.name))m.material.roughness=.24
+    const name=m.name
+    if(/water/i.test(name)){
+      m.material=/Xtoloc/i.test(name)?poolSurface(-45,266,25,'south'):poolSurface(96,-554,30)
+    }else if(/trunk/i.test(name))m.material=cliffs
+    else if(/forest|canopy|understory|scrub/i.test(name))m.material=trees
+    else if(/ground|clearing/i.test(name))m.material=grass
+    else if(/paths/i.test(name))m.material=paths
+    else m.material=/limestone/i.test(name)?cliffs:walls
   })
   await outerGrounds(scene)
   scene.position.set(-.922,0,27.529)
@@ -39,7 +49,7 @@ async function outerGrounds(scene){
   const square=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]].map(p=>new T.Vector2(...p))
   const land=new T.Shape(square(8000,8000))
   land.holes.push(new T.Path(square(650,750).map(p=>p.add(new T.Vector2(0,160)))))
-  const stone=new T.DodecahedronGeometry(1,0)
+  const stone=new T.IcosahedronGeometry(1,1)
   let seed=483
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   function pool([x,z],rectangular){
@@ -54,19 +64,17 @@ async function outerGrounds(scene){
     const sides=wall.groups[1]
     wall.clearGroups()
     wall.setDrawRange(sides.start,sides.count)
-    const shaft=new T.Mesh(wall,new T.MeshStandardMaterial({color:0x9a896a,side:T.DoubleSide,flatShading:true}))
+    const shaft=new T.Mesh(wall,stoneMaterial())
     shaft.rotation.x=-Math.PI/2
     shaft.position.set(x,-depth,z)
     scene.add(shaft)
-    const water=new T.Mesh(new T.ShapeGeometry(new T.Shape(rim)),new T.MeshStandardMaterial({
-      color:rectangular?0x0b4651:0x138478,emissive:0x042a2e,roughness:.24
-    }))
-    water.rotation.x=-Math.PI/2
+    const poolGeometry=new T.ShapeGeometry(new T.Shape(rim))
+    poolGeometry.rotateX(-Math.PI/2)
+    const water=new T.Mesh(poolGeometry,poolSurface(0,0,rectangular?6:23,rectangular?'shaft':'east'))
     water.position.set(x,.05-depth,z)
     scene.add(water)
-    const scatter=new T.InstancedMesh(stone,new T.MeshStandardMaterial({flatShading:true}),1700)
+    const scatter=new T.InstancedMesh(stone,canopy(true),1700)
     const obj=new T.Object3D()
-    const color=new T.Color()
     for(let i=0;i<scatter.count;i++){
       const a=random()*Math.PI*2
       const c=Math.cos(a),s=Math.sin(a)
@@ -80,9 +88,6 @@ async function outerGrounds(scene){
       obj.rotation.y=a
       obj.updateMatrix()
       scatter.setMatrixAt(i,obj.matrix)
-      if(rock)color.setHex(0xad9976).multiplyScalar(.5+.6*random())
-      else color.setHSL(.22+random()*.14,.25+random()*.24,.17+random()*.19)
-      scatter.setColorAt(i,color)
     }
     scene.add(scatter)
   }
@@ -91,7 +96,7 @@ async function outerGrounds(scene){
   const geometry=new T.ShapeGeometry(land)
   const {position,uv}=geometry.attributes
   for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/16000,.5+position.getY(i)/16000)
-  const ground=new T.Mesh(geometry,new T.MeshBasicMaterial({map}))
+  const ground=new T.Mesh(geometry,outlyingTerrain(map))
   ground.rotation.x=-Math.PI/2
   ground.position.y=-.04
   scene.add(ground)
