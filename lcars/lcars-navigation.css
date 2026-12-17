@@ -88,3 +88,10 @@
  #paintingHelm output{display:none}
  #world #paintingHelm button{padding:0 9px}
 }
+
+#world #paintingHelm button[aria-pressed=true]{background:#a3e2cc}
+@media(max-width:520px){
+ #world.paintingFlight #paintingHelm{gap:4px}
+ #world #paintingHelm button{padding:0 7px;font-size:12px}
+ #paintingHelm input{width:16vw;margin:0}
+}
