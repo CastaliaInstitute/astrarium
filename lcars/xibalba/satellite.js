@@ -92,6 +92,10 @@ export function drape(material,coords,weight){
         return pow(max(aerial,vec3(0.)),vec3(.90));
       }
     `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // Registered square aperture in the plaza under El Osario.
+      vec2 shaftXZ=siteP.xz-vec2(-225.843,147.511);
+      vec2 shaftLocal=mat2(.951057,-.309017,.309017,.951057)*shaftXZ;
+      if(max(abs(shaftLocal.x),abs(shaftLocal.y))<.53)discard;
       vec3 photo=siteImage(${coords},distance(worldP,cameraPosition));
       outgoingLight=mix(outgoingLight,photo,${weight});
       #include <opaque_fragment>`)

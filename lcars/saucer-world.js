@@ -1,9 +1,11 @@
+import {restoreSculptures} from './xibalba/sculptures.js?v=journey1'
+import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=solid1'
 import {weatherTemple} from './xibalba/surfaces.js?v=solid1'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=photo1'
-import {createCenote} from './cenote.js?v=photo1';
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=journey1'
+import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
-import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=solid1';
+import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
 import { installPaintingFlight } from './painting-flight.js?v=dream1';
@@ -1234,7 +1236,57 @@ async function start() {
   });
   const northStair=Math.PI-24*radians;
   const passageUp=V(0,1,0);
-  let cenote,templeModel;
+  let cenote,templeModel,scanVolume,motes,pendingFae
+  const diveFog=new THREE.FogExp2(0x054451,.22)
+  function setFae(name){
+    if((warpDrawer.dataset.fae||'')===name)return
+    if(name)warpDrawer.dataset.fae=name
+    else delete warpDrawer.dataset.fae
+    document.dispatchEvent(new Event('warp-time'))
+  }
+  function beginFae(name){
+    if(!name||name!==warpDrawer.dataset.fae||pendingFae)return
+    if(name==='Xibalba'&&!insideCastillo?.submerged)return
+    pendingFae={name,start:performance.now(),pass:insideCastillo,landmark:inspectedLandmark}
+    warpDrawer.open=false
+  }
+  warpDrawer.addEventListener('fae-travel',event=>beginFae(event.detail))
+  function updateFae(now){
+    const transit=pendingFae
+    if(!transit)return
+    if(transit.pass!==insideCastillo||transit.landmark!==inspectedLandmark||
+        transit.name!==warpDrawer.dataset.fae){
+      pendingFae=null
+      return
+    }
+    if(now-transit.start<1500)return
+    pendingFae=null
+    setFae('')
+    if(transit.name==='Xibalba'){
+      const destination=transit.pass.destination||landmarks.find(l=>l.id==='xibalba')
+      const size=ship.scale.clone()
+      leaveCastillo()
+      inspectedLandmark=destination
+      cameraYaw=cameraPitch=0
+      cameraZoom=1
+      $('xib-bar').hidden=false
+      $('landmarkView').hidden=true
+      $('touchFlight').hidden=true
+      xibalba.begin(size)
+    }
+    dimension.select('fae')
+    if(transit.name==='Atlantis')setIslandScale(false)
+    if(transit.name==='Isla Nublar'){
+      nublarView=true
+      if(!nublarTerrain){nublarTerrain=buildNublar();earth.add(nublarTerrain)}
+      nublarTerrain.visible=true
+      const island=landmarks.find(l=>l.id==='isla-nublar')
+      atlasNormal=globePoint(island.latitude*radians,island.longitude*radians)
+      activateEarth(island.latitude-.006,island.longitude,0)
+      configureCourse(island)
+      chooseCamera('reality')
+    }
+  }
   $('xib-enter').onclick=()=>{
     $('landmarkChoice').value='xibalba'
     inspectLandmark(landmarks.find(l=>l.id==='xibalba'))
@@ -1242,7 +1294,7 @@ async function start() {
   const visitLake=$('cenoteEnter');
   visitLake.onclick=()=>{
     if(!insideCastillo)enterCastillo.click();
-    if(insideCastillo){insideCastillo.section=0;insideCastillo.distance=lakeStart;insideCastillo.held=false;}
+    if(insideCastillo){insideCastillo.section=0;insideCastillo.distance=lakeStart;insideCastillo.held=false;pendingFae=null}
   };
   function leaveCastillo(){
     if(!insideCastillo)return;
@@ -1252,6 +1304,9 @@ async function start() {
     }
     $('xib-flight').hidden=true
     if(cenote)cenote.visible=false;
+    if(scanVolume)scanVolume.visible=false
+    setFae('')
+    pendingFae=null
     if(templeModel)templeModel.visible=true
     canvas.style.filter='';
     sizeLimit(100,insideCastillo.size);
@@ -1294,15 +1349,20 @@ async function start() {
   for(const [seconds,name] of approachPath.stops)siteMenu.add(new Option(name,seconds))
   siteMenu.add(new Option('Three pyramids · section','section'))
   siteMenu.add(new Option('1 · El Castillo · passage',arrivalSeconds))
+  siteMenu.add(new Option('2 · Chac Mool chamber','chac'))
   siteMenu.add(new Option('2 · Red Jaguar chamber','jaguar'))
   siteMenu.add(new Option('3 · Oldest pyramid · cutaway','oldest'))
-  siteMenu.add(new Option('Inferred cenote · separate view',arrivalSeconds+1))
+  siteMenu.add(new Option('Cenote · dive',arrivalSeconds+1))
+  siteMenu.add(new Option('Underwater · Fae crossing','dive'))
   siteMenu.onchange=()=>{
     const pass=insideCastillo
     if(!pass?.destination)return
     pass.section=['section','oldest'].includes(siteMenu.value)?Infinity:0
     const offset=Number(siteMenu.value)-arrivalSeconds
-    const stops={section:0,jaguar:templeEnd-.52,oldest:templeEnd}
+    const stops={section:0,chac:templeEnd-4.2,jaguar:templeEnd-1.35,oldest:templeEnd,dive:passageLength}
+    pass.submerged=false
+    setFae('')
+    pendingFae=null
     pass.distance=stops[siteMenu.value]??(offset>0?lakeStart+2:offset)
     pass.held=false
     $('xib-hold').textContent='Hold'
@@ -1334,20 +1394,16 @@ async function start() {
         $('xib-hold').textContent='Hold'
         return
       }
+      if(pass.submerged){beginFae('Xibalba');return}
       if(pass.distance>=lakeStart){
-        if(!pass.cenoteVisible)return
-        leaveCastillo()
-        inspectedLandmark=destination
-        dimension.select('fae')
-        cameraYaw=cameraPitch=0
-        cameraZoom=1
-        $('xib-bar').hidden=false
-        xibalba.begin()
+        pass.distance=passageLength
+        pass.held=false
+        $('xib-hold').textContent='Hold'
         return
       }
       if(pass.distance<0)pass.distance=0
-      else if(pass.distance<templeEnd-.6)pass.distance=templeEnd-.52
-      else{pass.distance=templeEnd;pass.section=Infinity}
+      else if(pass.distance<templeEnd-1.55)pass.distance=templeEnd-1.35
+      else pass.distance=lakeStart
       pass.held=false
       $('xib-hold').textContent='Hold'
     }
@@ -1358,17 +1414,19 @@ async function start() {
     if(!pass)return;
     if(inspectedLandmark?.id!=='el-castillo'){leaveCastillo();return}
     if(pass.distance<0){
-      if(!pass.held)pass.distance=Math.min(0,pass.distance+dt)
-      if(pass.distance===0&&pass.destination)pass.section=10
+      if(!pass.held)pass.distance=Math.min(0,pass.distance+dt*approachPath.rate(-pass.distance))
     }else if(pass.section){
       if(!pass.held)pass.section=Math.max(0,pass.section-dt)
       if(!pass.section&&pass.distance===templeEnd)pass.distance=lakeStart
     }else if(!pass.held){
-      const stop=pass.distance>=lakeStart?passageLength:templeEnd
+      // Only the expedition uses scan imaging through solid fill. Normal
+      // archaeological inspection still ends in the Red Jaguar chamber.
+      const stop=pass.destination?Infinity:pass.distance>=lakeStart?passageLength:templeEnd
       pass.distance=Math.min(stop,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt))
-      if(pass.distance===templeEnd&&pass.destination)pass.section=12
     }
     if(pass.section){
+      setFae('')
+      if(scanVolume)scanVolume.visible=false
       drawSection??=createSection()
       const afterJaguar=pass.distance===templeEnd
       const choice=afterJaguar?'oldest':'section'
@@ -1382,40 +1440,68 @@ async function start() {
       reality.instruments({phase:'Cutaway',navigation:afterJaguar?'No known passage to water':'Three pyramids',speed:0,height:0,heading:0})
       return
     }
-    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,index,speed:approachSpeed}=pass.distance<0?approachPath.pose(-pass.distance):castilloPose(pass.distance);
+    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,index,speed:approachSpeed,shaft=0}=pass.distance<0?approachPath.pose(-pass.distance):castilloPose(pass.distance);
+    pass.scan=pass.distance>templeEnd&&pass.distance<lakeStart
+    pass.submerged=!!xibalba&&underground&&pos.y< -12.45&&eye.y< -12.22
+    pass.under=underground?THREE.MathUtils.smoothstep(-eye.y,11.95,12.7):0
+    setFae(pass.submerged?'Xibalba':'')
     if(pass.destination){
-      const selected=index??(approachPath.stops.length+1+(underground?3:pass.distance>=templeEnd-.6?1:0))
+      const selected=index??(approachPath.stops.length+1+(pass.submerged?5:underground?4:pass.scan?3:pass.distance>=templeEnd-1.55?2:pass.distance>=templeEnd-4.3?1:0))
       if(document.activeElement!==siteMenu&&siteMenu.selectedIndex!==selected)siteMenu.selectedIndex=selected
-      pass.cenoteVisible=underground
-      $('xib-advance').disabled=underground&&!pass.cenoteVisible
-      const arrived=pass.distance===passageLength
-      $('xib-route').textContent=underground?'Cenote beneath El Castillo · illustrative flight':phase
-      const velocity=arrived||pass.held?0:pass.distance<0?
+      $('xib-advance').disabled=!!pendingFae
+      $('xib-route').textContent=pass.submerged?'Underwater · hold Warp for Xibalba':phase
+      const velocity=pass.held?0:pass.distance<0?
         approachSpeed:castilloSpeed(pass.distance)
       reality.instruments({phase:pass.held?'Holding':'Guided flight',navigation:phase,
-        speed:velocity,height:Math.abs(pos.y),heading:wrap(yaw+northStair+Math.PI/2,2*Math.PI)})
+        speed:velocity,height:pass.submerged?-12-pos.y:Math.abs(pos.y),heading:wrap(yaw+northStair+Math.PI/2,2*Math.PI)})
       const label=document.querySelector('#realityHud>div:nth-child(2) small')
-      if(label)label.textContent=pos.y<0?'Below plaza':'Above plaza'
-      $('xib-hold').hidden=arrived
-      $('xib-advance').textContent=underground?'Enter Xibalba':pass.distance<0?'Skip approach':pass.distance<templeEnd-.6?'Red Jaguar':
-        'View cutaway'
+      if(label)label.textContent=pass.submerged?'Depth':pos.y<0?'Below plaza':'Above plaza'
+      $('xib-hold').hidden=false
+      $('xib-advance').textContent=pass.submerged?'Enter Xibalba':underground?'Dive':pass.distance<0?'Skip approach':pass.distance<templeEnd-1.55?'Red Jaguar':'Skip to cenote'
     }
     const origin=landmarkScenery.place(inspectedLandmark);
-    const inCave=underground
+    const scanStrength=THREE.MathUtils.smoothstep(pass.distance,templeEnd-.22,templeEnd+.73)*
+      (1-THREE.MathUtils.smoothstep(pass.distance,lakeStart-2.6,lakeStart))
+    if(scanStrength>0&&!scanVolume){
+      scanVolume=createScan()
+      scanVolume.rotation.y=northStair
+      earth.add(scanVolume)
+    }
+    if(scanVolume){
+      scanVolume.visible=scanStrength>0
+      if(scanVolume.visible){
+        scanVolume.position.copy(origin)
+        scanVolume.userData.update(scanStrength)
+      }
+    }
+    const inCave=pass.distance>=lakeStart-5
     if(inCave&&!cenote){
       cenote=createCenote();earth.add(cenote);cenote.rotation.y=northStair;
+      motes=bubbles()
+      cenote.add(motes)
     }
-    if(cenote){cenote.visible=inCave;cenote.position.copy(origin)}
+    if(cenote){
+      cenote.visible=inCave
+      cenote.position.copy(origin)
+      motes.visible=eye.y< -11.8
+      motes.rotation.y=pass.distance*.07
+      // Let the camera see the diving hull as it crosses the surface.
+      const pool=cenote.userData.water
+      pool.opacity=.23+.77*THREE.MathUtils.smoothstep(Math.abs(eye.y+12),.05,1.7)
+    }
 
     for(const v of [pos,eye,target,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
     cabin.visible=false;ship.visible=true;ship.position.copy(pos);
+    if(shaft)ship.scale.multiplyScalar(1-.48*shaft)
+    const nearSculpture=1-THREE.MathUtils.smoothstep(Math.abs(pass.distance-templeEnd+2.25),2.5,3.85)
+    if(nearSculpture)ship.scale.multiplyScalar(1-.37*nearSculpture)
     ship.rotation.set(0,yaw+northStair,incline,'YXZ');
     updateLandingGear(false,Infinity);
-    passageLight.position.copy(pos);passageLight.intensity=.17;
+    passageLight.position.copy(pos);passageLight.intensity=shaft?.7:pass.under?2.4:.17;
     for(const {lens,light} of passageLamps){
       lens.getWorldPosition(light.position);
       light.target.position.copy(aim);
-      light.intensity=inCave?1.6:pass.distance>templeEnd-5?.045:.22;
+      light.intensity=shaft?.55:inCave?1.6:pass.distance>templeEnd-5?.045:.22;
     }
     camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(target);
     if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
@@ -1506,7 +1592,8 @@ async function start() {
 
   async function inspectLandmark(landmark) {
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
-    const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-.52}
+    const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
+      chac:templeEnd-4.2,osario:97-arrivalSeconds,shaft:100-arrivalSeconds,cenote:lakeStart,dive:passageLength}
     const progress=insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:
       Object.hasOwn(initial,chapter)?initial[chapter]:-arrivalSeconds)
     route.delete('stop')
@@ -1531,15 +1618,16 @@ async function start() {
       if(site.id==='el-castillo'){
         templeModel=model
         weatherTemple(model)
+        restoreSculptures(model)
         await groundsRequest
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
-      if(interior){
-        const {createXibalba}=await import('./xibalba/night.js?v=photo1')
+      if(site.id==='el-castillo'&&chichenGrounds){
+        const {createXibalba}=await import('./xibalba/night.js?v=journey1')
         xibalba ??= createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
-        },()=>startXibalbaFlight(landmark,-arrivalSeconds))
+        },()=>startXibalbaFlight(landmarks.find(l=>l.id==='xibalba'),-arrivalSeconds))
       }
       chooseCamera(interior || landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
@@ -3931,9 +4019,9 @@ async function start() {
         medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp,driving);
       updateEarthStars(now);
       landmarkScenery.update(now);
-      if(templeModel&&insideCastillo?.distance>=lakeStart)templeModel.visible=false
+      if(templeModel&&insideCastillo?.distance>=templeEnd+.73)templeModel.visible=false
       if(chichenGrounds){
-        chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!insideCastillo?.section&&!(insideCastillo?.distance>=lakeStart)
+        chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!insideCastillo?.section&&!(insideCastillo?.distance>=templeEnd+.73)
         $('chichenImagery').hidden=!chichenGrounds.visible
         if(chichenGrounds.visible)chichenGrounds.position.copy(landmarkScenery.place(inspectedLandmark))
       }
@@ -4051,19 +4139,32 @@ async function start() {
       cabin.scale.copy(ship.scale).multiplyScalar(.993);
       cabin.visible = true;
     }
+    if(!insideCastillo){
+      const present=domain==='earth'&&!bodyActive&&!nublarView&&!dimension.fae
+      const nearIsland=present&&!inspectedLandmark&&!isFlying&&outward.angleTo(landmarkNormals.get('isla-nublar'))*earthRadius<2500
+      setFae(present&&inspectedLandmark?.id==='atlantis'?'Atlantis':nearIsland?'Isla Nublar':'')
+    }
+    updateFae(now)
     if(insideCastillo?.section&&drawSection){
       drawSection(renderer,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
     }else if(inspectedLandmark?.id==='xibalba'){
       reality.instruments({phase:'Fae',navigation:'Xibalba',speed:0,height:0,heading:cameraYaw})
-      xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
+      xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom,ship)
     }
-    else renderer.render(viewScene, displayCamera);
+    else if(insideCastillo?.under){
+      const previous=viewScene.fog
+      diveFog.density=.133*insideCastillo.under
+      viewScene.fog=diveFog
+      renderer.render(viewScene,displayCamera)
+      viewScene.fog=previous
+    }else renderer.render(viewScene, displayCamera);
     const faeView=insideCastillo?.destination?'':nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){
       lastFae=faeView;
       dreamStart=faeView?now:-Infinity;
     }
-    if(dreamStart!==-Infinity){
+    if(pendingFae)dreamWarp(renderer,(now-pendingFae.start)/3000)
+    else if(dreamStart!==-Infinity){
       const phase=.5+(now-dreamStart)/3000;
       dreamWarp(renderer,phase);
       if(phase>=1)dreamStart=-Infinity;

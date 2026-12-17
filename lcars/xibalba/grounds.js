@@ -1,4 +1,5 @@
-import {satelliteLayers,drape} from './satellite.js?v=1'
+import {addOsario,osarioX,osarioZ} from './osario.js?v=journey1'
+import {satelliteLayers,drape} from './satellite.js?v=journey1'
 import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=photo1'
 import * as T from '../vendor/three.module.js'
 import {GLTFLoader} from '../vendor/GLTFLoader.js'
@@ -40,6 +41,7 @@ export async function loadGrounds(){
     else if(/paths/i.test(name))m.material=paths
     else m.material=/limestone/i.test(name)?rim:walls
   })
+  addOsario(scene)
   outerGrounds(scene)
   scene.position.set(-.922,0,27.529)
   const group=new T.Group()
@@ -128,7 +130,15 @@ const keys=[
   [84,'3 · Xtoloc · south',[-45,72,266]],
   [90,'El Caracol · observatory',[-187,105,365]],
   [94,'Southern grounds',[-295,98,341]],
-  [100,'El Osario',[-255,105,183]],
+  [97,'El Osario · four stairs',[-241,32,173]],
+  [98.5,null,[osarioX,15,osarioZ]],
+  [99,null,[osarioX,12,osarioZ]],
+  [100,'El Osario · shaft',[osarioX,10.7,osarioZ]],
+  [101,null,[osarioX,4,osarioZ]],
+  [102,'El Osario · cave',[osarioX,-4.4,osarioZ]],
+  [103,null,[osarioX,4,osarioZ]],
+  [104,null,[osarioX,14,osarioZ]],
+  [104.5,null,[osarioX,25,osarioZ]],
   [106,null,[-564,170,112]],
   [118,null,[-2070,220,208]],
   [125,null,[-2568,76,34]],
@@ -154,13 +164,30 @@ export function siteApproach(angle,entry){
     while(i<keys.length-1&&t>times[i+1])i++
     return curve.getPoint((i+(t-times[i])/(times[i+1]-times[i]))/keys.length)
   }
+  // Slow the guided pass inside the shaft while preserving the public stop values.
+  function rate(remaining){
+    const t=arrivalSeconds-remaining
+    if(t>=98.5&&t<=104.5)return .19
+    if(t>94&&t<106)return .39
+    return 1
+  }
   function pose(remaining){
     const t=arrivalSeconds-remaining
     const pos=at(t),delta=at(t+.05).sub(at(t-.05))
     const speed=delta.length()/(Math.min(.05,t)+Math.min(.05,remaining))
+    const shaft=T.MathUtils.smoothstep(t,97,98.5)*(1-T.MathUtils.smoothstep(t,104.5,105.34))
     const direction=delta.normalize()
-    const yaw=Math.atan2(-direction.z,direction.x)
-    const pitch=Math.asin(direction.y)
+    // A vertical tangent has no compass heading. Back out nose down and
+    // turn gradually during the ascent rather than flipping at the bottom.
+    const through=T.MathUtils.smoothstep(t,102,104.5)
+    const heading=T.MathUtils.lerp(-1.69,.28,through)
+    let yaw=Math.atan2(-direction.z,direction.x)
+    let pitch=Math.asin(T.MathUtils.clamp(direction.y,-1,1))
+    if(shaft>0){
+      yaw=T.MathUtils.lerp(yaw,heading,shaft)
+      pitch=T.MathUtils.lerp(pitch,-Math.PI/2,shaft)
+      direction.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
+    }
     const blend=T.MathUtils.smoothstep(remaining,0,4)
     const tilt=T.MathUtils.smoothstep(t,165,170)
     const forward=direction.clone().setY(0).normalize()
@@ -174,10 +201,16 @@ export function siteApproach(angle,entry){
       const ahead=direction.clone().setY(0).normalize()
       target.addScaledVector(ahead,-2.17*overhead)
     }
+    if(shaft>0){
+      const look=pos.clone().add(new T.Vector3(0,-1,0))
+      const above=pos.clone().add(new T.Vector3(.014,1.68,.084))
+      eye.lerp(above,shaft)
+      target.lerp(look,shaft)
+    }
     const index=stops.findLastIndex(stop=>stop[0]<=t)
-    const phase=t>17&&t<39?'Flying east to Xkanjuyum':t>46&&t<68?'Returning to the plaza':
+    const phase=t>=98.5&&t<100?'El Osario · summit shaft':t>102.25&&t<104.6?'El Osario · return to daylight':t>17&&t<39?'Flying east to Xkanjuyum':t>46&&t<68?'Returning to the plaza':
       t>104&&t<126?'Flying west to Holtún':t>133&&t<157?'Returning to the ball court':stops[index][1]
-    return {pos,eye,target,aim:at(t+.5),yaw,pitch,speed,phase,index}
+    return {pos,eye,target,aim:shaft===1?target.clone():at(t+.5),yaw,pitch,speed:speed*rate(remaining),phase,index,shaft}
   }
-  return {pose,stops}
+  return {pose,stops,rate}
 }

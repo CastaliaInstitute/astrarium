@@ -1,3 +1,4 @@
+import {bindFaeHold} from './fae-hold.js?v=journey1'
 const stations = {
   flight: ['Flight', 'flightDisplay', 'status'],
   navigation: ['Navigation', 'miniMapCanvas', 'plottedCourse'],
@@ -84,7 +85,7 @@ function expeditionFace(ctx,text,mode){
   const name=label.split(' · illustrative')[0].replace(/^[1-4] · /,'').replace(' (approx.)','')
   text(flight?(entry?'CENOTE':get('xib-hold').textContent==='Resume'?'HOLDING':'CHICHÉN ITZÁ'):'XIBALBA',151,27,accent)
   text(name,226,42)
-  text(action,289,30,accent)
+  text(entry?'Hold to warp':action,289,30,accent)
   text(flight?'ROUTE  '+step+' / '+count:house?'HOUSE  '+step+' / 6':'FAE',352,23)
 }
 
@@ -189,6 +190,10 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     ctx.drawImage(feed,47,138,372,190)
   }else if(station==='warp'&&expedition()){
     expeditionFace(ctx,text,expedition())
+  }else if(station==='warp'&&get('warpDrawer').dataset.fae){
+    text('FAE',172,28,'#ffd298')
+    text(get('warpDrawer').dataset.fae,245,46)
+    text('Hold to warp',308,28,'#82efdc')
   }else if(station==='warp'){
     const fraction=Number(get('warpHorizon').value)/10000
     ctx.beginPath()
@@ -327,7 +332,7 @@ for(const [station,details] of Object.entries(stations)){
       let drag=null,changed=false
       target.style.touchAction='none'
       target.addEventListener('pointerdown',e=>{
-        if(e.button!==0||expedition())return
+        if(e.button!==0||expedition()||drawer.dataset.fae)return
         changed=false
         drag=[e.pointerId,e.clientX,e.clientY]
         target.setPointerCapture(e.pointerId)
@@ -346,6 +351,7 @@ for(const [station,details] of Object.entries(stations)){
         if(changed){e.stopPropagation();e.preventDefault();changed=false}
       },true)
     }
+    bindFaeHold(mirror,drawer)
     scrub(canvas)
     scrub(enlarged.firstElementChild)
     mirror.title='Warp · Drag around the rim to scrub time, tap to open'
@@ -371,10 +377,12 @@ for(const [station,details] of Object.entries(stations)){
     mirror.dataset.source=board?'usb':'preview'
     const route=station==='warp'&&!board&&!manual&&expedition()
     if(station==='warp'){
-      mirror.title=route?'Warp · Open Xibalba controls':'Warp · Drag around the rim to scrub time, tap to open'
-      mirror.setAttribute('aria-label',route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
+      const destination=drawer.dataset.fae
+      mirror.classList.toggle('fae-ready',!!destination)
+      mirror.title=destination?'Hold to warp to '+destination:route?'Warp · Open Xibalba controls':'Warp · Drag around the rim to scrub time, tap to open'
+      mirror.setAttribute('aria-label',destination?mirror.title:route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
     }
-    mirror.lastElementChild.textContent=route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
+    mirror.lastElementChild.textContent=station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
     copy()
   }
   openBoard.set(station,(id,page)=>{

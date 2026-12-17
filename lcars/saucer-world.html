@@ -179,7 +179,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style><link rel="stylesheet" href="./nautilus-atlas.css?v=511-atlantis">
 <link rel="stylesheet" href="./astrolabe-mirrors.css?v=512-dials">
-<script type="module" src="./astrolabe-mirrors.js?v=localdials1"></script>
+<script type="module" src="./astrolabe-mirrors.js?v=journey1"></script>
 <link rel="stylesheet" href="./nautilus-console.css?v=510">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
 <link rel="stylesheet" href="./lcars-navigation.css?v=links1">
@@ -197,6 +197,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #warpDrawer :is(#xib-flight,#xib-bar) :is(#xib-next,#xib-advance){background:#96ebd8;color:#071314}
 #chichenImagery:not([hidden]){position:absolute;bottom:calc(env(safe-area-inset-bottom) + 3px);left:50%;transform:translateX(-50%);background:#071521cc;color:#e5f0ee;z-index:3;text-align:center;font:10px/1.25 system-ui;padding:2px 6px;border-radius:5px;width:max-content;max-width:90vw}
 #chichenImagery:not([data-core],[data-region],[data-east],[data-west]) span{display:none}
+#world .astrolabeMirror.fae-ready[data-station=warp] span{display:block;white-space:nowrap;color:#ffdf9c;font-weight:700}
+#world .astrolabeMirror.fae-ready{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#world .astrolabeMirror.fae-ready canvas{outline:2px solid #ffcf76;box-shadow:0 0 20px #5effe69a}
+#world .astrolabeMirror.fae-charging canvas{animation:fae-charge .7s linear forwards}
+@keyframes fae-charge{to{box-shadow:0 0 36px #fff,inset 0 0 24px #8effef;outline:6px solid #c4fff5}}
 #xib-site,#xib-route,#xib-bar>div{width:100%}
 #xib-site{min-height:40px}
 #xib-route,#xib-step,#xib-bar a{color:#98eadc}
@@ -765,5 +770,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=solid1"></script>
+<script type="module" src="./saucer-world.js?v=journey1"></script>
 </body></html>

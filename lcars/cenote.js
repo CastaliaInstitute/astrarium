@@ -63,10 +63,27 @@ export function createCenote(){
  }
  pool.computeVertexNormals();
  const lake=new T.Mesh(pool,poolSurface(0,0,14,'cave'));
+ lake.material.transparent=true
+ cave.userData.water=lake.material
  lake.rotation.x=-Math.PI/2;lake.position.y=-12;cave.add(lake);
  for(const [x,y,z,color,power] of [[-6,-9,-5,0x50ffef,75],[5,-7,3,0xffcc85,56],[0,-10,8,0x5ae9ff,45]]){
    const light=new T.PointLight(color,power,21);light.position.set(x,y,z);cave.add(light);
  }
+ // Limestone pinnacles leave the submerged holding circuit clear.
+ const pinnacles=new T.InstancedMesh(calcite,stoneMaterial('rock',0x7da29e),120)
+ for(let i=0;i<120;i++){
+   const a=i*2.39996,r=i<26?random()*1.6:7.1+random()*2.4
+   const height=1.5+random()*3.8
+   tip.position.set(r*cos(a),-18.25+height*.5,r*sin(a))
+   tip.rotation.set(0,a,.13*sin(i))
+   tip.scale.set(.28+height*.13,height,.29+height*.12)
+   tip.updateMatrix()
+   pinnacles.setMatrixAt(i,tip.matrix)
+ }
+ cave.add(pinnacles)
+ const reflection=new T.PointLight(0x63fdef,52,14)
+ reflection.position.set(0,-12.6,0)
+ cave.add(reflection)
  cave.visible=false;
  return cave;
 }

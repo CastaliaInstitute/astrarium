@@ -82,6 +82,8 @@ sunrise.position.set(-45,46,-58)
 sunrise.material.depthTest=false
 sunrise.scale.setScalar(84)
 surface.add(sunrise)
+const headlamp=new T.PointLight(0xffe9c4,8,5)
+cave.add(headlamp)
 const lamp=new T.PointLight(0xffffff,160,32)
 lamp.position.set(0,4,-3)
 const lantern=new T.PointLight(0xffba75,28,12)
@@ -209,7 +211,14 @@ $('next').onclick=()=>{
   if(rooms[room][4]&&!solved){solved=true;start=performance.now();update()}
   else enter((room+1)%rooms.length)
 }
-function draw(renderer,now,aspect,yaw,pitch,zoom){
+const hullScale=new T.Vector3(),savedScale=new T.Vector3(),savedPos=new T.Vector3(),savedRotation=new T.Quaternion()
+let crossing=-Infinity
+function begin(size){
+  hullScale.copy(size)
+  crossing=performance.now()
+  enter(1)
+}
+function draw(renderer,now,aspect,yaw,pitch,zoom,ship){
   camera.aspect=aspect
   camera.fov=T.MathUtils.clamp(58*zoom,32,85)
   camera.updateProjectionMatrix()
@@ -253,7 +262,38 @@ function draw(renderer,now,aspect,yaw,pitch,zoom){
     camera.rotateY(yaw)
     camera.rotateX(-pitch)
   }
-  renderer.render(scene,camera)
+  // Use the live hull and restore its parent and station transforms after
+  // drawing. The ship rises through the Fae pool in front of the chase camera.
+  if(surface.visible){renderer.render(scene,camera);return}
+  const rise=room===1?T.MathUtils.smoothstep(now-crossing,0,5700):1
+  const parent=ship.parent
+  savedPos.copy(ship.position)
+  savedScale.copy(ship.scale)
+  savedRotation.copy(ship.quaternion)
+  const visible=ship.visible
+  scene.add(ship)
+  try{
+    ship.visible=true
+    ship.scale.copy(hullScale).multiplyScalar(1+.36*rise)
+    if(room===1&&rise<1){
+      camera.position.lerp(new T.Vector3(3,-1.5,10),1-rise)
+      camera.lookAt(3*(1-rise),-1.6+.6*rise,5-9*rise)
+      water.material.transparent=true
+      water.material.opacity=.38+.62*Math.min(1,Math.abs(camera.position.y+.32)*.8)
+    }else water.material.opacity=1
+    const forward=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion)
+    const up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion)
+    ship.position.copy(camera.position).addScaledVector(forward,1.85+.97*rise).addScaledVector(up,-.34-.17*rise+.035*Math.sin(t*2))
+    headlamp.position.copy(camera.position).addScaledVector(up,.64).addScaledVector(forward,.5)
+    ship.rotation.set(0,Math.atan2(-forward.z,forward.x),.22*forward.y,'YXZ')
+    renderer.render(scene,camera)
+  }finally{
+    parent.add(ship)
+    ship.position.copy(savedPos)
+    ship.scale.copy(savedScale)
+    ship.quaternion.copy(savedRotation)
+    ship.visible=visible
+  }
 }
 const pyramid=model.clone()
 pyramid.position.set(0,0,0)
@@ -261,5 +301,5 @@ pyramid.visible=true
 const plaza=grounds.clone()
 plaza.visible=true
 surface.add(pyramid,plaza)
-return {draw,begin:()=>enter(1)}
+return {draw,begin}
 }
