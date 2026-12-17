@@ -19,7 +19,7 @@ export const faeSites = [
 ];
 export const landmarks = [
   { id:'el-castillo', name:'Chichén Itzá · El Castillo', aliases:['Kukulkan','Chichen Itza','Kukulkán'],
-    latitude:20.682989, longitude:-88.568641, height:30, viewDistance:90, model:'el-castillo.glb',
+    latitude:20.682989, longitude:-88.568641, height:30, viewDistance:90, model:'el-castillo.glb?v=plaza1',
     credit:'Castalia Institute · interpretive reconstruction based on Rissolo et al. (2025)',
     source:'https://doi.org/10.5194/isprs-archives-XLVIII-M-9-2025-1303-2025' },
   { id: 'taj-mahal', name: 'Taj Mahal', latitude: 27.17514, longitude: 78.04214, height: 73,
