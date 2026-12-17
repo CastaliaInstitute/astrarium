@@ -349,19 +349,20 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
       desired.set(-30.2+range*Math.sin(az)*Math.cos(el),range*Math.sin(el),
         19+range*Math.cos(az)*Math.cos(el));
     }
-    offset.lerp(desired, alpha);
+    const chaseScale = s.chaseScale ?? 1;
+    offset.lerp(desired.multiplyScalar(chaseScale), alpha);
     if(driving)offset.y=Math.max(offset.y,20);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
     if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
     if(porchView && drivewayParked && !overhead)desired.set(-30.2,-.8,19);
-    aim.lerp(desired, alpha);
+    aim.lerp(desired.multiplyScalar(chaseScale), alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.
     for (let i = 2; i <= 12; i++) {
       const t = i / 12;
       const y = floor(origin.x + t * offset.x, origin.z + t * offset.z);
-      if (Number.isFinite(y)) eye.y = Math.max(eye.y, origin.y + (y + 1.6 - origin.y) / t);
+      if (Number.isFinite(y)) eye.y = Math.max(eye.y, origin.y + (y + 1.6 * (s.hullSize ?? 1) - origin.y) / t);
     }
     offset.y = eye.y - origin.y;
     camera.lookAt(desired.copy(origin).add(aim));

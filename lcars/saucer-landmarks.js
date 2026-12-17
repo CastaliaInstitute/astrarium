@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=511-atlantis';
+import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
 
 export async function loadRidgeLandmark(landmark, localTerrain) {
   const [{ buildMutianyu }, { loadLandingTerrain }, response] = await Promise.all([
@@ -54,6 +54,13 @@ export async function loadLandmarkModel(landmark) {
 
   const group = new THREE.Group();
   group.name = landmark.name;
+  // The temple is registered in the Chichén site frame. Keep its original
+  // basis and remove only the plaza offset, not the asymmetric stair bounds.
+  if (landmark.id === 'el-castillo') {
+    model.position.set(-.922,0,27.529);
+    group.add(model);
+    return group;
+  }
   model.position.sub(bounds.getCenter(new THREE.Vector3()).setY(bounds.min.y));
   group.scale.setScalar(landmark.height / height);
   group.add(model);

@@ -1,4 +1,7 @@
-import { installPaintingFlight } from './painting-flight.js?v=art4';
+import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
+import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
+import {installSizeDial} from './warp-size.js';
+import { installPaintingFlight } from './painting-flight.js?v=art3';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
@@ -6,7 +9,7 @@ import {createHotas} from './saucer-hotas.js?v=505'
 import {createSwim} from './meteor-swim.js';
 import { yearLabel, earliest } from './coast-time.js';
 import { loadCoasts, seaDrop } from './earth-coasts.js';
-import {installAtlas} from './nautilus-atlas.js?v=511-atlantis';
+import {installAtlas} from './nautilus-atlas.js?v=castillo483-1';
 import { meteorDimension } from './meteor-dimension.js';
 import { islandHeight, summitDepth, offsets } from './models/landmarks/great-meteor.js';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
@@ -27,17 +30,17 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=511-atlantis';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=511-atlantis';
+import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=castillo483-1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=508';
+import { createReality } from './saucer-reality.js?v=castillo483-1';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=427';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=427';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=364';
+import {createSaucerCockpit} from './models/aluminum-saucer.js?v=446';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=castillo483-1';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=438';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -86,6 +89,7 @@ function makeRelief(buffer) {
 }
 
 async function start() {
+  let insideCastillo=null;
   const route = new URLSearchParams(location.search);
   if([...route.keys()].every(key=>['v','camera','display'].includes(key)) &&
      (!route.has('camera')||route.get('camera')==='reality'))route.set('atlas','earth');
@@ -493,7 +497,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createAluminumSaucer({ animateBoarding: true });
+  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createNautilus({ animateBoarding: true });
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   const flightDisplay = $('flightDisplay');
   const flightInk = flightDisplay.getContext('2d');
@@ -611,11 +615,17 @@ async function start() {
     theme.hidden = projectionMode || preset !== 'red';
     if (theme.hidden) stopTheme();
   });
-  ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
-  const landingClearance = wheelClearance * hullMetresPerUnit;
-  const minimumDiveDepth = landingClearance + 1;
-  const floatingHeight = 1.1;
-  const minimumFloatingDepth = landingClearance - floatingHeight + .15;
+  let hullMetresPerUnit, landingClearance, minimumDiveDepth, floatingHeight, minimumFloatingDepth;
+  function resizeHull(factor) {
+    hullMetresPerUnit = flight.metres;
+    landingClearance = flight.clearance;
+    minimumDiveDepth = landingClearance + factor;
+    floatingHeight = 1.1 * factor;
+    minimumFloatingDepth = landingClearance - floatingHeight + .15 * factor;
+    flight.applyScale(ship);
+  }
+  resizeHull(hullFactor());
+  const sizeLimit=installSizeDial(warpDrawer.querySelector('.display-panel'),resizeHull);
   const surfaceSpeed = 14;
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
   earth.add(ship, cabin);
@@ -1112,10 +1122,10 @@ async function start() {
     detailRequest = request;
     try {
       const site = { latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) };
-      const localTerrain = driveway ? monumentDriveway.terrain : landmark && {
+      const localTerrain = driveway ? monumentDriveway.terrain : landmark && landmark.id!=='el-castillo' ? {
         dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor,
         aerial: landmark.aerial && './models/landmarks/' + landmark.aerial
-      };
+      } : undefined;
       const next = await loadLandingTerrain(site, request.signal, localTerrain, compactGpu);
       if (request.signal.aborted) {
         next.dispose();
@@ -1191,7 +1201,58 @@ async function start() {
     cameraPitch=cameraYaw=0;
     daylight.refresh();
   }
+  const enterCastillo=$('castilloEnter');
+  const passageLight=new THREE.PointLight(0xffd59e,0,5);
+  earth.add(passageLight);
+  const passageLamps=headlights.map(lens=>{
+    const light=new THREE.SpotLight(0xfff1d6,0,6,.46,.72,1.6);
+    earth.add(light,light.target);
+    return {lens,light};
+  });
+  const northStair=Math.PI-24*radians;
+  const passageUp=V(0,1,0);
+  function leaveCastillo(){
+    if(!insideCastillo)return;
+    sizeLimit(100,insideCastillo.size);
+    camera.fov=insideCastillo.fov;
+    camera.updateProjectionMatrix();
+    passageLight.intensity=0;
+    for(const {light} of passageLamps)light.intensity=0;
+    insideCastillo=null;
+  }
+  enterCastillo.onclick=()=>{
+    if(inspectedLandmark?.id!=='el-castillo')return;
+    if(!insideCastillo){
+      insideCastillo={distance:0,size:Math.round(flight.size*100),fov:camera.fov,held:false};
+      sizeLimit(3,Math.min(3,insideCastillo.size));
+    }else if(insideCastillo.distance>=passageLength){
+      insideCastillo.distance=0;insideCastillo.held=false;
+    }else insideCastillo.held=!insideCastillo.held;
+  };
+  function drawCastillo(dt){
+    const pass=insideCastillo;
+    if(!pass)return;
+    if(inspectedLandmark?.id!=='el-castillo'){leaveCastillo();return}
+    if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
+    const {pos,eye,aim,yaw,phase}=castilloPose(pass.distance);
+    const origin=landmarkScenery.place(inspectedLandmark);
+    for(const v of [pos,eye,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
+    cabin.visible=false;ship.visible=true;ship.position.copy(pos);
+    ship.rotation.set(0,yaw+northStair,0);
+    updateLandingGear(false,Infinity);
+    passageLight.position.copy(pos);passageLight.intensity=.17;
+    for(const {lens,light} of passageLamps){
+      lens.getWorldPosition(light.position);
+      light.target.position.copy(aim);
+      light.intensity=pass.distance>passageLength-5?.045:.22;
+    }
+    camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(aim);
+    if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
+    $('landmarkViewName').textContent=phase;
+    enterCastillo.textContent=pass.distance===passageLength?'Replay':pass.held?'Resume':'Hold';
+  }
   function endLandmarkInspection() {
+    leaveCastillo();
     endSwim();
     if (!inspectedLandmark) return;
     inspectedLandmark = undefined;
@@ -1271,6 +1332,7 @@ async function start() {
   }
 
   async function inspectLandmark(landmark) {
+      leaveCastillo();
     const status = $('landmarkStatus');
     $('visitLandmark').disabled = true;
     status.textContent = 'Loading ' + landmark.name + '…';
@@ -1284,6 +1346,8 @@ async function start() {
       model.position.copy(landmarkScenery.place(landmark));
       model.visible = true;
       inspectedLandmark = landmark;
+      enterCastillo.hidden=landmark.id!=='el-castillo';
+      enterCastillo.textContent='Fly inside · 3% size';
       $('islandScale').hidden = !landmark.islandDistance;
       $('landmarkViewName').textContent = landmark.name;
       if (landmark.islandDistance) {
@@ -2523,14 +2587,14 @@ async function start() {
     if (driving) {
       speed = driveSpeed(speed,power,road?.limit,dt);
     } else {
-      const targetSpeed = power * (floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed);
+      const targetSpeed = power * (floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed) * (highClimb ? 1 : hullFactor());
       speed = mix(speed, targetSpeed, 1 - Math.exp(-(floating ? .85 : underwater ? .42 : .23) * dt));
     }
     if (driving && road?.limit === 0 && road.rate === 0) speed = 0;
     if (floating && power === 0 && speed < .05) speed = 0;
     // Blend in ordinary airplane stall as the vehicle climbs away from the water.
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
-    const stall = levelSurface || underwater ? 0 : Math.max(0, 38 - speed) * .43 * stallWeight;
+    const stall = levelSurface || underwater ? 0 : Math.max(0, 38 * (highClimb ? 1 : hullFactor()) - speed) * .43 * stallWeight;
     vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2, 40 / Math.max(1,speed));
     turnRate = road?.rate ?? turn * (floating ? .41 : underwater ? .45 : .30);
@@ -2804,7 +2868,7 @@ async function start() {
   function constrainEarthCamera() {
     const eye = camera.position;
     const previousY = eye.y;
-    eye.y = Math.max(eye.y, cameraFloor(eye.x, eye.z) + 1.4);
+    eye.y = Math.max(eye.y, flight.groundLimit(cameraFloor(eye.x, eye.z),1.4));
     if (cabin.visible) cameraAim.y += eye.y - previousY;
   }
 
@@ -2847,6 +2911,7 @@ async function start() {
     camera.position.y = y + mix(rise - sight.y * chase * freeChase, 11, groundView);
     camera.position.x += sight.z * 19 * groundView;
     camera.position.z += mix(mix(-10, -6, diveBlend), -sight.x * 19, groundView);
+    flight.follow(camera,ship.position);
     sea.position.set(x, y - altitude, z);
     wakeOrigin.value.set(x, z);
     wakeHeading.value.set(sight.x, sight.z).normalize();
@@ -2860,7 +2925,7 @@ async function start() {
       }
       const driveway = detail?.woodland && detail.group.visible &&
         Math.hypot(x-detail.group.position.x,z-detail.group.position.z)<98 ? detail : null;
-      reality.update({ driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+      reality.update({ hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
         latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
@@ -3025,7 +3090,7 @@ async function start() {
       }
       scale = clamp(clearance * .012, 2e-9, .10) * solarRenderUnits;
     } else ship.position.copy(galactic);
-    ship.scale.set(scale * hullLengthScale, scale, scale);
+    flight.applyScale(ship,scale);
     updateLandingGear(false, dt);
     updatePropellers(false, dt);
     setAttitude(sight, demand('right','left') * .22);
@@ -3295,7 +3360,7 @@ async function start() {
     const speedLabel = onEarth ? Math.round(speed * 3.6) + ' km/h' :
       layer === 'solar' ? solarSpeedLabel() : spaceSpeed.toFixed(2) + ' ly/s';
     fpv.render(viewScene, now, {
-      velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit, far: camera.far,
+      velocity: fpvVelocity, scale: ship.scale.y / standardMetres, far: camera.far,
       constrain: onEarth ? constrainFlightFeed : undefined,
       speedLabel, headingLabel: String(bearing).padStart(3, '0') + '°'
     });
@@ -3380,7 +3445,7 @@ async function start() {
           return
         }
         const landmark=landmarks.find(l=>l.id===item.landmark)
-        if(landmark?.id==='atlantis'){
+        if(landmark?.id==='atlantis'||landmark?.id==='el-castillo'){
           dimension.select(item.dimension==='fae'?'fae':'reality')
           $('landmarkChoice').value=landmark.id
           inspectLandmark(landmark)
@@ -3560,7 +3625,7 @@ async function start() {
         }
         if ((dashboardVisible && !scienceView) || (!projectionMode && flightDrawer.open)) {
           fpvVelocity.set(0, 0, 0);
-          fpv.render(scene, now, { velocity: fpvVelocity, scale: ship.scale.y / hullMetresPerUnit,
+          fpv.render(scene, now, { velocity: fpvVelocity, scale: ship.scale.y / standardMetres,
             far: camera.far, speedLabel: bodyMode.instruments, headingLabel: '' });
           drawWebFlightFeed();
         }
@@ -3620,8 +3685,12 @@ async function start() {
     }
     updateViewScene();
     if (domain === 'earth') {
-      ship.scale.set(hullLengthScale * hullMetresPerUnit, hullMetresPerUnit, hullMetresPerUnit);
+      flight.applyScale(ship);
+      const near = .22 * hullFactor();
+      if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
+      if (medium === 'surface') altitude = floatingHeight;
       earthView(dt);
+      drawCastillo(dt);
       if(streets.active && meteorModel){
         streets.update(camera,meteorModel,cameraYaw,cameraPitch,dt)
         ship.visible=cabin.visible=false
@@ -3737,7 +3806,7 @@ async function start() {
     if(atlas){
     const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
     if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
-    $('sceneDock').hidden=$('atlasDock').hidden
+    $('sceneDock').hidden=$('atlasDock').hidden || !!insideCastillo || inspectedLandmark?.id==='el-castillo'
     const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     atlas.update(state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden)
     }

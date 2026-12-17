@@ -13,6 +13,10 @@ export const faeSites = [
     info: 'Explore the dinosaur habitats of Saurian Island off the Pacific coast of Costa Rica. Fictional Earth coordinates' }
 ];
 export const landmarks = [
+  { id:'el-castillo', name:'Chichén Itzá · El Castillo', aliases:['Kukulkan','Chichen Itza','Kukulkán'],
+    latitude:20.682989, longitude:-88.568641, height:30, viewDistance:90, model:'el-castillo.glb',
+    credit:'Castalia Institute · interpretive reconstruction based on Rissolo et al. (2025)',
+    source:'https://doi.org/10.5194/isprs-archives-XLVIII-M-9-2025-1303-2025' },
   { id: 'taj-mahal', name: 'Taj Mahal', latitude: 27.17514, longitude: 78.04214, height: 73,
     viewDistance: 190, model: 'taj-mahal.glb', credit: 'Mint · CC0',
     source: 'https://mint.gg/free-3d-models/taj-mahal' },

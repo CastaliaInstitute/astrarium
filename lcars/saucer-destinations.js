@@ -1,5 +1,5 @@
 import { hanaumaBay } from './saucer-reef.js?v=319';
-import { landmarks } from './saucer-landmark-catalog.js?v=364';
+import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
 import * as THREE from './vendor/three.module.js';
 import { solarPlanets } from './saucer-flight-scale.js?v=283';
 

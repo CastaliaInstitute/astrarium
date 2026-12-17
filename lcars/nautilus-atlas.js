@@ -97,7 +97,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     const sites=[]
     for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
       const [latitude,longitude]=s.location
-      sites.push(add({type:'earth',latitude,longitude,name:s.name,landmark:s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
+      sites.push(add({type:'earth',latitude,longitude,name:s.name,landmark:String(s.id)==='483'||/Chich[eé]n[ -]Itz/i.test(s.name)?'el-castillo':s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
     }
     const heritage=markers(globe,sites,0xffbb49,3)
     const toggle=$('layer-unesco')

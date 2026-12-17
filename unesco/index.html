@@ -3,7 +3,8 @@
 const url=new URL("/lcars/saucer-world.html",location.href)
 const params=new URLSearchParams(location.search)
 url.searchParams.set("camera","reality")
-url.searchParams.set("atlas",params.get("q")||params.get("site")||params.get("view")||"UNESCO")
+if(params.get("site")==="483"){url.searchParams.set("camera","follow");url.searchParams.set("landmark","el-castillo")}
+else url.searchParams.set("atlas",params.get("q")||params.get("site")||params.get("view")||"UNESCO")
 location.replace(url)
 </script>
 <a href="/lcars/saucer-world.html?camera=reality&amp;atlas=UNESCO">Open Nautilus Reality View</a>
