@@ -1,7 +1,7 @@
 // Set dressing for the imagined route only. All positions are relative to
 // the north stair, in the same local coordinate system as the camera path.
 import * as T from '../vendor/three.module.js'
-import {lakeStart,doorway,galleryStart,pyramidView,cenoteDoor,at} from '../castillo-path.js?v=door1'
+import {lakeStart,doorway,galleryStart,pyramidView,cenoteDoor,at} from '../castillo-path.js?v=layers1'
 import {stoneMaterial} from './surfaces.js?v=door1'
 
 export function createDescent(){
