@@ -1,5 +1,6 @@
+import {createCenote} from './cenote.js';
 import {dreamWarp} from './dream-warp.js?v=dream1';
-import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js?v=chase1';
+import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=cenote1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
 import { installPaintingFlight } from './painting-flight.js?v=dream1';
@@ -1221,8 +1222,16 @@ async function start() {
   });
   const northStair=Math.PI-24*radians;
   const passageUp=V(0,1,0);
+  let cenote;
+  const visitLake=$('cenoteEnter');
+  visitLake.onclick=()=>{
+    if(!insideCastillo)enterCastillo.click();
+    if(insideCastillo){insideCastillo.distance=lakeStart;insideCastillo.held=false;}
+  };
   function leaveCastillo(){
     if(!insideCastillo)return;
+    if(cenote)cenote.visible=false;
+    canvas.style.filter='';
     sizeLimit(100,insideCastillo.size);
     camera.fov=insideCastillo.fov;
     camera.updateProjectionMatrix();
@@ -1245,8 +1254,13 @@ async function start() {
     if(!pass)return;
     if(inspectedLandmark?.id!=='el-castillo'){leaveCastillo();return}
     if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
-    const {pos,eye,target,aim,yaw,pitch:incline,phase}=castilloPose(pass.distance);
+    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade}=castilloPose(pass.distance);
     const origin=landmarkScenery.place(inspectedLandmark);
+    if(underground&&!cenote){
+      cenote=createCenote();earth.add(cenote);cenote.rotation.y=northStair;
+    }
+    if(cenote){cenote.visible=underground;cenote.position.copy(origin)}
+    canvas.style.filter=fade?'brightness('+(1-fade)+')':'';
     for(const v of [pos,eye,target,aim])v.applyAxisAngle(passageUp,northStair).add(origin);
     cabin.visible=false;ship.visible=true;ship.position.copy(pos);
     ship.rotation.set(0,yaw+northStair,incline,'YXZ');
@@ -1255,7 +1269,7 @@ async function start() {
     for(const {lens,light} of passageLamps){
       lens.getWorldPosition(light.position);
       light.target.position.copy(aim);
-      light.intensity=pass.distance>passageLength-5?.045:.22;
+      light.intensity=underground?1.6:pass.distance>templeEnd-5?.045:.22;
     }
     camera.position.copy(eye);camera.up.copy(passageUp);camera.lookAt(target);
     if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
@@ -1358,6 +1372,7 @@ async function start() {
       model.visible = true;
       sealHatch();
       inspectedLandmark = landmark;
+      visitLake.hidden=$('cenoteNote').hidden=landmark.id!=='el-castillo';
       enterCastillo.hidden=landmark.id!=='el-castillo';
       enterCastillo.textContent='Fly inside · 3% size';
       $('islandScale').hidden = !landmark.islandDistance;

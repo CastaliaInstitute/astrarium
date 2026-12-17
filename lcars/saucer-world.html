@@ -103,15 +103,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #coastFlight{color:#bce7ff;align-self:center;font:600 13px system-ui;padding:6px;text-decoration:none}
 #coastStops{width:124px;color:#fff;background:#17344d;border:0;border-radius:9px;padding:6px;font:13px system-ui}
 #meteorDimension[aria-busy=true]{opacity:.6}
-#landmarkView:has(#islandScale:not([hidden])){
-  bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:auto auto;
+#world #navigationDrawer #atlasDock:has(#landmarkView:not([hidden])){overflow-y:auto;overscroll-behavior:contain}
+#world #navigationDrawer #atlasDock:has(#landmarkView:not([hidden])) #atlasPanel:not([hidden]){flex:0 0 auto;min-height:150px}
+#navigationDrawer #landmarkView:not([hidden]){
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;flex:none
 }
-#landmarkView:has(#islandScale:not([hidden])) span{grid-column:1/-1}
-@media(min-aspect-ratio:6/5){
-  #landmarkView:has(#islandScale:not([hidden])){
-    left:8px;bottom:66px;transform:none;grid-template-columns:auto;
-  }
-}
+#landmarkViewName{flex:1 0 100%;font-weight:600;overflow-wrap:anywhere}
+#navigationDrawer #landmarkView button{flex:1 1 auto;min-height:44px}
 #flightDrawer[open] ~ .landmark-view{display:none}
 #trenchWildlifeControls:not([hidden]){
   top:calc(max(8px,env(safe-area-inset-top)) + 82px);right:max(8px,env(safe-area-inset-right));
@@ -286,7 +284,17 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>
     </summary>
     <section class="display-panel" aria-label="Navigation">
+
 <div id="atlasDock" hidden>
+  <div role="group" aria-labelledby="landmarkViewName" id="landmarkView" hidden>
+    <span id="landmarkViewName"></span>
+    <button id="castilloEnter" type="button" hidden>Fly inside · 3% size</button>
+    <button id="cenoteEnter" type="button" hidden>Visit inferred cenote</button>
+    <small id="cenoteNote" hidden>Illustrative chamber and water level. No connecting tunnel is assumed.</small>
+    <button id="islandScale" type="button" hidden>Visit observatory</button>
+    <button id="swimStart" type="button" hidden>Swim</button>
+    <button id="exitLandmark" type="button">Back to ship</button>
+  </div>
   <div class="atlasSearch">
     <input id="atlasQuery" type="search" placeholder="Find a destination…" aria-label="Find a destination" autocomplete="off">
     <button type="button" id="atlasEarth">Earth</button>
@@ -633,13 +641,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <div id="swimLift"><button data-swim="up">Rise</button><button data-swim="down">Dive</button><button id="swimReset">Recenter</button></div>
     </footer>
   </div>
-  <div class="landmark-view" id="landmarkView" hidden>
-    <span id="landmarkViewName"></span>
-    <button id="castilloEnter" type="button" hidden>Fly inside · 3% size</button>
-    <button id="islandScale" type="button" hidden>Visit observatory</button>
-    <button id="swimStart" type="button" hidden>Swim</button>
-    <button id="exitLandmark" type="button">Back to ship</button>
-  </div>
+
   <div class="landmark-view" id="trenchWildlifeControls" hidden>
     <span id="trenchSpeciesName" aria-live="polite" hidden></span>
     <div>
@@ -727,5 +729,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=chase483"></script>
+<script type="module" src="./saucer-world.js?v=cenote483"></script>
 </body></html>
