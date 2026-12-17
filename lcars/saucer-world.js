@@ -1,3 +1,4 @@
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=site2'
 import {createCenote} from './cenote.js';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=cenote1';
@@ -237,7 +238,7 @@ async function start() {
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
-  let xibalba
+  let xibalba, chichenGrounds, groundsRequest
   let inspectedLandmark, islandOverview = false, meteorModel;
   const swim = createSwim(earth,cameraFloor,seaHeight,endSwim);
   const dimension = meteorDimension(switchMeteor);
@@ -1190,7 +1191,9 @@ async function start() {
         }
         return;
       }
-      point.set(x, Math.max(cameraFloor(x, z), .5), z);
+      // Keep the two open cenotes clear of the global terrain underneath the site tile.
+      const siteLift=landmark.id==='el-castillo'&&inspectedLandmark?.id==='el-castillo'&&chichenGrounds?26:0
+      point.set(x, Math.max(cameraFloor(x, z), .5)+siteLift, z);
     },
     distanceTo: landmark => outward.angleTo(landmarkNormals.get(landmark.id)) * earthRadius
   });
@@ -1259,19 +1262,18 @@ async function start() {
       insideCastillo.distance=0;insideCastillo.held=false;
     }else insideCastillo.held=!insideCastillo.held;
   };
-  // Approach from above the canopy, tangent to the first leg of the north stair flight.
-  const arrivalSeconds=12
-  function arrivalPose(seconds){
-    const pose=castilloPose(0)
-    const axis=pose.pos.clone().sub(pose.eye)
-    const direction=V(Math.cos(pose.yaw)*Math.cos(pose.pitch),Math.sin(pose.pitch),-Math.sin(pose.yaw)*Math.cos(pose.pitch))
-    const remaining=seconds/arrivalSeconds
-    const offset=direction.multiplyScalar(-castilloSpeed(0)*seconds-430*remaining**2)
-    for(const point of [pose.pos,pose.eye,pose.target,pose.aim]) point.add(offset)
-    pose.eye.addScaledVector(axis,-Math.min(1,remaining*4)*.65)
-    pose.target.lerp(V(0,12,0),Math.min(1,remaining*4))
-    pose.phase='Flying to Chichén Itzá'
-    return pose
+  const approachPath=siteApproach(northStair,castilloPose(0))
+  const siteMenu=$('xib-site')
+  for(const [seconds,name] of approachPath.stops)siteMenu.add(new Option(name,seconds))
+  siteMenu.add(new Option('El Castillo · passage',arrivalSeconds))
+  siteMenu.add(new Option('Cenote below El Castillo',arrivalSeconds+1))
+  siteMenu.onchange=()=>{
+    const pass=insideCastillo
+    if(!pass?.destination)return
+    const offset=Number(siteMenu.value)-arrivalSeconds
+    pass.distance=offset>0?lakeStart+2:offset
+    pass.held=false
+    $('xib-hold').textContent='Hold'
   }
   function startXibalbaFlight(destination, distance){
     inspectedLandmark=landmarks.find(l=>l.id==='el-castillo')
@@ -1296,7 +1298,7 @@ async function start() {
         xibalba.begin()
         return
       }
-      pass.distance=pass.distance<0?0:lakeStart
+      pass.distance=pass.distance<0?0:lakeStart+2
       pass.held=false
       $('xib-hold').textContent='Hold'
     }
@@ -1309,12 +1311,14 @@ async function start() {
     if(pass.distance<0){
       if(!pass.held)pass.distance=Math.min(0,pass.distance+dt)
     }else if(!pass.held)pass.distance=Math.min(passageLength,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
-    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade}=pass.distance<0?arrivalPose(-pass.distance):castilloPose(pass.distance);
+    const {pos,eye,target,aim,yaw,pitch:incline,phase,underground,fade,index,speed:approachSpeed}=pass.distance<0?approachPath.pose(-pass.distance):castilloPose(pass.distance);
     if(pass.destination){
+      const selected=index??(approachPath.stops.length+Number(underground))
+      if(document.activeElement!==siteMenu&&siteMenu.selectedIndex!==selected)siteMenu.selectedIndex=selected
       const arrived=pass.distance===passageLength
       $('xib-route').textContent=underground?'Cenote beneath El Castillo · illustrative flight':phase
       const velocity=arrived||pass.held?0:pass.distance<0?
-        castilloSpeed(0)-860*pass.distance/arrivalSeconds**2:castilloSpeed(pass.distance)
+        approachSpeed:castilloSpeed(pass.distance)
       reality.instruments({phase:pass.held?'Holding':'Guided flight',navigation:phase,
         speed:velocity,height:Math.abs(pos.y),heading:wrap(yaw+northStair+Math.PI/2,2*Math.PI)})
       const label=document.querySelector('#realityHud>div:nth-child(2) small')
@@ -1433,11 +1437,24 @@ async function start() {
     try {
       const interior=landmark.id==='xibalba'
       const site=interior?landmarks.find(l=>l.id==='el-castillo'):landmark
+      if(site.id==='el-castillo'&&!groundsRequest){
+        groundsRequest=loadGrounds().then(group=>{
+          chichenGrounds=group
+          earth.add(group)
+        }).catch(error=>{
+          groundsRequest=null
+          console.warn(error)
+        })
+      }
       const model = await landmarkScenery.load(site);
+      if(site.id==='el-castillo'){
+        await groundsRequest
+        if(!chichenGrounds&&interior)throw Error('Full site unavailable')
+      }
       if(interior){
         dimension.select('fae')
-        const {createXibalba}=await import('./xibalba/night.js?v=flight2')
-        xibalba ??= createXibalba(model,endLandmarkInspection,()=>startXibalbaFlight(landmark,-arrivalSeconds))
+        const {createXibalba}=await import('./xibalba/night.js?v=site2')
+        xibalba ??= createXibalba(model,chichenGrounds,endLandmarkInspection,()=>startXibalbaFlight(landmark,-arrivalSeconds))
       }
       chooseCamera(interior || landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
@@ -3829,6 +3846,10 @@ async function start() {
         medium==='air' && !inspectedLandmark && !diveTransit && !tourWarmingUp,driving);
       updateEarthStars(now);
       landmarkScenery.update(now);
+      if(chichenGrounds){
+        chichenGrounds.visible=inspectedLandmark?.id==='el-castillo'&&!(insideCastillo?.distance>=lakeStart)
+        if(chichenGrounds.visible)chichenGrounds.position.copy(landmarkScenery.place(inspectedLandmark))
+      }
       updateWeatherPosition(now);
       const heightAboveTerrain = altitude - Math.max(0, surfaceElevation(latitude, longitude));
       const waterDepth = seaHeight(camera.position.x, camera.position.z) - camera.position.y;

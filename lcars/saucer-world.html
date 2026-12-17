@@ -189,6 +189,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 <style>
 #xib-flight:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;gap:5px;grid-column:1/-1}
+#xib-site{max-width:210px}
 #xib-route{width:100%;text-align:center;color:#98eadc}
 #sceneDock #xib-flight button{background:#15334a;padding:9px 12px;font-size:13px}
 #sceneDock #xib-flight button[hidden]{display:none}
@@ -711,6 +712,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <section id="sceneDock" aria-label="Current scene" hidden>
  <div id="xib-flight" hidden>
    <strong id="xib-route" aria-live="polite">Flying to Chichén Itzá</strong>
+   <select id="xib-site" aria-label="Fly to a Chichén Itzá landmark"></select>
+   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#a9dfda;font-size:11px">© OpenStreetMap contributors</a>
    <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
  </div>
  <div id="xib-bar" hidden>
@@ -753,5 +756,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=xibflight2"></script>
+<script type="module" src="./saucer-world.js?v=xibsite1"></script>
 </body></html>

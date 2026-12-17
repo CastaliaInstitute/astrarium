@@ -10,7 +10,7 @@ const rooms = [
   ['Bats','Hide inside the blowgun. Wingbeats stop. A blade brushes the opening. Is it morning yet?','Wait in hiding',0xc194ff,'The wings return just above your head. In the story Hunahpu looks out too soon and loses his head. Here you get to wait.'],
   ['Daybreak','A ball bounces once beneath the stones. The twins’ story continues on the ballcourt. Your boat has brought you back.','Fly again']
 ]
-export function createXibalba(model, leave, replay){
+export function createXibalba(model, grounds, leave, replay){
 const $=id=>document.getElementById('xib-'+id)
 $('exit').onclick=leave
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(58,1,.08,450)
@@ -160,6 +160,8 @@ function draw(renderer,now,aspect,yaw,pitch,zoom){
 const pyramid=model.clone()
 pyramid.position.set(0,0,0)
 pyramid.visible=true
-surface.add(pyramid)
+const plaza=grounds.clone()
+plaza.visible=true
+surface.add(pyramid,plaza)
 return {draw,begin:()=>enter(1)}
 }
