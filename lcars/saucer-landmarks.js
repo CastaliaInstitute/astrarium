@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
+import { landmarks } from './saucer-landmark-catalog.js?v=xib1';
 
 export async function loadRidgeLandmark(landmark, localTerrain) {
   const [{ buildMutianyu }, { loadLandingTerrain }, response] = await Promise.all([
@@ -112,6 +112,7 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
     const checkNew = now >= nextUpdate;
     if (checkNew) nextUpdate = now + 500;
     for (const landmark of landmarks) {
+      if (landmark.interior) continue;
       const nearby = distanceTo(landmark) < (landmark.range ?? visibleRange);
       const model = readyModels.get(landmark.id);
       if (model) {

@@ -2,6 +2,11 @@ import { latitude, longitude, cityLevel, uplift, seaDrop } from './models/landma
 // Geographic coordinates and target height in metres. The assets are display models,
 // aligned to the simulated terrain rather than supplied as georeferenced surveys.
 export const faeSites = [
+  { id:'xibalba', name:'Xibalba · Beneath El Castillo (Fae)', dimension:'fae',
+    latitude:20.682989, longitude:-88.568641, height:30, interior:true,
+    aliases:['Xibalbá','Chichén Itzá','Chichen Itza','cenote','Popol Vuh','haunted house'],
+    credit:'Castalia Institute · imagined journey', source:'./xibalba/art.html',
+    visit:'./saucer-world.html?camera=reality&dimension=fae&landmark=xibalba', info:'Descend through the cenote beneath El Castillo into six haunted houses inspired by the Hero Twins of the K’iche’ Maya Popol Vuh.' },
   { id: 'atlantis', name: 'Insula Atlantis (Fae)', dimension: 'fae', latitude, longitude,
     aliases: ['Great Meteor', 'Great Meteor Seamount'], range: 85000,
     height: 162, viewHeight: cityLevel + 45, viewDistance: 810, islandDistance: 85000,

@@ -32,8 +32,8 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=castillo483-1';
+import { landmarks } from './saucer-landmark-catalog.js?v=xib1';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
@@ -237,6 +237,7 @@ async function start() {
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
+  let xibalba
   let inspectedLandmark, islandOverview = false, meteorModel;
   const swim = createSwim(earth,cameraFloor,seaHeight,endSwim);
   const dimension = meteorDimension(switchMeteor);
@@ -1223,6 +1224,10 @@ async function start() {
   const northStair=Math.PI-24*radians;
   const passageUp=V(0,1,0);
   let cenote;
+  $('xib-enter').onclick=()=>{
+    $('landmarkChoice').value='xibalba'
+    inspectLandmark(landmarks.find(l=>l.id==='xibalba'))
+  }
   const visitLake=$('cenoteEnter');
   visitLake.onclick=()=>{
     if(!insideCastillo)enterCastillo.click();
@@ -1280,6 +1285,7 @@ async function start() {
     leaveCastillo();
     endSwim();
     if (!inspectedLandmark) return;
+    $('xib-bar').hidden=true
     inspectedLandmark = undefined;
     streets.stop()
     refreshCityBar()
@@ -1362,8 +1368,15 @@ async function start() {
     $('visitLandmark').disabled = true;
     status.textContent = 'Loading ' + landmark.name + '…';
     try {
-      const model = await landmarkScenery.load(landmark);
-      chooseCamera(landmark.id==='atlantis' ? 'reality' : 'follow');
+      const interior=landmark.id==='xibalba'
+      const site=interior?landmarks.find(l=>l.id==='el-castillo'):landmark
+      const model = await landmarkScenery.load(site);
+      if(interior){
+        dimension.select('fae')
+        const {createXibalba}=await import('./xibalba/night.js')
+        xibalba ??= createXibalba(model,endLandmarkInspection)
+      }
+      chooseCamera(interior || landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
       const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
@@ -1372,7 +1385,15 @@ async function start() {
       model.visible = true;
       sealHatch();
       inspectedLandmark = landmark;
-      visitLake.hidden=$('cenoteNote').hidden=landmark.id!=='el-castillo';
+      $('xib-enter').hidden=visitLake.hidden=$('cenoteNote').hidden=landmark.id!=='el-castillo';
+      if(interior){
+        cameraYaw=cameraPitch=0
+        cameraZoom=1
+        xibalba.begin()
+        $('xib-bar').hidden=false
+        navigationDrawer.open=false
+        navigationDrawer.classList.remove('expanded')
+      }
       enterCastillo.hidden=landmark.id!=='el-castillo';
       enterCastillo.textContent='Fly inside · 3% size';
       $('islandScale').hidden = !landmark.islandDistance;
@@ -1381,7 +1402,7 @@ async function start() {
         setIslandScale(!dimension.fae || route.get('view')==='island');
         if(dimension.fae && route.get('view')==='street')streets.visit(0)
       }
-      $('landmarkView').hidden = landmark.id==='atlantis';
+      $('landmarkView').hidden = interior || landmark.id==='atlantis';
       $('touchFlight').hidden = true;
       landmarkLight.intensity = landmark.id === 'taj-mahal' ? .65 : .95;
       landmarkLight.visible = true;
@@ -3479,7 +3500,7 @@ async function start() {
           return
         }
         const landmark=landmarks.find(l=>l.id===item.landmark)
-        if(landmark?.id==='atlantis'||landmark?.id==='el-castillo'){
+        if(landmark?.interior||landmark?.id==='atlantis'||landmark?.id==='el-castillo'){
           dimension.select(item.dimension==='fae'?'fae':'reality')
           $('landmarkChoice').value=landmark.id
           inspectLandmark(landmark)
@@ -3860,7 +3881,8 @@ async function start() {
       cabin.scale.copy(ship.scale).multiplyScalar(.993);
       cabin.visible = true;
     }
-    renderer.render(viewScene, displayCamera);
+    if(inspectedLandmark?.id==='xibalba') xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
+    else renderer.render(viewScene, displayCamera);
     const faeView=nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){
       lastFae=faeView;

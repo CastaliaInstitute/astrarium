@@ -187,7 +187,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <link rel="stylesheet" href="./atlantis-dock.css">
 <meta name="astrarium-build" content="511-atlantis">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
-</head><body>
+<style>
+#sceneDock:has(#xib-bar:not([hidden])) > :not(#xib-bar){display:none!important}
+#xib-bar:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%;color:#e1f4ff;font:14px/1.35 system-ui;text-align:center}
+#xib-bar>div{width:100%}
+#xib-step,#xib-bar a{color:#98eadc}
+#xib-bar button{border-radius:9px;background:#15334a;color:#e4f2fc;font:600 13px system-ui;padding:8px;min-height:36px}
+#xib-bar button[hidden]{display:none}
+#xib-bar #xib-next{background:#96ebd8;color:#071314}
+#world #sceneDock:has(#xib-bar:not([hidden])){max-height:42dvh;overflow:auto}
+</style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
@@ -289,6 +298,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <div role="group" aria-labelledby="landmarkViewName" id="landmarkView" hidden>
     <span id="landmarkViewName"></span>
     <button id="castilloEnter" type="button" hidden>Fly inside · 3% size</button>
+    <button id="xib-enter" type="button" hidden>Enter Xibalba · Fae</button>
     <button id="cenoteEnter" type="button" hidden>Visit inferred cenote</button>
     <small id="cenoteNote" hidden>Illustrative chamber and water level. No connecting tunnel is assumed.</small>
     <button id="islandScale" type="button" hidden>Visit observatory</button>
@@ -694,6 +704,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </form>
 </dialog>
 <section id="sceneDock" aria-label="Current scene" hidden>
+ <div id="xib-bar" hidden>
+   <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
+   <button id="xib-back" hidden>Back</button><button id="xib-next">Descend</button>
+   <a href="./xibalba/art.html" target="_blank" rel="noopener">Art ↗</a><button id="xib-exit">Ship</button>
+ </div>
  <div id="cityBar" hidden>
    <select id="cityPlace" aria-label="Explore Atlantis">
      <option value="-2">Island</option><option value="-1">City</option>
@@ -729,5 +744,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=cenote483"></script>
+<script type="module" src="./saucer-world.js?v=xib1"></script>
 </body></html>
