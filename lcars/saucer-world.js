@@ -1270,6 +1270,23 @@ async function start() {
   };
   const approachPath=siteApproach(northStair,castilloPose(0))
   const siteMenu=$('xib-site')
+  const warpSettings=$('xib-settings')
+  warpDrawer.querySelector('.display-panel').prepend($('xib-flight'),$('xib-bar'),warpSettings)
+  function showWarpSettings(open){
+    warpSettings.setAttribute('aria-expanded',String(open))
+    warpSettings.textContent=open?'Hide Warp settings':'Show Warp settings'
+  }
+  warpSettings.onclick=()=>showWarpSettings(warpSettings.getAttribute('aria-expanded')!=='true')
+  // Keep the route within reach after using other controls in the Warp panel.
+  warpDrawer.addEventListener('toggle',()=>{
+    if(!warpDrawer.open)showWarpSettings(false)
+    if(warpDrawer.open && (insideCastillo?.destination || inspectedLandmark?.id==='xibalba')){
+      warpDrawer.querySelector('.display-panel').scrollTop=0
+    }
+  })
+  for(const id of ['xib-ship','xib-exit']){
+    $(id).addEventListener('click',()=>{warpDrawer.open=false})
+  }
   for(const [seconds,name] of approachPath.stops)siteMenu.add(new Option(name,seconds))
   siteMenu.add(new Option('El Castillo · passage',arrivalSeconds))
   siteMenu.add(new Option('Cenote below El Castillo',arrivalSeconds+1))
@@ -3965,7 +3982,7 @@ async function start() {
     if(atlas){
     const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
     if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
-    $('sceneDock').hidden=$('atlasDock').hidden || (!insideCastillo?.destination && (!!insideCastillo || inspectedLandmark?.id==='el-castillo'))
+    $('sceneDock').hidden=$('atlasDock').hidden || !!insideCastillo || ['el-castillo','xibalba'].includes(inspectedLandmark?.id)
     const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     atlas.update(state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden)
     }

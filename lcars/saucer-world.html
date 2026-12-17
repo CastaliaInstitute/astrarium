@@ -179,7 +179,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style><link rel="stylesheet" href="./nautilus-atlas.css?v=511-atlantis">
 <link rel="stylesheet" href="./astrolabe-mirrors.css?v=512-dials">
-<script type="module" src="./astrolabe-mirrors.js?v=512-dials"></script>
+<script type="module" src="./astrolabe-mirrors.js?v=xibdial1"></script>
 <link rel="stylesheet" href="./nautilus-console.css?v=510">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
 <link rel="stylesheet" href="./lcars-navigation.css?v=links1">
@@ -188,20 +188,23 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 <meta name="astrarium-build" content="511-atlantis">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 <style>
-#xib-flight:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;gap:5px;grid-column:1/-1}
-#xib-site{max-width:210px}
-#xib-route{width:100%;text-align:center;color:#98eadc}
-#sceneDock #xib-flight button{background:#15334a;padding:9px 12px;font-size:13px}
-#sceneDock #xib-flight button[hidden]{display:none}
-#sceneDock:has(#xib-flight:not([hidden])) > :not(#xib-flight),
-#sceneDock:has(#xib-bar:not([hidden])) > :not(#xib-bar){display:none!important}
-#xib-bar:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%;color:#e1f4ff;font:14px/1.35 system-ui;text-align:center}
-#xib-bar>div{width:100%}
-#xib-step,#xib-bar a{color:#98eadc}
-#xib-bar button{border-radius:9px;background:#15334a;color:#e4f2fc;font:600 13px system-ui;padding:8px;min-height:36px}
-#xib-bar button[hidden]{display:none}
-#xib-bar #xib-next{background:#96ebd8;color:#071314}
-#world #sceneDock:has(#xib-bar:not([hidden])){max-height:42dvh;overflow:auto}
+#warpDrawer :is(#xib-flight,#xib-bar):not([hidden]){
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin-bottom:10px;
+  background:#071c2b;border:1px solid #477e85;border-radius:14px;color:#e1f4ff;font:14px/1.45 system-ui
+}
+#warpDrawer :is(#xib-flight,#xib-bar) button{min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:#1a4057;color:#e4f2fc;font-weight:600}
+#warpDrawer :is(#xib-flight,#xib-bar) button[hidden]{display:none}
+#warpDrawer :is(#xib-flight,#xib-bar) :is(#xib-next,#xib-advance){background:#96ebd8;color:#071314}
+#xib-site,#xib-route,#xib-bar>div{width:100%}
+#xib-site{min-height:40px}
+#xib-route,#xib-step,#xib-bar a{color:#98eadc}
+#xib-flight a{width:100%;order:5}
+#xib-line{margin:6px 0}
+#xib-settings{display:none}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])) #xib-settings{display:block;margin:0 auto}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]) > :not(#xib-flight,#xib-bar,#xib-settings){display:none!important}
+#warpDrawer .display-panel:has(#xib-flight:not([hidden])) :is(#meteorDimension,#warpClock,#warpDrive){display:none!important}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]){height:auto;min-height:0;width:min(370px,94vw)}
 </style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -523,6 +526,19 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><path d="M12 9v6m-3-3h6"/></svg>
     </summary>
     <section class="display-panel" aria-label="Warp travel">
+ <div id="xib-flight" hidden>
+   <strong id="xib-route" aria-live="polite">Flying to Chichén Itzá</strong>
+   <select id="xib-site" aria-label="Fly to a Chichén Itzá landmark"></select>
+   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#a9dfda;font-size:11px">© OpenStreetMap contributors</a>
+   <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
+ </div>
+ <div id="xib-bar" hidden>
+   <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
+   <button id="xib-back" hidden>Back</button><button id="xib-next">Descend</button>
+   <a href="./xibalba/art.html" target="_blank" rel="noopener">Art ↗</a><button id="xib-exit">Ship</button>
+ </div>
+
+      <button id="xib-settings" type="button" aria-expanded="false">Show Warp settings</button>
       <div id="meteorDimension" role="group" aria-label="Earth time and dimension" hidden>
         <strong>Earth · Time and dimension</strong>
         <button type="button" value="reality">Reality<small>Today</small></button>
@@ -711,17 +727,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   </form>
 </dialog>
 <section id="sceneDock" aria-label="Current scene" hidden>
- <div id="xib-flight" hidden>
-   <strong id="xib-route" aria-live="polite">Flying to Chichén Itzá</strong>
-   <select id="xib-site" aria-label="Fly to a Chichén Itzá landmark"></select>
-   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#a9dfda;font-size:11px">© OpenStreetMap contributors</a>
-   <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
- </div>
- <div id="xib-bar" hidden>
-   <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
-   <button id="xib-back" hidden>Back</button><button id="xib-next">Descend</button>
-   <a href="./xibalba/art.html" target="_blank" rel="noopener">Art ↗</a><button id="xib-exit">Ship</button>
- </div>
  <div id="cityBar" hidden>
    <select id="cityPlace" aria-label="Explore Atlantis">
      <option value="-2">Island</option><option value="-1">City</option>
@@ -757,5 +762,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   }
 }
 </script>
-<script type="module" src="./saucer-world.js?v=four1"></script>
+<script type="module" src="./saucer-world.js?v=xibdial1"></script>
 </body></html>

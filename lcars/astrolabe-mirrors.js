@@ -50,6 +50,37 @@ function deviceCards(online){
   })
 }
 
+function expedition(){
+  if(get('xib-flight')?.hidden===false)return 'flight'
+  if(get('xib-bar')?.hidden===false)return 'story'
+  return ''
+}
+
+function expeditionFace(ctx,text,mode){
+  const flight=mode==='flight'
+  const menu=get('xib-site')
+  const label=flight?get('xib-route').textContent:get('xib-title').textContent
+  const action=get(flight?'xib-advance':'xib-next').textContent
+  const entry=flight&&action==='Enter Xibalba'
+  const house=get('xib-step').textContent.match(/HOUSE 0(\d)/)
+  const step=flight?menu.selectedIndex+1:house?Number(house[1]):label==='Daybreak'?6:0
+  const count=flight?menu.length:6
+  const accent=entry?'#ffd298':'#82efdc'
+  ctx.lineWidth=9
+  const arc=1.5*Math.PI/count
+  for(let i=0;i<count;i++){
+    ctx.beginPath()
+    ctx.arc(233,233,189,.75*Math.PI+i*arc,.75*Math.PI+(i+1)*arc-.035)
+    ctx.strokeStyle=i<step?accent:'#244059'
+    ctx.stroke()
+  }
+  const name=label.split(' · illustrative')[0].replace(/^[1-4] · /,'').replace(' (approx.)','')
+  text(flight?(entry?'CENOTE':get('xib-hold').textContent==='Resume'?'HOLDING':'CHICHÉN ITZÁ'):'XIBALBA',151,27,accent)
+  text(name,226,42)
+  text(action,289,30,accent)
+  text(flight?'ROUTE  '+step+' / '+count:house?'HOUSE  '+step+' / 6':'FAE',352,23)
+}
+
 function preview(ctx,station,[title,source,readout],board,manualPage) {
   const page=manualPage||board?.page||title
   const values=board?.instruments||{}
@@ -132,6 +163,8 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     const label=station==='flight'?get('flightLayer'):get('atlasStatus')
     text((label?.textContent||title).split(' · ')[0].slice(0,26),240,28)
     ctx.drawImage(feed,47,138,372,190)
+  }else if(station==='warp'&&expedition()){
+    expeditionFace(ctx,text,expedition())
   }else if(station==='warp'){
     const fraction=Number(get('warpHorizon').value)/10000
     ctx.beginPath()
@@ -260,7 +293,7 @@ for(const [station,details] of Object.entries(stations)){
       let drag=null,changed=false
       target.style.touchAction='none'
       target.addEventListener('pointerdown',e=>{
-        if(e.button!==0)return
+        if(e.button!==0||expedition())return
         changed=false
         drag=[e.pointerId,e.clientX,e.clientY]
         target.setPointerCapture(e.pointerId)
@@ -302,7 +335,12 @@ for(const [station,details] of Object.entries(stations)){
     const board=manual?null:online.find(b=>selector.value?'board:'+b.id===selector.value:stationFor[b.page]===station)
     preview(ctx,station,details,board,manual)
     mirror.dataset.source=board?'usb':'preview'
-    mirror.lastElementChild.textContent=board?'USB · '+board.id:manual||'Nautilus preview'
+    const route=station==='warp'&&!board&&!manual&&expedition()
+    if(station==='warp'){
+      mirror.title=route?'Warp · Open Xibalba controls':'Warp · Drag around the rim to scrub time, tap to open'
+      mirror.setAttribute('aria-label',route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
+    }
+    mirror.lastElementChild.textContent=route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
     copy()
   }
   openBoard.set(station,id=>{
