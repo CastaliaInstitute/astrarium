@@ -1,4 +1,4 @@
-import { makeLandscape } from './painted-terrain.js?v=1';
+import { makeLandscape } from './painted-terrain.js?v=2';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;

@@ -1,4 +1,4 @@
-import { installPaintingFlight } from './painting-flight.js?v=art3';
+import { installPaintingFlight } from './painting-flight.js?v=art4';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'

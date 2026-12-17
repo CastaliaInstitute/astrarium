@@ -226,11 +226,17 @@ export function makeLandscape(art,height,id) {
     const ribbon=[],faces=[];
     for(let i=0;i<=180;i++) {
       const p=line.getPoint(i/180), dir=line.getTangent(i/180);
-      for(const side of [-1,1]) {
+      const across=24;
+      for(let j=0;j<=across;j++) {
+        const side=2*j/across-1;
         const x=p.x+side*dir.y*p.z, y=Math.min(h,p.y-side*dir.x*p.z);
-        ribbon.push([x,y,range(x,y)-.055]);
+        ribbon.push([x,y,range(x,y)-.074]);
+        if(i && j) {
+          const last=ribbon.length-1;
+          faces.push([last-across-2,last-across-1,last,last-1]);
+        }
       }
-      if(i)faces.push([2*i-2,2*i-1,2*i+1,2*i]);
+
     }
     solid('Connecticut River',ribbon,faces,0x4b899f,1);
   }
@@ -253,7 +259,7 @@ export function makeLandscape(art,height,id) {
         faces.push([i,next,next+8,i+8]);
       }
     }
-    band(bark,trunks,[[-.16,.085],[.61,.045]]);
+    band(bark,trunks,[[-.035,.085],[.61,.045]]);
     band(crowns,leaves,id===11?[[.01,.6],[.23,1],[.76,.36],[1,.01]]:
       [[.28,.05],[.43,.78],[.63,1],[.87,.63],[1,.01]]);
   }
