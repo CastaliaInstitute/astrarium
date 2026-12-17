@@ -1,7 +1,8 @@
+import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=terrain1';
+import { installPaintingFlight } from './painting-flight.js?v=dream1';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
@@ -3411,6 +3412,7 @@ async function start() {
     graphicsPaused=false;
     reload.hidden=recovery.hidden=true;
   });
+  let lastFae='', dreamStart=-Infinity;
   let nublarTerrain=null,nublarView=false
   let atlasTarget=null, atlasNormal=null
   const atlas=projectionMode ? null : installAtlas({
@@ -3844,6 +3846,16 @@ async function start() {
       cabin.visible = true;
     }
     renderer.render(viewScene, displayCamera);
+    const faeView=nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
+    if(faeView!==lastFae){
+      lastFae=faeView;
+      dreamStart=faeView?now:-Infinity;
+    }
+    if(dreamStart!==-Infinity){
+      const phase=.5+(now-dreamStart)/3000;
+      dreamWarp(renderer,phase);
+      if(phase>=1)dreamStart=-Infinity;
+    }
     if(navigationDrawer.classList.contains('expanded') && (atlasTarget||nublarView)){
       const preview=$('stationScene')
       if(preview){

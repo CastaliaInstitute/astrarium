@@ -1,3 +1,4 @@
+import {dreamWarp} from './dream-warp.js?v=dream1';
 import * as THREE from './vendor/three.module.js';
 import {flight,hullLengthScale,wheelClearance} from './nautilus-engine.js';
 import {loadLandingTerrain,monumentDriveway} from './saucer-terrain.js?v=438';
@@ -40,32 +41,6 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     shade.geometry.computeBoundingSphere();
   }
   driveway.add(shade);
-  // A short radial tunnel bridges the two world scales. It never clears the scene below.
-  const warp=new THREE.Scene(), ortho=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
-  const tunnel=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-    transparent:true,depthTest:false,depthWrite:false,
-    uniforms:{phase:{value:0},aspect:{value:1}},
-    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}',
-    fragmentShader:`
-      varying vec2 p;
-      uniform float phase,aspect;
-      float hash(float n){return fract(sin(n*53.47)*43758.54);}
-      void main(){
-        vec2 v=p*vec2(aspect,1.);
-        float r=length(v);
-        float angle=(atan(v.y,v.x)/6.2831853+.5)*230.;
-        float seed=hash(floor(angle));
-        float pulse=fract(seed+phase*(1.1+seed)-log(r+.06)*.32);
-        float rays=pow(max(0.,1.-abs(fract(angle)-.5)*2.),5.)*pow(pulse,4.)*smoothstep(.08,.55,r);
-        float curtain=smoothstep(.0,.85,phase);
-        vec3 col=mix(vec3(.025,.08,.21),vec3(.17,.76,.94),rays);
-        col+=vec3(.5,.76,1.)*rays;
-        col=mix(col,vec3(.94,.97,1.),curtain);
-        float alpha=smoothstep(.0,.66,phase)*(1.-smoothstep(.86,1.,phase));
-        gl_FragColor=vec4(col,clamp(alpha+rays*alpha*1.7,0.,1.));
-      }`
-  }));
-  warp.add(tunnel);
   let terrain,request,loading,original,airborne;
   function preload() {
     if(loading)return loading;
@@ -156,12 +131,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     return true;
   }
   function transition(seconds){
-    if(seconds<=5.3||seconds>=6.85)return;
-    tunnel.material.uniforms.phase.value=(seconds-5.3)/1.55;
-    tunnel.material.uniforms.aspect.value=camera.aspect;
-    const clear=renderer.autoClear;
-    renderer.autoClear=false;
-    try {renderer.render(warp,ortho);} finally {renderer.autoClear=clear;}
+    dreamWarp(renderer,(seconds-5.3)/2.3);
   }
   const point=V(),heading=V(),side=V(),above=V(),basis=new THREE.Matrix4();
   function fly(scene,t,reach,manual=false,overflight=false,constrain) {
