@@ -23,17 +23,24 @@ function picture(path){
 }
 const photos=new Map([['Pisa','site395'],['Borobudur','site592'],['Machu Picchu','machu274'],['Tikal','tikal64']])
 
+const localDials=[
+  {page:'Globe',role:'Conductor'},
+  {page:'Explore',role:'Navigator'}
+]
+
 function deviceCards(online){
   const panel=get('crewDials')
   if(!panel)return
-  const ids=online.map(b=>b.id).join(',')
+  const cards=online.concat(localDials.filter(dial=>!online.some(b=>b.page===dial.page)))
+  const ids=cards.map(b=>b.id||b.page).join(',')
   if(panel.dataset.ids!==ids){
     panel.dataset.ids=ids
-    panel.replaceChildren(...online.map(board=>{
+    panel.replaceChildren(...cards.map(board=>{
       const button=document.createElement('button')
       button.type='button'
       button.innerHTML='<canvas width="466" height="466"></canvas><span></span>'
       button.onclick=()=>{
+        if(!board.id)return openBoard.get(stationFor[board.page])(null,board.page)
         const current=boards.find(b=>b.id===board.id)
         if(current && Date.now()-seen<5500)openBoard.get(stationFor[current.page]||'flight')?.(current.id)
       }
@@ -41,12 +48,12 @@ function deviceCards(online){
     }))
   }
   if(!panel.getClientRects().length)return
-  online.forEach((board,i)=>{
+  cards.forEach((board,i)=>{
     const button=panel.children[i]
     const station=stationFor[board.page]||'flight'
-    const label=[board.role,board.page,board.id].join(' · ')
+    const label=[board.role,board.page,board.id||'PWA'].join(' · ')
     if(button.lastChild.textContent!==label)button.lastChild.textContent=label
-    preview(button.firstChild.getContext('2d'),station,stations[station],board)
+    preview(button.firstChild.getContext('2d'),station,stations[station],board.id?board:null,board.page)
   })
 }
 
@@ -83,6 +90,7 @@ function expeditionFace(ctx,text,mode){
 
 function preview(ctx,station,[title,source,readout],board,manualPage) {
   const page=manualPage||board?.page||title
+  const choices=board?.choices??Array.from(photos.keys())
   const values=board?.instruments||{}
   const location=board?.site||board?.globe?.short||get('sceneTitle')?.textContent||'Earth'
   const text=(s,y,px,color='#eaf4ff')=>{
@@ -108,9 +116,19 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   text(page.toUpperCase(),85,25,'#ffd298')
   const feed=get(source)
   const map=page==='Globe'||page==='Navigation'||page==='Map'
-  if(board||manualPage){
+  if(board||manualPage||station==='navigation'){
     if(map){
-      if(!board)ctx.drawImage(get('miniMapCanvas'),47,136,372,185)
+      if(!board){
+        const mapCanvas=get('miniMapCanvas')
+        const scene=get('stationScene')
+        const source=scene&&!scene.hidden?scene:mapCanvas
+        const earth=picture('./sky/planets/earth.jpg')
+        const globe=page==='Globe' && earth.naturalWidth
+        text(globe?'Earth':location.slice(0,26),123,23)
+        if(globe)ctx.drawImage(earth,65,143,336,168)
+        else ctx.drawImage(source,65,143,336,168)
+        text(globe?'World map':get('miniMapCaption').textContent.slice(0,32),340,19,'#82efdc')
+      }
       if(board){
         const {lat,lon}=board.globe||{}
         const earth=picture('./sky/planets/earth.jpg')
@@ -128,9 +146,9 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
         text([lat,lon].map(v=>Number.isFinite(v)?v.toFixed(2)+'°':'').join('  '),342,22,'#82efdc')
         if(values.azimuth!=null)text('Heading '+values.azimuth+'°',397,17)
       }
-    }else if(page==='Explore' && Array.isArray(board?.choices) && board.choices.length){
-      text(board.prompt||location,123,23)
-      board.choices.slice(0,4).forEach((choice,i)=>{
+    }else if(page==='Explore' && Array.isArray(choices) && choices.length){
+      text(board?.prompt||"Where shall we fly?",123,23)
+      choices.slice(0,4).forEach((choice,i)=>{
         const x=67+i%2*170,y=144+Math.floor(i/2)*103
         const name=photos.get(choice)
         const img=name && picture('./heritage/story/'+name+'-1.jpg')
@@ -155,6 +173,12 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
       words.slice(0,3).forEach((line,i)=>text(line,242+i*34,21,'#82efdc'))
     }
   }else if(station==='flight'&&!get('flightDrawer').open){
+    ctx.beginPath()
+    ctx.arc(233,233,188,.75*Math.PI,(.75+1.5*Number(get('power').value)/100)*Math.PI)
+    ctx.lineWidth=10
+    ctx.strokeStyle='#82efdc'
+    ctx.stroke()
+    text('THROTTLE  '+Math.round(get('power').value)+'%',145,21,'#82efdc')
     const fields=document.querySelectorAll('#realityHud>div')
     text(fields[0]?.innerText.replace(/\s+/g,' ')||get('flightLayer').textContent,218,55)
     text(fields[1]?.innerText.replace(/\s+/g,' ')||'Standby',268,25,'#82efdc')
@@ -177,8 +201,18 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     text('TIME  ·  '+(get('warpSpeed').selectedOptions[0]?.textContent||'1×'),306,18)
   }else{
     const name=get('objectName').textContent||get('atlasStatus').textContent.split(' · ')[0]||'Nautilus'
-    text(name.slice(0,26),225,28)
-    text(get('objectType').textContent||'Observation',267,22,'#82efdc')
+    ctx.strokeStyle='#63c6da'
+    for(const angle of [-1,0,1]){
+      ctx.beginPath()
+      ctx.ellipse(233,186,82,31,angle,0,Math.PI*2)
+      ctx.stroke()
+    }
+    ctx.fillStyle='#ffd298'
+    ctx.beginPath()
+    ctx.arc(233,186,10,0,Math.PI*2)
+    ctx.fill()
+    text(name.slice(0,26),294,28)
+    text(get('objectType').textContent||'Observation',328,22,'#82efdc')
   }
   const note=get(readout).textContent.trim()||get('atlasStatus').textContent||'Nautilus'
   text(board?board.role:note.slice(0,32),370,20,'#82efdc')
@@ -343,9 +377,17 @@ for(const [station,details] of Object.entries(stations)){
     mirror.lastElementChild.textContent=route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
     copy()
   }
-  openBoard.set(station,id=>{
+  openBoard.set(station,(id,page)=>{
     refresh()
-    selector.value='board:'+id
+    const previous=selector.value
+    selector.value=page||'board:'+id
+    if(page)dialog.addEventListener('close',()=>{
+      if(selector.value===page){
+        selector.value=previous
+        if(selector.selectedIndex<0)selector.selectedIndex=0
+        refresh()
+      }
+    },{once:true})
     refresh()
     zoom.click()
   })
