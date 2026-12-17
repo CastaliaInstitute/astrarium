@@ -213,10 +213,6 @@ export function weatherTemple(model){
     materials.add(m)
     projected(m,'castillo-weather',{grain:texture('rock_face_03')},`
       vec3 p=siteP;
-      // Only remove the rear wall behind the imagined corbelled frame.
-      float aperture=.91-max(0.,p.y-18.78)*.63;
-      if(p.z< -2.54 && p.z> -3.46 && p.y>17.10 && p.y<19.49 && abs(p.x-2.3)<aperture) discard;
-      if(p.z<= -3.46 && p.z> -9.8 && p.y>15.7 && p.y<19.7 && abs(p.x-2.3)<1.48) discard;
       vec3 n=abs(normalize(cross(dFdx(p),dFdy(p))));
       vec2 uv=p.xz*n.y+p.xy*n.z+p.zy*n.x;
       float broad=texture2D(grain,uv*.064).r;

@@ -50,6 +50,12 @@ export function createSection(){
       }
     }
     block(stone,0,h-.12,z,top*2+.7,.26,.82)
+    if(i===2){
+      // Tomography suggests a possible shrine, but no interior was measured.
+      block(fill[i],0,h+roofHeight*.5,z,roofWidth,roofHeight,1.75)
+      block(edge[i],0,h+roofHeight,z,roofWidth+.3,.12,1.9)
+      return
+    }
     block(dark,0,h+roofHeight*.5,z-.8,roofWidth,roofHeight,.65)
     for(const sign of [-1,1]){
       block(stone,sign*(roofWidth*.5-.42),h+roofHeight*.5,z,.84,roofHeight,1.75)
@@ -58,7 +64,12 @@ export function createSection(){
     block(stone,0,h+roofHeight-.6,z,roofWidth+.45,.83,2.02)
     block(edge[i],0,h+roofHeight-.14,z+.15,roofWidth+.84,.2,2.3)
     block(edge[i],0,h+.15,z,roofWidth,.14,1.9)
-    // The buried northern stairs remain visible on the left side of the section.
+    // Show the 1930s access tunnel along the buried northern stair.
+    if(i===1){
+      const dx=base-top
+      const tunnel=block(dark,-base+dx/2-.43,h/2,z+1,1.08,Math.hypot(dx,h),.25)
+      tunnel.rotation.z=-Math.atan2(dx,h)
+    }
     const n=count*8
     for(let j=0;j<n;j++){
       const w=(base-top)/n
@@ -110,12 +121,6 @@ export function createSection(){
   const glow=new T.PointLight(0x49ffef,225,22)
   glow.position.set(1,-9,-3)
   scene.add(glow)
-  // Dashed line distinguishes the invented flight path from the masonry.
-  const path=new T.Line(new T.BufferGeometry().setFromPoints([
-    [0,11.9,3],[0,9,3],[-3,6,3],[-3,2,3],[0,-.7,3],[0,-8,3]
-  ].map(p=>new T.Vector3(...p))),new T.LineDashedMaterial({color:0xc2ffed,dashSize:.52,gapSize:.34}))
-  path.computeLineDistances()
-  scene.add(path)
   const labels=[]
   function tag(title,x,y,color,anchor){
     const c=document.createElement('canvas')
@@ -139,9 +144,10 @@ export function createSection(){
     scene.add(leader)
   }
   tag('1   El Castillo',-19,27,colors[0],[-7,25,-1])
-  tag('2   Red Jaguar',18,20,colors[1],[3,18.9,0])
-  tag('3   Oldest shrine',-21,12,colors[2],[-3,11.9,2])
-  tag('Imagined route',20,5,0xd8faf3,[0,8,3])
+  tag('2   Sanctuary',18,20,colors[1],[3,18.9,0])
+  tag('3   Inferred core',-21,12,colors[2],[-3,11.9,2])
+  tag('Solid masonry',20,5,0xd8faf3,[8,7,3])
+  tag('1930s tunnel',-21,4,0xd8faf3,[-12.8,7,1])
   tag('Inferred water',0,-16,colors[2],[0,-12,2])
   return (renderer,aspect,yaw,pitch,zoom)=>{
     const half=Math.max(37,35/aspect)*T.MathUtils.clamp(zoom,.68,1.3)
