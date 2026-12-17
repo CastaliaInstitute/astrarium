@@ -1,3 +1,4 @@
+import { requested, placeKey, remember, copyButton } from './mission-links.js?v=1';
 import {motion,longitude,locate} from './atlas-motion.js?v=510'
 import {insulaChart} from './fae-chart.js'
 import {coastStops} from './earth-coasts.js'
@@ -45,6 +46,10 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     material.needsUpdate=true
   },undefined,()=>warn(url))
   let active=null
+  let linked=requested.startsWith('place-')?requested:''
+  const copy=copyButton(()=>active && placeKey(active),'Copy destination link')
+  copy.hidden=true
+  status.after(copy)
   const exhibit=new T.Group()
   earth.add(exhibit)
   const add=(item,tags='')=>{
@@ -86,9 +91,23 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     equipmentSites.push(add({name:mission+' '+part,kind:'Moon',body:moon,latitude,longitude,info:latitude+'°, '+longitude+'°'}))
   }
   markers(moon,equipmentSites,0xffcc5a,6)
+  let remaining=0
+  function tryLink(){
+    if(!linked)return
+    const match=entries.find(item=>placeKey(item)===linked)
+    if(match) select(match)
+    else if(!remaining){
+      linked=''
+      navigation.open=true
+      $('atlasWarning').textContent+=' Destination unavailable. Choose another destination.'
+      showSearch()
+    }
+  }
   async function catalog(path,name,consume){
+    remaining++
     try{consume(await json(path));if(!panel.hidden) search()}
     catch(e){console.error(e);warn(name)}
+    finally {remaining--;tryLink()}
   }
   catalog('./named-stars.json','Stars',data=>{
     for(const s of data.stars) if(s.distanceLy>0) sky.star(add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'}))
@@ -97,7 +116,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     const sites=[]
     for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
       const [latitude,longitude]=s.location
-      sites.push(add({type:'earth',latitude,longitude,name:s.name,landmark:String(s.id)==='483'||/Chich[eé]n[ -]Itz/i.test(s.name)?'el-castillo':s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
+      sites.push(add({type:'earth',latitude,longitude,catalogId:s.id,name:s.name,landmark:String(s.id)==='483'||/Chich[eé]n[ -]Itz/i.test(s.name)?'el-castillo':s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
     }
     const heritage=markers(globe,sites,0xffbb49,3)
     const toggle=$('layer-unesco')
@@ -113,7 +132,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
       const genus=taxa[0].split(' ')[0].toLowerCase()
       const model=genus==='tyrannosaurus'?'tyrannosaurus-rex':
         ['stegosaurus','diplodocus','velociraptor','spinosaurus','plesiosaurus','ichthyosaurus','mosasaurus'].includes(genus)?genus:null
-      sites.push(add({type:'earth',latitude:c.lat,longitude:c.lon,model,name:taxa[0]+' · '+c.name,
+      sites.push(add({type:'earth',latitude:c.lat,longitude:c.lon,catalogId:c.id??[c.name,c.lat,c.lon].join('-'),model,name:taxa[0]+' · '+c.name,
         kind:dinosaur?'Dinosaur':'Fossil',info:[c.country,c.earlyInterval,taxa.join(', '),'Paleobiology Database CC BY 4.0'].join(' · ')}))
     }
     markers(globe,sites,0x61ffca,2)
@@ -132,10 +151,12 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
       exhibit.add(scene)
     }catch(e){warn('Reconstruction')}
   }
-  function select(item){
+  function select(item,initializing=false){
+    linked=''
     sky.choose(item)
     showLayers(false)
     active=item
+    copy.hidden=false
     $('sceneTitle').textContent=item.name
     $('sceneDescription').textContent=item.info||item.kind
     exhibit.clear()
@@ -146,6 +167,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     panel.hidden=true
     query.value=''
     visit(item)
+    if(!initializing && !item.battleURL) remember(placeKey(item))
   }
   function search(){
     const q=clean(query.value.trim())
@@ -267,16 +289,17 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     }
   })
   if(navigation.open&&!hasCourse())showSearch()
-  const initial=route.get('atlas')
+  if(linked)queueMicrotask(tryLink)
+  const initial=requested?null:route.get('atlas')
   if(initial)queueMicrotask(()=>{
-    if(['isla-nublar','nublar','isla nublar'].includes(initial.toLowerCase())){select(nublar);return}
+    if(['isla-nublar','nublar','isla nublar'].includes(initial.toLowerCase())){select(nublar,true);return}
     if(initial==='great-meteor'||initial==='atlantis'){
-      select(initial==='atlantis'?island:summit)
+      select(initial==='atlantis'?island:summit,true)
       return
     }
     const coast=coasts.find(item=>item.coast===initial)
-    if(coast){select(coast);return}
-    select(initial==='moon'?lunar:home)
+    if(coast){select(coast,true);return}
+    select(initial==='moon'?lunar:home,true)
     if(!['moon','earth'].includes(initial)){navigation.open=true;query.value=initial;showSearch()}
     else if(navigation.open&&!hasCourse())showSearch()
   })

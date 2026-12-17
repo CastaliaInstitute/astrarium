@@ -1,3 +1,4 @@
+import { artKey, requested } from './mission-links.js?v=1';
 // Retain the existing form nodes and event handlers in both the drawer and kiosk.
 const panel=document.querySelector('#navigationDrawer>.display-panel')
 const make=(cls,tag='div')=>Object.assign(document.createElement(tag),{className:cls})
@@ -27,6 +28,7 @@ async function showArt(){
   try {
     const {default:works}=await import('./landscapes/works.js')
     art.replaceChildren()
+    let linked
     works.forEach(({properties:p})=>{
       const button=make('','button'),image=make('','img'),text=make('','span'),info=make('','small')
       button.type='button'
@@ -52,8 +54,17 @@ async function showArt(){
           },{once:true})
         }
       }
+      if (artKey(p)===requested) linked=button
       art.append(button)
     })
+    if(requested.startsWith('art-') && !art.hidden) {
+      if(linked) linked.click()
+      else {
+        const note=make('','p')
+        note.textContent='Painting unavailable. Choose another work.'
+        art.prepend(note)
+      }
+    }
   } catch {
     art.textContent='Could not load paintings. Select Art to retry.'
   }
@@ -86,10 +97,17 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Earth'],['dockSear
  document.getElementById(id).addEventListener('click',()=>activate(name))
 }
 document.getElementById('navigationDrawer').addEventListener('toggle',e=>{
- if(art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
+ if(controls.hidden && art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
 })
 
-if(new URLSearchParams(location.search).get('atlas')==='art'){
+window.addEventListener('open-missions',()=>{
+  const drawer=document.getElementById('navigationDrawer')
+  drawer.open=true
+  activate('Controls')
+  document.getElementById('missionControls').open=true
+  requestAnimationFrame(()=>document.getElementById('missionControls').scrollIntoView({block:'nearest'}))
+})
+if(requested.startsWith('art-') || new URLSearchParams(location.search).get('atlas')==='art'){
   document.getElementById('navigationDrawer').open=true
   pages.get('Art').click()
 }

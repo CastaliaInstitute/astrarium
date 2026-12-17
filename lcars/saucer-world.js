@@ -1,7 +1,7 @@
 import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=paint5';
+import { installPaintingFlight } from './painting-flight.js?v=links1';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
@@ -9,7 +9,7 @@ import {createHotas} from './saucer-hotas.js?v=505'
 import {createSwim} from './meteor-swim.js';
 import { yearLabel, earliest } from './coast-time.js';
 import { loadCoasts, seaDrop } from './earth-coasts.js';
-import {installAtlas} from './nautilus-atlas.js?v=castillo483-1';
+import {installAtlas} from './nautilus-atlas.js?v=links1';
 import { meteorDimension } from './meteor-dimension.js';
 import { islandHeight, summitDepth, offsets } from './models/landmarks/great-meteor.js';
 import { maxDriveSpeed, driveSpeed } from './saucer-roads.js?v=439';
@@ -33,7 +33,7 @@ import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import { landmarks } from './saucer-landmark-catalog.js?v=castillo483-1';
 import { createLandmarkScenery } from './saucer-landmarks.js?v=castillo483-1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
-import { bindMissions } from './saucer-missions.js?v=311';
+import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
 import { createReality } from './saucer-reality.js?v=castillo483-1';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
@@ -3246,7 +3246,7 @@ async function start() {
   if (startsWithVoyager) openBody('voyager', route.get('scale') || 'launch');
   else if (startsInBody) openBody(route.get('view') || 'atlas', route.get('scale'), route.get('entry'));
 
-  if (!route.has('atlas') && !startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
+  if (!route.has('mission') && !route.has('atlas') && !startsInBody && !projectionMode && !route.has('landmark') && !route.has('tour') && !route.has('dive') && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === 'earth' && !isFlying && !driving) {
     useCurrentLocation();
   }
 

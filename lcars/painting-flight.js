@@ -1,3 +1,4 @@
+import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
 import { makeLandscape,studies } from './painted-terrain.js?v=3';
 import { createVillage } from './painted-village.js?v=1';
 import * as THREE from './vendor/three.module.js';
@@ -19,6 +20,9 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
   world.append(bar);
   const [back,play,reset,model]=bar.querySelectorAll('button');
   const slider=bar.querySelector('input'), label=bar.querySelector('output');
+  let returnURL, key;
+  const share=copyButton(()=>key);
+  label.before(share);
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
   let inspecting=false, azimuth=0, elevation=0;
   const heading=new THREE.Euler(0,0,0,'YXZ');
@@ -88,6 +92,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     camera.updateProjectionMatrix();
     saved=null;
     world.classList.remove('paintingFlight');
+    if (returnURL) history.replaceState(history.state,'',returnURL);
     opener?.focus({preventScroll:true});
   }
   back.onclick=close;
@@ -103,6 +108,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     if (saved) return;
     const {work,button}=event.detail;
     opener=button;
+    key=artKey(work);
+    returnURL=requested===key && new URL(location.href).searchParams.get('mission')===key
+      ? new URL('./saucer-world.html?camera=reality&atlas=art',location.href).href : location.href;
+    remember(key);
     const session=saved=camera.clone();
     world.classList.add('paintingFlight');
     home();

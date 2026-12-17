@@ -95,3 +95,12 @@
  #world #paintingHelm button{padding:0 7px;font-size:12px}
  #paintingHelm input{width:16vw;margin:0}
 }
+
+#world #paintingHelm .copyMission{background:#bde0cc}
+#world #atlasDock .copyMission:not([hidden]){min-height:28px;background:#24223c;color:#ffcf98}
+@media(max-width:650px){
+ #world.paintingFlight #paintingHelm{flex-wrap:wrap;height:86px;align-content:center}
+ #world.paintingFlight #view{height:calc(100% - 86px)}
+ #paintingHelm input{order:-1;flex-basis:90%}
+ #world #paintingHelm button{padding:0 6px}
+}
