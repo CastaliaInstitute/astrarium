@@ -497,7 +497,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createNautilus({ animateBoarding: true });
+  const { ship, setUnderway: setShipUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createNautilus({ animateBoarding: true });
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   const flightDisplay = $('flightDisplay');
   const flightInk = flightDisplay.getContext('2d');
@@ -528,6 +528,15 @@ async function start() {
   helmDisplays.flight.material.color.set(0xffffff);
   const fpvVelocity = V();
 
+  function sealHatch() {
+    boarding.setDeployed(false);
+    // The hinge is still moving after the steps have disappeared.
+    boarding.update(Infinity);
+  }
+  function setUnderway(moving) {
+    setShipUnderway(moving);
+    if (moving) sealHatch();
+  }
   const stairs = boarding.stairs;
   const boardingRay = new THREE.Raycaster();
   const rayPoint = new THREE.Vector2();
@@ -1223,6 +1232,7 @@ async function start() {
   enterCastillo.onclick=()=>{
     if(inspectedLandmark?.id!=='el-castillo')return;
     if(!insideCastillo){
+      sealHatch();
       insideCastillo={distance:0,size:Math.round(flight.size*100),fov:camera.fov,held:false};
       sizeLimit(3,Math.min(3,insideCastillo.size));
     }else if(insideCastillo.distance>=passageLength){
@@ -1345,6 +1355,7 @@ async function start() {
       configureCourse(landmark);
       model.position.copy(landmarkScenery.place(landmark));
       model.visible = true;
+      sealHatch();
       inspectedLandmark = landmark;
       enterCastillo.hidden=landmark.id!=='el-castillo';
       enterCastillo.textContent='Fly inside · 3% size';
@@ -2897,7 +2908,13 @@ async function start() {
     const onWheels = !submerged && (driving || parkedOnLand);
     updateLandingGear(onWheels || landing, parkedOnLand ? Infinity : dt,
       onWheels ? worldWheelGround : undefined, driving ? speed / hullMetresPerUnit : 0);
-    boarding.update(dt, parkedOnLand ? worldWheelGround : undefined);
+    // Inspection paths can move the hull independently of the Earth flight state.
+    const canDeploy = parkedOnLand && !inspectedLandmark && !insideCastillo &&
+      speed === 0 && vertical === 0 && heightAboveGear <= .05;
+    if (canDeploy) {
+      boarding.setDeployed(true);
+      boarding.update(dt, worldWheelGround);
+    } else sealHatch();
     cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     updatePropellers(submerged, dt, Math.max($('power').valueAsNumber / 100, speed / 24));
     const narrow = camera.aspect < .85;
@@ -3565,7 +3582,7 @@ async function start() {
       }
       bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now, Number($('rewindRate').value));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
-      boarding.update(dt);
+      sealHatch();
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
       updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $('power').valueAsNumber / 100 : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
@@ -3786,7 +3803,7 @@ async function start() {
       if (weatherSite) clearWeather();
       updateDiveLights(false, ship.quaternion, dt);
       spaceView(dt);
-      boarding.update(dt);
+      sealHatch();
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
     }
     const earthOrbit=Boolean(atlasTarget && (atlasTarget.name==='Earth' || atlasTarget.coast))
