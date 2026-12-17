@@ -1,7 +1,7 @@
 import {castilloPose,castilloSpeed,length as passageLength} from './castillo-path.js';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=art3';
+import { installPaintingFlight } from './painting-flight.js?v=paint5';
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'

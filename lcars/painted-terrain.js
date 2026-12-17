@@ -5,7 +5,7 @@ const {clamp,lerp,smoothstep}=THREE.MathUtils;
 // Traced in reference-image pixels. Each ridge lists the upper edge of the land
 // or water at equal horizontal intervals. The aim point guides the approach.
 // Buildings: left, right, foundation, eaves, apex, form, depth in image pixels.
-const studies={
+export const studies={
   0:{size:[340,243],ridge:[18,15,10,15,14,17],aim:[129,91],buildings:[
     [73,155,109,45,34,'wall',48],[79,151,78,41,9,'pavilion',44],
     [94,136,55,24,4,'pavilion',32],[3,53,131,93,67,'gable',22],

@@ -1,4 +1,5 @@
-import { makeLandscape } from './painted-terrain.js?v=2';
+import { makeLandscape,studies } from './painted-terrain.js?v=3';
+import { createVillage } from './painted-village.js?v=1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -20,7 +21,32 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
   const slider=bar.querySelector('input'), label=bar.querySelector('output');
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
   let inspecting=false, azimuth=0, elevation=0;
+  const heading=new THREE.Euler(0,0,0,'YXZ');
+  function roam(enabled) {
+    inspecting=enabled;
+    model.textContent=enabled?'Route':'Roam';
+    model.setAttribute('aria-pressed',String(enabled));
+    play.textContent=enabled?'Forward':'Fly in';
+    label.textContent=enabled?'Drag to look · W/S or scroll to move · A/D to strafe':current.caption;
+    slider.disabled=enabled;
+    if(enabled) {
+      if(t<.5) {
+        t=.5;
+        current.village.draw(camera,t,x,y,renderer);
+        renderer.setScissorTest(false);
+      }
+      heading.setFromQuaternion(camera.quaternion,'YXZ');
+    }
+  }
+  function move(distance,side=0) {
+    const {focus,reach}=current.village;
+    camera.translateZ(-distance*reach);
+    camera.translateX(side*reach);
+    camera.position.sub(focus).clampLength(0,Math.min(24,reach*4.5)).add(focus);
+    camera.position.y=clamp(camera.position.y,.19,12);
+  }
   function inspect(enabled) {
+    if(current?.village) return roam(enabled);
     inspecting=enabled;
     current?.model(enabled);
     model.setAttribute('aria-pressed',String(enabled));
@@ -38,7 +64,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
   function pause() {
     auto=false;
     power=0;
-    play.textContent='Fly in';
+    play.textContent=inspecting && current?.village?'Forward':'Fly in';
   }
   function home() {
     inspect(false);
@@ -53,7 +79,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     held.clear();
     actions.clear();
     drag=null;
-    current?.dispose();
+    current?.village?.dispose();
+    current?.dispose?.();
     current=null;
     const aspect=camera.aspect;
     camera.copy(saved);
@@ -67,7 +94,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
   reset.onclick=home;
   play.onclick=()=>{
     if (auto) return pause();
-    if (t>=1) home();
+    if (t>=1 && !inspecting) home();
     auto=true;
     play.textContent='Pause';
   };
@@ -87,7 +114,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
       const path='./landscapes/'+work.image;
       const images=await Promise.all([image(path),image(path.replace('/images/','/depth/').replace('.jpg','.png'))]);
       if (saved!==session) return;
-      current=makeLandscape(...images,Number(work.image.split('/').pop().split('.')[0]));
+      const id=Number(work.image.split('/').pop().split('.')[0]);
+      current=studies[id].buildings
+        ? {village:createVillage(images[0],id,studies[id])}
+        : makeLandscape(...images,id);
       camera.position.set(0,0,0);
       camera.quaternion.identity();
       camera.zoom=1;
@@ -96,25 +126,32 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
       camera.clearViewOffset();
       play.disabled=reset.disabled=model.disabled=slider.disabled=false;
       label.textContent=current.caption=work.title+'  ·  W/S or scroll to fly  ·  Drag to steer';
+      model.textContent=current.village?'Roam':'Model';
     } catch(error) {
       if (saved===session) label.textContent='Painting unavailable. Return to Art to retry.';
       console.error(error);
     }
   });
   function steer(dx,dy) {
+    if(current?.village && inspecting) {
+      heading.y-=dx*1.8;
+      heading.x=clamp(heading.x+dy*1.4,-1.45,1.45);
+      camera.quaternion.setFromEuler(heading);
+      return;
+    }
     if (inspecting) {
       azimuth-=dx*1.8;
       elevation=clamp(elevation+dy*1.4,-.15,1.45);
       return;
     }
-    x=clamp(x+dx,-1,1);
+    x=current?.village ? x+dx*2 : clamp(x+dx,-1,1);
     y=clamp(y+dy,-1,1);
   }
   for (const type of ['keydown','keyup']) window.addEventListener(type,e=>{
     if (!saved || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code==='Escape') {e.stopImmediatePropagation(); close();return;}
     if (e.target===slider && e.code.startsWith('Arrow')) return;
-    if (!['KeyW','KeyS','Space'].includes(e.code) || (e.code==='Space' && e.target.closest('button'))) return;
+    if (!['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code) || (e.code==='Space' && e.target.closest('button'))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (type==='keyup') held.delete(e.code);
@@ -127,6 +164,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     e.preventDefault();
     e.stopImmediatePropagation();
     pause();
+    if (current.village && inspecting) return move(clamp(e.deltaY*.001,-.12,.12));
     t=clamp(t+clamp(e.deltaY*.00055,-.075,.075),0,1);
   },{capture:true,passive:false});
   for (const type of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick']) {
@@ -154,6 +192,14 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
     const forward=Number(held.has('KeyW'))-Number(held.has('KeyS'));
     if (forward && (auto||power)) pause();
     steer(demand('right','left')*dt*.65,demand('up','down')*dt*.65);
+    if(current.village && inspecting) {
+      const side=Number(held.has('KeyD'))-Number(held.has('KeyA'));
+      move(dt*(forward*.55+(auto?.23:power*.42)),dt*side*.48);
+      camera.fov=56;
+      camera.updateProjectionMatrix();
+      renderer.render(current.village.scene,camera);
+      return;
+    }
     t=clamp(t+dt*(forward*.22+(auto?1/24:power*.15)),0,1);
     if (t>=1 && auto) pause();
     slider.value=Math.round(t*1000);
@@ -167,6 +213,12 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions}) {
       camera.lookAt(center);
       camera.updateProjectionMatrix();
       renderer.render(scene,camera);
+      return;
+    }
+    if (current.village) {
+      current.village.draw(camera,t,x,y,renderer);
+      renderer.render(current.village.scene,camera);
+      renderer.setScissorTest(false);
       return;
     }
     const lift=smoothstep(t,0,.23), travel=smoothstep(t,.045,1);
