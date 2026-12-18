@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=364';
+import { landmarks } from './saucer-landmark-catalog.js?v=xib1';
 
 export async function loadRidgeLandmark(landmark, localTerrain) {
   const [{ buildMutianyu }, { loadLandingTerrain }, response] = await Promise.all([
@@ -21,6 +21,26 @@ export async function loadRidgeLandmark(landmark, localTerrain) {
 }
 
 export async function loadLandmarkModel(landmark) {
+  if (landmark.id === 'qin-estate') return new THREE.Group();
+  if (landmark.id === 'atlantis') {
+    const { buildAtlantis } = await import('./models/landmarks/atlantis.js');
+    return buildAtlantis();
+  }
+  if (landmark.id === 'isla-nublar') {
+    const { landscape, terrainSize } = await import('./dinosaurs/island-geography.js');
+    const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 144, 144).rotateX(-Math.PI / 2);
+    const vertices = geometry.attributes.position;
+    const colors = [];
+    for (let i = 0; i < vertices.count; i++) {
+      const h = landscape(vertices.getX(i), vertices.getZ(i));
+      vertices.setY(i, h);
+      const color = new THREE.Color(h < 4 ? 0xe5c48b : h < 65 ? 0x347451 : 0x657759);
+      colors.push(color.r, color.g, color.b);
+    }
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true }));
+  }
   const { GLTFLoader } = await import('./vendor/GLTFLoader.js');
   const loader = new GLTFLoader();
   if (landmark.meshopt) {
@@ -35,6 +55,13 @@ export async function loadLandmarkModel(landmark) {
 
   const group = new THREE.Group();
   group.name = landmark.name;
+  // The temple is registered in the Chichén site frame. Keep its original
+  // basis and remove only the plaza offset, not the asymmetric stair bounds.
+  if (landmark.id === 'el-castillo') {
+    model.position.set(-.922,0,27.529);
+    group.add(model);
+    return group;
+  }
   model.position.sub(bounds.getCenter(new THREE.Vector3()).setY(bounds.min.y));
   group.scale.setScalar(landmark.height / height);
   group.add(model);
@@ -76,7 +103,7 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
 
   function place(landmark) {
     const placement = placements.get(landmark.id);
-    positionAt(landmark, placement);
+    positionAt(landmark, placement, readyModels.get(landmark.id));
     return placement;
   }
 
@@ -86,7 +113,8 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
     const checkNew = now >= nextUpdate;
     if (checkNew) nextUpdate = now + 500;
     for (const landmark of landmarks) {
-      const nearby = distanceTo(landmark) < visibleRange;
+      if (landmark.interior) continue;
+      const nearby = distanceTo(landmark) < (landmark.range ?? visibleRange);
       const model = readyModels.get(landmark.id);
       if (model) {
         model.visible = nearby;
@@ -102,7 +130,7 @@ export function createLandmarkScenery({ scene, positionAt, distanceTo }) {
     for (const landmark of landmarks) {
       const model = readyModels.get(landmark.id);
       if (!model?.visible) continue;
-      const hit = ray.intersectObject(model, true)[0];
+      const hit = ray.intersectObjects(model.setDimension ? model.children.filter(child => child.visible) : [model], true)[0];
       if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { ...hit, landmark };
     }
     return nearest;

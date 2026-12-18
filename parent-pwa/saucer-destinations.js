@@ -1,5 +1,6 @@
+import { gettysburgCourse } from './battles/atlas.js';
 import { hanaumaBay } from './saucer-reef.js?v=319';
-import { landmarks } from './saucer-landmark-catalog.js?v=392';
+import { landmarks } from './saucer-landmark-catalog.js?v=364';
 import * as THREE from './vendor/three.module.js';
 import { solarPlanets } from './saucer-flight-scale.js?v=283';
 
@@ -9,6 +10,7 @@ const earth = [
   ['cape-town', 'Cape Town', -33.9249, 18.4241], ['denver', 'Denver', 39.7392, -104.9903],
   ['pacific', 'Open Pacific', 0, -150], ['cape-canaveral', 'Cape Canaveral', 28.3922, -80.6077]
 ].map(([id, name, latitude, longitude]) => ({ type: 'earth', id, name, latitude, longitude })).concat(hanaumaBay, landmarks);
+earth.unshift(gettysburgCourse);
 
 // J2000 directions and rounded distances. The planet entries below use their host systems' positions.
 export const galaxies = [
@@ -70,7 +72,7 @@ export async function resolveCourse(params) {
 export function findNamedDestination(normalizedName, normalize) {
   for (const destination of [...earth, ...solarPlanets, ...galaxies]) {
     const label = destination.name.split(' (')[0];
-    if ([destination.name, label, destination.id].some(name => normalize(name) === normalizedName)) return destination;
+    if ([destination.name, label, destination.id, ...(destination.aliases || [])].some(name => normalize(name) === normalizedName)) return destination;
   }
   return null;
 }
@@ -154,3 +156,5 @@ export function createCoursePicker({ form, type, destination, query, coordinateB
   });
   render();
 }
+
+export { earth as earthDestinations };

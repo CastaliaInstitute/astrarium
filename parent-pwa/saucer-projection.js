@@ -1,3 +1,4 @@
+import { rearStationView } from './models/nautilus-layout.js';
 export const flightChannel = 'astrarium-nautilus-flight';
 
 const onboard = /^\/(?:saucer-(?:flight|world)\.html|projector\/(?:index\.html)?)$/.test(location.pathname);
@@ -30,8 +31,9 @@ export function watchProjectedFlight(receive) {
   poll();
 }
 export const cameraViews = {
-  reality: 'Astrarium Reality View',
   cockpit: 'Cockpit',
+  rearLeft: 'Rear left dashboard',
+  rearRight: 'Rear right dashboard',
   follow: 'Follow',
   front: 'Front window',
   port: 'Port window',
@@ -39,16 +41,18 @@ export const cameraViews = {
 };
 
 const windowViews = {
+  rearLeft: rearStationView(-1),
+  rearRight: rearStationView(1),
   cockpit: [[.34, .90, -.31], [.97, .70, -.14]],
   front: [[1.10, .90, 0], [1.65, .89, 0]],
   port: [[-.16, .89, -.56], [-.16, .86, -1.25]],
   starboard: [[-.16, .89, .56], [-.16, .86, 1.25]]
 };
 
-export function bindCameraViews(select, initial, apply) {
-  for (const [key, label] of Object.entries(cameraViews)) select.add(new Option(label, key));
+export function bindCameraViews(select, initial, apply, views = cameraViews) {
+  for (const [key, label] of Object.entries(views)) select.add(new Option(label, key));
   function choose(view) {
-    if (!Object.hasOwn(cameraViews, view)) return;
+    if (!Object.hasOwn(views, view)) return;
     select.value = view;
     apply(view);
   }
