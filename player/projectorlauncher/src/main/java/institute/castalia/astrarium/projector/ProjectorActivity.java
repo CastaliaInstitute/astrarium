@@ -306,6 +306,7 @@ public final class ProjectorActivity extends Activity {
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
             switch(key){
+                case "sky/planets/earth-blue-marble.jpg?null":
                 case "lunar/half-moon.jpg?null":
                     try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
@@ -319,6 +320,8 @@ public final class ProjectorActivity extends Activity {
                 case "saucer-voice.js?v=pilot1":
                 case "saucer-reality.js?v=hull1":
                 case "atlas-motion.js?v=510":
+                case "astrolabe-mirrors.js?v=journey1":
+                case "astrolabe-mirrors.js?v=course2":
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
                 case "painting-flight.js?v=dream1":

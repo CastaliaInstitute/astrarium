@@ -3958,6 +3958,8 @@ async function start() {
       r.yaw*(1-rise)-1.31*mix,r.bank*(1-rise),cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
     if(now>=nextDisplay){
       nextDisplay=now+125;
+      webMap.navigation={latitude:latitude/radians,longitude:longitude/radians,heading,
+        earthTarget:r.stop,chart:"path"+flyover.id+r.stop.id,stamp:now};
       const km=(1-p)*r.distance/1000;
       atlas?.update("En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate});
       reality.instruments({phase:heritagePause?"Holding":"Flight",navigation:r.stop.name,speed:elapsed?6*u*(1-u)*r.distance/r.seconds:0,height:altitude,heading});
@@ -4828,6 +4830,8 @@ async function start() {
       if(now>=nextDisplay){
         nextDisplay=now+125;
         updateTouchPilot();
+        webMap.navigation={latitude:latitude/radians,longitude:longitude/radians,heading,
+          earthTarget:flyover,chart:flyover.heritage?flyover.id:null,stamp:now};
         if(flyover.heritage){
           const detail=heritageElapsed%10000<5200?flyover.component||flyover.country:
              "DEM "+flyover.grade+" · "+flyover.spacing.toFixed(1)+" m · "+flyover.need;
@@ -4950,7 +4954,8 @@ async function start() {
       if (dashboardVisible) scaleCabinLights(cabin.scale.y);
       if (now >= nextFlightFeed) {
         nextFlightFeed = now + 130;
-        if (!projectionMode && navigationDrawer.open) {
+        if (!projectionMode && (navigationDrawer.open || now-lastMirrorMap>500)) {
+          lastMirrorMap=now;webMap.navigation=null;
           drawBodyMap(webMap, navigation, bodyMode.status, bodyMode.instruments);
           $("miniMapCaption").textContent = (navigation == null ? void 0 : navigation.telemetry) || bodyMode.status;
         }
@@ -5298,6 +5303,7 @@ async function start() {
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === "earth" && medium === "water" && diveNavigation && { ...mapState, ...diveNavigation };
       if (!projectionMode && (navigationDrawer.open || mirrorMap)) {
+        webMap.navigation=!dive && mapState.earthTarget ? {...mapState,stamp:now} : null;
         if (navigationDrawer.classList.contains("expanded") && (atlasTarget || nublarView)) {
           $("miniMapCaption").textContent = $("sceneTitle").textContent + " \xB7 " + $("sceneState").textContent;
         } else {

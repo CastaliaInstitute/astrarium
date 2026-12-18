@@ -17,6 +17,22 @@ final class HeritageTour {
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     private volatile String requested="";
     private volatile Photo pending;
+    // Only keep the current site and the connecting corridor. Encode on the
+    // imagery worker before the render thread takes ownership of the bitmap.
+    private record Chart(String key,String data) {}
+    private volatile Chart siteChart,routeChart;
+    String chart(String key){
+        Chart c=key.startsWith("path")?routeChart:siteChart;
+        return c!=null && c.key.equals(key)?c.data:"";
+    }
+    private static Chart thumbnail(String key,Bitmap bitmap,JSONObject item)throws JSONException{
+        Bitmap small=Bitmap.createScaledBitmap(bitmap,384,384,true);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        small.compress(Bitmap.CompressFormat.JPEG,82,bytes);
+        if(small!=bitmap)small.recycle();
+        return new Chart(key,item.getDouble("latitude")+"|"+item.getDouble("longitude")+"|"+
+            item.getDouble("span")+"|"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP));
+    }
     record Photo(String id,Bitmap bitmap) {}
     record MapPhoto(Bitmap bitmap,float centerX,float centerY,float scale) {}
     private volatile MapPhoto corridor;
@@ -41,6 +57,7 @@ final class HeritageTour {
                 Bitmap b=imagery(key,bounds);
                 if(b!=null && key.equals(mapKey)){
                     float y=(float)(.5-Math.log(Math.tan(Math.PI/4+rad/2))/(2*Math.PI));
+                    routeChart=thumbnail(key,b,bounds);
                     corridor=new MapPhoto(b,(float)(lon/360+.5),y,(float)(width/span));
                 }
             }catch(Exception ex){Log.i("RealityGL","Using global Earth texture for leg");}
@@ -79,7 +96,10 @@ final class HeritageTour {
             if(!key.equals(requested))return;
             try{
                 Bitmap b=imagery(key,item);
-                if(b!=null && key.equals(requested))pending=new Photo(key,b);
+                if(b!=null && key.equals(requested)){
+                    siteChart=thumbnail(key,b,item);
+                    pending=new Photo(key,b);
+                }
             }catch(Exception unavailable){Log.i("RealityGL","Relief only "+key+" "+unavailable.getClass().getSimpleName());}
         });
     }

@@ -78,6 +78,7 @@ final class RealitySurface extends GLSurfaceView {
             if(heritage.has(from)&&heritage.has(to)&&Double.isFinite(lat+lon+metres)&&
                 Math.abs(lat)<83&&Math.abs(lon)<=180&&metres>0)heritage.prepare(from,to,lat,lon,metres);
         }
+        @JavascriptInterface public String navigationChart(String key){return heritage.chart(key);}
         @JavascriptInterface public void enroute(String key,float x,float z,float alt,float heading,
                 float latitude,float longitude,float blend,float facing,float bank,float zoom,int lens){
             if(!heritage.has(key)||!Float.isFinite(x+z+alt+heading+latitude+longitude+blend+facing+bank+zoom))return;
