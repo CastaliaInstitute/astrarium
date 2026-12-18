@@ -136,7 +136,8 @@ final class RealitySurface extends GLSurfaceView {
         final String fragment="""
             #version 300 es
             precision mediump float;
-            uniform sampler2D rock, stone, grass;
+            uniform sampler2D rock, stone, grass, forest;
+            uniform samplerCube daylight;
             uniform highp sampler2DShadow sunDepth;
             uniform bool shadows;
             uniform highp int kind;
@@ -155,18 +156,42 @@ final class RealitySurface extends GLSurfaceView {
               if(kind==1)c*=texture(grass,uv*246.).rgb*vec3(.94,1.2,.91);
               else if(kind==9)c*=.7+texture(stone,uv*.15).rgb*.4;
               else if(kind==4){
-                float wave=texture(rock,uv*.065).g;
-                c=mix(vec3(.025,.19,.19),vec3(.11,.54,.50),wave);
-                c+=.08*texture(rock,uv.yx*.26).r;
+                vec3 V=normalize(eye-worldP);
+                vec2 ripple=vec2(texture(rock,uv*.073).g,texture(rock,uv.yx*.27).r)-vec2(.42,.5);
+                vec3 N=normalize(vec3(.28*ripple.x,1.,.25*ripple.y));
+                vec3 R=reflect(-V,N);
+                float glancing=1.-clamp(dot(V,N),0.,1.);
+                float shadeRim=1.;
+                if(worldP.z< -400.){
+                  vec2 q=(worldP.xz-vec2(94.8,-526.2))/vec2(31.,28.);
+                  shadeRim=.45+.55*(1.-smoothstep(.65,1.05,length(q+vec2(-.28,.21))+.08*ripple.x));
+                }
+                vec3 water=mix(vec3(.023,.17,.16),vec3(.09,.43,.37),clamp(.45+ripple.x+.35*ripple.y,0.,1.));
+                c=mix(water*shadeRim,texture(daylight,R).rgb,.075+.76*pow(glancing,4.));
+                c+=vec3(.79,.72,.56)*pow(max(dot(R,normalize(vec3(-.4,.85,.33))),0.),95.);
               }
               if(kind==10)c*=vec3(.88,.95,1.1);
-              if(kind==5 || (kind==10 && worldP.y < -1.55))c*=texture(rock,uv*.6).rgb;
+              if(kind==5){
+                // Damp limestone, deeper shadow near the waterline, and
+                // vegetation hanging over the uneven lip of each cenote.
+                vec3 face=texture(rock,uv*.36).rgb;
+                vec3 fissure=texture(rock,uv.yx*vec2(.09,.14)).rgb;
+                vec3 moss=texture(forest,uv*.058).rgb;
+                float depth=worldP.z < -400.?22.:worldP.x>1000.?11.:worldP.x< -1000.?21.:8.;
+                float height=clamp(1.+worldP.y/depth,0.,1.);
+                float edge=smoothstep(-.8,.5,worldP.y+4.3*fissure.r+6.*moss.g-1.27);
+                float stain=1.-smoothstep(.04,.38,height+.17*(fissure.g-.45));
+                vec3 dry=mix(face,vec3(dot(face,vec3(.32,.52,.16))),.67)*vec3(1.,1.02,.96);
+                vec3 wall=dry*(.44+.86*fissure.g)*mix(vec3(1.),vec3(.41,.58,.56),stain);
+                c=mix(wall,moss*.87,edge)*(.56+.57*height);
+              }
+              else if(kind==10 && worldP.y < -1.55)c*=texture(rock,uv*.6).rgb;
               else if(kind==10)c*=mix(texture(stone,uv).rgb,texture(rock,uv*1.73).rgb,.51);
               else if(kind==2)c*=texture(stone,uv).rgb;
               if(shadows && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
-                c*=mix(vec3(.54,.63,.74),vec3(1.),lit);
+                c*=mix(vec3(.64,.71,.8),vec3(1.),lit);
               }
               if(kind==8){
                 vec3 N=normalize(cross(dFdx(worldP),dFdy(worldP)));
@@ -174,9 +199,12 @@ final class RealitySurface extends GLSurfaceView {
                 vec3 L=vec3(-.4,.85,.33);
                 c*=.58+.53*max(0.,dot(N,L));
                 c+=vec3(.58,.61,.72)*pow(max(0.,dot(N,normalize(V+L))),30.);
-                c+=vec3(.32,.46,.62)*pow(1.-clamp(dot(V,N),0.,1.),3.);
+                vec3 R=reflect(-V,N);
+                vec3 reflection=mix(vec3(.12,.18,.10),textureLod(daylight,R,2.).rgb,smoothstep(-.06,.07,R.y));
+                float fresnel=pow(1.-clamp(dot(V,N),0.,1.),3.);
+                c=mix(c,reflection,(.10+.54*fresnel)*smoothstep(-2.,8.,worldP.y));
               }
-              frag=vec4(mix(c,vec3(.65,.82,.94),shade.a),1.);
+              frag=vec4(mix(c,vec3(.74,.82,.89),shade.a),1.);
             }
             """;
         // The forest fills most pixels on the approach. Keep lighting and
@@ -199,15 +227,15 @@ final class RealitySurface extends GLSurfaceView {
                     gl_Position=vp*vec4(pos,1.);
                     weights=normal*normal;
                     float fog=min(.82,distance(pos,eye)*.00029);
-                    if(kind==7){
+                    if(kind==7 || kind==11){
                         tex=vec3(.5+(pos.xz+vec2(.922,-27.529))/16000.,0.);
                         tint=vec4(1.);
                     }else if(kind==12){
                         tex=pos*.017;
                         tint=vec4(color*vec3(1.07,1.04,1.02),fog);
                     }else{
-                        tex=vec3(pos.xz*(kind==3?.006:.005),0.);
-                        tint=vec4(kind==3?color*vec3(.81,.88,.83):vec3(.83,.91,.82),fog);
+                        tex=vec3(pos.xz*.006,0.);
+                        tint=vec4(color*vec3(.81,.88,.83),fog);
                     }
                 }
                 """));
@@ -215,7 +243,7 @@ final class RealitySurface extends GLSurfaceView {
                 #version 300 es
                 precision mediump float;
                 uniform highp int kind;
-                uniform sampler2D forest, satellite;
+                uniform sampler2D forest, satellite, soil;
                 in highp vec3 tex;
                 in lowp vec4 tint;
                 in mediump vec3 weights;
@@ -223,21 +251,31 @@ final class RealitySurface extends GLSurfaceView {
                 void main(){
                     float fog=tint.a;
                     vec3 leaves;
-                    if(kind==7){
+                    if(kind==7 || kind==11){
                         // Same 16 km Sentinel-2 footprint as the web viewer.
                         // Android uploads bitmap rows north first. The GLES
                         // survey frame increases toward the south.
                         vec3 site=texture(satellite,tex.xy).rgb;
+                        // The satellite already contains highlights on open
+                        // ground. Use soil detail there, without doubling them.
                         vec3 detail=texture(forest,tex.xy*96.).rgb;
                         vec3 albedo=site*vec3(1.82,1.54,1.14);
-                        leaves=albedo*clamp(.48+detail.g*1.74,.55,1.68)
-                              +.21*max(vec3(0.),detail-vec3(.2,.27,.11));
+                        float peak=max(max(albedo.r,albedo.g),albedo.b);
+                        albedo*=.46/max(.46,peak);
+                        leaves=albedo*clamp(.48+detail.g*1.74,.55,1.38)
+                              +.14*max(vec3(0.),detail-vec3(.2,.27,.11));
+                        if(kind==11){
+                            vec2 border=vec2(650.,750.)-abs((tex.xy-.5)*16000.+vec2(0.,160.));
+                            float local=smoothstep(0.,56.,min(border.x,border.y));
+                            vec3 ground=texture(soil,tex.xy*246.).rgb*vec3(.84,1.06,.8);
+                            leaves=mix(leaves,mix(albedo,ground,.52),local);
+                        }
                         fog=smoothstep(.18,2.3,.001/gl_FragCoord.w);
                     }else if(kind==12){
                         vec3 w=weights/max(.01,dot(weights,vec3(1.)));
                         leaves=texture(forest,tex.zy).rgb*w.x+texture(forest,tex.xz).rgb*w.y+texture(forest,tex.xy).rgb*w.z;
                     }else leaves=texture(forest,tex.xy).rgb;
-                    frag=vec4(mix(leaves*tint.rgb,vec3(.65,.82,.94),fog),1.);
+                    frag=vec4(mix(leaves*tint.rgb,vec3(.74,.82,.89),fog),1.);
                 }
                 """));
             glLinkProgram(forestProgram);
@@ -249,6 +287,56 @@ final class RealitySurface extends GLSurfaceView {
             forestKind=glGetUniformLocation(forestProgram,"kind");
             glUniform1i(glGetUniformLocation(forestProgram,"forest"),2);
             glUniform1i(glGetUniformLocation(forestProgram,"satellite"),4);
+            glUniform1i(glGetUniformLocation(forestProgram,"soil"),3);
+        }
+        private int skyProgram,skyView,skyExtent;
+        void initDaylight() throws IOException {
+            int[] id=new int[1];
+            glGenTextures(1,id,0);
+            glActiveTexture(GL_TEXTURE7);
+            glBindTexture(GL_TEXTURE_CUBE_MAP,id[0]);
+            final int side=512;
+            byte[] pixels=new byte[side*side*4];
+            ByteBuffer face=direct(pixels.length);
+            try(DataInputStream input=open("daylight.rgba")){
+                for(int i=0;i<6;i++){
+                    input.readFully(pixels);
+                    face.clear();face.put(pixels);face.flip();
+                    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X+i,0,GL_RGBA8,side,side,0,GL_RGBA,GL_UNSIGNED_BYTE,face);
+                }
+            }
+            glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+            glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+            glUseProgram(program);
+            glUniform1i(loc("daylight"),7);
+            skyProgram=glCreateProgram();
+            glAttachShader(skyProgram,compile(GL_VERTEX_SHADER,"""
+                #version 300 es
+                uniform mat4 view;
+                uniform vec2 extent;
+                out vec3 ray;
+                void main(){
+                    vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+                    ray=transpose(mat3(view))*vec3(p*extent,-1.);
+                    gl_Position=vec4(p,1.,1.);
+                }
+                """));
+            glAttachShader(skyProgram,compile(GL_FRAGMENT_SHADER,"""
+                #version 300 es
+                precision mediump float;
+                uniform samplerCube daylight;
+                in highp vec3 ray;
+                out vec4 frag;
+                void main(){frag=texture(daylight,ray);}
+                """));
+            glLinkProgram(skyProgram);
+            glGetProgramiv(skyProgram,GL_LINK_STATUS,id,0);
+            if(id[0]==0)throw new IOException(glGetProgramInfoLog(skyProgram));
+            glUseProgram(skyProgram);
+            glUniform1i(glGetUniformLocation(skyProgram,"daylight"),7);
+            skyView=glGetUniformLocation(skyProgram,"view");
+            skyExtent=glGetUniformLocation(skyProgram,"extent");
         }
         int compile(int type,String source){
             int s=glCreateShader(type);glShaderSource(s,source);glCompileShader(s);
@@ -266,7 +354,7 @@ final class RealitySurface extends GLSurfaceView {
             glUseProgram(program);
             glGenTextures(textures.length,textures,0);
             String[] files={"rock.jpg","ashlar.jpg","canopy.jpg","aerial_grass_rock.jpg","satellite.jpg"};
-            String[] uniforms={"rock","stone",null,"grass",null};
+            String[] uniforms={"rock","stone","forest","grass",null};
             for(int i=0;i<textures.length;i++){
                 glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,textures[i]);
                 try(InputStream in=getContext().getAssets().open("scene/"+files[i])){
@@ -281,7 +369,7 @@ final class RealitySurface extends GLSurfaceView {
                 glGenerateMipmap(GL_TEXTURE_2D);
                 if(uniforms[i]!=null)glUniform1i(loc(uniforms[i]),i);
             }
-            try {loadSite();loadShip();}catch(IOException e){throw new IllegalStateException(e);}
+            try {loadSite();loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
             glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
             sunlight();
             start=System.nanoTime();report=start;draws=changed=0;
@@ -419,7 +507,7 @@ final class RealitySurface extends GLSurfaceView {
             for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
             float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
             float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
-            glClearColor(.65f,.82f,.94f,1);
+            glClearColor(.74f,.82f,.89f,1);
             glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
             Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,5000);
             float fx=tx-ex,fy=ty-ey,fz=tz-ez;
@@ -477,6 +565,14 @@ final class RealitySurface extends GLSurfaceView {
                 }
             }
             glBindVertexArray(0);
+            // Draw at far depth after opaque geometry. Skip the pass entirely
+            // when the upper edge of the camera is pointed into the ground.
+            if(!insideShaft && fy+uy/proj[5]>-.05f){
+                glUseProgram(skyProgram);
+                glUniformMatrix4fv(skyView,1,false,view,0);
+                glUniform2f(skyExtent,1f/proj[0],1f/proj[5]);
+                glDrawArrays(GL_TRIANGLES,0,3);
+            }
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(test!=null)test.afterDraw();
             draws++;
