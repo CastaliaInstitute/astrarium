@@ -10,15 +10,18 @@ const path=siteApproach(northStair,castilloPose(0))
 for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/src/main/assets/hy83/saucer-world.js']){
  const src=fs.readFileSync(filename,'utf8')
  const body=src.slice(src.indexOf('  const glLayer'),src.indexOf('  const renderStats'))
- for(const count of [16,91]){
+ for(const count of filename.includes("hy83") ? [16,91,151] : [16,91]){
   let now=0
   const submissions=[]
   const layer={submit(csv){
-   if(csv)assert.equal(csv.split(',').length,count*13)
+   if(csv){
+     assert.equal(csv.split(',').length,count*13)
+     assert.ok(csv.length<=32768)
+   }
    submissions.push(csv)
    return csv?'30 FPS':''
   }}
-  if(count===91)layer.poseCount=()=>count
+  if(count>=91)layer.poseCount=()=>count
   const draw=vm.runInNewContext(body+'\ndrawProjector',{
    window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
    passageUp:new T.Vector3(0,1,0),northStair,approachPath:path,
@@ -31,7 +34,7 @@ for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/sr
    now+=250
    pass.distance+=.25
   }
-  assert.equal(submissions.length,count===91?8:40)
+  assert.equal(submissions.length,count>=91?8:40)
   const before=submissions.length
   pass.held=true
   draw(pass)

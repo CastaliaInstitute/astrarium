@@ -4207,7 +4207,8 @@ async function start() {
     }
   });
   const glLayer = window.NautilusGL;
-  const poseCount = glLayer && typeof glLayer.poseCount === "function" && glLayer.poseCount() === 91 ? 91 : 16;
+  const supportedPoses=glLayer && typeof glLayer.poseCount==="function" ? glLayer.poseCount() : 16;
+  const poseCount=[91,151].includes(supportedPoses) ? supportedPoses : 16;
   let glVisible = false, glSent = false;
   let nativeFlight=false;
   const queuedRoute=new Float64Array(poseCount)
@@ -4216,13 +4217,13 @@ async function start() {
     if (!glLayer) return false;
     const enabled = pass && pass.distance < 0 && !pass.section && !pass.scan && !projectionMode;
     if (!enabled && !glSent) return false;
-    // A six-second queue only needs periodic replenishment. Always submit
+    // A multi-second queue only needs periodic replenishment. Always submit
     // immediately on a seek, hold change, new route or surface transition.
     const now = performance.now()
-    if(enabled && glVisible && poseCount===91 && queuedPass===pass &&
+    if(enabled && glVisible && poseCount>=91 && queuedPass===pass &&
         queuedHold===pass.held && now-queuedAt<1200){
       const elapsed=(now-queuedAt)/1000
-      const step=Math.min(89,Math.floor(elapsed*15))
+      const step=Math.min(poseCount-2,Math.floor(elapsed*15))
       const expected=queuedRoute[step]+(queuedRoute[step+1]-queuedRoute[step])*(elapsed*15-step)
       if(Math.abs(expected+pass.distance)<.025)return true
     }

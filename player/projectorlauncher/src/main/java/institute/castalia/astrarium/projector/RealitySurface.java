@@ -62,12 +62,12 @@ final class RealitySurface extends GLSurfaceView {
                 return true;
             }catch(org.json.JSONException ex){revealControls();return false;}
         }
-        @JavascriptInterface public int poseCount(){return 91;}
+        @JavascriptInterface public int poseCount(){return 151;}
         @JavascriptInterface public String submit(String csv){
-            if(csv==null || csv.length()>20000)return "";
+            if(csv==null || csv.length()>32768)return "";
             if(csv.isEmpty()){ revealControls();setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
             String[] a=csv.split(",");
-            if(a.length!=13*16 && a.length!=13*poseCount())return "";
+            if(a.length!=13*16 && a.length!=13*91 && a.length!=13*poseCount())return "";
             float[] data=new float[a.length];
             try{
                 for(int i=0;i<a.length;i++){
@@ -617,7 +617,7 @@ final class RealitySurface extends GLSurfaceView {
                 glDrawArrays(GL_TRIANGLES,0,3);
             }
             FlightHud.State overlay=instruments;
-            if(overlay!=null && now-overlay.stamp<9_000_000_000L){
+            if(overlay!=null && now-overlay.stamp<11_000_000_000L){
                 hud.draw(overlay,stats);
                 if(!front)post(()->{
                     if(!front && instruments!=null && isAttachedToWindow()){

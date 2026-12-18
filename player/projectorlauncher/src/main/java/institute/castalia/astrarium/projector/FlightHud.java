@@ -22,6 +22,7 @@ final class FlightHud {
     private int program,rect;
     private final Tile[] tiles=new Tile[7];
     private State previous;
+    private int pending;
     private String previousStats="";
     private static int shader(int type,String src){
         int id=glCreateShader(type);
@@ -31,7 +32,7 @@ final class FlightHud {
         return id;
     }
     void setup(){
-        previous=null;previousStats="";
+        previous=null;previousStats="";pending=0;
         program=glCreateProgram();
         glAttachShader(program,shader(GL_VERTEX_SHADER,"""
             #version 300 es
@@ -142,19 +143,20 @@ final class FlightHud {
         text(c,unit,0,i==1||i==3?35:23,8,86,DIM,true);
         c.restore();
     }
-    private void update(JSONObject o,String fps){
+    private void update(JSONObject o,String fps,int mask){
         int heading=o.optInt("heading");
         String speed=o.optString("speed"),height=o.optString("height"),route=o.optString("route");
         String[] values={speed,heading+"°",o.optString("mode"),height};
         String[] units={"km/h",route,"Xibalba controls",o.optString("level")};
         for(int i=0;i<4;i++){
+            if((mask&(1<<i))==0)continue;
             Tile t=tiles[i];
             if(t.begin(o.optJSONArray("d"+i),values[i]+"|"+units[i])){
                 dial(t,i,values[i],units[i],heading);t.upload();
             }
         }
         Tile top=tiles[4];
-        if(top.begin(o.optJSONArray("hud"),speed+":"+height+":"+heading+":"+route+":"+units[3]+":"+values[2])){
+        if((mask&16)!=0 && top.begin(o.optJSONArray("hud"),speed+":"+height+":"+heading+":"+route+":"+units[3]+":"+values[2])){
             panel(top,0xde061524);
             top.c.save();top.c.scale(1,top.h/59f);
             String[] labels={"SPEED",units[3],"HEADING",values[2]};
@@ -177,7 +179,7 @@ final class FlightHud {
         Tile dock=tiles[5];
         String title=o.optString("title"),desc=o.optString("desc"),mode=o.optString("lens");
         JSONArray controls=o.optJSONArray("buttons");
-        if(dock.begin(o.optJSONArray("dock"),title+desc+mode+o.optString("state")+controls)){
+        if((mask&32)!=0 && dock.begin(o.optJSONArray("dock"),title+desc+mode+o.optString("state")+controls)){
             panel(dock,0xad061524);
             float copy=dock.w;
             if(controls!=null)for(int j=0;j<controls.length();j++){
@@ -204,14 +206,24 @@ final class FlightHud {
             dock.upload();
         }
         Tile counter=tiles[6];
-        if(counter.begin(o.optJSONArray("stats"),fps)){
+        if((mask&64)!=0 && counter.begin(o.optJSONArray("stats"),fps)){
             panel(counter,0xdc061524);text(counter.c,fps,counter.w/2,counter.h*.67f,10,counter.w-8,CYAN,true);counter.upload();
         }
     }
     void draw(State state,String fps){
         glActiveTexture(GL_TEXTURE6);
-        if(previous!=state||!fps.equals(previousStats)){
-            update(state.data,fps);previous=state;previousStats=fps;
+        // Upload all tiles for the initial composition. During flight budget
+        // one changed tile per frame so text rasterization cannot bunch up.
+        if(previous==null){
+            update(state.data,fps,127);
+            previous=state;previousStats=fps;
+        }else{
+            if(previous!=state){pending|=63;previous=state;}
+            if(!fps.equals(previousStats)){pending|=64;previousStats=fps;}
+            if(pending!=0){
+                int mask=(pending&16)!=0?16:Integer.lowestOneBit(pending);
+                update(state.data,fps,mask);pending&=~mask;
+            }
         }
         glUseProgram(program);glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);
         glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
