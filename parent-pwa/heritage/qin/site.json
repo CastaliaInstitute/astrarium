@@ -1,0 +1,47 @@
+{
+  "resolutionMeters": 15.770602697093686,
+  "originPixel": [
+    1685070,
+    835052
+  ],
+  "zoom": 13,
+  "latitude": 34.3825,
+  "longitude": 109.2615,
+  "source": "Mapzen Terrain Tiles on AWS",
+  "note": "Regional elevation raster; not an archaeological survey.",
+  "sources": [
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6581/3260.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6582/3260.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6583/3260.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6581/3261.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6582/3261.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6583/3261.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6581/3262.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6582/3262.png",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6583/3262.png"
+  ],
+  "heightRange": [
+    359.0,
+    1179.0
+  ],
+  "markers": [
+    {
+      "name": "Mausoleum mound",
+      "latitude": 34.38141666666667,
+      "longitude": 109.25366666666666,
+      "kind": "mound",
+      "x": -713.8143929631036,
+      "z": 125.7184297739431,
+      "elevation": 521.0
+    },
+    {
+      "name": "Terracotta Army pits",
+      "latitude": 34.385194444444444,
+      "longitude": 109.27344444444445,
+      "kind": "pits",
+      "x": 1103.1783464698658,
+      "z": -294.8259148160625,
+      "elevation": 492.0
+    }
+  ]
+}

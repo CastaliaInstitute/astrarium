@@ -128,7 +128,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
-</style></head><body>
+</style><link rel="stylesheet" href="./saucer-reality.css?v=qin1">
+</head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
@@ -491,6 +492,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </div>
     </div>
     <div id="touchSteeringPad" class="thumbstick-wrap" hidden><span id="touchSteeringLabel">Steer</span><div id="steeringStick" class="thumbstick"><i></i></div></div>
+  </div>
+  <div id="qin-bar" hidden style="position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);width:min(92%,490px);background:#081b2df2;color:#eef8ff;padding:12px;border-radius:14px;box-sizing:border-box;font:14px system-ui">
+    <div id="qin-step" style="color:#9deaff;font-size:11px"></div>
+    <strong id="qin-title"></strong><div id="qin-line" aria-live="polite"></div>
+    <button id="qin-back">Back</button> <button id="qin-next">Descend the stairs</button>
+    <button id="hudToggle">HUD on</button> <button id="qin-exit">Ship</button>
+    <a style="color:#9deaff" href="./heritage/qin/field-notes.html" target="_blank" rel="noopener">Site notes ↗</a>
   </div>
   <div class="landmark-view" id="landmarkView" hidden>
     <span id="landmarkViewName"></span>

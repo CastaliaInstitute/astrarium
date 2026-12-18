@@ -19,6 +19,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
 import * as THREE from './vendor/three.module.js';
+import { createRealityHud } from './saucer-reality-hud.js?v=qin1';
 import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
@@ -208,7 +209,23 @@ async function start() {
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
-  let inspectedLandmark;
+  let inspectedLandmark, qinEstate;
+  const realityHud=createRealityHud($('world'));
+  function updateQinBar(){
+    const i=qinEstate.index;
+    $('qin-step').textContent='FAE REALTY · '+(i===0?'SURFACE ENTRANCE':'ROOM '+i+' OF 5');
+    $('qin-title').textContent=qinEstate.names[i];
+    $('qin-line').textContent=qinEstate.lines[i];
+    $('qin-back').hidden=i===0;
+    $('qin-next').textContent=i===0?'Descend the stairs':i===5?'Return to entrance':'Next room';
+  }
+  function goQin(i){
+    if(!qinEstate)return;
+    qinEstate.go(i); cameraYaw=cameraPitch=0; cameraZoom=1; updateQinBar();
+  }
+  $('qin-back').onclick=()=>goQin(qinEstate.index-1);
+  $('qin-next').onclick=()=>goQin(qinEstate.index===5?0:qinEstate.index+1);
+  $('qin-exit').onclick=()=>{endLandmarkInspection();chooseCamera('reality');};
   let yokeDrag, yokeYaw = 0, yokePitch = 0;
   function releaseYoke() {
     yokeDrag = undefined;
@@ -223,7 +240,7 @@ async function start() {
       cameraYaw = cameraPitch = 0;
       cameraZoom = 1;
     }
-    cameraView = view;
+    cameraView = view === 'reality' ? 'follow' : view;
     $('cockpitToggle').textContent = view === 'follow' ? 'Cockpit' : 'Exterior';
     camera.fov = view === 'follow' ? 54 : 74;
     camera.updateProjectionMatrix();
@@ -975,6 +992,8 @@ async function start() {
     const point = globePoint(lat, lon);
     const landmark = landmarks.find(entry =>
       point.angleTo(landmarkNormals.get(entry.id)) * earthRadius < 2300);
+    // The Qin estate supplies its own georeferenced terrain.
+    if (landmark?.id === 'qin-estate') return;
     if (!landmark && (Math.abs(lat / radians) > 80 || elevation(lat, lon) < 0)) return;
     const driveway = point.angleTo(globePoint(monumentDriveway.latitude * radians,
       monumentDriveway.longitude * radians)) * earthRadius < 650;
@@ -1036,6 +1055,7 @@ async function start() {
   function endLandmarkInspection() {
     if (!inspectedLandmark) return;
     inspectedLandmark = undefined;
+    $('qin-bar').hidden=true; realityHud.panel.hidden=true;
     cameraYaw = cameraPitch = 0;
     cameraZoom = 1;
     $('landmarkView').hidden = true;
@@ -1048,6 +1068,20 @@ async function start() {
     $('visitLandmark').disabled = true;
     status.textContent = 'Loading ' + landmark.name + '…';
     try {
+      if(landmark.id==='qin-estate'){
+        chooseCamera('reality');
+        qinEstate=qinEstate||await (await import('./heritage/qin/fae/estate.js?v=qin1')).createQinEstate(renderer);
+        qinEstate.go(0,performance.now()-3000);
+        domain='earth';
+        await activateEarth(landmark.latitude-.003,landmark.longitude,0);
+        configureCourse(landmark);
+        inspectedLandmark=landmark;
+        cameraYaw=cameraPitch=0;cameraZoom=1;
+        $('landmarkView').hidden=true;$('touchFlight').hidden=true;
+        $('qin-bar').hidden=false;warpDrawer.open=false;
+        updateQinBar();status.textContent='Reality View · Approach the surface entrance.';
+        return;
+      }
       const model = await landmarkScenery.load(landmark);
       chooseCamera('follow');
       domain = 'earth';
@@ -2931,6 +2965,12 @@ async function start() {
 
   let last = performance.now(), nextDisplay = 0, nextFlightFeed = 0;
   renderer.setAnimationLoop(now => {
+    if(inspectedLandmark?.id==='qin-estate' && qinEstate){
+      realityHud.instruments({phase:qinEstate.index?'Fae':'Reality',navigation:'Mount Li Estate',speed:0,height:0,heading:cameraYaw});
+      qinEstate.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom);
+      return;
+    }
+
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;

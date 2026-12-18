@@ -30,6 +30,7 @@ export function watchProjectedFlight(receive) {
   poll();
 }
 export const cameraViews = {
+  reality: 'Astrarium Reality View',
   cockpit: 'Cockpit',
   follow: 'Follow',
   front: 'Front window',

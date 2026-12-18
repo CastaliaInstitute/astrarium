@@ -1,6 +1,10 @@
 // Geographic coordinates and target height in metres. The assets are display models,
 // aligned to the simulated terrain rather than supplied as georeferenced surveys.
 export const landmarks = [
+  { id:'qin-estate', name:'Mount Li Estate · Qin mausoleum (Fae)', interior:true,
+    latitude:34.3814166667, longitude:109.2536666667, height:12,
+    credit:'Astrarium · fictional estate on mapped terrain', source:'./heritage/qin/field-notes.html',
+    aliases:['Qin Shi Huang','Terracotta Army','Mausoleum of the First Qin Emperor','Mount Li'] },
   { id: 'taj-mahal', name: 'Taj Mahal', latitude: 27.17514, longitude: 78.04214, height: 73,
     viewDistance: 190, model: 'taj-mahal.glb', credit: 'Mint · CC0',
     source: 'https://mint.gg/free-3d-models/taj-mahal' },
