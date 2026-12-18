@@ -25,16 +25,44 @@ final class RealitySurface extends GLSurfaceView {
     private volatile Packet packet;
     private volatile String stats="";
     private volatile boolean ready;
+    private volatile FlightHud.State instruments;
+    private volatile boolean front;
+    private volatile long interactUntil;
+    private final FlightHud hud=new FlightHud();
+    private boolean nativeSupported(){return android.os.Build.VERSION.SDK_INT>=30;}
+    boolean nativeVisible(){return front;}
+    private void revealControls(){
+        instruments=null;
+        if(front)post(()->{
+            if(front && instruments==null){setZOrderOnTop(false);front=false;Log.i("RealityGL","Web controls active");}
+        });
+    }
+    void interact(){
+        interactUntil=System.nanoTime()+3_000_000_000L;
+        revealControls();
+    }
+    @Override public void onPause(){interact();super.onPause();}
+
     private static final class Packet {
         final long stamp=System.nanoTime();
         final float[] poses;
         Packet(float[] data){ poses=data; }
     }
     final class Bridge {
+        @JavascriptInterface public boolean hud(String json){
+            if(!nativeSupported() || json==null || json.length()>8192 || json.isEmpty() ||
+                    packet==null || System.nanoTime()<interactUntil){revealControls();return false;}
+            try{
+                FlightHud.State state=new FlightHud.State(json);
+                if(!state.data.has("dock")||!state.data.has("stats")){revealControls();return false;}
+                instruments=state;
+                return true;
+            }catch(org.json.JSONException ex){revealControls();return false;}
+        }
         @JavascriptInterface public int poseCount(){return 91;}
         @JavascriptInterface public String submit(String csv){
             if(csv==null || csv.length()>20000)return "";
-            if(csv.isEmpty()){ setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
+            if(csv.isEmpty()){ revealControls();setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
             String[] a=csv.split(",");
             if(a.length!=13*16 && a.length!=13*poseCount())return "";
             float[] data=new float[a.length];
@@ -345,6 +373,7 @@ final class RealitySurface extends GLSurfaceView {
         }
         @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
             Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
+            if(nativeSupported())hud.setup();
             initForest();
             program=glCreateProgram();glAttachShader(program,compile(GL_VERTEX_SHADER,vertex));
             glAttachShader(program,compile(GL_FRAGMENT_SHADER,fragment));glLinkProgram(program);
@@ -584,6 +613,15 @@ final class RealitySurface extends GLSurfaceView {
                 glUniform2f(skyExtent,1f/proj[0],1f/proj[5]);
                 glDrawArrays(GL_TRIANGLES,0,3);
             }
+            FlightHud.State overlay=instruments;
+            if(overlay!=null && now-overlay.stamp<9_000_000_000L){
+                hud.draw(overlay,stats);
+                if(!front)post(()->{
+                    if(!front && instruments!=null && isAttachedToWindow()){
+                        setZOrderOnTop(true);front=true;Log.i("RealityGL","Native instruments active");
+                    }
+                });
+            }else if(front)revealControls();
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(test!=null)test.afterDraw();
             draws++;

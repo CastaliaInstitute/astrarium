@@ -1592,6 +1592,16 @@ async function start() {
     pass.scan = pass.distance > templeEnd && pass.distance < lakeStart;
     pass.submerged = !!xibalba && underground && pos.y < -12.45 && eye.y < -12.22;
     pass.under = underground ? THREE.MathUtils.smoothstep(-eye.y, 11.95, 12.7) : 0;
+    if(glVisible && nativeFlight && pass.destination && pass.distance<-.6){
+      nativeState={
+        heading: Math.round(wrap(yaw+northStair+Math.PI/2,2*Math.PI)*180/Math.PI)%360,
+        height: Math.round(Math.abs(pos.y))+" m",
+        speed: String(Math.round((pass.held?0:approachSpeed)*3.6)),
+        mode: pass.held?"Holding":"Guided flight",
+        route: phase, level: pos.y<0?"Below plaza":"Above plaza"
+      };
+      return;
+    }
     setFae(pass.submerged ? "Xibalba" : "");
     if (pass.destination) {
       const selected = index ?? approachPath.stops.length + 1 + (pass.submerged ? 5 : underground ? 4 : pass.scan ? 3 : pass.distance >= templeEnd - 1.55 ? 2 : pass.distance >= templeEnd - 4.3 ? 1 : 0);
@@ -4199,6 +4209,7 @@ async function start() {
   const glLayer = window.NautilusGL;
   const poseCount = glLayer && typeof glLayer.poseCount === "function" && glLayer.poseCount() === 91 ? 91 : 16;
   let glVisible = false, glSent = false;
+  let nativeFlight=false;
   const queuedRoute=new Float64Array(poseCount)
   let queuedPass=null,queuedAt=0,queuedHold=false
   function drawProjector(pass) {
@@ -4242,7 +4253,7 @@ async function start() {
       canvas.style.opacity = glVisible ? "0" : "";
       sampleStart = drawn = 0;
     }
-    if (status && renderStats.textContent !== status) renderStats.textContent = status;
+    if (status && !nativeFlight && renderStats.textContent !== status) renderStats.textContent = status;
     return glVisible || glSent;
   }
   const renderStats = document.createElement("span");
@@ -4268,7 +4279,75 @@ async function start() {
     drawn = 0;
     sampleStart = stamp;
   }
-  renderer.setAnimationLoop((now) => {
+  // The web viewer remains the source of route state and input. The
+  // projector samples that state on its independent frame clock.
+  const hasNativeHud=glLayer && typeof glLayer.hud==="function";
+  let controlUntil=0,flightTimer=0,nativeState=null,hudLayout=null;
+  function webControls(){
+    controlUntil=performance.now()+3000;
+    if(nativeFlight)stopNativeHud();
+  }
+  function stopNativeHud(){
+    if(!nativeFlight)return;
+    nativeFlight=false;
+    nativeState=hudLayout=null;
+    clearTimeout(flightTimer);
+    glLayer.hud("");
+    renderer.setAnimationLoop(runFrame);
+  }
+  if(hasNativeHud){
+    for(const event of ["pointerdown","keydown","wheel","focusin","resize"])
+      window.addEventListener(event,webControls,true);
+    document.addEventListener("visibilitychange",webControls);
+  }
+  function submitHud(){
+    if(!hasNativeHud || performance.now()<controlUntil || !glVisible || !insideCastillo ||
+        !insideCastillo.destination || insideCastillo.distance>=-.6 || insideCastillo.section ||
+        document.hidden || innerWidth<720 || innerWidth/innerHeight<1.5 ||
+        document.querySelector('dialog[open],.ship-display[open],#pilotBar.expanded,.astrolabeMirror[data-source="usb"]'))return false;
+    if(nativeState && hudLayout)return glLayer.hud(JSON.stringify({...hudLayout,...nativeState}));
+    const rect=el=>{
+      if(!el)return null;
+      const r=el.getBoundingClientRect();
+      if(!r.width||!r.height)return null;
+      return [r.x*960/innerWidth,r.y*540/innerHeight,r.width*960/innerWidth,r.height*540/innerHeight].map(Math.round);
+    };
+    const dock=rect($("sceneDock")),stats=rect(renderStats);
+    if(!dock||!stats)return false;
+    const panel=$("realityHud");
+    const value=selector=>panel.querySelector(selector)?.textContent||"";
+    const data={dock,stats,hud:rect(panel),speed:value("b"),height:value("div:nth-child(2) strong"),
+      heading:parseInt(value("div:nth-child(3) strong"),10)||0,level:value("div:nth-child(2) small"),
+      mode:value("div:nth-child(4) small"),route:value("div:nth-child(4) strong"),
+      title:$("sceneTitle").textContent,state:$("sceneState").textContent,desc:$("sceneDescription").textContent,
+      lens:document.querySelector('#sceneDock [data-lens][aria-pressed=true]')?.textContent.trim()||"",buttons:[]};
+    for(const [i,name] of ["flight","navigation","warp","science"].entries()){
+      const bounds=rect(document.querySelector('#world>.astrolabeMirror[data-station="'+name+'"] canvas'));
+      if(!bounds)return false;
+      data["d"+i]=bounds;
+    }
+    for(const el of document.querySelectorAll("#sceneDock .cameraModes button,#sceneDock nav button")){
+      const bounds=rect(el);
+      if(bounds)data.buttons.push([...bounds,el.id==="pilotToggle"?"›_":el.textContent.trim()]);
+    }
+    hudLayout=data;
+    return glLayer.hud(JSON.stringify(data));
+  }
+  function flightTick(){
+    if(!nativeFlight)return;
+    try{
+      const now=performance.now();
+      if(!insideCastillo || insideCastillo.distance>=-.6 || insideCastillo.section ||
+          displays.some(el=>el.open)||graphicsPaused){stopNativeHud();return;}
+      const dt=clamp((now-last)/1000,0,(poseCount-1)/15);
+      last=now;
+      drawCastillo(dt);
+      if(!drawProjector(insideCastillo)||!submitHud()){stopNativeHud();return;}
+      flightTimer=setTimeout(flightTick,400);
+    }catch(error){stopNativeHud();console.error(error);}
+  }
+  function runFrame(now) {
+    if(nativeFlight)return;
     if (graphicsPaused) return;
     if (glLayer && !insideCastillo && $("world").dataset.loadingSite) {
       last = now;
@@ -4280,6 +4359,14 @@ async function start() {
       last = now;
       drawCastillo(step);
       drawProjector(insideCastillo);
+      if(submitHud()){
+        nativeFlight=true;
+        flightTimer=setTimeout(()=>{
+          if(!nativeFlight)return;
+          renderer.setAnimationLoop(null);
+          flightTimer=setTimeout(flightTick,350);
+        },0);
+      }
       return;
     }
     if (bodyActive) dimension.control.hidden = true;
@@ -4735,7 +4822,8 @@ async function start() {
     } else {
       $("instruments").textContent = `${Math.round(galactic.distanceTo(sunPosition)).toLocaleString()} ly from Sun \xB7 ${spaceSpeed.toLocaleString(void 0, { maximumFractionDigits: 2 })} ly/s`;
     }
-  });
+  }
+  renderer.setAnimationLoop(runFrame);
 }
 start().catch((error) => {
   $("status").textContent = error.message || "Global flight could not start.";

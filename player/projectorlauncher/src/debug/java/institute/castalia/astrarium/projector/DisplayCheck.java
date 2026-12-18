@@ -29,13 +29,14 @@ public class DisplayCheck extends Instrumentation {
     private volatile boolean ready;
 
     private volatile String state;
-    private boolean control,unrecorded,profile,swapTrials,hint;
+    private boolean control,unrecorded,profile,swapTrials,hint,handoff;
     private boolean flightWindow;
     private DisplaySink sink;
     public void onCreate(Bundle args){
         swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
         hint=args!=null && "true".equals(args.getString("hint"));
         profile=args!=null && "true".equals(args.getString("profile"));
+        handoff=args!=null && "true".equals(args.getString("handoff"));
         control=args!=null && "true".equals(args.getString("control"));
         unrecorded=args!=null && "true".equals(args.getString("unrecorded"));
         start();
@@ -135,6 +136,15 @@ public class DisplayCheck extends Instrumentation {
         web.evaluateJavascript("JSON.stringify([innerWidth,innerHeight,document.querySelector('#sceneDock')?.getBoundingClientRect().bottom,document.querySelector('#sceneState')?.textContent,document.querySelector('#renderStats')?.textContent])",
             v->{state=v;Log.i(TAG,v);ready=v!=null&&v.contains("FPS")&&v.contains("Tour");});
     }
+    String evaluate(String script)throws Exception {
+        java.util.concurrent.CompletableFuture<String> answer=new java.util.concurrent.CompletableFuture<>();
+        runOnMainSync(()->web.evaluateJavascript(script,answer::complete));
+        return answer.get(10,java.util.concurrent.TimeUnit.SECONDS);
+    }
+    void awaitHud(boolean expected)throws Exception{
+        for(int i=0;i<80 && surface.nativeVisible()!=expected;i++)Thread.sleep(100);
+        if(surface.nativeVisible()!=expected)throw new IOException("Expected native HUD "+expected);
+    }
     public void onStart(){
         Bundle result=new Bundle();
         int status=0;
@@ -182,6 +192,15 @@ public class DisplayCheck extends Instrumentation {
                 result.putString("control","cached draws/s="+(sample.copies-before)/seconds+
                     " captured/s="+(frames.get()-start)/seconds+" error="+sample.error);
                 if(sample.error!=0)throw new IOException("GL error "+sample.error);
+            }
+            if(handoff){
+                awaitHud(true);
+                String open=evaluate("(()=>{const drawer=document.getElementById('navigationDrawer'); drawer.open=true;return drawer.open})()");
+                awaitHud(false);
+                String closed=evaluate("(()=>{const drawer=document.getElementById('navigationDrawer');drawer.open=false;return !drawer.open})()");
+                awaitHud(true);
+                if(!"true".equals(open)||!"true".equals(closed))throw new IOException("Drawer state mismatch");
+                result.putString("handoff","native -> navigation -> native");
             }
             status=-1;
         }catch(Throwable e){result.putString("failure",Log.getStackTraceString(e));}
