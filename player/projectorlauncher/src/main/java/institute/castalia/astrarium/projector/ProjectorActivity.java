@@ -179,6 +179,28 @@ public final class ProjectorActivity extends Activity {
             if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)voiceCommand();
             return true;
         }
+        if(navigationKeys && (code==KeyEvent.KEYCODE_DPAD_CENTER || code==KeyEvent.KEYCODE_ENTER ||
+                code==KeyEvent.KEYCODE_NUMPAD_ENTER || code==KeyEvent.KEYCODE_BUTTON_A)){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
+                captured.put(code,true);
+                web.evaluateJavascript("""
+                    (()=>{
+                      const drawer=document.querySelector('#navigationDrawer[open]');
+                      if(!drawer || !drawer.getClientRects().length)return;
+                      const focus=document.activeElement;
+                      const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
+                      if(item && item.getClientRects().length)item.click();
+                      else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
+                    })()
+                    """,null);
+            }
+            if(event.getAction()==KeyEvent.ACTION_UP)captured.delete(code);
+            return true;
+        }
+        if(event.getAction()==KeyEvent.ACTION_UP && captured.get(code)){
+            captured.delete(code);
+            return true;
+        }
         if(code==KeyEvent.KEYCODE_DPAD_CENTER){
             if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
                 centerDown=new KeyEvent(event);
@@ -204,14 +226,16 @@ public final class ProjectorActivity extends Activity {
         }
         boolean up=code==KeyEvent.KEYCODE_DPAD_UP || code==KeyEvent.KEYCODE_PAGE_UP;
         boolean down=code==KeyEvent.KEYCODE_DPAD_DOWN || code==KeyEvent.KEYCODE_PAGE_DOWN;
-        if(up || down){
+        boolean left=code==KeyEvent.KEYCODE_DPAD_LEFT;
+        boolean right=code==KeyEvent.KEYCODE_DPAD_RIGHT;
+        if(up || down || left || right){
             if(event.getAction()==KeyEvent.ACTION_UP && captured.get(code)){
                 captured.delete(code);
                 return true;
             }
             if(event.getAction()==KeyEvent.ACTION_DOWN && navigationKeys && event.hasNoModifiers()){
                 captured.put(code,true);
-                String key=up?"ArrowUp":"ArrowDown";
+                String key=up?"ArrowUp":down?"ArrowDown":left?"ArrowLeft":"ArrowRight";
                 web.evaluateJavascript("if(document.getElementById('navigationDrawer')?.open)"+
                     "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'"+
                     key+"',code:'"+key+"'}))",null);
@@ -266,11 +290,13 @@ public final class ProjectorActivity extends Activity {
             String key=asset+"?"+url.getEncodedQuery();
             switch(key){
                 case "lcars-navigation.css?v=links1":
+                case "lcars-navigation.css?v=select3":
                 case "lcars-navigation.css?v=flight2":
                     try{return new WebResourceResponse("text/css","UTF-8",context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
                 case "models/landmarks/el-castillo.glb?v=plaza1":
                 case "nautilus-atlas.js?v=links1":
+                case "lcars-navigation.js?v=select3":
                 case "lcars-navigation.js?v=flight2":
                 case "lcars-navigation.js?v=links1":
                 case "lcars-navigation.js?v=scroll1":
