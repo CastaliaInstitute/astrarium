@@ -74,12 +74,23 @@ final class RealitySurface extends GLSurfaceView {
         private double pendingDrift;
         @JavascriptInterface public int heritageCount(){return heritage.size();}
         @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
+        @JavascriptInterface public void corridor(String from,String to,double lat,double lon,double metres){
+            if(heritage.has(from)&&heritage.has(to)&&Double.isFinite(lat+lon+metres)&&
+                Math.abs(lat)<83&&Math.abs(lon)<=180&&metres>0)heritage.prepare(from,to,lat,lon,metres);
+        }
+        @JavascriptInterface public void enroute(String key,float x,float z,float alt,float heading,
+                float latitude,float longitude,float blend,float facing,float bank,float zoom,int lens){
+            if(!heritage.has(key)||!Float.isFinite(x+z+alt+heading+latitude+longitude+blend+facing+bank+zoom))return;
+            heritage.request(key);
+            flight=new Flyover.Pose(key,x,alt,z,heading,0,bank,facing,0,zoom,lens,System.nanoTime(),
+                new Flyover.Link(latitude,longitude,blend));
+        }
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
             if((!Flyover.supported(id)&&!heritage.has(id))||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
             if(flight==null){revealControls();packet=null;ready=false;}
             heritage.request(id);
-            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime());
+            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null);
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
         }
@@ -231,7 +242,12 @@ final class RealitySurface extends GLSurfaceView {
               else if(kind==4)rgb=vec3(.065,.37,.34);
               else if(kind==8){
                 rgb=mix(vec3(.68,.035,.025),color,.35);
-                uv=pos.xy;
+
+                // Keep the cabin glazing separate from the hull paint.
+                vec2 cabin=vec2(pos.x+.04,pos.z);
+                uv=vec2(pos.y,-cabin.x/max(.001,length(cabin)));
+                if(length(cabin)>1.8)uv.x=-1.;
+
               }
               shade=vec4(rgb,min(.82,distance(p,eye)*.00029));
               gl_Position=vp*vec4(p,1.);
@@ -318,7 +334,9 @@ final class RealitySurface extends GLSurfaceView {
                 vec3 V=normalize(eye-worldP);
                 vec3 L=vec3(-.4,.85,.33);
                 c*=.58+.53*max(0.,dot(N,L));
-                c+=vec3(.58,.61,.72)*pow(max(0.,dot(N,normalize(V+L))),30.);
+                if(uv.x>.45 && uv.x<1.28 && uv.y<.73 && (uv.y<-.35 || uv.y>-.235))
+                c=mix(vec3(.018,.105,.16),vec3(.095,.63,.71),smoothstep(-.2,1.,N.y));
+            c+=vec3(.58,.61,.72)*pow(max(0.,dot(N,normalize(V+L))),30.);
                 vec3 R=reflect(-V,N);
                 vec3 reflection=mix(vec3(.12,.18,.10),textureLod(daylight,R,2.).rgb,smoothstep(-.06,.07,R.y));
                 float fresnel=pow(1.-clamp(dot(V,N),0.,1.),3.);
@@ -843,7 +861,7 @@ final class RealitySurface extends GLSurfaceView {
                     Math.sqrt(Math.max(0,squared/32768.-mean*mean)),edges/32512.);
         }
         private long flightStart,flightBase,changeBase;
-        private boolean sampled;
+        private boolean sampled,inTransit;
         private Flyover flyover;
         private void renderFlight(Flyover.Pose pose){
             boolean change=!pose.id().equals(drawnRoute);
@@ -857,6 +875,13 @@ final class RealitySurface extends GLSurfaceView {
                 ready=false;drawnRoute=pose.id();due=0;
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
             }
+            HeritageTour.MapPhoto map=heritage.takeMap();
+            if(map!=null){flyover.setMap(map);map.bitmap().recycle();}
+            if(inTransit && pose.link()==null){
+                Log.i("RealityGL","Arrived "+pose.id());
+                flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
+            }
+            inTransit=pose.link()!=null;
             HeritageTour.Photo photo=heritage.take();
             if(photo!=null){
                 if(photo.id().equals(pose.id()))flyover.replace(photo.bitmap());
@@ -866,7 +891,7 @@ final class RealitySurface extends GLSurfaceView {
             long now=System.nanoTime();
             flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,now,change);
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
-            if(!sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
+            if(!inTransit && !sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
                 sampled=true;
                 String pixelsSummary=inspectRelief();
                 String evidence=pose.id()+","+((now-flightStart)/1_000_000)+","+(renderedFrames-flightBase)+","+

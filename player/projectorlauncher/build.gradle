@@ -30,7 +30,7 @@ tasks.register('bundleProjectorPwa', Sync) {
                 'xibalba/grounds.js','xibalba/osario.js','xibalba/scan.js','xibalba/section.js',
                 'xibalba/sculptures.js','xibalba/surfaces.js','xibalba/night.js'
         include 'xibalba/compact.glb', 'vendor/**', 'earth-landing/**', 'sky/planets/**', 'models/aluminum-saucer.js'
-        exclude 'sky/planets/earth-blue-marble.jpg'
+        // The native globe uses the same Blue Marble chart as Earth orbit.
         into 'pwa'
     }
     from(rootProject.file('../parent-pwa/nautilus-atlas.js')) {

@@ -18,6 +18,34 @@ final class HeritageTour {
     private volatile String requested="";
     private volatile Photo pending;
     record Photo(String id,Bitmap bitmap) {}
+    record MapPhoto(Bitmap bitmap,float centerX,float centerY,float scale) {}
+    private volatile MapPhoto corridor;
+    private volatile String mapKey="";
+    MapPhoto takeMap(){
+        MapPhoto result=corridor;
+        if(result!=null)corridor=null;
+        return result;
+    }
+    void prepare(String from,String to,double lat,double lon,double metres){
+        String key="path"+from+to;
+        if(key.equals(mapKey)||network.isShutdown())return;
+        mapKey=key;
+        if(metres>5500000)return;
+        network.execute(()->{
+            if(!key.equals(mapKey))return;
+            try{
+                double rad=Math.toRadians(lat),width=40030174*Math.cos(rad);
+                double span=Math.max(2500,metres);
+                int zoom=Math.max(1,Math.min(14,(int)(Math.log(width*1.95/span)/Math.log(2))));
+                JSONObject bounds=new JSONObject().put("latitude",lat).put("longitude",lon).put("zoom",zoom-1).put("span",span);
+                Bitmap b=imagery(key,bounds);
+                if(b!=null && key.equals(mapKey)){
+                    float y=(float)(.5-Math.log(Math.tan(Math.PI/4+rad/2))/(2*Math.PI));
+                    corridor=new MapPhoto(b,(float)(lon/360+.5),y,(float)(width/span));
+                }
+            }catch(Exception ex){Log.i("RealityGL","Using global Earth texture for leg");}
+        });
+    }
     HeritageTour(AssetManager assets){
         JSONArray parsed=new JSONArray();
         try(InputStream in=assets.open("scene/unesco/route.json")){
@@ -68,7 +96,7 @@ final class HeritageTour {
         float scale=(float)(512/span);
         long deadline=System.nanoTime()+9_000_000_000L;
         for(int j=(int)Math.floor(top);j<top+span;j++)for(int i=(int)Math.floor(left);i<left+span;i++){
-            if(!key.equals(requested)||System.nanoTime()>deadline)return null;
+            if(!key.equals(key.startsWith("path")?mapKey:requested)||System.nanoTime()>deadline)return null;
             URL url=new URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+zoom+"/"+j+"/"+Math.floorMod(i,n));
             HttpURLConnection c=(HttpURLConnection)url.openConnection();
             c.setReadTimeout(3000);c.setConnectTimeout(3000);c.setUseCaches(false);

@@ -2087,9 +2087,9 @@ async function start() {
     $("locationStatus").textContent = "";
   }
   function activateEarth(lat, lon, bearing2 = 180, region = null) {
-    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
+    if (!region?.heritage && transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
     endLandmarkInspection();
-    if(flyover?.heritage && !region?.heritage)tripControls.style.display="none";
+    if(flyover?.heritage && !region?.heritage){leg=null;tripControls.style.display="none";}
     flyover=region;
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
@@ -3878,18 +3878,97 @@ async function start() {
     musicButton.textContent=loopScore?"♫ On":"♫ Off";
     if(loopScore)musicPlayer.play(score);else musicPlayer.stop();
   }
-  function propertyAt(i){
-    if(!propertyCount||i<0||i>=propertyCount||transit.active)return;
+  let leg=null, lastHeight=0, autoWarp=true, prepared=-1;
+  function readStop(i){
     const item=JSON.parse(window.NautilusGL.heritageStop(i));
+    return {...item,heritage:true,id:"unesco-"+item.id,heading:270,
+      altitude:Math.max(item.altitude,65),throttle:50,time:"2026-06-21T12:00"};
+  }
+  const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  function routeTo(stop){
+    const a=globePoint(latitude,longitude);
+    const b=globePoint((stop.latitude-stop.span*.15/111195)*radians,stop.longitude*radians);
+    const axis=V().crossVectors(a,b);
+    const angle=Math.atan2(axis.length(),a.dot(b));
+    if(axis.lengthSq()<1e-20)axis.copy(eastAt(longitude));
+    axis.normalize();
+    const distance=earthRadius*angle;
+    const point=p=>coordinates(a.clone().applyAxisAngle(axis,p*angle));
+    const climb=Math.min(1500000,distance*.25);
+    const initial=lastHeight||altitude;
+    const height=p=>initial+(stop.altitude-initial)*p+climb*Math.sin(Math.PI*p);
+    // Estimate the flight time at 180 m/s including ascent and descent.
+    let length=0;
+    for(let k=1;k<=64;k++){
+      const y=height(k/64), prior=height((k-1)/64);
+      length+=Math.hypot(y-prior,distance/64*(1+(y+prior)/(2*earthRadius)));
+    }
+    const seconds=Math.max(1,length/180);
+    const rate=Math.max(1,Math.round(seconds/clamp(4+Math.log10(1+distance/100),6,12)));
+    return {point,height,distance,seconds,rate,stop,u:0,heading:nativePosition().heading,bank,yaw:cameraYaw};
+  }
+  function prepareRoute(stop){
+    const route=routeTo(stop),[lat,lon]=route.point(.5);
+    glLayer.corridor(flyover.id,stop.id,lat/radians,lon/radians,Math.max(3000,route.distance*2,stop.span*2,flyover.span*2));
+  }
+  function propertyAt(i){
+    if(!propertyCount||i<0||i>=propertyCount||transit.active||leg)return;
+    const stop=readStop(i);
+    if(flyover?.heritage){
+      if(i===heritageIndex)return;
+      navigationDrawer.open=false;
+      if(i!==prepared)prepareRoute(stop);
+      leg={...routeTo(stop),i};
+      heritageStart=performance.now();
+      heritagePause=false;
+      pauseButton.textContent="Pause";
+      return;
+    }
+    enterStop(i,stop,false);
+  }
+  function enterStop(i,stop,landing){
+    leg=null;prepared=-1;lastHeight=0;
     heritageIndex=i;
     heritageStart=heritageElapsed=0;heritagePause=false;
     pauseButton.textContent="Pause";
     navigationDrawer.open=false;
     localStorage.setItem("atlas.heritage.position",String(i));
-    const name=item.name;
-    startTerrainTour({...item,name,heritage:true,id:"unesco-"+item.id,heading:270,
-      altitude:Math.max(item.altitude,65),throttle:50,time:"2026-06-21T12:00"});
+    startTerrainTour(stop,landing);
   }
+  function flyLeg(now,elapsed){
+    const r=leg,rate=autoWarp?r.rate:1;
+    r.u=Math.min(1,r.u+elapsed*.001*rate/r.seconds);
+    if(r.u===1){enterStop(r.i,r.stop,true);return false}
+    const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+    const u=r.u,p=smooth(u),rise=smooth(u/.23),fall=smooth((1-u)/.23);
+    const mix=rise*fall;
+    [latitude,longitude]=r.point(p);
+    const [lat,lon]=r.point(Math.min(1,p+.00001)),dl=lon-longitude;
+    const course=Math.atan2(Math.sin(dl)*Math.cos(lat),Math.cos(latitude)*Math.sin(lat)-Math.sin(latitude)*Math.cos(lat)*Math.cos(dl));
+    const launch=r.heading+shortest(course-r.heading)*rise;
+    const heading=launch+shortest(-Math.PI/2-launch)*(1-fall);
+    outward.copy(globePoint(latitude,longitude));
+    forward.crossVectors(outward,eastAt(longitude)).normalize().applyAxisAngle(outward,heading-Math.PI);
+    altitude=r.height(p);
+    const patch=u<.5?flyover:r.stop;
+    const x=shortest(longitude-patch.longitude*radians)*earthRadius*Math.cos(patch.latitude*radians);
+    const z=(patch.latitude*radians-latitude)*earthRadius;
+    const blend=Math.max(mix,smooth(Math.min(p,1-p)*r.distance/(.34*patch.span)));
+    glLayer.enroute(patch.id,x,z,altitude,heading,latitude,longitude,blend,
+      r.yaw*(1-rise)-1.31*mix,r.bank*(1-rise),cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
+    if(now>=nextDisplay){
+      nextDisplay=now+125;
+      const km=(1-p)*r.distance/1000;
+      atlas?.update("En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate});
+      reality.instruments({phase:heritagePause?"Holding":"Flight",navigation:r.stop.name,speed:elapsed?6*u*(1-u)*r.distance/r.seconds:0,height:altitude,heading});
+      $("latitude").value=(latitude/radians).toFixed(5);
+      $("longitude").value=(longitude/radians).toFixed(5);
+    }
+    return true;
+  }
+  const rateButton=heritageButton("Warp","Toggle automatic warp and real time",()=>{
+    autoWarp=!autoWarp;rateButton.textContent=autoWarp?"Warp":"1×";
+  });
   const prevButton=heritageButton("‹","Previous property",()=>propertyAt(heritageIndex-1));
   const pauseButton=heritageButton("Pause","Pause or resume",()=>{
     heritagePause=!heritagePause;
@@ -3917,17 +3996,22 @@ async function start() {
   function advanceHeritage(now){
     const blocked=transit.active||displays.some(d=>d.open)||document.hidden;
     tripControls.style.display=blocked?"none":"flex";
-    prevButton.disabled=heritageIndex===0;
-    nextButton.disabled=heritageIndex===propertyCount-1;
-    if(!blocked&&!heritagePause&&heritageStart)heritageElapsed+=Math.max(0,Math.min(350,now-heritageStart));
+    prevButton.disabled=!!leg||heritageIndex===0;
+    nextButton.disabled=!!leg||heritageIndex===propertyCount-1;
+    const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
+    if(leg){heritageStart=now;return flyLeg(now,elapsed)}
+    heritageElapsed+=elapsed;
+    if(heritageElapsed>900&&prepared<0&&heritageIndex+1<propertyCount){
+      prepared=heritageIndex+1;prepareRoute(readStop(prepared));
+    }
     heritageStart=now;
     if(!blocked&&!heritagePause&&heritageElapsed>=12000){
       if(heritageIndex+1<propertyCount)propertyAt(heritageIndex+1);
       else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
     }
   }
-  function startTerrainTour(stop) {
-    if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
+  function startTerrainTour(stop,landing=false) {
+    if (!landing && transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = "earth";
     atlasTarget=atlasNormal=null;
@@ -4345,7 +4429,7 @@ async function start() {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
       }
-      if(flyover?.heritage)tripControls.style.display="none";
+      if(flyover?.heritage){leg=null;tripControls.style.display="none";}
       flyover=null;
       tourReadyAt = tourDeadline = 0;
       $("terrainTourTitle").hidden = true;
@@ -4720,7 +4804,7 @@ async function start() {
       heading:Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south))};
   }
   function nativeFlyover(now,dt){
-    if(flyover.heritage)advanceHeritage(now);
+    if(flyover.heritage&&advanceHeritage(now))return;
     const paused=transit.active || (flyover.heritage && (heritagePause||displays.some(d=>d.open)));
     if(!paused){
       if(touchThrottle){
@@ -4739,7 +4823,7 @@ async function start() {
       cameraYaw,cameraPitch,cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
     glSent=true;
     if(state){
-      const [stats,height,clearance]=state.split("|");
+      const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
       if(now>=nextDisplay){
         nextDisplay=now+125;
