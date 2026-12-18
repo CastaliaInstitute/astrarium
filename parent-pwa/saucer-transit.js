@@ -1,9 +1,19 @@
 // Reality View owns both ends of the trip. Only compositor animations run
 // while scene construction or GPU uploads block the main thread.
-let trip, live=false
+let trip, live=false, tunnelLayer
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 function tunnel(name){
-  const layer=document.createElement('div')
+  // Reuse the two raster surfaces across the complete heritage circuit.
+  // Detached canvases can retain GPU textures until a WebView collection.
+  if(tunnelLayer){
+    tunnelLayer.lastElementChild.textContent='Warp  ·  '+name
+    document.getElementById('world').append(tunnelLayer)
+    for(const animation of tunnelLayer.motion)animation.play()
+    tunnelLayer.animate([{opacity:0},{opacity:1}],{duration:700,fill:'forwards'})
+    return tunnelLayer
+  }
+  const layer=tunnelLayer=document.createElement('div')
+  layer.motion=[]
   layer.id='warpTransit'
   layer.style.cssText='position:absolute;inset:0;overflow:hidden;z-index:1000;background:radial-gradient(ellipse at center,#548fa6 0%,#102740 6%,#050b1d 33%,#010513 80%);pointer-events:auto'
   const stars=document.createElement('canvas')
@@ -24,8 +34,8 @@ function tunnel(name){
     if(i){sheet.width=960;sheet.height=540;sheet.getContext('2d').drawImage(stars,0,0)}
     sheet.style.cssText='position:absolute;inset:0;width:100%;height:100%'
     layer.append(sheet)
-    if(!still)sheet.animate([{transform:'scale(.35)',opacity:0},{opacity:1,offset:.45},{transform:'scale(2.6)',opacity:0}],
-      {duration:1550,delay:-775*i,iterations:Infinity,easing:'ease-in'})
+    if(!still)layer.motion.push(sheet.animate([{transform:'scale(.35)',opacity:0},{opacity:1,offset:.45},{transform:'scale(2.6)',opacity:0}],
+      {duration:1550,delay:-775*i,iterations:Infinity,easing:'ease-in'}))
   }
   const label=document.createElement('div')
   label.setAttribute('role','status')
@@ -80,7 +90,13 @@ export const transit={
     if(trip!==t||t.finishing)return
     t.finishing=performance.now()
     t.layer.animate([{opacity:1},{opacity:0}],{duration:950,fill:'forwards'})
-    setTimeout(()=>{t.layer.remove();if(trip===t)trip=null},1000)
+    setTimeout(()=>{
+      if(trip!==t)return
+      for(const animation of t.layer.motion)animation.cancel()
+      for(const animation of t.layer.getAnimations())animation.cancel()
+      t.layer.remove()
+      trip=null
+    },1000)
   },
   // Dolly along the current view axis without changing the pilot's controls.
   camera(camera){

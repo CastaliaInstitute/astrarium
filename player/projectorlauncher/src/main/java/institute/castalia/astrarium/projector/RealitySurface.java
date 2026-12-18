@@ -819,6 +819,29 @@ final class RealitySurface extends GLSurfaceView {
             }
             glBindVertexArray(0);glDepthMask(true);glDisable(GL_BLEND);
         }
+        // Sample only two small patches of native terrain beside the hull.
+        // Never capture the HUD, the device screen or other applications.
+        private final ByteBuffer pixels=direct(128*128*4);
+        String inspectRelief(){
+            long sum=0,squared=0;
+            int dark=0,bright=0,edges=0;
+            for(int side=0;side<2;side++){
+                pixels.clear();
+                glReadPixels(width*(side==0?3:7)/10-64,height/2-64,128,128,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+                int last=0;
+                for(int i=0;i<128*128;i++){
+                    int value=((pixels.get(i*4)&255)*77+(pixels.get(i*4+1)&255)*150+
+                            (pixels.get(i*4+2)&255)*29)>>8;
+                    sum+=value;squared+=value*value;
+                    if(value<15)dark++;if(value>245)bright++;
+                    if((i&127)!=0&&Math.abs(value-last)>12)edges++;
+                    last=value;
+                }
+            }
+            double mean=sum/32768.;
+            return String.format(Locale.US,"%.4f,%.4f,%.1f,%.5f",dark/32768.,bright/32768.,
+                    Math.sqrt(Math.max(0,squared/32768.-mean*mean)),edges/32512.);
+        }
         private long flightStart,flightBase,changeBase;
         private boolean sampled;
         private Flyover flyover;
@@ -845,11 +868,15 @@ final class RealitySurface extends GLSurfaceView {
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(!sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
                 sampled=true;
+                String pixelsSummary=inspectRelief();
                 String evidence=pose.id()+","+((now-flightStart)/1_000_000)+","+(renderedFrames-flightBase)+","+
                     (movingFrames-changeBase)+","+width+","+height+","+(flyover.photo?"imagery":"relief")+"\n";
                 post(()->{
                     try(FileOutputStream out=getContext().openFileOutput("heritage-flights.csv",Context.MODE_APPEND)){
                         out.write(evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        try(FileOutputStream screen=getContext().openFileOutput("heritage-metrics.csv",Context.MODE_APPEND)){
+                            screen.write((pose.id()+","+pixelsSummary+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
                     }catch(IOException failure){Log.w("RealityGL","Flight log",failure);}
                 });
             }
