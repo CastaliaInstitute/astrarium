@@ -1,0 +1,143 @@
+package institute.castalia.astrarium.projector;
+
+import android.app.*;
+import android.content.Context;
+import android.graphics.*;
+import android.hardware.display.*;
+import android.media.*;
+import android.net.Uri;
+import android.os.*;
+import android.util.Log;
+import android.view.*;
+import android.webkit.*;
+import android.widget.FrameLayout;
+import java.io.*;
+import java.util.concurrent.atomic.*;
+
+public class DisplayCheck extends Instrumentation {
+    private static final String TAG="DisplayCheck";
+    private Presentation dialog;
+    private WebView web;
+    private RealitySurface surface;
+    private VirtualDisplay display;
+    private MediaCodec encoder;
+    private Surface output;
+    private OutputStream video;
+    private volatile String error;
+    private final HandlerThread collector=new HandlerThread("DisplayFrames");
+    private final AtomicInteger frames=new AtomicInteger();
+    private volatile boolean ready;
+
+    private volatile String state;
+    public void onCreate(Bundle args){start();}
+    private void open(){
+        Context app=getTargetContext();
+        try{
+            collector.start();
+            encoder=MediaCodec.createEncoderByType("video/avc");
+            Log.i(TAG,"Encoder "+encoder.getName());
+            MediaFormat format=MediaFormat.createVideoFormat("video/avc",1920,1080);
+            format.setInteger(MediaFormat.KEY_BIT_RATE,8000000);
+            format.setInteger(MediaFormat.KEY_FRAME_RATE,30);
+            format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,2);
+            format.setInteger(MediaFormat.KEY_COLOR_FORMAT,MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+            encoder.configure(format,null,null,MediaCodec.CONFIGURE_FLAG_ENCODE);
+            video=new BufferedOutputStream(app.openFileOutput("display.h264",0));
+            output=encoder.createInputSurface();
+            encoder.start();
+            new Handler(collector.getLooper()).post(()->{
+                MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
+                try{
+                    while(true){
+                        int index=encoder.dequeueOutputBuffer(info,1000000);
+                        if(index<0)continue;
+                        if(info.size>0){
+                            java.nio.ByteBuffer data=encoder.getOutputBuffer(index);
+                            byte[] bytes=new byte[info.size];
+                            data.get(bytes);
+                            video.write(bytes);
+                            if((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0) frames.incrementAndGet();
+                        }
+                        encoder.releaseOutputBuffer(index,false);
+                        if((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0)break;
+                    }
+                }catch(Exception e){error=e.toString();}
+                finally{try{video.close();}catch(IOException ignored){}collector.quitSafely();}
+            });
+        }catch(IOException e){throw new IllegalStateException(e);}
+        display=app.getSystemService(DisplayManager.class).createVirtualDisplay("Reality check",1920,1080,160,output,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY|DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION);
+        if(display==null || display.getDisplay().getDisplayId()==Display.DEFAULT_DISPLAY)
+            throw new IllegalStateException("Private display unavailable");
+        dialog=new Presentation(app,display.getDisplay(),android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        Context ctx=dialog.getContext();
+        FrameLayout root=new FrameLayout(ctx);
+        surface=new RealitySurface(ctx);
+        web=new WebView(ctx);
+        web.setBackgroundColor(0);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.addJavascriptInterface(surface.bridge,"NautilusGL");
+        web.setWebChromeClient(new WebChromeClient(){
+            public boolean onConsoleMessage(ConsoleMessage m){
+                if(m.messageLevel()==ConsoleMessage.MessageLevel.ERROR)Log.w(TAG,m.message().substring(0,Math.min(200,m.message().length())));
+                return true;
+            }
+        });
+        web.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return req.isForMainFrame();}
+            public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
+                Uri uri=req.getUrl();
+                WebResourceResponse module=ProjectorActivity.bundledModule(ctx,uri);
+                if(module!=null)return module;
+                if("https".equals(uri.getScheme()) && "astrarium.castalia.institute".equals(uri.getHost()) && uri.getPath().startsWith("/lcars/")){
+                    String path=uri.getPath().substring(7);
+                    String mime=path.endsWith(".html")?"text/html":path.endsWith(".css")?"text/css":"text/javascript";
+                    try{return new WebResourceResponse(mime,"UTF-8",ctx.getAssets().open("displayCheck/"+path));}
+                    catch(IOException ignored){}
+                }
+                return null;
+            }
+        });
+        root.addView(surface,-1,-1);
+        root.addView(web,-1,-1);
+        dialog.setContentView(root);
+        dialog.show();
+        web.loadUrl("https://astrarium.castalia.institute/lcars/saucer-world.html?camera=reality&landmark=xibalba&dimension=reality&hy320=1&v=gles60");
+    }
+    private void probe(){
+        web.evaluateJavascript("JSON.stringify([innerWidth,innerHeight,document.querySelector('#sceneDock')?.getBoundingClientRect().bottom,document.querySelector('#sceneState')?.textContent,document.querySelector('#renderStats')?.textContent])",
+            v->{state=v;Log.i(TAG,v);ready=v!=null&&v.contains("FPS")&&v.contains("Tour");});
+    }
+    public void onStart(){
+        Bundle result=new Bundle();
+        int status=0;
+        try{
+            runOnMainSync(this::open);
+            for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
+            if(!ready)throw new IOException("No active tour "+state);
+            int start=frames.get();long t=System.nanoTime();
+            Thread.sleep(30000);
+            result.putString("display",state+" frames/s="+(frames.get()-start)*1e9/(System.nanoTime()-t));
+            if(error!=null || frames.get()<=start)throw new IOException("Encoder "+error);
+            status=-1;
+        }catch(Throwable e){result.putString("failure",Log.getStackTraceString(e));}
+        finally{
+            runOnMainSync(()->{
+                if(dialog!=null)dialog.dismiss();
+                if(web!=null)web.destroy();
+                if(display!=null)display.release();
+                if(output!=null)output.release();
+            });
+            if(encoder!=null){
+                try{encoder.signalEndOfInputStream();collector.join(3000);}catch(Exception ignored){}
+                encoder.release();
+            }
+            collector.quitSafely();
+            finish(status,result);
+        }
+    }
+}

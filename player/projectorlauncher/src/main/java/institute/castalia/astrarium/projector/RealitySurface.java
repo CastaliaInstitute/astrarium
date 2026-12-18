@@ -31,11 +31,12 @@ final class RealitySurface extends GLSurfaceView {
         Packet(float[] data){ poses=data; }
     }
     final class Bridge {
+        @JavascriptInterface public int poseCount(){return 91;}
         @JavascriptInterface public String submit(String csv){
-            if(csv==null || csv.length()>8192)return "";
+            if(csv==null || csv.length()>20000)return "";
             if(csv.isEmpty()){ setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
             String[] a=csv.split(",");
-            if(a.length!=13*16)return "";
+            if(a.length!=13*16 && a.length!=13*poseCount())return "";
             float[] data=new float[a.length];
             try{
                 for(int i=0;i<a.length;i++){
@@ -146,19 +147,25 @@ final class RealitySurface extends GLSurfaceView {
             out vec4 frag;
             void main(){
               vec3 c=shade.rgb;
+              // Forest tiles already have baked vertex lighting. Avoid depth-map
+              // lookups for vegetation and the distant ground plane.
+              if(kind==3 || kind==11 || kind==7){
+                highp vec2 coord=kind==7?uv*96.:uv*(kind==3?.006:.005);
+                vec3 leaves=texture(forest,coord).rgb;
+                float haze=shade.a;
+                if(kind==7){
+                  haze=smoothstep(.18,2.3,length((worldP.xz-eye.xz)*.001));
+                  leaves*=.64+texture(forest,uv*19.7).g*1.24;
+                }else leaves*=c;
+                frag=vec4(mix(leaves,vec3(.65,.82,.94),haze),1.);
+                return;
+              }
               if(kind==10){
                 highp vec3 d=worldP-eye;
                 float light=.28+.82/(1.+.23*dot(d,d));
                 c*=mix(vec3(1.07,1.05,1.06)*light,vec3(1.),smoothstep(5.,10.,worldP.y));
               }
-              if(kind==7){
-
-                vec3 detail=texture(forest,uv*96.).rgb;
-                vec3 canopy=texture(forest,uv*19.7).rgb;
-                float haze=smoothstep(.18,2.3,length((worldP.xz-eye.xz)*.001));
-                c=mix(detail*(.64+canopy.g*1.24),vec3(.63,.76,.81),haze);
-              }
-              else if(kind==1)c*=texture(grass,uv*246.).rgb*vec3(.94,1.2,.91);
+              if(kind==1)c*=texture(grass,uv*246.).rgb*vec3(.94,1.2,.91);
               else if(kind==12){
                 highp vec3 normal=normalize(cross(dFdx(worldP),dFdy(worldP)));
                 vec3 weights=normal*normal;
@@ -167,8 +174,6 @@ final class RealitySurface extends GLSurfaceView {
                    texture(forest,t.xz).rgb*weights.y+
                    texture(forest,t.xy).rgb*weights.z;
               }
-              else if(kind==3)c*=texture(forest,uv*.006).rgb;
-              else if(kind==11)c*=texture(forest,uv*.005).rgb;
               else if(kind==9)c*=.7+texture(stone,uv*.15).rgb*.4;
               else if(kind==4){
                 float wave=texture(rock,uv*.065).g;
@@ -179,7 +184,7 @@ final class RealitySurface extends GLSurfaceView {
               if(kind==5 || (kind==10 && worldP.y < -1.55))c*=texture(rock,uv*.6).rgb;
               else if(kind==10)c*=mix(texture(stone,uv).rgb,texture(rock,uv*1.73).rgb,.51);
               else if(kind==2)c*=texture(stone,uv).rgb;
-              if(shadows && kind!=7 && kind!=8 && worldP.y>=-.1){
+              if(shadows && kind!=12 && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
                 c*=mix(vec3(.54,.63,.74),vec3(1.),lit);
@@ -352,8 +357,9 @@ final class RealitySurface extends GLSurfaceView {
             if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
             long now=System.nanoTime();
             due=Math.max(now,due+33333333L);
-            double frame=Math.min(15,(now-batch.stamp)*1e-9*15);
-            int i=Math.min(14,(int)frame)*13;
+            int last=batch.poses.length/13-1;
+            double frame=Math.min(last,(now-batch.stamp)*1e-9*15);
+            int i=Math.min(last-1,(int)frame)*13;
             float t=(float)frame-i/13;
             float[] a=batch.poses;
             for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
@@ -382,7 +388,7 @@ final class RealitySurface extends GLSurfaceView {
             for(Part p:parts)if(visible(p)){
                 if(insideShaft && p.kind!=10)continue;
                 float ax=p.x-ex,az=p.z-ez;
-                float cutoff=p.r+(p.kind==12?245:p.kind==3?540:850);
+                float cutoff=p.r+(p.kind==12?175:p.kind==3?420:850);
                 if(p.kind!=7 && ax*ax+az*az>cutoff*cutoff)continue;
                 glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
             }

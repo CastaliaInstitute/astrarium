@@ -1560,7 +1560,11 @@ async function start() {
       return;
     }
     if (pass.distance < 0) {
-      if (!pass.held) pass.distance = Math.min(0, pass.distance + dt * approachPath.rate(-pass.distance));
+      // Integrate at the same cadence as the queued GLES poses on delayed UI frames.
+      if(!pass.held){
+        for(let left=dt;left>0 && pass.distance<0;left-=1/15)
+          pass.distance=Math.min(0,pass.distance+Math.min(left,1/15)*approachPath.rate(-pass.distance))
+      }
     } else if (pass.section) {
       if (!pass.held) pass.section = Math.max(0, pass.section - dt);
       if (!pass.section && pass.distance === templeEnd) pass.distance = lakeStart;
@@ -4187,6 +4191,7 @@ async function start() {
     }
   });
   const glLayer = window.NautilusGL;
+  const poseCount = glLayer && typeof glLayer.poseCount === "function" && glLayer.poseCount() === 91 ? 91 : 16;
   let glVisible = false, glSent = false;
   function drawProjector(pass) {
     if (!glLayer) return false;
@@ -4195,7 +4200,7 @@ async function start() {
     const batch = [];
     if (enabled) {
       let remaining = -pass.distance;
-      for (let k = 0; k < 16; k++) {
+      for (let k = 0; k < poseCount; k++) {
         const p = approachPath.pose(remaining);
         const horizontal = Math.max(4e-3, Math.cos(p.pitch));
         const dir = V(horizontal * Math.cos(p.yaw), Math.sin(p.pitch), -horizontal * Math.sin(p.yaw));
@@ -4249,7 +4254,7 @@ async function start() {
     }
     if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < 0 && !insideCastillo.section && now - last < 250) return;
     if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < -0.6 && !insideCastillo.section && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open) {
-      const step = clamp((now - last) / 1e3, 0, 1);
+      const step = clamp((now - last) / 1e3, 0, (poseCount-1)/15);
       last = now;
       drawCastillo(step);
       drawProjector(insideCastillo);

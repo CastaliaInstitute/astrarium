@@ -1,3 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <instrumentation android:name=".SurfaceCheck" android:targetPackage="institute.castalia.astrarium.projector"/>
+ <instrumentation android:name=".DisplayCheck" android:targetPackage="institute.castalia.astrarium.projector"/>
+ <instrumentation android:name=".WarpCheck" android:targetPackage="institute.castalia.astrarium.projector"/>
 </manifest>

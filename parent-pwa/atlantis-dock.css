@@ -29,3 +29,6 @@
  #world #sceneDock:not([hidden]){width:min(94vw,510px)}
  #world #sceneDock:has(#cityBar:not([hidden])){max-height:148px;overflow:auto}
 }
+/* Avoid sampling the moving scene through a second full-screen WebView pass. */
+#world.projectorScreen #sceneDock,
+#world.projectorScreen .astrolabeMirror{backdrop-filter:none;-webkit-backdrop-filter:none}

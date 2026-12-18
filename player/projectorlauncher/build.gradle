@@ -38,3 +38,15 @@ tasks.register('bundleProjectorPwa', Sync) {
 }
 
 tasks.named('preBuild').configure { dependsOn 'bundleProjectorPwa' }
+
+// Exercise staged dashboard resources in the private display test.
+tasks.register('stageDisplayCheck', Sync) {
+    from(rootProject.file('../parent-pwa')) {
+        include 'saucer-world.html','atlantis-dock.css','nautilus-console.css',
+                'astrolabe-mirrors.js','nautilus-atlas.js','atlas-motion.js','xibalba/osario.js'
+        into 'displayCheck'
+    }
+    into layout.buildDirectory.dir('displayCheckAssets')
+}
+android.sourceSets.debug.assets.srcDir(layout.buildDirectory.dir('displayCheckAssets'))
+tasks.named('preBuild').configure { dependsOn 'stageDisplayCheck' }

@@ -10,7 +10,6 @@
         android:icon="@drawable/projector_icon" android:banner="@drawable/projector_icon"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
-        <activity android:name=".ChichenTourActivity" android:exported="true" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".ProjectorActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="landscape">

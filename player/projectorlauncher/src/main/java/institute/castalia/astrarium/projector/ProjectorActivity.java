@@ -78,19 +78,8 @@ public final class ProjectorActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
-                        && url.getPath().startsWith("/lcars/")) {
-                    String asset = url.getPath().substring("/lcars/".length());
-                    // Never pin a future hosted entry point to this build's camera code.
-                    if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v"))) return null;
-                    if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
-                        try {
-                            String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;
-                            return new WebResourceResponse("text/javascript", "UTF-8",
-                                    getAssets().open("hy83/" + bundled));
-                        } catch (IOException ignored) { return null; }
-                    }
-                }
+                WebResourceResponse local = bundledModule(view.getContext(),url);
+                if (local!=null) return local;
                 return OFFLINE_HOST.equals(url.getHost()) ? offlineAsset(url) : null;
             }
 
@@ -159,6 +148,23 @@ public final class ProjectorActivity extends Activity {
 
     private void useOfflineIfMain(WebResourceRequest request) {
         if (request.isForMainFrame() && !offline && request.getUrl().equals(activePage)) openOffline();
+    }
+
+    static WebResourceResponse bundledModule(android.content.Context context, Uri url) {
+        if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
+                && url.getPath().startsWith("/lcars/")) {
+            String asset = url.getPath().substring("/lcars/".length());
+            // Never pin a future hosted entry point to this build's camera code.
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v"))) return null;
+            if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
+                try {
+                    String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;
+                    return new WebResourceResponse("text/javascript", "UTF-8",
+                            context.getAssets().open("hy83/" + bundled));
+                } catch (IOException ignored) { return null; }
+            }
+        }
+        return null;
     }
 
     private void openSavedSource() {
