@@ -1819,20 +1819,29 @@ async function start() {
       const interior = landmark.id === "xibalba";
       if (interior) dimension.select("reality");
       const site = interior ? landmarks.find((l) => l.id === "el-castillo") : landmark;
-      if (site.id === "el-castillo" && !groundsRequest) {
-        groundsRequest = loadGrounds(projectorGPU).then((group) => {
-          chichenGrounds = group;
-          earth.add(group);
-        }).catch((error) => {
-          groundsRequest = null;
-          console.warn(error);
-        });
-      }
       // The native approach has its own packed geometry. Prepare the web
       // scene concurrently for the subsequent scan and underwater controls.
       const earlyFlight=interior && progress<0 && window.NautilusGL &&
         typeof window.NautilusGL.seek==="function" && $("world").dataset.loadingSite;
       async function prepareSite(){
+        // Leave the WebView free for input during native startup. An early
+        // exit avoids both GLB decodes. A chapter jump ends the wait early.
+        if(earlyFlight && progress < -30){
+          for(let i=0;i<30;i++){
+            await new Promise(resolve=>setTimeout(resolve,500));
+            if(request!==inspectionId || insideCastillo!==earlyPass)return null;
+            if((i>=9 && !glVisible) || earlyPass.distance>=-30)break;
+          }
+        }
+        if (site.id === "el-castillo" && !groundsRequest) {
+          groundsRequest = loadGrounds(projectorGPU).then((group) => {
+            chichenGrounds = group;
+            earth.add(group);
+          }).catch((error) => {
+            groundsRequest = null;
+            console.warn(error);
+          });
+        }
         const model = await landmarkScenery.load(site);
         if(request!==inspectionId || (earlyPass && insideCastillo!==earlyPass))return null;
         if (site.id === "el-castillo") {
@@ -4637,7 +4646,8 @@ async function start() {
         driving
       );
       updateEarthStars(now);
-      landmarkScenery.update(now);
+      // During the packed approach prepareSite owns the temple request.
+      if(!(window.NautilusGL && insideCastillo && insideCastillo.distance<0 && !groundsRequest))landmarkScenery.update(now);
       if (templeModel && (insideCastillo == null ? void 0 : insideCastillo.distance) >= templeEnd + 0.73) templeModel.visible = false;
       if (chichenGrounds) {
         chichenGrounds.visible = (inspectedLandmark == null ? void 0 : inspectedLandmark.id) === "el-castillo" && !(insideCastillo == null ? void 0 : insideCastillo.section) && !((insideCastillo == null ? void 0 : insideCastillo.distance) >= templeEnd + 0.73);
