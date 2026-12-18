@@ -30,9 +30,10 @@ public class DisplayCheck extends Instrumentation {
 
     private volatile String state;
     private boolean control,unrecorded,profile,swapTrials,hint,handoff;
-    private boolean flightWindow,buffers,temple,crossing;
+    private boolean flightWindow,buffers,temple,crossing,holdCheck;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        holdCheck=args!=null && "true".equals(args.getString("holdCheck"));
         crossing=args!=null && "true".equals(args.getString("crossing"));
         temple=args!=null && "true".equals(args.getString("temple"));
         buffers=args!=null && "true".equals(args.getString("buffers"));
@@ -231,6 +232,21 @@ public class DisplayCheck extends Instrumentation {
                 result.putString("control","cached draws/s="+(sample.copies-before)/seconds+
                     " captured/s="+(frames.get()-start)/seconds+" error="+sample.error);
                 if(sample.error!=0)throw new IOException("GL error "+sample.error);
+            }
+            if(holdCheck){
+                String toggle="document.getElementById('xib-hold').click()";
+                evaluate(toggle);
+                Thread.sleep(2000);
+                long heldPose=surface.motionCount(), heldDraw=surface.renderCount();
+                Thread.sleep(6000);
+                long updates=surface.renderCount()-heldDraw;
+                if(surface.motionCount()!=heldPose || updates>22 || !surface.nativeVisible())
+                    throw new IOException("Hold failed, updates="+updates);
+                evaluate(toggle);
+                Thread.sleep(3000);
+                long resumed=surface.motionCount()-heldPose;
+                if(resumed<2 || !surface.nativeVisible())throw new IOException("Resume failed");
+                result.putString("hold","stationary for 6s, draws="+updates+" resumed poses in 3s="+resumed);
             }
             if(handoff){
                 awaitHud(true);

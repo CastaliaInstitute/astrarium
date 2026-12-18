@@ -33,10 +33,15 @@ final class RealitySurface extends GLSurfaceView {
     private boolean nativeSupported(){return android.os.Build.VERSION.SDK_INT>=30;}
     boolean nativeVisible(){return front;}
     String renderStats(){return stats;}
-    private volatile long movingFrames;
+    private volatile long movingFrames, renderedFrames;
+    long renderCount(){return renderedFrames;}
+    private void refreshHeld(){
+        Packet current=packet;
+        if(current!=null && current.held)requestRender();
+    }
     long motionCount(){return movingFrames;}
     private void revealControls(){
-        instruments=null;
+        if(instruments!=null){instruments=null;refreshHeld();}
         if(front)post(()->{
             if(front && instruments==null){setZOrderOnTop(false);front=false;Log.i("RealityGL","Web controls active");}
         });
@@ -65,6 +70,7 @@ final class RealitySurface extends GLSurfaceView {
                 FlightHud.State state=new FlightHud.State(json);
                 if(!state.data.has("dock")||!state.data.has("stats")){revealControls();return false;}
                 instruments=state;
+                refreshHeld();
                 return true;
             }catch(org.json.JSONException ex){revealControls();return false;}
         }
@@ -88,7 +94,10 @@ final class RealitySurface extends GLSurfaceView {
                 packet=new Packet(offset,held);
                 if(old==null||old.poses!=null)Log.i("RealityGL","Shared flight table active");
             }
-            if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
+            // While held, only a changed pose or HUD needs a new buffer.
+            int mode=held?RENDERMODE_WHEN_DIRTY:RENDERMODE_CONTINUOUSLY;
+            if(getRenderMode()!=mode)setRenderMode(mode);
+            if(held && adjust)requestRender();
             return ready?stats:"";
         }
         @JavascriptInterface public int poseCount(){return 151;}
@@ -816,7 +825,7 @@ final class RealitySurface extends GLSurfaceView {
             }
             FlightHud.State overlay=instruments;
             if(overlay!=null && now-overlay.stamp<11_000_000_000L){
-                hud.draw(overlay,stats);
+                hud.draw(overlay,stats,batch.held);
                 if(!front)post(()->{
                     if(!front && instruments!=null && isAttachedToWindow()){
                         setZOrderOnTop(true);front=true;Log.i("RealityGL","Native instruments active");
@@ -825,7 +834,7 @@ final class RealitySurface extends GLSurfaceView {
             }else if(front)revealControls();
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(test!=null)test.afterDraw();
-            draws++;
+            draws++;renderedFrames++;
             if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;movingFrames++;oldX=ex;oldY=ey;oldZ=ez;}
 
             if(!ready){report=now;stats=width+"×"+height+" · GLES";draws=changed=0;ready=true;}

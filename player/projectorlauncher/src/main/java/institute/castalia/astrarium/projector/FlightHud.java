@@ -210,11 +210,12 @@ final class FlightHud {
             panel(counter,0xdc061524);text(counter.c,fps,counter.w/2,counter.h*.67f,10,counter.w-8,CYAN,true);counter.upload();
         }
     }
-    void draw(State state,String fps){
+    void draw(State state,String fps,boolean held){
         glActiveTexture(GL_TEXTURE6);
         // Upload all tiles for the initial composition. During flight budget
         // one changed tile per frame so text rasterization cannot bunch up.
-        if(previous==null){
+        if(previous==null || held){
+            pending=0;
             update(state.data,fps,127);
             previous=state;previousStats=fps;
         }else{
