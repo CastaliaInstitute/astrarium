@@ -29,10 +29,12 @@ public class DisplayCheck extends Instrumentation {
     private volatile boolean ready;
 
     private volatile String state;
-    private boolean control,unrecorded,profile,swapTrials;
+    private boolean control,unrecorded,profile,swapTrials,hint;
+    private boolean flightWindow;
     private DisplaySink sink;
     public void onCreate(Bundle args){
         swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
+        hint=args!=null && "true".equals(args.getString("hint"));
         profile=args!=null && "true".equals(args.getString("profile"));
         control=args!=null && "true".equals(args.getString("control"));
         unrecorded=args!=null && "true".equals(args.getString("unrecorded"));
@@ -85,7 +87,17 @@ public class DisplayCheck extends Instrumentation {
         Context ctx=dialog.getContext();
         FrameLayout root=new FrameLayout(ctx);
         surface=new RealitySurface(ctx);
-        web=new WebView(ctx);
+        web=new WebView(ctx){
+            @Override public boolean gatherTransparentRegion(Region region){
+                boolean opaque=super.gatherTransparentRegion(region);
+                if(flightWindow && region!=null){
+                    int w=getWidth(), h=getHeight();
+                    region.op(w/5,h/4,4*w/5,3*h/4,Region.Op.UNION);
+                    return false;
+                }
+                return opaque;
+            }
+        };
         web.setBackgroundColor(0);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -130,6 +142,11 @@ public class DisplayCheck extends Instrumentation {
             runOnMainSync(this::open);
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
             if(!ready)throw new IOException("No active tour "+state);
+            if(hint)runOnMainSync(()->{
+                flightWindow=true;
+                web.getParent().requestTransparentRegion(web);
+                web.requestLayout();
+            });
             FrameTiming timing=new FrameTiming(-1);
             if(profile)surface.probe=timing;
             if(sink!=null)sink.begin();
