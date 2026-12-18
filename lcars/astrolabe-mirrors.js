@@ -1,3 +1,4 @@
+import {drawSiteScience} from './saucer-science.js?v=1'
 import {bindFaeHold} from './fae-hold.js?v=journey1'
 const stations = {
   flight: ['Flight', 'flightDisplay', 'status'],
@@ -451,8 +452,9 @@ for(const [station,details] of Object.entries(stations)){
     }
     const manual=pages.includes(selector.value)?selector.value:null
     const board=manual?null:online.find(b=>selector.value?'board:'+b.id===selector.value:stationFor[b.page]===station)
-    preview(ctx,station,details,board,manual)
-    mirror.dataset.source=board?'usb':'preview'
+    const exhibit=station==='science'&&(!selector.value||manual==='Science')&&drawSiteScience(ctx,refresh)
+    if(!exhibit)preview(ctx,station,details,board,manual)
+    mirror.dataset.source=exhibit?'collection':board?'usb':'preview'
     const route=station==='warp'&&!board&&!manual&&expedition()
     if(station==='warp'){
       const destination=drawer.dataset.fae
@@ -460,7 +462,7 @@ for(const [station,details] of Object.entries(stations)){
       mirror.title=destination?'Hold to warp to '+destination:route?'Warp · Open Xibalba controls':'Warp · Drag around the rim to scrub time, tap to open'
       mirror.setAttribute('aria-label',destination?mirror.title:route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
     }
-    mirror.lastElementChild.textContent=station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
+    mirror.lastElementChild.textContent=exhibit?'Site collection':station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
     copy()
   }
   openBoard.set(station,(id,page)=>{

@@ -1666,6 +1666,8 @@ async function start() {
 
   async function inspectLandmark(landmark,requestedProgress) {
     if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress));
+    const siteId=({'el-castillo':'483',xibalba:'483','taj-mahal':'252','eiffel-tower':'600','statue-of-liberty':'307','big-ben':'426','qin-estate':'441'})[landmark.id]
+    $('scienceReadout').site=siteId?{catalogId:siteId,name:landmark.name}:null
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
     const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
       chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:98-arrivalSeconds,cenote:lakeStart,dive:passageLength}
@@ -1830,6 +1832,7 @@ async function start() {
 
   function activateEarth(lat, lon, bearing = 180) {
     if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing));
+    $('scienceReadout').site=null
     endLandmarkInspection();
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
@@ -1885,6 +1888,7 @@ async function start() {
   }
 
   function configureCourse(target) {
+    $('scienceReadout').site=target.kind==='UNESCO'?target:null
     course = target;
     arrived = following = orbitAscent = false;
     waterManeuver = null;
@@ -3979,6 +3983,7 @@ async function start() {
     solarSystem,earth,landmarks,globe:planetBodies[solarPlanets.findIndex(p=>p.id==='earth')+1],
     planets:solarPlanets.map((p,i)=>({...p,mesh:planetBodies[i+1]})),galaxies,route,canvas,camera,
     visit: function visit(item){
+      $('scienceReadout').site=null
       if (transit.available) {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
