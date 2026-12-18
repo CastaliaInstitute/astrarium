@@ -4327,11 +4327,23 @@ async function start() {
     glSent = !!enabled;
     return syncProjector(glLayer.submit(batch.join(",")))
   }
+  let webFramePending=false;
+  function revealWebFrame(){
+    if(!webFramePending || glVisible)return;
+    webFramePending=false;
+    document.documentElement.style.background="";
+    canvas.style.opacity="";
+  }
   function syncProjector(status){
     if (!!status !== glVisible) {
       glVisible = !!status;
-      document.documentElement.style.background = glVisible ? "transparent" : "";
-      canvas.style.opacity = glVisible ? "0" : "";
+      // Stopping the queue leaves the last GLES buffer in place. Reveal
+      // the WebView in the same frame as its first replacement draw.
+      webFramePending=!glVisible;
+      if(glVisible){
+        document.documentElement.style.background="transparent";
+        canvas.style.opacity="0";
+      }
       sampleStart = drawn = 0;
     }
     if (status && !nativeFlight && renderStats.textContent !== status) renderStats.textContent = status;
@@ -4347,6 +4359,7 @@ async function start() {
     sampleStart = drawn = 0;
   });
   function recordFrame() {
+    revealWebFrame();
     const stamp = performance.now();
     if (!sampleStart) {
       sampleStart = stamp;

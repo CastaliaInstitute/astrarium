@@ -79,3 +79,29 @@ for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/sr
   assert.deepEqual(calls,[[70,false],[70,true],[70,false],[45,false],[-48,true],[-91,false],0,[25,false],151*13])
   console.log('Native route clock, hold, seek, exit and fallback passed')
 }
+
+// The previous WebGL buffer can be stale or cleared while native flight runs.
+{
+  const file=fs.readFileSync('player/projectorlauncher/src/main/assets/hy83/saucer-world.js','utf8')
+  const bridge=file.slice(file.indexOf('  const glLayer'),file.indexOf('  const renderStats'))
+  const record=file.slice(file.indexOf('  function recordFrame()'),file.indexOf('  // The web viewer remains'))
+  const canvas={style:{}},root={style:{}},calls=[]
+  const ctx={canvas,document:{documentElement:root},performance:{now:()=>100},
+    window:{NautilusGL:{seek:()=>'30 FPS',submit:csv=>{calls.push(csv);return ''}}},
+    renderStats:{},sampleStart:0,drawn:0,projectionMode:false}
+  const {draw,frame}=vm.runInNewContext(bridge+record+'\n;({draw:drawProjector,frame:recordFrame})',ctx)
+  const flight={distance:-50,held:false}
+  draw(flight)
+  assert.equal(draw(null),false)
+  assert.deepEqual(calls,[''])
+  assert.equal(canvas.style.opacity,'0')
+  assert.equal(root.style.background,'transparent')
+  draw(flight)
+  frame()
+  assert.equal(canvas.style.opacity,'0')
+  draw(null)
+  frame()
+  assert.equal(canvas.style.opacity,'')
+  assert.equal(root.style.background,'')
+  console.log('Deferred canvas reveal and rapid flight re-entry passed')
+}

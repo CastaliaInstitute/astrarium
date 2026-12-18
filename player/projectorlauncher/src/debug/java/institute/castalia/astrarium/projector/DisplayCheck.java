@@ -198,7 +198,18 @@ public class DisplayCheck extends Instrumentation {
                 String hidden=evaluate("document.getElementById('xib-flight').hidden");
                 result.putDouble("web_response_seconds",(System.nanoTime()-exitStart)*1e-9);
                 if(!"true".equals(released)||!"true".equals(hidden))throw new IOException("Exit blocked");
-                result.putString("exit","Startup gate released and flight controls closed");
+                boolean revealed=false;
+                long deadline=exitStart+60_000_000_000L;
+                while(System.nanoTime()<deadline){
+                    if("true".equals(evaluate("getComputedStyle(document.getElementById('view')).opacity==='1'"))){
+                        revealed=true;
+                        break;
+                    }
+                    Thread.sleep(100);
+                }
+                if(!revealed)throw new IOException("Web canvas still hidden after exit");
+                result.putDouble("canvas_reveal_seconds",(System.nanoTime()-exitStart)*1e-9);
+                result.putString("exit","Startup gate released, flight controls closed and canvas revealed");
                 status=-1;
                 return;
             }
