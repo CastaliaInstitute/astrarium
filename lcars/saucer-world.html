@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// Older Android WebViews lack weak references. Keep decoder objects alive
+// for the lifetime of the flight when garbage-collection hooks are absent.
+if (!globalThis.WeakRef) globalThis.WeakRef = class { constructor(value) { this.value = value; } deref() { return this.value; } };
+if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { register() {} unregister() { return false; } };
+</script>
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
 <link rel="stylesheet" href="./saucer-reality.css?v=440">
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
