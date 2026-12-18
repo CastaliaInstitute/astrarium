@@ -296,6 +296,9 @@ public final class ProjectorActivity extends Activity {
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
             switch(key){
+                case "lunar/half-moon.jpg?null":
+                    try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
+                    catch(IOException missing){return null;}
                 case "lcars-navigation.css?v=links1":
                 case "lcars-navigation.css?v=select3":
                 case "lcars-navigation.css?v=flight2":

@@ -22,6 +22,8 @@ android {
 }
 
 tasks.register('bundleProjectorPwa', Sync) {
+    def moonSource = rootProject.file('../parent-pwa/lunar/half-moon.jpg')
+    inputs.file(moonSource)
     from(rootProject.file('../parent-pwa')) {
         include 'saucer-world.html', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
         include 'atlas-motion.js','orbit-cloud.js','painting-flight.js','lcars-navigation.js','lcars-navigation.css','models/landmarks/el-castillo.glb','castillo-path.js',
@@ -38,6 +40,16 @@ tasks.register('bundleProjectorPwa', Sync) {
     }
     into layout.buildDirectory.dir('offlineAssets')
     doLast {
+        // Bound the decoded lunar atlas to 8 MiB on 1 GiB projectors.
+        def moon = new java.awt.image.BufferedImage(2048,1024,java.awt.image.BufferedImage.TYPE_INT_RGB)
+        def graphics = moon.createGraphics()
+        try {
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            graphics.drawImage(javax.imageio.ImageIO.read(moonSource),0,0,2048,1024,null)
+        } finally { graphics.dispose() }
+        def lunar = new File(destinationDir,'pwa/lunar/half-moon.jpg')
+        lunar.parentFile.mkdirs()
+        javax.imageio.ImageIO.write(moon,'jpg',lunar)
         ['saucer-world.html', 'saucer-world.js', 'earth-landing/noaa-global-relief.i16',
          'sky/planets/mars.jpg', 'vendor/three.module.js'].each { asset ->
             if (!destinationDir.toPath().resolve("pwa/${asset}").toFile().isFile()) {
