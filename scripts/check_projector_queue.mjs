@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import * as T from '../parent-pwa/vendor/three.module.js'
+globalThis.matchMedia=()=>({matches:false})
+const {siteApproach,arrivalSeconds}=await import('../parent-pwa/xibalba/grounds.js')
+const {castilloPose}=await import('../parent-pwa/castillo-path.js')
+const northStair=156*Math.PI/180
+const path=siteApproach(northStair,castilloPose(0))
+for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/src/main/assets/hy83/saucer-world.js']){
+ const src=fs.readFileSync(filename,'utf8')
+ const body=src.slice(src.indexOf('  const glLayer'),src.indexOf('  const renderStats'))
+ for(const count of [16,91]){
+  let now=0
+  const submissions=[]
+  const layer={submit(csv){
+   if(csv)assert.equal(csv.split(',').length,count*13)
+   submissions.push(csv)
+   return csv?'30 FPS':''
+  }}
+  if(count===91)layer.poseCount=()=>count
+  const draw=vm.runInNewContext(body+'\ndrawProjector',{
+   window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
+   passageUp:new T.Vector3(0,1,0),northStair,approachPath:path,
+   performance:{now:()=>now},document:{documentElement:{style:{}}},canvas:{style:{}},
+   renderStats:{},drawn:0,sampleStart:0
+  })
+  const pass={distance:-arrivalSeconds,held:false}
+  for(let i=0;i<40;i++){
+   draw(pass)
+   now+=250
+   pass.distance+=.25
+  }
+  assert.equal(submissions.length,count===91?8:40)
+  const before=submissions.length
+  pass.held=true
+  draw(pass)
+  const held=submissions.at(-1).split(',')
+  assert.deepEqual(held.slice(0,13),held.slice(-13))
+  pass.held=false
+  draw(pass)
+  pass.distance=101-arrivalSeconds
+  draw(pass)
+  assert.equal(submissions.length,before+3)
+  draw(null)
+  assert.equal(submissions.at(-1),'')
+  draw(pass)
+  assert.ok(submissions.at(-1))
+  console.log(filename,count,'poses passed')
+ }
+}

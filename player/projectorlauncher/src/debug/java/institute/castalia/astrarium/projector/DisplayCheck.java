@@ -29,7 +29,8 @@ public class DisplayCheck extends Instrumentation {
     private volatile boolean ready;
 
     private volatile String state;
-    public void onCreate(Bundle args){start();}
+    private boolean control;
+    public void onCreate(Bundle args){control=args!=null && "true".equals(args.getString("control"));start();}
     private void open(){
         Context app=getTargetContext();
         try{
@@ -123,6 +124,19 @@ public class DisplayCheck extends Instrumentation {
             Thread.sleep(30000);
             result.putString("display",state+" frames/s="+(frames.get()-start)*1e9/(System.nanoTime()-t));
             if(error!=null || frames.get()<=start)throw new IOException("Encoder "+error);
+            if(control){
+                CachedFrame sample=new CachedFrame();
+                surface.probe=sample;
+                Thread.sleep(1500);
+                if(!sample.valid)throw new IOException("Snapshot unavailable "+sample.error);
+                start=frames.get();t=System.nanoTime();
+                int before=sample.copies;
+                Thread.sleep(10000);
+                double seconds=(System.nanoTime()-t)/1e9;
+                result.putString("control","cached draws/s="+(sample.copies-before)/seconds+
+                    " captured/s="+(frames.get()-start)/seconds+" error="+sample.error);
+                if(sample.error!=0)throw new IOException("GL error "+sample.error);
+            }
             status=-1;
         }catch(Throwable e){result.putString("failure",Log.getStackTraceString(e));}
         finally{

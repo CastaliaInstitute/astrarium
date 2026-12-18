@@ -69,6 +69,9 @@ final class RealitySurface extends GLSurfaceView {
         setRenderer(layer);
         setRenderMode(RENDERMODE_WHEN_DIRTY);
     }
+    // Used only by the private-display instrumentation to isolate composition.
+    interface FrameProbe {boolean replay();void afterDraw();}
+    volatile FrameProbe probe;
     private long due;
     private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
     private static float leFloat(DataInputStream in)throws IOException{return Float.intBitsToFloat(leInt(in));}
@@ -406,6 +409,8 @@ final class RealitySurface extends GLSurfaceView {
             if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
             long now=System.nanoTime();
             due=Math.max(now,due+33333333L);
+            FrameProbe test=probe;
+            if(test!=null && test.replay())return;
             int last=batch.poses.length/13-1;
             double frame=Math.min(last,(now-batch.stamp)*1e-9*15);
             int i=Math.min(last-1,(int)frame)*13;
@@ -473,6 +478,7 @@ final class RealitySurface extends GLSurfaceView {
             }
             glBindVertexArray(0);
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+            if(test!=null)test.afterDraw();
             draws++;
             if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;oldX=ex;oldY=ey;oldZ=ez;}
 

@@ -1611,6 +1611,12 @@ async function start() {
       $("xib-hold").hidden = false;
       $("xib-advance").textContent = pass.submerged ? "Enter Xibalba" : underground ? "Dive" : pass.distance < 0 ? "Skip approach" : pass.distance < templeEnd - 1.55 ? "Red Jaguar" : "Skip to cenote";
     }
+    if(glVisible && pass.distance<-.6 && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open){
+      if($('landmarkViewName').textContent!==phase)$('landmarkViewName').textContent=phase
+      const label=pass.held?'Resume':'Hold'
+      if(enterCastillo.textContent!==label)enterCastillo.textContent=label
+      return
+    }
     const origin = landmarkScenery.place(inspectedLandmark);
     const scanStrength = THREE.MathUtils.smoothstep(pass.distance, templeEnd - 0.22, templeEnd + 0.73) * (1 - THREE.MathUtils.smoothstep(pass.distance, lakeStart - 2.6, lakeStart));
     if (scanStrength > 0 && !scanVolume) {
@@ -4193,14 +4199,30 @@ async function start() {
   const glLayer = window.NautilusGL;
   const poseCount = glLayer && typeof glLayer.poseCount === "function" && glLayer.poseCount() === 91 ? 91 : 16;
   let glVisible = false, glSent = false;
+  const queuedRoute=new Float64Array(poseCount)
+  let queuedPass=null,queuedAt=0,queuedHold=false
   function drawProjector(pass) {
     if (!glLayer) return false;
     const enabled = pass && pass.distance < 0 && !pass.section && !pass.scan && !projectionMode;
     if (!enabled && !glSent) return false;
+    // A six-second queue only needs periodic replenishment. Always submit
+    // immediately on a seek, hold change, new route or surface transition.
+    const now = performance.now()
+    if(enabled && glVisible && poseCount===91 && queuedPass===pass &&
+        queuedHold===pass.held && now-queuedAt<1200){
+      const elapsed=(now-queuedAt)/1000
+      const step=Math.min(89,Math.floor(elapsed*15))
+      const expected=queuedRoute[step]+(queuedRoute[step+1]-queuedRoute[step])*(elapsed*15-step)
+      if(Math.abs(expected+pass.distance)<.025)return true
+    }
+    queuedPass=enabled?pass:null
+    queuedAt=now
+    queuedHold=enabled && pass.held
     const batch = [];
     if (enabled) {
       let remaining = -pass.distance;
       for (let k = 0; k < poseCount; k++) {
+        queuedRoute[k]=remaining
         const p = approachPath.pose(remaining);
         const horizontal = Math.max(4e-3, Math.cos(p.pitch));
         const dir = V(horizontal * Math.cos(p.yaw), Math.sin(p.pitch), -horizontal * Math.sin(p.yaw));
