@@ -111,3 +111,49 @@ if(requested.startsWith('art-') || new URLSearchParams(location.search).get('atl
   document.getElementById('navigationDrawer').open=true
   pages.get('Art').click()
 }
+
+// Air mouse direction keys can arrive with focus outside the drawer.
+function installNavigationScrolling(drawer) {
+  if (!drawer) return;
+  const innerLists = '#atlasHits, #atlasOptions';
+  const outerLists = '.lcarsSide, .artGrid, .lcarsControls, .lcarsMap';
+  const lists = innerLists + ', ' + outerLists;
+  const canScroll = node => node.clientHeight > 0
+    && node.scrollHeight > node.clientHeight
+    && /auto|scroll/.test(getComputedStyle(node).overflowY);
+
+  function scrollTarget(target) {
+    for (let node = target; node && node !== drawer && drawer.contains(node); node = node.parentElement) {
+      if (node.matches(lists) && canScroll(node)) return node;
+    }
+    return [...drawer.querySelectorAll(innerLists)].find(canScroll)
+      || [...drawer.querySelectorAll(outerLists)].find(canScroll);
+  }
+
+  window.addEventListener('keydown', event => {
+    if (!drawer.open || !drawer.getClientRects().length || event.defaultPrevented
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+      || document.querySelector('dialog[open]')) return;
+    const key = event.key || event.code;
+    if (key !== 'ArrowUp' && key !== 'ArrowDown') return;
+    if (event.target.closest?.('input:not(#atlasQuery):not([type=checkbox]), select, textarea, [contenteditable]')) return;
+    const list = scrollTarget(event.target);
+    if (!list) return;
+
+    const step = Math.max(40, Math.round(list.clientHeight / 4));
+    list.scrollTop += key === 'ArrowUp' ? -step : step;
+    event.preventDefault();
+  }, true);
+
+  drawer.addEventListener('wheel', event => {
+    if (!drawer.open || event.defaultPrevented || event.ctrlKey || !event.deltaY
+      || event.target.closest?.('select, textarea, [contenteditable]')) return;
+    const list = scrollTarget(event.target);
+    if (!list) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? list.clientHeight : 1;
+    list.scrollTop += event.deltaY * unit;
+    event.preventDefault();
+  }, { passive: false });
+}
+
+installNavigationScrolling(document.getElementById('navigationDrawer'));
