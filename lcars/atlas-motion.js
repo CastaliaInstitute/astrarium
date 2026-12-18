@@ -73,11 +73,12 @@ export function motion({globe,camera,add,home,select,normal,starDirection,battle
     },
     update(active,state,show,site){
       const now=performance.now()
+      const orbit=show&&active?.body===globe
+      if(window.NautilusGL)cloud(orbit,now)
       if(now-last<80)return
       last=now
-      const orbit=show&&active?.body===globe
-      cloud(orbit,now)
-      group.hidden=!orbit
+      if(!window.NautilusGL)cloud(orbit,now)
+      if(group.hidden===orbit)group.hidden=!orbit
       const item=site||selected||active
       const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
       set('sceneTitle',item?.name||'Nautilus')
@@ -90,8 +91,8 @@ export function motion({globe,camera,add,home,select,normal,starDirection,battle
       const w=innerWidth,h=innerHeight
 
       for(const {type,b,position} of markers){
-        if(eye.length()>15 && type!=='star'){b.hidden=true;continue}
-        b.hidden=true
+        if(eye.length()>15 && type!=='star'){if(!b.hidden)b.hidden=true;continue}
+        if(!b.hidden)b.hidden=true
         if(!$('layer-'+type).checked)continue
         const p=position(now/1000)
         const delta=p.clone().sub(eye)

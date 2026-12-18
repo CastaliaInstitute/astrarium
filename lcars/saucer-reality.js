@@ -198,11 +198,17 @@ export function createRealityHud(root,hasGrid=()=>false) {
   const [climb,power]=flight.querySelectorAll('strong');
   const horizon=flight.querySelector('[data-level]'), bar=flight.querySelector('i');
   const cardinal=['N','NE','E','SE','S','SW','W','NW'];
-  let nextHud=0;
+  let nextHud=0,lastOrbit=null;
   function instruments(s,overhead) {
-    panel.dataset.ready='1';
-    panel.hidden=!enabled;
+    if(!panel.dataset.ready)panel.dataset.ready='1';
+    if(panel.hidden===enabled)panel.hidden=!enabled;
     if(!enabled) return;
+    if(s.orbit){
+      const o=s.orbit
+      const key=[s.navigation,s.phase,o.latitude.toFixed(1),o.longitude.toFixed(1),o.zoom<.1?o.zoom.toExponential(0):o.zoom.toFixed(1),s.heading.toFixed(3)].join('|')
+      if(lastOrbit===key)return
+      lastOrbit=key
+    }else lastOrbit=null
     const now=performance.now();
     if(!s.orbit && now<nextHud) return;
     nextHud=now+50;
