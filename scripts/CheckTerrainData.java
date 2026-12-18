@@ -10,9 +10,9 @@ public class CheckTerrainData {
     public static void main(String[] args)throws Exception{
         // Force both sides of the 16-bit restart boundary.
         for(int vertices:new int[]{65535,65536}){
-            ByteBuffer fixture=ByteBuffer.allocate(32+36*vertices+12).order(ByteOrder.LITTLE_ENDIAN);
+            ByteBuffer fixture=ByteBuffer.allocate(32+TerrainData.STRIDE*vertices+12).order(ByteOrder.LITTLE_ENDIAN);
             fixture.putInt(1).putInt(2).putInt(vertices).putInt(3);
-            fixture.position(32+36*vertices);
+            fixture.position(32+TerrainData.STRIDE*vertices);
             fixture.putInt(0).putInt(1).putInt(vertices-1).flip();
             TerrainData sample=new TerrainData(fixture);
             check(sample.indexBytes==(vertices==65535?2:4));
@@ -32,8 +32,8 @@ public class CheckTerrainData {
                 int kind=source.getInt(),v=source.getInt(),n=source.getInt();
                 check(m.kind==kind && m.count==n && m.vertices==v && m.vertexBase==vo && m.indexBase==io);
                 check(m.x==source.getFloat() && m.y==source.getFloat() && m.z==source.getFloat() && m.r==source.getFloat());
-                check(m.points.isDirect() && m.points.remaining()==36*v);
-                for(int j=0;j<v*36;j++)check(m.points.get(j)==source.get());
+                check(m.points.isDirect() && m.points.remaining()==TerrainData.STRIDE*v);
+                for(int j=0;j<v*TerrainData.STRIDE;j++)check(m.points.get(j)==source.get());
                 m.fill(out,bytes);
                 java.util.function.IntSupplier read=()->m.groupBase+(bytes==2?Short.toUnsignedInt(out.getShort()):out.getInt());
                 for(int i=0;i<n;i++){

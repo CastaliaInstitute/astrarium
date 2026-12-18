@@ -5,6 +5,7 @@ import java.nio.*;
 
 // Read mesh headers once. Vertex slices refer to the uncompressed APK asset.
 final class TerrainData {
+    static final int STRIDE=24;
     static final class Mesh {
         int groupBase,kind,vertices,count,farCount,vertexBase,indexBase;
         float x,y,z,r;
@@ -47,11 +48,11 @@ final class TerrainData {
             m.kind=data.getInt();m.vertices=data.getInt();m.count=data.getInt();
             m.x=data.getFloat();m.y=data.getFloat();m.z=data.getFloat();m.r=data.getFloat();
             if(m.vertices<0 || m.count<0 || m.count%3!=0 ||
-                    36L*m.vertices+4L*m.count>data.remaining())throw new IOException("Invalid mesh size");
+                    (long)STRIDE*m.vertices+4L*m.count>data.remaining())throw new IOException("Invalid mesh size");
             m.vertexBase=vertices;m.indexBase=indices;
             m.points=data.slice().order(ByteOrder.LITTLE_ENDIAN);
-            m.points.limit(m.vertices*36);
-            data.position(data.position()+m.vertices*36);
+            m.points.limit(m.vertices*STRIDE);
+            data.position(data.position()+m.vertices*STRIDE);
             m.indices=data.asIntBuffer();
             m.indices.limit(m.count);
             data.position(data.position()+4*m.count);

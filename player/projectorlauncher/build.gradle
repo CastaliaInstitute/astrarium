@@ -17,7 +17,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('offlineAssets'))
+    sourceSets.main.assets.setSrcDirs([layout.buildDirectory.dir('staticAssets'),
+        layout.buildDirectory.dir('packedAssets'),layout.buildDirectory.dir('offlineAssets')])
 }
 
 tasks.register('bundleProjectorPwa', Sync) {
@@ -68,3 +69,17 @@ tasks.register('sampleRealityFlight', Exec) {
 }
 android.sourceSets.main.assets.srcDir(cameraAssets)
 tasks.named('preBuild').configure { dependsOn 'sampleRealityFlight' }
+
+tasks.register('stageProjectorAssets', Sync) {
+    from('src/main/assets') { exclude 'scene/terrain.bin','scene/chambers.bin' }
+    into layout.buildDirectory.dir('staticAssets')
+}
+tasks.register('packProjectorTerrain', Exec) {
+    def src=file('src/main/assets/scene')
+    def dst=layout.buildDirectory.dir('packedAssets/scene').get().asFile
+    def packer=rootProject.file('../scripts/pack_terrain.py')
+    inputs.files(packer,new File(src,'terrain.bin'),new File(src,'chambers.bin'))
+    outputs.dir(dst)
+    commandLine 'python3',packer.absolutePath,src.absolutePath,dst.absolutePath
+}
+tasks.named('preBuild').configure { dependsOn 'stageProjectorAssets','packProjectorTerrain' }

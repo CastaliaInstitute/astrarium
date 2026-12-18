@@ -596,7 +596,6 @@ final class RealitySurface extends GLSurfaceView {
             glUseProgram(forestProgram);glUniform1i(glGetUniformLocation(forestProgram,"groundLight"),8);
             glUseProgram(program);glUniform1i(loc("groundLight"),8);
         }
-        // canopy.py emits an apex and three rings of seven vertices per tree.
         // The mask is only valid for this exact camera table and mesh order.
         // Split APKs or a changed survey can always use ordinary frustum culling.
         void loadChamberMasks(){
@@ -624,11 +623,11 @@ final class RealitySurface extends GLSurfaceView {
                     asset.getStartOffset(),asset.getLength()));
             }
             int vertices=terrain.vertices,indices=terrain.indices;
-            int bytes=terrain.indexBytes;
+            int bytes=terrain.indexBytes,stride=TerrainData.STRIDE;
             terrainType=bytes==2?GL_UNSIGNED_SHORT:GL_UNSIGNED_INT;
             int[] ids=new int[2], va=new int[1];
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
-            glBufferData(GL_ARRAY_BUFFER,vertices*36,null,GL_STATIC_DRAW);
+            glBufferData(GL_ARRAY_BUFFER,vertices*stride,null,GL_STATIC_DRAW);
             parts.clear();
             ByteBuffer scratch=direct(terrain.maxIndices*bytes);
             int origin=-1;
@@ -639,7 +638,8 @@ final class RealitySurface extends GLSurfaceView {
                     glBindVertexArray(va[0]);
                     for(int i=0;i<3;i++){
                         glEnableVertexAttribArray(i);
-                        glVertexAttribPointer(i,3,GL_FLOAT,false,36,origin*36+i*12);
+                        int offset=i==0?0:i==1?12:18;
+                        glVertexAttribPointer(i,3,i==0?GL_FLOAT:GL_HALF_FLOAT,false,stride,origin*stride+offset);
                     }
                     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);
                     if(parts.isEmpty())glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*bytes,null,GL_STATIC_DRAW);
@@ -649,7 +649,7 @@ final class RealitySurface extends GLSurfaceView {
                 p.kind=m.kind;p.count=m.count;p.x=m.x;p.y=m.y;p.z=m.z;p.r=m.r;
                 p.offset=m.indexBase*bytes;
                 p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
-                glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*36,m.points.remaining(),m.points);
+                glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*stride,m.points.remaining(),m.points);
                 m.fill(scratch,bytes);
                 glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,p.offset,scratch.remaining(),scratch);
                 parts.add(p);
