@@ -22,7 +22,7 @@ android {
 tasks.register('bundleProjectorPwa', Sync) {
     from(rootProject.file('../parent-pwa')) {
         include 'saucer-world.html', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
-        include 'vendor/**', 'earth-landing/**', 'sky/planets/**', 'models/aluminum-saucer.js'
+        include 'xibalba/compact.glb', 'vendor/**', 'earth-landing/**', 'sky/planets/**', 'models/aluminum-saucer.js'
         exclude 'sky/planets/earth-blue-marble.jpg'
         into 'pwa'
     }

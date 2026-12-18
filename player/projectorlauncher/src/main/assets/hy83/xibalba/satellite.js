@@ -6,7 +6,7 @@ const layers = [
   ["region", 0, 0, 6500, 2600, 15]
 ];
 const live = {};
-let ready;
+let ready, detailPending;
 function satelliteLayers() {
   return ready || (ready = load());
 }
@@ -21,7 +21,9 @@ async function load() {
     live[key + "Weight"] = { value: 0 };
   }
   if (navigator.onLine !== false && !((_a = navigator.connection) == null ? void 0 : _a.saveData)) {
-    stream().catch((e) => console.warn("Using the bundled Sentinel-2 map", e));
+    // Native GLES already maps the bundled Sentinel tile. Ask for web
+    // imagery only once Three actually prepares the textured grounds.
+    detailPending = true;
   }
 }
 async function stream() {
@@ -62,6 +64,10 @@ function drape(material, coords, weight) {
   const key = material.customProgramCacheKey();
   material.customProgramCacheKey = () => key + "-satellite";
   material.onBeforeCompile = function(shader, renderer) {
+    if (detailPending) {
+      detailPending = false;
+      stream().catch((e) => console.warn("Using the bundled Sentinel-2 map", e));
+    }
     build.call(this, shader, renderer);
     Object.assign(shader.uniforms, live);
     const fn = layers.slice().reverse().map(([id, x, z, w, h]) => `

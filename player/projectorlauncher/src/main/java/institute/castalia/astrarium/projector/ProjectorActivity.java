@@ -154,6 +154,14 @@ public final class ProjectorActivity extends Activity {
         if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
                 && url.getPath().startsWith("/lcars/")) {
             String asset = url.getPath().substring("/lcars/".length());
+            if (url.getQuery()==null) {
+                try {
+                    if ("terrain-data/chichen/satellite.jpg".equals(asset))
+                        return new WebResourceResponse("image/jpeg",null,context.getAssets().open("scene/satellite.jpg"));
+                    if ("xibalba/compact.glb".equals(asset))
+                        return new WebResourceResponse("model/gltf-binary",null,context.getAssets().open("pwa/xibalba/compact.glb"));
+                } catch (IOException ignored) { return null; }
+            }
             // Never pin a future hosted entry point to this build's camera code.
             if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {

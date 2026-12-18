@@ -29,12 +29,20 @@ public class DisplayCheck extends Instrumentation {
     private volatile boolean ready;
 
     private volatile String state;
-    private boolean control;
-    public void onCreate(Bundle args){control=args!=null && "true".equals(args.getString("control"));start();}
+    private boolean control,unrecorded;
+    private DisplaySink sink;
+    public void onCreate(Bundle args){
+        control=args!=null && "true".equals(args.getString("control"));
+        unrecorded=args!=null && "true".equals(args.getString("unrecorded"));
+        start();
+    }
     private void open(){
         Context app=getTargetContext();
-        try{
-            collector.start();
+        collector.start();
+        if(unrecorded){
+            sink=new DisplaySink(new Handler(collector.getLooper()),frames);
+            output=sink.open();
+        }else try{
             encoder=MediaCodec.createEncoderByType("video/avc");
             Log.i(TAG,"Encoder "+encoder.getName());
             MediaFormat format=MediaFormat.createVideoFormat("video/avc",1920,1080);
@@ -120,10 +128,12 @@ public class DisplayCheck extends Instrumentation {
             runOnMainSync(this::open);
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
             if(!ready)throw new IOException("No active tour "+state);
+            if(sink!=null)sink.begin();
             int start=frames.get();long t=System.nanoTime();
             Thread.sleep(30000);
             result.putString("display",state+" frames/s="+(frames.get()-start)*1e9/(System.nanoTime()-t));
-            if(error!=null || frames.get()<=start)throw new IOException("Encoder "+error);
+            if(sink!=null)result.putString("unrecorded",sink.end());
+            if(error!=null || frames.get()<=start)throw new IOException("Display output "+error);
             if(control){
                 CachedFrame sample=new CachedFrame();
                 surface.probe=sample;
@@ -146,6 +156,7 @@ public class DisplayCheck extends Instrumentation {
                 if(display!=null)display.release();
                 if(output!=null)output.release();
             });
+            if(sink!=null)sink.close();
             if(encoder!=null){
                 try{encoder.signalEndOfInputStream();collector.join(3000);}catch(Exception ignored){}
                 encoder.release();
