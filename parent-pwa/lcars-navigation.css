@@ -145,3 +145,22 @@
 #world.projectorScreen .display-panel { backdrop-filter: none !important; }
 #world.projectorScreen .movingPoint,
 #world.projectorScreen .astrolabeMirror { filter: none !important; }
+
+/* Android may advertise touch even when a mouse or air remote is in use. */
+#world.projectorScreen :is(button:not(:disabled), a[href], summary, label):hover {
+  cursor: pointer;
+}
+#world.projectorScreen :is(button:not(:disabled), a[href], summary):hover:not(:focus-visible) {
+  outline: 3px solid #ffcc75;
+  outline-offset: -3px;
+}
+#world.projectorScreen .astrolabeMirror:hover:not(:focus-visible) {
+  outline: none;
+}
+#world.projectorScreen .astrolabeMirror:hover:not(:focus-visible) canvas {
+  outline: 3px solid #ffcc75;
+  outline-offset: -3px;
+}
+#world.projectorScreen #navigationDrawer .tourChoice:hover {
+  background: #524978;
+}

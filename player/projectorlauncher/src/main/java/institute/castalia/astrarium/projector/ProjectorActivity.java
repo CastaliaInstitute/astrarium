@@ -167,6 +167,13 @@ public final class ProjectorActivity extends Activity {
         }
     }
 
+    @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+        int action=event.getActionMasked();
+        if(surface!=null && (action==android.view.MotionEvent.ACTION_HOVER_ENTER ||
+                action==android.view.MotionEvent.ACTION_HOVER_MOVE)) surface.interact();
+        return super.dispatchGenericMotionEvent(event);
+    }
+
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         if(surface!=null && event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN) surface.interact();
         return super.dispatchTouchEvent(event);

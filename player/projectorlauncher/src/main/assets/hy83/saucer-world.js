@@ -4434,6 +4434,16 @@ async function start() {
   if(hasNativeHud){
     for(const event of ["pointerdown","keydown","wheel","focusin","resize"])
       window.addEventListener(event,webControls,true);
+    // Reveal the interactive HUD before the first click in native flight.
+    window.addEventListener("pointermove", event => {
+      if (event.pointerType === "mouse" || event.pointerType === "pen") webControls();
+    }, true);
+    navigationDrawer.addEventListener("pointerover", event => {
+      if (event.buttons || event.pointerType !== "mouse" || !navigationDrawer.open) return;
+      if (document.activeElement?.matches("input,textarea,select,[contenteditable]")) return;
+      const item = event.target.closest("button:enabled,a[href],summary");
+      if (item && item !== document.activeElement) item.focus({preventScroll:true});
+    });
     document.addEventListener("visibilitychange",webControls);
   }
   function submitHud(){
