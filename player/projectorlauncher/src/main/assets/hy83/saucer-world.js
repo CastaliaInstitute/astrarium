@@ -1825,28 +1825,41 @@ async function start() {
           console.warn(error);
         });
       }
-      const model = await landmarkScenery.load(site);
-      if (site.id === "el-castillo") {
-        templeModel = model;
-        weatherTemple(model);
-        restoreSculptures(model);
-        await groundsRequest;
-        if (!chichenGrounds && interior) throw Error("Full site unavailable");
+      // The native approach has its own packed geometry. Prepare the web
+      // scene concurrently for the subsequent scan and underwater controls.
+      const earlyFlight=interior && progress<0 && window.NautilusGL &&
+        typeof window.NautilusGL.seek==="function" && $("world").dataset.loadingSite;
+      async function prepareSite(){
+        const model = await landmarkScenery.load(site);
+        if (site.id === "el-castillo") {
+          templeModel = model;
+          weatherTemple(model);
+          restoreSculptures(model);
+          await groundsRequest;
+          if (!chichenGrounds && interior) throw Error("Full site unavailable");
+        }
+        if (site.id === "el-castillo" && chichenGrounds) {
+          const { createXibalba } = await import("./xibalba/night.js?v=pbr3");
+          xibalba = xibalba || createXibalba(model, chichenGrounds, () => {
+            endLandmarkInspection();
+            dimension.select("reality");
+          }, () => startXibalbaFlight(landmarks.find((l) => l.id === "xibalba"), -arrivalSeconds));
+        }
+        return model;
       }
-      if (site.id === "el-castillo" && chichenGrounds) {
-        const { createXibalba } = await import("./xibalba/night.js?v=pbr3");
-        xibalba = xibalba || createXibalba(model, chichenGrounds, () => {
-          endLandmarkInspection();
-          dimension.select("reality");
-        }, () => startXibalbaFlight(landmarks.find((l) => l.id === "xibalba"), -arrivalSeconds));
-      }
+      const pendingModel=prepareSite();
+      // Yield until the viewer loop and bridge variables are initialized.
+      const model=earlyFlight ? await Promise.resolve(null) : await pendingModel;
       chooseCamera(landmark.id === "atlantis" ? "reality" : "follow");
       domain = "earth";
       const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
       configureCourse(landmark);
-      model.position.copy(landmarkScenery.place(landmark));
-      model.visible = true;
+      function placeModel(scene){
+        scene.position.copy(landmarkScenery.place(landmark));
+        scene.visible=true;
+      }
+      if(model)placeModel(model);
       sealHatch();
       inspectedLandmark = landmark;
       if (interior) {
@@ -1873,6 +1886,14 @@ async function start() {
       if (route.get("swim") === "1" && landmark.id === "atlantis") {
         route.delete("swim");
         startSwim();
+      }
+      if(earlyFlight){
+        const activePass=insideCastillo;
+        const [scene]=await Promise.all([pendingModel,terrainReady]);
+        if(insideCastillo!==activePass)return;
+        placeModel(scene);
+        status.textContent="Drag to orbit. Pinch or scroll to zoom.";
+        return;
       }
       await terrainReady;
       if (inspectedLandmark === landmark) status.textContent = "Drag to orbit. Pinch or scroll to zoom.";
