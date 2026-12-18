@@ -53,9 +53,9 @@ final class Flyover {
           if(kind==3){
             // Intersect the chase camera rays with a sphere in the local
             // east/up/south frame. Use a mesh so trig is per vertex.
-            int i=gl_VertexID/6, v=gl_VertexID%6;
-            vec2 corner=vec2((v==1||v==3||v==4)?1.:0.,(v==2||v==4||v==5)?1.:0.);
-            vec2 screen=(vec2(i%96,i/96)+corner)/vec2(96.,54.)*2.-1.;
+            // 97 pairs per row with a degenerate vertex at either end.
+            int row=gl_VertexID/196, v=clamp(gl_VertexID%196-1,0,193);
+            vec2 screen=vec2(v/2,row+v%2)/vec2(96.,54.)*2.-1.;
             vec3 dir=normalize(basis*vec3(screen*extent,-1.));
             float height=flight.z/6371000.;
             float b=(1.+height)*dir.y, c=height*(2.+height);
@@ -71,6 +71,13 @@ final class Flyover {
             delta.x-=floor(delta.x+.5);
             mapUV=delta*chart.z+.5;
             haze=dir.y+sqrt(c)/(1.+height);
+            // Atmospheric color and transmittance vary slowly across the grid.
+            float thin=smoothstep(18000.,250000.,flight.z);
+            vec3 air=mix(vec3(.64,.81,.94),vec3(.035,.16,.33),thin);
+            vec3 above=mix(air,mix(vec3(.18,.46,.74),vec3(.002,.006,.022),thin),smoothstep(0.,.18,haze));
+            float fog=.43*smoothstep(-.27,0.,haze),skyMix=smoothstep(-.022,.008,haze);
+            rgb=mix(air*fog,above,skyMix);
+            haze=(1.-fog)*(1.-skyMix);
             gl_Position=vec4(screen,1.,1.);
           }else if(kind==0){
             vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
@@ -111,14 +118,15 @@ final class Flyover {
           vec3 sky=span>100000.?vec3(.02,.10,.25):vec3(.16,.47,.79);
           vec3 c;
           if(kind==3){
-            vec3 land=texture(earthMap,uv).rgb;
             float edge=max(abs(mapUV.x-.5),abs(mapUV.y-.5));
-            if(chart.z>0. && edge<.5)
-              land=mix(land,texture(routeMap,mapUV).rgb,1.-smoothstep(.39,.5,edge));
-            float thin=smoothstep(18000.,250000.,flight.z);
-            vec3 air=mix(vec3(.64,.81,.94),vec3(.035,.16,.33),thin);
-            vec3 above=mix(air,mix(vec3(.18,.46,.74),vec3(.002,.006,.022),thin),smoothstep(0.,.18,haze));
-            c=mix(mix(land,air,.43*smoothstep(-.27,0.,haze)),above,smoothstep(-.022,.008,haze));
+            mediump vec3 land;
+            if(chart.z>0. && edge<.39)land=texture(routeMap,mapUV).rgb;
+            else{
+              land=texture(earthMap,uv).rgb;
+              if(chart.z>0. && edge<.5)
+                land=mix(land,texture(routeMap,mapUV).rgb,1.-smoothstep(.39,.5,edge));
+            }
+            c=land*haze+rgb;
           }else if(kind==0){
             c=mix(horizon,sky,smoothstep(.68,1.16,uv.y));
           }else if(kind==1){
@@ -195,6 +203,9 @@ final class Flyover {
         }
         mapX=photo.centerX();mapY=photo.centerY();mapScale=photo.scale();
     }
+    private final float[] vertices=new float[N*N*3];
+    private final byte[] elevations=new byte[N*N*2];
+    private final FloatBuffer mesh=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
     void load(AssetManager assets,String id)throws IOException{
         if(id.equals(region))return;
         heritage=id.startsWith("unesco-");
@@ -205,16 +216,20 @@ final class Flyover {
         photo=false;
         String path=heritage?"scene/unesco/"+id.substring(7):"scene/flyovers/"+id;
         island=id.equals("isla-nublar");
-        FloatBuffer data=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        try(DataInputStream input=new DataInputStream(new BufferedInputStream(assets.open(path+".dem"),65536))){
+        try(DataInputStream input=new DataInputStream(assets.open(path+".dem"))){
             span=input.readInt();
-            for(int j=0;j<N;j++)for(int i=0;i<N;i++){
-                float h=input.readShort()/(island?32f:2f);
-                terrain[j*N+i]=h;
-                data.put(span*(i/256f-.5f)).put(h).put(span*(j/256f-.5f));
-            }
+            input.readFully(elevations);
         }
-        data.flip();glBindBuffer(GL_ARRAY_BUFFER,buffer);glBufferData(GL_ARRAY_BUFFER,N*N*12,data,GL_STATIC_DRAW);
+        float divisor=island?32f:2f;
+        for(int j=0,k=0;j<N;j++)for(int i=0;i<N;i++,k++){
+            float h=((elevations[2*k]<<8)|(elevations[2*k+1]&255))/divisor;
+            terrain[k]=h;
+            vertices[3*k]=span*(i/256f-.5f);
+            vertices[3*k+1]=h;
+            vertices[3*k+2]=span*(j/256f-.5f);
+        }
+        mesh.clear();mesh.put(vertices);mesh.flip();
+        glBindBuffer(GL_ARRAY_BUFFER,buffer);glBufferData(GL_ARRAY_BUFFER,N*N*12,mesh,GL_STATIC_DRAW);
         // Keep the site's texture bindings intact when changing routes.
         glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_2D,texture);
         try(InputStream in=assets.open(path+".jpg")){
@@ -241,11 +256,33 @@ final class Flyover {
         return (1-v)*((1-u)*terrain[index]+u*terrain[index+1])+v*((1-u)*terrain[index+N]+u*terrain[index+N+1]);
     }
     private float altitude;
-    float clearance;
+    float clearance,drawX,drawZ;
+    private Pose previous,current;
+    private static float mix(float a,float b,float t){return a+(b-a)*t;}
+    private static float angle(float a,float b,float t){
+        return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+    }
+    // Follow the last two received fixes at display cadence. Never predict
+    // beyond a fix, interpolate between local origins, or cross a pause.
+    private Pose cruise(Pose p,long now){
+        if(p!=current){previous=current;current=p;}
+        Pose a=previous;
+        if(p.link==null||a==null||a.link==null||!a.id.equals(p.id)||a.lens!=p.lens)return p;
+        long step=p.stamp-a.stamp;
+        if(step<=0||step>180_000_000L)return p;
+        float t=Math.min(1,Math.max(0,(now-p.stamp)/(float)Math.min(step,65_000_000L)));
+        if(t>=1)return p;
+        Link link=new Link(mix(a.link.latitude,p.link.latitude,t),angle(a.link.longitude,p.link.longitude,t),
+            mix(a.link.blend,p.link.blend,t));
+        return new Pose(p.id,mix(a.x,p.x,t),mix(a.y,p.y,t),mix(a.z,p.z,t),angle(a.heading,p.heading,t),
+            0,mix(a.bank,p.bank,t),angle(a.yaw,p.yaw,t),p.pitch,p.zoom,p.lens,p.stamp,link);
+    }
     float draw(Pose p,int w,int h,int shipVao,int shipCount,long now,boolean reset){
+        p=cruise(p,now);
         float delta=Math.max(0,Math.min(.25f,(now-p.stamp)*1e-9f));
         float dx=(float)Math.sin(p.heading),dz=-(float)Math.cos(p.heading);
         float x=p.x+dx*delta*p.speed,z=p.z+dz*delta*p.speed;
+        drawX=x;drawZ=z;
         float floor=height(x,z),ahead=height(x+dx*p.speed*2,z+dz*p.speed*2);
         float target=Math.max(p.y,Math.max(floor,ahead)+(island?8:heritage?24:110));
         altitude=reset?target:Math.max(floor+5,altitude+(target-altitude)*.09f);
@@ -274,7 +311,7 @@ final class Flyover {
             glUniform2f(extentLoc,1/projection[0],1/projection[5]);
             glUniform3f(chartLoc,mapX,mapY,mapScale);
             glDepthMask(false);
-            glBindVertexArray(0);glUniform1i(kindLoc,3);glDrawArrays(GL_TRIANGLES,0,96*54*6);
+            glBindVertexArray(0);glUniform1i(kindLoc,3);glDrawArrays(GL_TRIANGLE_STRIP,0,196*54);
             glDepthMask(true);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         }else glUniform4f(flightLoc,0,0,0,0);
         glBindVertexArray(vao);glUniform1i(kindLoc,1);

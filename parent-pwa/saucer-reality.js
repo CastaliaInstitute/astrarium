@@ -198,7 +198,7 @@ export function createRealityHud(root,hasGrid=()=>false) {
   const [climb,power]=flight.querySelectorAll('strong');
   const horizon=flight.querySelector('[data-level]'), bar=flight.querySelector('i');
   const cardinal=['N','NE','E','SE','S','SW','W','NW'];
-  let nextHud=0,lastOrbit=null;
+  let nextHud=0,lastOrbit=null,compass=null;
   function instruments(s,overhead) {
     if(!panel.dataset.ready)panel.dataset.ready='1';
     if(panel.hidden===enabled)panel.hidden=!enabled;
@@ -238,15 +238,36 @@ export function createRealityHud(root,hasGrid=()=>false) {
       headingText.previousElementSibling.textContent='Heading'
     }
     ctx.clearRect(0,0,400,38);
-    ctx.textAlign='center';
-    for(let d=Math.floor(degrees/5)*5-50;d<=degrees+50;d+=5) {
-      const x=200+(d-degrees)*4, angle=(d+360)%360;
-      const major=angle%15===0;
-      ctx.fillStyle=major?'#e6f8ff':'#89a5b7';
-      ctx.fillRect(x-.6,0,1.2,major?10:5);
-      if(major) {
-        ctx.font=angle%45?'12px system-ui':'bold 14px system-ui';
-        ctx.fillText(angle%45?angle:cardinal[angle/45],x,26);
+    // One north-to-north strip plus margins for wrapping past zero.
+    if(window.NautilusGL){
+      if(!compass){
+        compass=document.createElement('canvas');
+        compass.width=1840;compass.height=38;
+        const ink=compass.getContext('2d');
+        ink.textAlign='center';
+        for(let d=-50;d<=410;d+=5){
+          const angle=(d+360)%360,x=200+d*4,major=angle%15===0;
+          ink.fillStyle=major?'#e6f8ff':'#89a5b7';
+          ink.fillRect(x-.6,0,1.2,major?10:5);
+          if(major){
+            ink.font=angle%45?'12px system-ui':'bold 14px system-ui';
+            ink.fillText(angle%45?angle:cardinal[angle/45],x,26);
+          }
+        }
+      }
+      ctx.drawImage(compass,Math.round(((degrees%360+360)%360)*4),0,400,38,0,0,400,38);
+      ctx.textAlign='center';
+    }else{
+      ctx.textAlign='center';
+      for(let d=Math.floor(degrees/5)*5-50;d<=degrees+50;d+=5) {
+        const x=200+(d-degrees)*4, angle=(d+360)%360;
+        const major=angle%15===0;
+        ctx.fillStyle=major?'#e6f8ff':'#89a5b7';
+        ctx.fillRect(x-.6,0,1.2,major?10:5);
+        if(major) {
+          ctx.font=angle%45?'12px system-ui':'bold 14px system-ui';
+          ctx.fillText(angle%45?angle:cardinal[angle/45],x,26);
+        }
       }
     }
     ctx.fillStyle='#61e8ff';

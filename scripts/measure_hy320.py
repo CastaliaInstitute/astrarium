@@ -4,7 +4,6 @@ import json
 import math
 import statistics
 import subprocess
-import time
 
 PACKAGE = 'institute.castalia.astrarium.projector'
 MAX_NS = 2**63-1
@@ -29,7 +28,10 @@ def report(stamps,period):
         raise ValueError('At least two fresh presentation timestamps required')
     gaps=sorted((b-a)/1e6 for a,b in zip(frames,frames[1:]))
     seconds=(frames[-1]-frames[0])/1e9
-    return dict(presentations=len(frames),span_seconds=seconds,
+    import bisect
+    windows=[(bisect.bisect_left(frames,t+5_000_000_000)-i)/5
+             for i,t in enumerate(frames) if frames[-1]-t>=5_000_000_000]
+    return dict(worst_5s_fps=min(windows,default=None),presentations=len(frames),span_seconds=seconds,
                 fps=len(gaps)/seconds,refresh_hz=1e9/period,
                 median_ms=statistics.median(gaps),p95_ms=gaps[math.ceil(.95*len(gaps))-1],
                 max_ms=gaps[-1],over_50ms=sum(x>50 for x in gaps))
@@ -42,28 +44,33 @@ def main():
     def device(cmd):
         return subprocess.check_output(['adb','-s',args.device,'shell',cmd],text=True,timeout=8)
     def foreground():
-        return any('mResumedActivity' in line and PACKAGE+'/' in line
+        return any(line.strip().startswith(('mResumedActivity', 'topResumedActivity', 'ResumedActivity:')) and PACKAGE+'/' in line
                    for line in device('dumpsys activity activities').splitlines())
     if not foreground():
         raise SystemExit('Reality View is not foreground. Display left unchanged.')
     candidates=[s for s in device('dumpsys SurfaceFlinger --list').splitlines()
-                if s.startswith('SurfaceView - '+PACKAGE+'/') and 'Activity#' in s]
+                if (s.startswith('SurfaceView - '+PACKAGE+'/') and 'Activity#' in s)
+                or (s.startswith('SurfaceView['+PACKAGE+'/') and '](BLAST)#' in s)]
     if len(candidates)!=1:
         raise SystemExit('No unique Reality View surface')
     import shlex
     command='dumpsys SurfaceFlinger --latency '+shlex.quote(candidates[0])
-    period,initial=samples(device(command))
-    cutoff=max(initial,default=0)
     fresh=set()
-    start=time.monotonic()
-    while time.monotonic()-start<args.seconds:
-        time.sleep(1)
-        refresh,window=samples(device(command))
-        if refresh!=period or not window or not foreground():
+    # Poll on-device so Wi-Fi delays cannot overflow the presentation ring.
+    command=f'{command}; for i in $(seq 1 {args.seconds}); do sleep 1; echo SAMPLE; {command}; done'
+    data=subprocess.check_output(['adb','-s',args.device,'shell',command],text=True,timeout=args.seconds*2+12)
+    initial,*blocks=data.split('SAMPLE')
+    period,history=samples(initial)
+    cutoff=max(history,default=0)
+    for block in blocks:
+        refresh,window=samples(block)
+        if refresh!=period or not window:
             raise SystemExit('Display changed or viewer closed, measurement incomplete')
         if len(window)>=126 and min(window)>max(fresh,default=cutoff):
             raise SystemExit('Presentation history overflowed during a poll')
         fresh.update(t for t in window if t>cutoff)
+    if not foreground():
+        raise SystemExit('Reality View left foreground')
     result=report(fresh,period)
     if result['span_seconds'] < args.seconds*.9:
         raise SystemExit('Insufficient fresh presentations across the measurement interval')

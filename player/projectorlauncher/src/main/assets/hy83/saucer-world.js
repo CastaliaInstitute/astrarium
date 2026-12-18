@@ -3933,7 +3933,20 @@ async function start() {
     pauseButton.textContent="Pause";
     navigationDrawer.open=false;
     localStorage.setItem("atlas.heritage.position",String(i));
-    startTerrainTour(stop,landing);
+    if(landing){
+      // Continue in the existing chase camera. The completed leg already
+      // established the vehicle configuration and the destination patch.
+      flyover={...stop,island:false,radius:stop.span*.15};
+      latitude=(stop.latitude-flyover.radius/111195)*radians;
+      longitude=stop.longitude*radians;
+      homeSite={type:"earth",name:stop.name,latitude:latitude/radians,longitude:stop.longitude};
+      anchor.copy(globePoint(latitude,longitude));outward.copy(anchor);
+      east.copy(eastAt(longitude));south.crossVectors(east,anchor).negate();
+      forward.copy(east).negate();
+      altitude=stop.altitude;speed=stop.speed;bank=pitch=vertical=0;
+      $("terrainTourTitle").textContent=stop.name;
+      nextDisplay=0;
+    }else startTerrainTour(stop);
   }
   function flyLeg(now,elapsed){
     const r=leg,rate=autoWarp?r.rate:1;
@@ -4012,8 +4025,8 @@ async function start() {
       else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
     }
   }
-  function startTerrainTour(stop,landing=false) {
-    if (!landing && transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
+  function startTerrainTour(stop) {
+    if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = "earth";
     atlasTarget=atlasNormal=null;
@@ -4805,7 +4818,13 @@ async function start() {
       z:(flyover.latitude*radians-latitude)*earthRadius,
       heading:Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south))};
   }
+  let heldDrawer=false;
   function nativeFlyover(now,dt){
+    // Keep the native surface displaying the held pose while the remote
+    // interacts with LCARS. Avoid resubmitting identical poses and HUD text.
+    const hold=flyover.heritage && !transit.active && displays.some(d=>d.open);
+    if(hold && heldDrawer){heritageStart=now;return}
+    heldDrawer=hold;
     if(flyover.heritage&&advanceHeritage(now))return;
     const paused=transit.active || (flyover.heritage && (heritagePause||displays.some(d=>d.open)));
     if(!paused){

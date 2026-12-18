@@ -24,7 +24,8 @@ final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
     private volatile Packet packet;
     private final HeritageTour heritage=new HeritageTour(getContext().getAssets());
-    @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();}
+    private final java.util.concurrent.ExecutorService analysis=java.util.concurrent.Executors.newSingleThreadExecutor();
+    @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();analysis.shutdown();}
     private volatile Flyover.Pose flight;
     private volatile String drawnRoute="";
     private volatile float flownAltitude,clearance;
@@ -523,7 +524,7 @@ final class RealitySurface extends GLSurfaceView {
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
             sceneLoaded=false;
-            flyover=null;shipVao=0;caveProgram=0;drawnRoute="";
+            sampleBuffer=0;sampleFence=0;flyover=null;shipVao=0;caveProgram=0;drawnRoute="";
             ready=false;
         }
         private boolean sceneLoaded;
@@ -840,17 +841,55 @@ final class RealitySurface extends GLSurfaceView {
         }
         // Sample only two small patches of native terrain beside the hull.
         // Never capture the HUD, the device screen or other applications.
-        private final ByteBuffer pixels=direct(128*128*4);
-        String inspectRelief(){
+        private static final int PATCH_BYTES=128*128*4;
+        private int sampleBuffer;
+        private long sampleFence;
+        private String sampleId,sampleEvidence;
+        private void captureRelief(String id,String evidence){
+            if(sampleBuffer==0){
+                int[] names=new int[1];
+                glGenBuffers(1,names,0);sampleBuffer=names[0];
+                glBindBuffer(GL_PIXEL_PACK_BUFFER,sampleBuffer);
+                glBufferData(GL_PIXEL_PACK_BUFFER,2*PATCH_BYTES,null,GL_STREAM_READ);
+            }else glBindBuffer(GL_PIXEL_PACK_BUFFER,sampleBuffer);
+            for(int side=0;side<2;side++){
+                glReadPixels(width*(side==0?3:7)/10-64,height/2-64,128,128,GL_RGBA,GL_UNSIGNED_BYTE,side*PATCH_BYTES);
+            }
+            glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
+            sampleId=id;sampleEvidence=evidence;
+            sampleFence=glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0);
+        }
+        private void collectRelief(){
+            int status=glClientWaitSync(sampleFence,0,0);
+            if(status==GL_TIMEOUT_EXPIRED)return;
+            glDeleteSync(sampleFence);sampleFence=0;
+            if(status==GL_WAIT_FAILED){Log.w("RealityGL","Sample fence failed");return;}
+            glBindBuffer(GL_PIXEL_PACK_BUFFER,sampleBuffer);
+            ByteBuffer mapped=(ByteBuffer)glMapBufferRange(GL_PIXEL_PACK_BUFFER,0,2*PATCH_BYTES,GL_MAP_READ_BIT);
+            byte[] pixels=new byte[2*PATCH_BYTES];
+            if(mapped!=null)mapped.get(pixels);
+            boolean valid=mapped!=null && glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
+            if(!valid){Log.w("RealityGL","Sample mapping failed");return;}
+            String id=sampleId,evidence=sampleEvidence;
+            analysis.execute(()->{
+                String summary=inspectRelief(pixels);
+                try(FileOutputStream out=getContext().openFileOutput("heritage-flights.csv",Context.MODE_APPEND);
+                    FileOutputStream screen=getContext().openFileOutput("heritage-metrics.csv",Context.MODE_APPEND)){
+                    out.write(evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    screen.write((id+","+summary+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }catch(IOException failure){Log.w("RealityGL","Flight log",failure);}
+            });
+        }
+        String inspectRelief(byte[] pixels){
             long sum=0,squared=0;
             int dark=0,bright=0,edges=0;
             for(int side=0;side<2;side++){
-                pixels.clear();
-                glReadPixels(width*(side==0?3:7)/10-64,height/2-64,128,128,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+                int base=side*PATCH_BYTES;
                 int last=0;
                 for(int i=0;i<128*128;i++){
-                    int value=((pixels.get(i*4)&255)*77+(pixels.get(i*4+1)&255)*150+
-                            (pixels.get(i*4+2)&255)*29)>>8;
+                    int value=((pixels[base+i*4]&255)*77+(pixels[base+i*4+1]&255)*150+
+                            (pixels[base+i*4+2]&255)*29)>>8;
                     sum+=value;squared+=value*value;
                     if(value<15)dark++;if(value>245)bright++;
                     if((i&127)!=0&&Math.abs(value-last)>12)edges++;
@@ -892,25 +931,18 @@ final class RealitySurface extends GLSurfaceView {
             long now=System.nanoTime();
             flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,now,change);
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
-            if(!inTransit && !sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
+            if(sampleFence==0 && !inTransit && !sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
                 sampled=true;
-                String pixelsSummary=inspectRelief();
                 String evidence=pose.id()+","+((now-flightStart)/1_000_000)+","+(renderedFrames-flightBase)+","+
                     (movingFrames-changeBase)+","+width+","+height+","+(flyover.photo?"imagery":"relief")+"\n";
-                post(()->{
-                    try(FileOutputStream out=getContext().openFileOutput("heritage-flights.csv",Context.MODE_APPEND)){
-                        out.write(evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                        try(FileOutputStream screen=getContext().openFileOutput("heritage-metrics.csv",Context.MODE_APPEND)){
-                            screen.write((pose.id()+","+pixelsSummary+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                        }
-                    }catch(IOException failure){Log.w("RealityGL","Flight log",failure);}
-                });
+                captureRelief(pose.id(),evidence);
             }
             clearance=flyover.clearance;
-            recordFrame(now,pose.x(),flownAltitude,pose.z());
+            recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
         }
         @Override public void onDrawFrame(GL10 gl){
 
+            if(sampleFence!=0)collectRelief();
             Flyover.Pose routePose=flight;
             if(routePose!=null && width>0 && height>0){renderFlight(routePose);return;}
             Packet batch=packet;

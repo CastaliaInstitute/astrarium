@@ -384,7 +384,9 @@ for(const [station,details] of Object.entries(stations)){
   }
   mirror.onclick=()=>{
     drawer.open=!drawer.open
-    if(drawer.open)close.focus({preventScroll:true})
+    // LCARS assigns projector focus once the panel contents are ready.
+    if(drawer.open && !(window.NautilusGL && (station==='flight'||station==='navigation')))
+      close.focus({preventScroll:true})
   }
   close.onclick=()=>{
     drawer.open=false
@@ -477,7 +479,9 @@ for(const [station,details] of Object.entries(stations)){
   })
   selector.onchange=refresh
   dialog.onclick=e=>{if(e.target===dialog||enlarged.contains(e.target))dialog.close()}
-  drawer.addEventListener('toggle',refresh)
+  if(!window.NautilusGL)drawer.addEventListener('toggle',refresh)
   refresh()
-  setInterval(refresh,window.NautilusGL ? 1000 : 500)
+  // Spread canvas uploads across the second on low-memory projectors.
+  if(window.NautilusGL)setTimeout(()=>setInterval(refresh,1000),Object.keys(stations).indexOf(station)*250)
+  else setInterval(refresh,500)
 }

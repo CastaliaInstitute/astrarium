@@ -117,7 +117,14 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     remaining++
     try{consume(await json(path));if(!panel.hidden) search()}
     catch(e){console.error(e);warn(name)}
-    finally {remaining--;tryLink()}
+    finally {
+      remaining--;tryLink()
+      if(!remaining && window.NautilusGL && !navigation.open){
+        const prepare=()=>{if(!navigation.open && !query.value)search()}
+        if(window.requestIdleCallback)window.requestIdleCallback(prepare,{timeout:1500})
+        else setTimeout(prepare,120)
+      }
+    }
   }
   catalog('./named-stars.json','Stars',data=>{
     for(const s of data.stars) if(s.distanceLy>0) sky.star(add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'}))
@@ -188,8 +195,13 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     if(!initializing && !item.battleURL) remember(placeKey(item))
     return arrival
   }
+  let shownQuery=null,shownCount=-1
   function search(){
     const q=clean(query.value.trim()).replace(/\bgettysberg\b/g,'gettysburg')
+    // Reuse the buttons on reopen, including their focus and scroll targets.
+    if(q===shownQuery && shownCount===entries.length && results.childNodes.length)return
+    shownQuery=q
+    shownCount=entries.length
     const hits=!q?[nublar,lunar,gettysburg,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
       entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
         .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
