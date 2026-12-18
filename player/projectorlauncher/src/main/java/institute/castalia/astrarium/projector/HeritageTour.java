@@ -136,6 +136,11 @@ final class HeritageTour {
     boolean hasPlates(){return plates;}
     int size(){return route.length();}
     String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
+    SurveyLeg.Patch patch(String key){
+        JSONObject site=properties.get(key);
+        return new SurveyLeg.Patch(key,Math.toRadians(site.optDouble("latitude")),
+            Math.toRadians(site.optDouble("longitude")),site.optDouble("span"));
+    }
     float entryAltitude(String key){
         JSONObject site=properties.get(key);
         return site==null?0:(float)site.optDouble("orbitAltitude",site.optDouble("altitude",0));

@@ -27,6 +27,7 @@ final class RealitySurface extends GLSurfaceView {
     private final java.util.concurrent.ExecutorService analysis=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();analysis.shutdown();}
     private volatile Flyover.Pose flight;
+    private volatile SurveyLeg leg;
     private volatile String drawnRoute="";
     private volatile float flownAltitude,clearance;
     // The SurfaceView retains the last buffer while the WebView handles
@@ -40,6 +41,7 @@ final class RealitySurface extends GLSurfaceView {
         setRenderMode(RENDERMODE_CONTINUOUSLY);
     }
     private void endFlyover(){
+        leg=null;
         holdStart=0;
         if(flight!=null){heritage.request("");flight=null;ready=false;drawnRoute="";}
     }
@@ -70,7 +72,11 @@ final class RealitySurface extends GLSurfaceView {
         interactUntil=System.nanoTime()+3_000_000_000L;
         revealControls();
     }
-    @Override public void onPause(){interact();super.onPause();}
+    @Override public void onPause(){
+        SurveyLeg path=leg;
+        if(path!=null)path.pause(System.nanoTime());
+        interact();super.onPause();
+    }
 
     private static final class Packet {
         final long stamp=System.nanoTime();
@@ -100,13 +106,19 @@ final class RealitySurface extends GLSurfaceView {
                 Math.abs(lat)<83&&Math.abs(lon)<=180&&metres>0)heritage.prepare(from,to,lat,lon,metres);
         }
         @JavascriptInterface public String navigationChart(String key){return heritage.chart(key);}
-        @JavascriptInterface public void enroute(String key,float x,float z,float alt,float heading,
-                float latitude,float longitude,float blend,float facing,float bank,float zoom,int lens){
-            if(!heritage.has(key)||!Float.isFinite(x+z+alt+heading+latitude+longitude+blend+facing+bank+zoom))return;
-            heritage.request(key);
-            flight=new Flyover.Pose(key,x,alt,z,heading,0,bank,facing,0,zoom,lens,System.nanoTime(),
-                new Flyover.Link(latitude,longitude,blend));
+        @JavascriptInterface public void beginLeg(String from,String to,double lat,double lon,
+                double start,double finishLat,double finish,double heading,double bank,double yaw){
+            if(!heritage.has(from)||!heritage.has(to)||!Double.isFinite(lat+lon+start+finishLat+finish+heading+bank+yaw))return;
+            leg=new SurveyLeg(heritage.patch(from),heritage.patch(to),lat,lon,start,finishLat,finish,heading,bank,yaw,System.nanoTime());
+        }
+        @JavascriptInterface public String legState(double rate,float zoom,int lens){
+            SurveyLeg path=leg;
+            if(path==null||!Double.isFinite(rate)||rate<0||!Float.isFinite(zoom))return "";
+            long now=System.nanoTime();
+            path.controls(now,rate,zoom,lens);
             resumeSurvey();
+            SurveyLeg.Fix fix=path.sample(now);
+            return fix.u()+"|"+fix.fraction()+"|"+fix.lat()+"|"+fix.lon()+"|"+fix.altitude()+"|"+fix.heading()+"|"+stats;
         }
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
@@ -114,7 +126,7 @@ final class RealitySurface extends GLSurfaceView {
             if(flight==null){revealControls();packet=null;ready=false;}
             heritage.request(id);
             flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null);
-            resumeSurvey();
+            leg=null;resumeSurvey();
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
         }
@@ -218,7 +230,7 @@ final class RealitySurface extends GLSurfaceView {
         int indoor, indoorVP, indoorEye, indoorKind;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
-        int program, boundTerrain, terrainType, shipVao, shipCount;
+        int program, boundTerrain, terrainType, shipVao, shipCount, shipIndexType;
         void drawTerrain(Part part,boolean distant){
             if(boundTerrain!=part.array){
                 glBindVertexArray(part.array);
@@ -742,22 +754,22 @@ final class RealitySurface extends GLSurfaceView {
             int vertices=src.getInt(),count=src.getInt(),ranges=src.getInt();
             src.position(12+ranges*28);
             int indexSize=vertices<=65535?2:4;
-            // Convert the ship to the same position/normal/color layout as the site.
-            ByteBuffer vb=direct(vertices*36);
-            for(int i=0;i<vertices;i++){
-                int off=src.position()+i*16;
-                vb.putFloat(src.getFloat(off));vb.putFloat(src.getFloat(off+4));vb.putFloat(src.getFloat(off+8));
-                vb.putFloat(0);vb.putFloat(1);vb.putFloat(0);
-                for(int j=0;j<3;j++)vb.putFloat((raw[off+12+j]&255)/255f);
-            }
-            vb.flip();ByteBuffer ib=direct(count*4);
-            int offset=src.position()+vertices*16;
-            for(int i=0;i<count;i++)ib.putInt(indexSize==2?src.getShort(offset+i*2)&65535:src.getInt(offset+i*4));
-            ib.flip();int[] ids=new int[2],va=new int[1];glGenVertexArrays(1,va,0);shipVao=va[0];
+            // The bundled hull already contains float XYZ and normalized
+            // RGBA8. Both ship shaders derive surface normals per fragment.
+            // Upload packed buffers directly instead of expanding each field.
+            int vertexBytes=vertices*16,indexBytes=count*indexSize;
+            if(vertices<=0||count<=0||src.remaining()!=vertexBytes+indexBytes)
+                throw new IOException("Invalid ship buffer lengths");
+            ByteBuffer vb=direct(vertexBytes),ib=direct(indexBytes);
+            vb.put(raw,src.position(),vertexBytes).flip();
+            ib.put(raw,src.position()+vertexBytes,indexBytes).flip();
+            int[] ids=new int[2],va=new int[1];glGenVertexArrays(1,va,0);shipVao=va[0];
             glBindVertexArray(shipVao);glGenBuffers(2,ids,0);
-            glBindBuffer(GL_ARRAY_BUFFER,ids[0]);glBufferData(GL_ARRAY_BUFFER,vertices*36,vb,GL_STATIC_DRAW);
-            for(int i=0;i<3;i++){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12);}
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,count*4,ib,GL_STATIC_DRAW);
+            glBindBuffer(GL_ARRAY_BUFFER,ids[0]);glBufferData(GL_ARRAY_BUFFER,vertexBytes,vb,GL_STATIC_DRAW);
+            glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,false,16,0);
+            glEnableVertexAttribArray(2);glVertexAttribPointer(2,3,GL_UNSIGNED_BYTE,true,16,12);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,indexBytes,ib,GL_STATIC_DRAW);
+            shipIndexType=indexSize==2?GL_UNSIGNED_SHORT:GL_UNSIGNED_INT;
             shipCount=count;glBindVertexArray(0);
         }
         @Override public void onSurfaceChanged(GL10 gl,int w,int h){
@@ -931,6 +943,16 @@ final class RealitySurface extends GLSurfaceView {
         private boolean sampled,inTransit;
         private Flyover flyover;
         private void renderFlight(Flyover.Pose pose){
+            long now=pace();
+            final boolean cold=flyover==null;
+            SurveyLeg path=leg;
+            if(path!=null){
+                SurveyLeg.Fix q=path.sample(now);
+                if(!q.key().equals(drawnRoute))heritage.request(q.key());
+                pose=new Flyover.Pose(q.key(),(float)q.x(),(float)q.altitude(),(float)q.z(),(float)q.heading(),0,
+                    (float)q.bank(),(float)q.yaw(),0,q.zoom(),q.lens(),now,
+                    new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()));
+            }
             boolean change=!pose.id().equals(drawnRoute);
             try{
                 if(flyover==null)flyover=new Flyover();
@@ -942,7 +964,7 @@ final class RealitySurface extends GLSurfaceView {
                 flyover.entryAltitude=heritage.entryAltitude(pose.id());
                 flyover.structureHeight=heritage.modelHeight(pose.id());
                 Log.i("RealityGL","Native flyover "+pose.id());
-                ready=false;drawnRoute=pose.id();due=0;
+                ready=false;drawnRoute=pose.id();
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
             }
             HeritageTour.MapPhoto map=heritage.takeMap();
@@ -964,9 +986,12 @@ final class RealitySurface extends GLSurfaceView {
                 if(photo.id().equals(pose.id()))flyover.replace(photo.bitmap());
                 photo.bitmap().recycle();
             }
-            pace();
-            long now=System.nanoTime();
-            flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,now,change);
+            if(cold){
+                long initialized=System.nanoTime();
+                Log.i("RealityGL","Flight assets ready in "+((initialized-now)/1_000_000)+" ms");
+                now=initialized;due=now+FRAME_NS;
+            }
+            flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,shipIndexType,now,change);
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(sampleFence==0 && !inTransit && !sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
                 sampled=true;
@@ -1047,7 +1072,7 @@ final class RealitySurface extends GLSurfaceView {
             model[8]=rx*s;model[9]=0;model[10]=rz*s;
             model[12]=sx;model[13]=sy;model[14]=sz;
             glUniformMatrix4fv(uModel,1,false,model,0);glUniform1i(uKind,8);
-            glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
+            glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,shipIndexType,0);
             if(batch.subsurface){
                 drawCenote(q[12],ex,ey,ez);
                 glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);

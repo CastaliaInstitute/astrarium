@@ -3895,7 +3895,6 @@ async function start() {
     return {...item,heritage:true,id:"unesco-"+item.id,heading:270,radius,speed:radius*.225,
       altitude:item.orbitAltitude??item.altitude,throttle:50,time:"2026-06-21T12:00"};
   }
-  const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a));
   function routeTo(stop){
     const a=globePoint(latitude,longitude);
     const b=globePoint((stop.latitude-stop.radius/111195)*radians,stop.longitude*radians);
@@ -3916,7 +3915,7 @@ async function start() {
     }
     const seconds=Math.max(1,length/180);
     const rate=Math.max(1,Math.round(seconds/clamp(4+Math.log10(1+distance/100),6,12)));
-    return {point,height,distance,seconds,rate,stop,u:0,heading:nativePosition().heading,bank,yaw:cameraYaw};
+    return {point,initial,distance,seconds,rate,stop,u:0};
   }
   function prepareRoute(stop){
     const route=routeTo(stop),[lat,lon]=route.point(.5);
@@ -3931,6 +3930,9 @@ async function start() {
       navigationDrawer.open=false;
       if(i!==prepared)prepareRoute(stop);
       leg={...routeTo(stop),i};
+      glLayer.beginLeg(flyover.id,stop.id,latitude,longitude,leg.initial,
+        (stop.latitude-stop.radius/111195)*radians,stop.altitude,nativePosition().heading,bank,cameraYaw);
+      nextDisplay=0;
       $('scienceReadout').site=stop;
       heritageStart=performance.now();
       heritagePause=false;
@@ -3963,35 +3965,39 @@ async function start() {
     }else startTerrainTour(stop);
     $('scienceReadout').site=stop;
   }
-  function flyLeg(now,elapsed){
+  function flyLeg(now,held){
     const r=leg,rate=autoWarp?r.rate:1;
-    r.u=Math.min(1,r.u+elapsed*.001*rate/r.seconds);
-    if(r.u===1){enterStop(r.i,r.stop,true);return false}
-    const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-    const u=r.u,p=smooth(u),rise=smooth(u/.23),fall=smooth((1-u)/.23);
-    const mix=rise*fall;
-    [latitude,longitude]=r.point(p);
-    const [lat,lon]=r.point(Math.min(1,p+.00001)),dl=lon-longitude;
-    const course=Math.atan2(Math.sin(dl)*Math.cos(lat),Math.cos(latitude)*Math.sin(lat)-Math.sin(latitude)*Math.cos(lat)*Math.cos(dl));
-    const launch=r.heading+shortest(course-r.heading)*rise;
-    const heading=launch+shortest(-Math.PI/2-launch)*(1-fall);
+    const scale=held?0:rate/r.seconds;
+    const lens=realitySelected?2:cameraView==="cockpit"?1:0;
+    if(now<nextDisplay && r.scale===scale && r.zoom===cameraZoom && r.lens===lens &&
+       (1-r.u)>.2*scale)return true;
+    r.scale=scale;r.zoom=cameraZoom;r.lens=lens;
+    const state=glLayer.legState(scale,cameraZoom,lens);
+    if(!state){
+      // The native scene may have been released while Android was suspended.
+      // Resume the same geographic path from the last instrument position.
+      const route=routeTo(r.stop);
+      leg={...route,i:r.i};
+      glLayer.beginLeg(flyover.id,r.stop.id,latitude,longitude,altitude,
+        (r.stop.latitude-r.stop.radius/111195)*radians,r.stop.altitude,nativePosition().heading,bank,cameraYaw);
+      return true;
+    }
+    const fields=state.split("|");
+    const [u,p,lat,lon,height,heading]=fields.slice(0,6).map(Number);
+    r.u=u;
+    if(u>=1){enterStop(r.i,r.stop,true);return false}
+    latitude=lat;longitude=lon;altitude=height;
     outward.copy(globePoint(latitude,longitude));
     forward.crossVectors(outward,eastAt(longitude)).normalize().applyAxisAngle(outward,heading-Math.PI);
-    altitude=r.height(p);
-    const patch=u<.5?flyover:r.stop;
-    const x=shortest(longitude-patch.longitude*radians)*earthRadius*Math.cos(patch.latitude*radians);
-    const z=(patch.latitude*radians-latitude)*earthRadius;
-    const blend=Math.max(mix,smooth(Math.min(p,1-p)*r.distance/(.34*patch.span)));
-    glLayer.enroute(patch.id,x,z,altitude,heading,latitude,longitude,blend,
-      r.yaw*(1-rise)-1.31*mix,r.bank*(1-rise),cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
-    if(now>=nextDisplay){
+    if(fields[6]&&renderStats.textContent!==fields[6])renderStats.textContent=fields[6];
+    if(now>=nextDisplay || held){
       nextDisplay=now+125;
       webMap.navigation={latitude:latitude/radians,longitude:longitude/radians,heading,
         earthTarget:r.stop,chart:"path"+flyover.id+r.stop.id,stamp:now};
       const km=(1-p)*r.distance/1000;
       flightReadout("Approach held",km.toFixed(1)+" km to "+r.stop.name+" · Close to resume");
       atlas?.update("En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate});
-      reality.instruments({phase:heritagePause?"Holding":"Flight",navigation:r.stop.name,speed:elapsed?6*u*(1-u)*r.distance/r.seconds:0,height:altitude,heading});
+      reality.instruments({phase:held?"Holding":"Flight",navigation:r.stop.name,speed:held?0:6*u*(1-u)*r.distance/r.seconds,height:altitude,heading});
       $("latitude").value=(latitude/radians).toFixed(5);
       $("longitude").value=(longitude/radians).toFixed(5);
     }
@@ -4037,14 +4043,17 @@ async function start() {
     prevButton.disabled=!!leg||heritageIndex===0;
     nextButton.disabled=!!leg||heritageIndex===propertyCount-1;
     const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
-    if(leg){heritageStart=now;return flyLeg(now,elapsed)}
+    if(leg){heritageStart=now;return flyLeg(now,blocked||heritagePause)}
     heritageElapsed+=elapsed;
     if(heritageElapsed>900&&prepared<0&&heritageIndex+1<propertyCount){
       prepared=heritageIndex+1;prepareRoute(readStop(prepared));
     }
     heritageStart=now;
     if(!blocked&&!heritagePause&&!circling&&heritageElapsed>=12000){
-      if(heritageIndex+1<propertyCount)propertyAt(heritageIndex+1);
+      if(heritageIndex+1<propertyCount){
+        propertyAt(heritageIndex+1);
+        if(leg)return flyLeg(now,false);
+      }
       else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
     }
   }

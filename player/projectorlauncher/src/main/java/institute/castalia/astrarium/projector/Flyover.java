@@ -204,7 +204,7 @@ final class Flyover {
         glGenVertexArrays(1,ids,0);vao=ids[0];glBindVertexArray(vao);
         glGenBuffers(2,ids,0);buffer=ids[0];glBindBuffer(GL_ARRAY_BUFFER,buffer);
         glVertexAttribPointer(0,3,GL_FLOAT,false,12,0);glEnableVertexAttribArray(0);
-        IntBuffer ix=ByteBuffer.allocateDirect((N-1)*(2*N+2)*8).order(ByteOrder.nativeOrder()).asIntBuffer();
+        IntBuffer ix=IntBuffer.allocate((N-1)*(2*N+2)*2);
         for(int j=0;j<N-1;j++){
             if(j!=0)ix.put(j*N);
             for(int i=0;i<N;i++)ix.put(j*N+i).put((j+1)*N+i);
@@ -222,7 +222,9 @@ final class Flyover {
             if(j!=size-2)ix.put(b+N-1);
         }
         localCount=ix.position()-count;ix.flip();
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,ix.remaining()*4,ix,GL_STATIC_DRAW);
+        IntBuffer packed=ByteBuffer.allocateDirect(ix.remaining()*4).order(ByteOrder.nativeOrder()).asIntBuffer();
+        packed.put(ix.array(),0,ix.remaining()).flip();
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,packed.remaining()*4,packed,GL_STATIC_DRAW);
         glBindVertexArray(0);glGenTextures(1,ids,0);texture=ids[0];
     }
     private int chartTexture(int unit,Bitmap bitmap,boolean wrap){
@@ -306,28 +308,7 @@ final class Flyover {
     }
     private float altitude;
     float clearance,drawX,drawZ,orbitRadius;
-    private Pose previous,current;
-    private static float mix(float a,float b,float t){return a+(b-a)*t;}
-    private static float angle(float a,float b,float t){
-        return a+(float)Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
-    }
-    // Follow the last two received fixes at display cadence. Never predict
-    // beyond a fix, interpolate between local origins, or cross a pause.
-    private Pose cruise(Pose p,long now){
-        if(p!=current){previous=current;current=p;}
-        Pose a=previous;
-        if(p.link==null||a==null||a.link==null||!a.id.equals(p.id)||a.lens!=p.lens)return p;
-        long step=p.stamp-a.stamp;
-        if(step<=0||step>180_000_000L)return p;
-        float t=Math.min(1,Math.max(0,(now-p.stamp)/(float)Math.min(step,65_000_000L)));
-        if(t>=1)return p;
-        Link link=new Link(mix(a.link.latitude,p.link.latitude,t),angle(a.link.longitude,p.link.longitude,t),
-            mix(a.link.blend,p.link.blend,t));
-        return new Pose(p.id,mix(a.x,p.x,t),mix(a.y,p.y,t),mix(a.z,p.z,t),angle(a.heading,p.heading,t),
-            0,mix(a.bank,p.bank,t),angle(a.yaw,p.yaw,t),p.pitch,p.zoom,p.lens,p.stamp,link);
-    }
-    float draw(Pose p,int w,int h,int shipVao,int shipCount,long now,boolean reset){
-        p=cruise(p,now);
+    float draw(Pose p,int w,int h,int shipVao,int shipCount,int shipIndexType,long now,boolean reset){
         float delta=Math.max(0,Math.min(.25f,(now-p.stamp)*1e-9f));
         float dx=(float)Math.sin(p.heading),dz=-(float)Math.cos(p.heading);
         float x=p.x+dx*delta*p.speed,z=p.z+dz*delta*p.speed;
@@ -401,7 +382,7 @@ final class Flyover {
             Matrix.rotateM(model,0,90-p.heading*57.29578f,0,1,0);
             Matrix.rotateM(model,0,p.bank*57.29578f,1,0,0);
             glUniformMatrix4fv(modelLoc,1,false,model,0);glUniform1i(kindLoc,2);
-            glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
+            glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,shipIndexType,0);
             glBindVertexArray(0);
         }
         return altitude;
