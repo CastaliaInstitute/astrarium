@@ -11,7 +11,7 @@ const layers=[
 const live={}
 let ready
 export function satelliteLayers(){
-  return ready??=load()
+  return ready || (ready=load())
 }
 async function load(){
   const base=await new T.TextureLoader().loadAsync(new URL('../terrain-data/chichen/satellite.jpg',import.meta.url).href)

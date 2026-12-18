@@ -2,7 +2,7 @@ import {restoreSculptures} from './xibalba/sculptures.js?v=masonry2'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=masonry2'
 import {weatherTemple} from './xibalba/surfaces.js?v=masonry2'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=masonry2'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=hy83'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -1427,7 +1427,7 @@ async function start() {
     if(pass.section){
       setFae('')
       if(scanVolume)scanVolume.visible=false
-      drawSection??=createSection()
+      if(drawSection==null) drawSection=createSection()
       const afterJaguar=pass.distance===templeEnd
       const choice=afterJaguar?'oldest':'section'
       if(siteMenu.value!==choice&&document.activeElement!==siteMenu)siteMenu.value=choice
@@ -1624,7 +1624,7 @@ async function start() {
       }
       if(site.id==='el-castillo'&&chichenGrounds){
         const {createXibalba}=await import('./xibalba/night.js?v=masonry2')
-        xibalba ??= createXibalba(model,chichenGrounds,()=>{
+        xibalba = xibalba || createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
         },()=>startXibalbaFlight(landmarks.find(l=>l.id==='xibalba'),-arrivalSeconds))
@@ -2236,7 +2236,7 @@ async function start() {
 
   async function prepareTrench(revision) {
     if (trench) return true;
-    trenchLoading ??= loadChallengerDeep().finally(() => { trenchLoading = null; });
+    if(trenchLoading==null) trenchLoading = loadChallengerDeep().finally(() => { trenchLoading = null; });
     const survey = await trenchLoading;
     if (revision !== launchSiteRevision) return false;
     trench = survey;
