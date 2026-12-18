@@ -4069,6 +4069,27 @@ async function start() {
         updateLandingGear(domain==='earth' && !isFlying && medium==='air');
       }}
   });
+  const renderStats=document.createElement('span')
+  renderStats.id='renderStats'
+  renderStats.title='3D render resolution and frames per second'
+  renderStats.style.cssText='position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);background:#061525da;color:#a8efdf;border-radius:7px;padding:4px 8px;font:600 clamp(10px,1vw,15px)/1.3 monospace;pointer-events:none;white-space:nowrap'
+  $('world').append(renderStats)
+  let sampleStart=0,drawn=0
+  document.addEventListener('visibilitychange',()=>{sampleStart=drawn=0})
+  function recordFrame(){
+    const stamp=performance.now()
+    if(!sampleStart){
+      sampleStart=stamp
+      renderStats.textContent=canvas.width+'×'+canvas.height+' · — FPS'
+      return
+    }
+    drawn++
+    const elapsed=stamp-sampleStart
+    if(elapsed<1000)return
+    renderStats.textContent=canvas.width+'×'+canvas.height+' · '+(drawn*1000/elapsed).toFixed(1)+' FPS'
+    drawn=0
+    sampleStart=stamp
+  }
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
     if (bodyActive) dimension.control.hidden = true;
@@ -4081,6 +4102,7 @@ async function start() {
     if (paintings.active) {
       last=now;
       paintings.step(dt);
+      recordFrame();
       return;
     }
     pollHotas();
@@ -4169,6 +4191,7 @@ async function start() {
       trenchExteriorCamera = null;
       inspector.update(camera, 'body');
       renderer.render(scene, camera);
+      recordFrame();
       if (now >= nextDisplay) {
         nextDisplay = now + 100;
         bodyMode.updateControls();
@@ -4387,6 +4410,7 @@ async function start() {
       renderer.render(viewScene,displayCamera)
       viewScene.fog=previous
     }else renderer.render(viewScene, displayCamera);
+    recordFrame();
     const faeView=insideCastillo?.destination?'':nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){
       lastFae=faeView;
