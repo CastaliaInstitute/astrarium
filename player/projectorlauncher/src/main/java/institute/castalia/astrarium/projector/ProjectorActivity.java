@@ -158,6 +158,13 @@ public final class ProjectorActivity extends Activity {
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
         if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
         int code=event.getKeyCode();
+        if(code==KeyEvent.KEYCODE_BACK || code==KeyEvent.KEYCODE_MENU){
+            if(event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()){
+                if(code==KeyEvent.KEYCODE_MENU)showSettings();
+                else onBackPressed();
+            }
+            return true;
+        }
         boolean up=code==KeyEvent.KEYCODE_DPAD_UP || code==KeyEvent.KEYCODE_PAGE_UP;
         boolean down=code==KeyEvent.KEYCODE_DPAD_DOWN || code==KeyEvent.KEYCODE_PAGE_DOWN;
         if(up || down){
@@ -404,7 +411,40 @@ public final class ProjectorActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        showSettings();
+        // Keep the running WebView and its camera. Android Back dismisses
+        // one layer, even when a painting covers an open navigation drawer.
+        web.evaluateJavascript("""
+            (()=>{
+              const find=s=>document.querySelector(s);
+              const dialog=find('dialog[open]');
+              if(dialog){
+                if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+                return;
+              }
+              if(document.fullscreenElement){document.exitFullscreen();return;}
+              const art=find('#world.paintingFlight #paintingHelm button');
+              if(art){
+                art.click();
+                const drawer=find('#navigationDrawer');
+                if(drawer)drawer.open=true;
+                const item=document.activeElement;
+                if(item?.closest('.artGrid'))item.scrollIntoView({block:'nearest'});
+                return;
+              }
+              if(find('#pilotBar.expanded')){find('#pilotToggle')?.click();return;}
+              const focused=document.activeElement;
+              const drawer=focused?.closest('.ship-display[open]') || find('.ship-display[open]');
+              if(drawer){
+                drawer.open=false;
+                drawer.querySelector('summary')?.focus({preventScroll:true});
+                return;
+              }
+              const ship=find('#xib-flight:not([hidden]) #xib-ship');
+              if(ship){ship.click();return;}
+              (focused || document.body).dispatchEvent(new KeyboardEvent('keydown',
+                {key:'Escape',code:'Escape',bubbles:true,cancelable:true}));
+            })()
+            """,null);
     }
 
     @Override
