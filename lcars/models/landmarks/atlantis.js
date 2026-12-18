@@ -8,7 +8,7 @@ import { islandMesh, cityLevel, surveyMaterial } from './great-meteor.js'
 export function buildAtlantis() {
   const city = new T.Group()
   city.name = 'Atlantis'
-  const stone = new T.MeshStandardMaterial({color:0xffe6be})
+  const stone = new T.MeshStandardMaterial({color:0xfff9ea})
   dressMasonry(stone)
   const basalt = new T.MeshStandardMaterial({color:0x285067})
   basalt.side = T.DoubleSide
