@@ -1,3 +1,4 @@
+import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=pbr3'
@@ -1664,6 +1665,7 @@ async function start() {
   }
 
   async function inspectLandmark(landmark,requestedProgress) {
+    if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress));
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
     const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
       chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:98-arrivalSeconds,cenote:lakeStart,dive:passageLength}
@@ -1827,6 +1829,7 @@ async function start() {
   }
 
   function activateEarth(lat, lon, bearing = 180) {
+    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing));
     endLandmarkInspection();
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
@@ -1853,7 +1856,7 @@ async function start() {
     updateLandingGear(medium === 'air' && floor >= 0);
     rebase();
     sync();
-    return loadDetail(latitude, longitude);
+    return transit.track(loadDetail(latitude, longitude));
   }
 
   function spaceTarget() {
@@ -2269,6 +2272,7 @@ async function start() {
   }
 
   async function startReefDive() {
+    if (transit.available) return transit.go('Hanauma Bay',()=>startReefDive());
     cancelLocationRequest();
     const revision = launchSiteRevision;
     $('locationStatus').textContent = 'Loading Hanauma Bay seafloor…';
@@ -2305,6 +2309,7 @@ async function start() {
   $('hanaumaDive').onclick = startReefDive;
 
   async function startChallengerDive(atBottom = false) {
+    if (transit.available) return transit.go('Challenger Deep',()=>startChallengerDive(atBottom));
     cancelLocationRequest();
     const revision = launchSiteRevision;
     $('locationStatus').textContent = 'Loading Challenger Deep multibeam survey…';
@@ -2381,6 +2386,7 @@ async function start() {
   $('challengerDive').onclick = () => startChallengerDive();
 
   function startRossSeaDive(arrivedFromTransit = false) {
+    if (transit.available) return transit.go('Ross Sea',()=>startRossSeaDive(arrivedFromTransit));
     if (!rossSquid) {
       rossSquid = createColossalSquid();
       earth.add(rossSquid.group);
@@ -3592,6 +3598,7 @@ async function start() {
   }
 
   function startTerrainTour(stop) {
+    if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = 'earth';
     activateEarth(stop.latitude, stop.longitude, stop.heading);
@@ -3937,7 +3944,11 @@ async function start() {
     starDirection:item=>galacticPosition(item).sub(sunPosition).setLength(1e6),
     solarSystem,earth,landmarks,globe:planetBodies[solarPlanets.findIndex(p=>p.id==='earth')+1],
     planets:solarPlanets.map((p,i)=>({...p,mesh:planetBodies[i+1]})),galaxies,route,canvas,camera,
-    visit(item){
+    visit: function visit(item){
+      if (transit.available) {
+        navigationDrawer.open=false;
+        return transit.go(item.name,()=>visit(item));
+      }
       if(bodyActive)closeBody()
       cancelLocationRequest()
       displays.forEach(d=>{
@@ -3984,14 +3995,13 @@ async function start() {
         if(landmark?.interior||landmark?.id==='atlantis'){
           dimension.select(!landmark.interior&&item.dimension==='fae'?'fae':'reality')
           $('landmarkChoice').value=landmark.id
-          inspectLandmark(landmark)
-          return
+          return inspectLandmark(landmark);
         }
         const approach=landmark ? Math.max(180,(landmark.height||80)*1.7) : item.model ? 23 : 80
         activateEarth((landmark?.latitude??item.latitude)-approach/111195,landmark?.longitude??item.longitude,0)
         reality.chase()
         if(item.model)cameraYaw=.97
-        if(landmark)landmarkScenery.load(landmark).then(model=>{
+        if(landmark)transit.track(landmarkScenery.load(landmark)).then(model=>{
           model.position.copy(landmarkScenery.place(landmark))
           model.visible=true
         }).catch(()=>{$('atlasWarning').textContent='Landmark model unavailable.'})
@@ -4130,6 +4140,7 @@ async function start() {
       canvas.style.opacity=glVisible?'0':''
       sampleStart=drawn=0
     }
+    if(status) transit.frame(true);
     if(status && renderStats.textContent!==status)renderStats.textContent=status
     return glVisible||glSent
   }
@@ -4141,6 +4152,7 @@ async function start() {
   let sampleStart=0,drawn=0
   document.addEventListener('visibilitychange',()=>{sampleStart=drawn=0})
   function recordFrame(){
+    transit.frame();
     const stamp=performance.now()
     if(!sampleStart){
       sampleStart=stamp
@@ -4290,7 +4302,9 @@ async function start() {
         $('terrainImageryCredit').hidden = streamed.photos === 0;
       }
     }
-    const tourWarmingUp = !historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12);
+    const awaitingTerrain = !historic && tourReadyAt && transit.active &&
+      transit.terrain(streamed.tiles >= 12 && Number.isFinite(streamed.sample(latitude,longitude)));
+    const tourWarmingUp = awaitingTerrain || (!historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12));
     if (!projectionMode && !tourWarmingUp) {
       if (touchThrottle) {
         const power = $('power');
@@ -4453,7 +4467,7 @@ async function start() {
     atlas.update(insideCastillo ? "Tour" : state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden, tourSite);
     }
     camera.updateMatrixWorld();
-    const displayCamera = trenchExteriorCamera ?? camera;
+    const displayCamera = transit.camera(trenchExteriorCamera ?? camera);
     inspector.update(displayCamera, layer);
     const showExteriorCabin = !(projectorGPU && insideCastillo) && !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
     if (showExteriorCabin) {

@@ -1,3 +1,4 @@
+import { transit } from './saucer-transit.js?v=1';
 import { restoreSculptures } from "./xibalba/sculptures.js?v=pbr3";
 import { createScan, bubbles } from "./xibalba/scan.js?v=journey1";
 import { createSection } from "./xibalba/section.js?v=pbr3";
@@ -1823,6 +1824,7 @@ async function start() {
   }
   let inspectionId=0;
   async function inspectLandmark(landmark, requestedProgress) {
+    if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress));
     const request=++inspectionId;
     let earlyPass=null;
     const chapter = route.get("landmark") === "xibalba" ? route.get("stop") : null;
@@ -1990,7 +1992,16 @@ async function start() {
       refreshCredits();
     };
     $("visitLandmark").disabled = $("plotLandmark").disabled = false;
-    $("visitLandmark").onclick = () => inspectLandmark(refreshCredits());
+    $("visitLandmark").onclick = async () => {
+      const landmark = refreshCredits();
+      if (landmark.id !== "xibalba" || !window.NautilusGL) return inspectLandmark(landmark);
+      // Use the same native approach as a direct Xibalba launch.
+      nublarView = false;
+      if (nublarTerrain) nublarTerrain.visible = false;
+      $("world").dataset.loadingSite = "true";
+      try { await inspectLandmark(landmark); }
+      finally { delete $("world").dataset.loadingSite; }
+    };
     $("plotLandmark").onclick = () => {
       endLandmarkInspection();
       configureCourse(refreshCredits());
@@ -2043,6 +2054,7 @@ async function start() {
     $("locationStatus").textContent = "";
   }
   function activateEarth(lat, lon, bearing2 = 180) {
+    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2));
     endLandmarkInspection();
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
@@ -2069,7 +2081,7 @@ async function start() {
     updateLandingGear(medium === "air" && floor >= 0);
     rebase();
     sync();
-    return loadDetail(latitude, longitude);
+    return transit.track(loadDetail(latitude, longitude));
   }
   function spaceTarget() {
     if (course.type !== "earth") return courseTarget;
@@ -2455,6 +2467,7 @@ async function start() {
     diveNavigation = { course: course2, progress, phase };
   }
   async function startReefDive() {
+    if (transit.available) return transit.go('Hanauma Bay',()=>startReefDive());
     cancelLocationRequest();
     const revision = launchSiteRevision;
     $("locationStatus").textContent = "Loading Hanauma Bay seafloor\u2026";
@@ -2489,6 +2502,7 @@ async function start() {
   }
   $("hanaumaDive").onclick = startReefDive;
   async function startChallengerDive(atBottom = false) {
+    if (transit.available) return transit.go('Challenger Deep',()=>startChallengerDive(atBottom));
     cancelLocationRequest();
     const revision = launchSiteRevision;
     $("locationStatus").textContent = "Loading Challenger Deep multibeam survey\u2026";
@@ -2564,6 +2578,7 @@ async function start() {
   }
   $("challengerDive").onclick = () => startChallengerDive();
   function startRossSeaDive(arrivedFromTransit = false) {
+    if (transit.available) return transit.go('Ross Sea',()=>startRossSeaDive(arrivedFromTransit));
     if (!rossSquid) {
       rossSquid = createColossalSquid();
       earth.add(rossSquid.group);
@@ -3790,6 +3805,7 @@ async function start() {
     drawCabinCamera();
   }
   function startTerrainTour(stop) {
+    if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = "earth";
     activateEarth(stop.latitude, stop.longitude, stop.heading);
@@ -4149,7 +4165,11 @@ async function start() {
     route,
     canvas,
     camera,
-    visit(item) {
+    visit: function visit(item){
+      if (transit.available) {
+        navigationDrawer.open=false;
+        return transit.go(item.name,()=>visit(item));
+      }
       if (bodyActive) closeBody();
       cancelLocationRequest();
       displays.forEach((d) => {
@@ -4199,14 +4219,13 @@ async function start() {
         if ((landmark == null ? void 0 : landmark.interior) || (landmark == null ? void 0 : landmark.id) === "atlantis") {
           dimension.select(!landmark.interior && item.dimension === "fae" ? "fae" : "reality");
           $("landmarkChoice").value = landmark.id;
-          inspectLandmark(landmark);
-          return;
+          return inspectLandmark(landmark);
         }
         const approach = landmark ? Math.max(180, (landmark.height || 80) * 1.7) : item.model ? 23 : 80;
         activateEarth(((landmark == null ? void 0 : landmark.latitude) ?? item.latitude) - approach / 111195, (landmark == null ? void 0 : landmark.longitude) ?? item.longitude, 0);
         reality.chase();
         if (item.model) cameraYaw = 0.97;
-        if (landmark) landmarkScenery.load(landmark).then((model) => {
+        if (landmark) transit.track(landmarkScenery.load(landmark)).then((model) => {
           model.position.copy(landmarkScenery.place(landmark));
           model.visible = true;
         }).catch(() => {
@@ -4388,6 +4407,7 @@ async function start() {
       }
       sampleStart = drawn = 0;
     }
+    if(status) transit.frame(true);
     if (status && !nativeFlight && renderStats.textContent !== status) renderStats.textContent = status;
     return glVisible || glSent;
   }
@@ -4401,6 +4421,7 @@ async function start() {
     sampleStart = drawn = 0;
   });
   function recordFrame() {
+    transit.frame();
     revealWebFrame();
     const stamp = performance.now();
     if (!sampleStart) {
@@ -4440,14 +4461,16 @@ async function start() {
     }, true);
     navigationDrawer.addEventListener("pointerover", event => {
       if (event.buttons || event.pointerType !== "mouse" || !navigationDrawer.open) return;
-      if (document.activeElement?.matches("input,textarea,select,[contenteditable]")) return;
+      // Find autofocuses its search field. Let the remote target a hovered result.
+      const pointingAtResult = document.activeElement?.id === "atlasQuery" && event.target.closest("#atlasHits button");
+      if (!pointingAtResult && document.activeElement?.matches("input,textarea,select,[contenteditable]")) return;
       const item = event.target.closest("button:enabled,a[href],summary");
       if (item && item !== document.activeElement) item.focus({preventScroll:true});
     });
     document.addEventListener("visibilitychange",webControls);
   }
   function submitHud(){
-    if(!hasNativeHud || performance.now()<controlUntil || !glVisible || !insideCastillo ||
+    if(transit.active || !hasNativeHud || performance.now()<controlUntil || !glVisible || !insideCastillo ||
         !insideCastillo.destination || insideCastillo.distance>=templeEnd-.22 || insideCastillo.section ||
         document.hidden || innerWidth<720 || innerWidth/innerHeight<1.5 ||
         document.querySelector('dialog[open],.ship-display[open],#pilotBar.expanded,.astrolabeMirror[data-source="usb"]'))return false;
@@ -4649,7 +4672,9 @@ async function start() {
         $("terrainImageryCredit").hidden = streamed.photos === 0;
       }
     }
-    const tourWarmingUp = !historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12);
+    const awaitingTerrain = !historic && tourReadyAt && transit.active &&
+      transit.terrain(streamed.tiles >= 12 && Number.isFinite(streamed.sample(latitude,longitude)));
+    const tourWarmingUp = awaitingTerrain || (!historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12));
     if (!projectionMode && !tourWarmingUp) {
       if (touchThrottle) {
         const power = $("power");
@@ -4847,7 +4872,7 @@ async function start() {
       atlas.update(insideCastillo ? "Tour" : state, !!atlasTarget && realitySelected && !$("sceneDock").hidden, tourSite);
     }
     camera.updateMatrixWorld();
-    const displayCamera = trenchExteriorCamera ?? camera;
+    const displayCamera = transit.camera(trenchExteriorCamera ?? camera);
     inspector.update(displayCamera, layer);
     const showExteriorCabin = !(projectorGPU && insideCastillo) && !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
     if (showExteriorCabin) {
