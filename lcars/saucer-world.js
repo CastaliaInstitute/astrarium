@@ -2,7 +2,7 @@ import {restoreSculptures} from './xibalba/sculptures.js?v=masonry2'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=masonry2'
 import {weatherTemple} from './xibalba/surfaces.js?v=masonry2'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=hy83'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=holtun1'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -36,7 +36,7 @@ import { createStreamTerrain } from './saucer-stream-terrain.js?v=511-atlantis';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
-import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
+import { bindPilotVoice, parsePilotSpeech, normalizeSpeech } from './saucer-voice.js?v=pilot1';
 import { landmarks } from './saucer-landmark-catalog.js?v=cenotegate1';
 import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
@@ -1590,11 +1590,11 @@ async function start() {
     sync();
   }
 
-  async function inspectLandmark(landmark) {
+  async function inspectLandmark(landmark,requestedProgress) {
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
     const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
-      chac:templeEnd-4.2,osario:97-arrivalSeconds,shaft:100-arrivalSeconds,cenote:lakeStart,dive:passageLength}
-    const progress=insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:
+      chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:100-arrivalSeconds,cenote:lakeStart,dive:passageLength}
+    const progress=requestedProgress ?? insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:
       Object.hasOwn(initial,chapter)?initial[chapter]:-arrivalSeconds)
     route.delete('stop')
     leaveCastillo();
@@ -3550,9 +3550,41 @@ async function start() {
   if (!projectionMode) {
     updateTouchPilot();
     $('touchFlight').hidden = false;
+    const bar=$('pilotBar'), mic=$('pilotMic'), input=$('pilotText'), reply=$('pilotReply')
+    const listen=$('pilotListen'), voiceStatus=$('pilotVoiceStatus')
+    let clearReply
+    function report(message){
+      clearTimeout(clearReply)
+      reply.textContent=message
+      if(mic.getAttribute('aria-pressed')!=='true')clearReply=setTimeout(()=>reply.textContent='',6500)
+    }
     const cancelVoice = bindPilotVoice({
-      button: $('pilotListen'), status: $('pilotVoiceStatus'), onActivity: cues.setListening, onCommand: runVoiceCommand
+      button: $('pilotListen'), status: $('pilotVoiceStatus'), onActivity(active){
+        cues.setListening(active)
+        mic.setAttribute('aria-pressed',String(active))
+        mic.setAttribute('aria-label',active?'Cancel listening':'Listen for a command')
+      }, onCommand: runVoiceCommand
     });
+    mic.disabled=listen.disabled
+    mic.title=mic.disabled?voiceStatus.textContent:'Speak one flight command'
+    if(mic.disabled)input.placeholder='Type a command'
+    mic.onclick=()=>listen.click()
+    new MutationObserver(()=>report(voiceStatus.textContent)).observe(voiceStatus,{childList:true})
+    bar.onsubmit=event=>{
+      event.preventDefault()
+      const phrase=input.value.trim()
+      if(!phrase)return
+      cancelVoice?.()
+      const command=parsePilotSpeech(phrase)
+      const result=runVoiceCommand(command)
+      if(command){input.value='';input.blur()}
+      else input.select()
+      queueMicrotask(()=>report(result))
+    }
+    new ResizeObserver(([entry])=>{
+      bar.style.setProperty('--dockHeight',entry.target.offsetHeight+'px')
+    }).observe($('sceneDock'))
+    bar.hidden=new URLSearchParams(location.search).has('display')
     for (const panel of [$('flightDrawer'), $('voiceControls')]) {
       panel.addEventListener('toggle', () => { if (!panel.open) cancelVoice?.(); });
     }
@@ -3571,6 +3603,17 @@ async function start() {
       return 'Command not recognized.';
     }
     const { action, value, destination } = command;
+    if(action==='holtun'){
+      if(insideCastillo?.destination){
+        siteMenu.value='129'
+        siteMenu.onchange()
+      }else{
+        const site=landmarks.find(l=>l.id==='xibalba')
+        if(!site)return 'Holtún is unavailable.'
+        inspectLandmark(site,128-arrivalSeconds)
+      }
+      return 'Approaching Holtún.'
+    }
     const canSteer = domain === 'space' || driving || isFlying;
     const maneuver = {
       left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1]

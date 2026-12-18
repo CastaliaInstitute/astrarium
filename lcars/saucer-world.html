@@ -240,6 +240,17 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]) > :not(#xib-flight,#xib-bar,#xib-settings){display:none!important}
 #warpDrawer .display-panel:has(#xib-flight:not([hidden])) :is(#meteorDimension,#warpClock,#warpDrive){display:none!important}
 #warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]){height:auto;min-height:0;width:min(370px,94vw)}
+</style><style>#pilotBar:not([hidden]){position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--dockHeight,0px) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:4px;width:min(390px,54vw);border:1px solid #729ebd80;background:#061524f5;border-radius:26px;color:#eafaff}
+#pilotBar input{flex:1;min-width:0;color:inherit;background:transparent;font:16px system-ui;border:0;padding:6px 10px}
+#pilotBar input::placeholder{color:#bdcfdd}
+#pilotBar button{display:grid;place-items:center;border:none;border-radius:50%;width:38px;height:38px;min-height:0;padding:0;background:#ffbd83;color:#081326;font:700 22px system-ui;cursor:pointer}
+#pilotBar #pilotMic{background:#254760;color:#b2ffef}
+#pilotBar #pilotMic[aria-pressed=true]{background:#ff766f;color:#071525}
+#pilotBar #pilotMic:disabled{opacity:.5;cursor:help}
+#pilotReply:not(:empty){position:absolute;bottom:calc(100% + 5px);left:0;right:0;padding:6px 10px;border-radius:12px;background:#061524ed;color:#b2ffef;font:13px/1.4 system-ui;overflow-wrap:anywhere}
+#world:has(.ship-display[open]) #pilotBar{display:none}
+@media(max-width:600px){#pilotBar:not([hidden]){width: min(90vw,360px)}}
+@media(max-height:500px){#pilotBar:not([hidden]){top:calc(var(--display-top) + 35px);bottom:auto;width:42vw}#pilotReply:not(:empty){top:105%;bottom:auto}}
 </style></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
@@ -763,6 +774,14 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <small>Inspired by Plato’s Republic, Books II–IV and VII. Castalia gives everyone access to education and a choice of occupation.</small>
   </form>
 </dialog>
+<form id="pilotBar" hidden aria-label="Nautilus commands">
+  <input id="pilotText" type="text" maxlength="140" autocomplete="off" aria-label="Flight command" placeholder="Try “show map”" enterkeyhint="send">
+  <button type="button" id="pilotMic" disabled aria-pressed="false" aria-label="Listen for a command">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg>
+  </button>
+  <button type="submit" aria-label="Send command">↑</button>
+  <output id="pilotReply" role="status"></output>
+</form>
 <section id="sceneDock" aria-label="Current scene" hidden>
  <div id="cityBar" hidden>
    <select id="cityPlace" aria-label="Explore Atlantis">
@@ -828,5 +847,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=hy83"></script>
+<script type="module" src="./saucer-world.js?v=pilot1"></script>
 </body></html>

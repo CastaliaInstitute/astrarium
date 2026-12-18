@@ -143,6 +143,15 @@ const keys=[
   [118,null,[-2070,220,208]],
   [125,null,[-2568,76,34]],
   [129,'4 · Holtún · west (approx.)',[westPool[0],34,westPool[1]]],
+  // Keep the spline vertical from above the canopy to just above the water.
+  [129.6,null,[westPool[0],18,westPool[1]]],
+  [130,'Holtún · descend through the rim',[westPool[0],6,westPool[1]]],
+  [130.6,null,[westPool[0],-9,westPool[1]]],
+  [131,'Holtún · water chamber',[westPool[0],-17,westPool[1]]],
+  [131.4,null,[westPool[0],-9,westPool[1]]],
+  [132,null,[westPool[0],6,westPool[1]]],
+  [132.4,null,[westPool[0],20,westPool[1]]],
+  [132.7,null,[westPool[0],38,westPool[1]]],
   [133,null,[-2564,82,-88]],
   [140,null,[-2056,195,-258]],
   [154,null,[-471,154,-203]],
@@ -167,6 +176,7 @@ export function siteApproach(angle,entry){
   // Slow the guided pass inside the shaft while preserving the public stop values.
   function rate(remaining){
     const t=arrivalSeconds-remaining
+    if(t>=128&&t<=133.5)return .16
     if(t>=98.5&&t<=104.5)return .19
     if(t>94&&t<106)return .39
     return 1
@@ -175,12 +185,13 @@ export function siteApproach(angle,entry){
     const t=arrivalSeconds-remaining
     const pos=at(t),delta=at(t+.05).sub(at(t-.05))
     const speed=delta.length()/(Math.min(.05,t)+Math.min(.05,remaining))
-    const shaft=T.MathUtils.smoothstep(t,97,98.5)*(1-T.MathUtils.smoothstep(t,104.5,105.34))
+    const holtun=T.MathUtils.smoothstep(t,128,129)*(1-T.MathUtils.smoothstep(t,132.7,133.5))
+    const shaft=holtun||T.MathUtils.smoothstep(t,97,98.5)*(1-T.MathUtils.smoothstep(t,104.5,105.34))
     const direction=delta.normalize()
     // A vertical tangent has no compass heading. Back out nose down and
     // turn gradually during the ascent rather than flipping at the bottom.
     const through=T.MathUtils.smoothstep(t,102,104.5)
-    const heading=T.MathUtils.lerp(-1.69,.28,through)
+    const heading=holtun?T.MathUtils.lerp(2.04,1.04,T.MathUtils.smoothstep(t,131,132.7)):T.MathUtils.lerp(-1.69,.28,through)
     let yaw=Math.atan2(-direction.z,direction.x)
     let pitch=Math.asin(T.MathUtils.clamp(direction.y,-1,1))
     if(shaft>0){
@@ -209,7 +220,7 @@ export function siteApproach(angle,entry){
     }
     const index=stops.findLastIndex(stop=>stop[0]<=t)
     const phase=t>=98.5&&t<100?'El Osario · summit shaft':t>102.25&&t<104.6?'El Osario · return to daylight':t>17&&t<39?'Flying east to Xkanjuyum':t>46&&t<68?'Returning to the plaza':
-      t>104&&t<126?'Flying west to Holtún':t>133&&t<157?'Returning to the ball court':stops[index][1]
+      t>131.15&&t<=133?'Holtún · returning to daylight':t>104&&t<126?'Flying west to Holtún':t>133&&t<157?'Returning to the ball court':stops[index][1]
     return {pos,eye,target,aim:shaft===1?target.clone():at(t+.5),yaw,pitch,speed:speed*rate(remaining),phase,index,shaft}
   }
   return {pose,stops,rate}
