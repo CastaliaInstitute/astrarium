@@ -1559,6 +1559,26 @@ async function start() {
     };
     $("xib-ship").onclick = endLandmarkInspection;
   }
+  // A chapter can fall between packed samples. Reconstruct the same
+  // 60 Hz approach grid once, using only the route speed (no geometry).
+  let approachGrid;
+  function alignApproach(distance){
+    if(!approachGrid){
+      approachGrid=[-arrivalSeconds];
+      for(let d=-arrivalSeconds;d<0;){
+        d=Math.min(0,d+approachPath.rate(-d)/60);
+        approachGrid.push(d);
+      }
+    }
+    let lo=0,hi=approachGrid.length-1;
+    while(hi-lo>1){
+      const mid=(lo+hi)>>>1;
+      if(approachGrid[mid]<=distance)lo=mid;
+      else hi=mid;
+    }
+    const base=approachGrid[lo];
+    return {base,fraction:(distance-base)/approachPath.rate(-base)};
+  }
   function drawCastillo(dt) {
     const pass = insideCastillo;
     if (!pass) return;
@@ -1574,6 +1594,10 @@ async function start() {
         if(pass.clock && pass.clock.shown===d){
           d=pass.clock.base;
           left+=pass.clock.fraction;
+        }else if(d<0 && d>-arrivalSeconds){
+          const aligned=alignApproach(d);
+          d=aligned.base;
+          left+=aligned.fraction;
         }
         while(left>=1/60 && d<templeEnd){
           if(d<0){
