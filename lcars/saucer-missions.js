@@ -1,4 +1,3 @@
-import { requested, copyButton, remember } from './mission-links.js?v=1';
 import { createCoursePicker, resolveCourse } from './saucer-destinations.js?v=311';
 import { landmarks } from './saucer-landmark-catalog.js?v=311';
 import { createMissionMusic } from './saucer-mission-music.js?v=305';
@@ -78,21 +77,9 @@ export function bindMissions({ setCourse, stopTheme }) {
   const trackLink = get('missionTrackSource');
   const missions = new Map(starterMissions.map(mission => [mission.id, mission]));
   let library;
-  const share=copyButton(()=>choice.value);
-  load.after(share);
-  const scope=document.createElement('small');
-  share.after(scope);
-  let pending=requested && !/^(art|place)-/.test(requested) ? requested : '';
-  choice.addEventListener('change',()=>{
-    pending='';
-    status.textContent='';
-    load.disabled=share.disabled=false;
-    remember(choice.value);
-  });
 
   function previewSelection() {
     const mission = missions.get(choice.value);
-    scope.textContent=mission && !mission.episode ? 'Link works in this browser only.' : '';
     preview.textContent = [mission.target?.name ?? mission.destination, mission.track?.name].filter(Boolean).join(' • ');
     episodeLink.hidden = !mission.episode;
     if (mission.episode) episodeLink.href = mission.episode;
@@ -100,20 +87,6 @@ export function bindMissions({ setCourse, stopTheme }) {
     if (mission.track?.source) trackLink.href = mission.track.source;
   }
 
-  async function openLinked(id) {
-    const mission=missions.get(id);
-    pending='';
-    choice.value=id;
-    previewSelection();
-    try {
-      const target=mission.target ?? (mission.planet && await resolveCourse(new URLSearchParams({course:'solar',destination:mission.planet})));
-      if(choice.value!==id)return;
-      if(target)setCourse(target);
-      status.textContent=mission.name+(target?' · Course set for '+target.name:' · Selected');
-    } catch {
-      status.textContent='This mission’s destination is unavailable.';
-    }
-  }
   function render(selection) {
     const episodes = document.createElement('optgroup');
     const saved = document.createElement('optgroup');
@@ -125,18 +98,9 @@ export function bindMissions({ setCourse, stopTheme }) {
     choice.replaceChildren(episodes);
     if (saved.children.length) choice.append(saved);
     if (missions.has(selection)) choice.value = selection;
-    load.disabled=share.disabled=false;
     previewSelection();
-    if(pending && missions.has(pending)) void openLinked(pending);
-    else if(pending) {
-      choice.selectedIndex=-1;
-      preview.textContent='';
-      episodeLink.hidden=trackLink.hidden=true;
-      load.disabled=share.disabled=true;
-    }
   }
   choice.addEventListener('change', previewSelection);
-  if(pending) window.dispatchEvent(new Event('open-missions'));
   render();
 
   function updateMusicFields() {
@@ -155,10 +119,6 @@ export function bindMissions({ setCourse, stopTheme }) {
       const saved = await transact(await library, 'readonly', store => store.getAll());
       for (const mission of saved) missions.set(mission.id, mission);
       render(choice.value);
-      if(pending) {
-        status.textContent='Mission unavailable. Saved missions only open in the browser where they were created.';
-        pending='';
-      }
       saveButton.disabled = false;
     } catch {
       library = null;
@@ -192,9 +152,7 @@ export function bindMissions({ setCourse, stopTheme }) {
     try {
       await transact(await library, 'readwrite', store => store.put(mission));
       missions.set(mission.id, mission);
-      pending='';
       render(mission.id);
-      remember(mission.id);
       message.textContent = 'Saved ' + name + ' on this device.';
       get('missionForm').reset();
       get('missionRegion').dispatchEvent(new Event('change'));
@@ -217,7 +175,6 @@ export function bindMissions({ setCourse, stopTheme }) {
   load.onclick = async () => {
     const mission = missions.get(choice.value);
     if (!mission) return;
-    remember(choice.value);
     stopTheme();
     load.disabled = true;
     try {

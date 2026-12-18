@@ -30,6 +30,7 @@ export function watchProjectedFlight(receive) {
   poll();
 }
 export const cameraViews = {
+  reality: 'Astrarium Reality View',
   cockpit: 'Cockpit',
   follow: 'Follow',
   front: 'Front window',
@@ -44,10 +45,10 @@ const windowViews = {
   starboard: [[-.16, .89, .56], [-.16, .86, 1.25]]
 };
 
-export function bindCameraViews(select, initial, apply, views = cameraViews) {
-  for (const [key, label] of Object.entries(views)) select.add(new Option(label, key));
+export function bindCameraViews(select, initial, apply) {
+  for (const [key, label] of Object.entries(cameraViews)) select.add(new Option(label, key));
   function choose(view) {
-    if (!Object.hasOwn(views, view)) return;
+    if (!Object.hasOwn(cameraViews, view)) return;
     select.value = view;
     apply(view);
   }

@@ -25,7 +25,7 @@ const bodies = {
   Mercury: { radiusKm: 2439.7, texture: 'mercury.jpg', color: 0x9a8a78 },
   Venus: { radiusKm: 6051.8, texture: 'venus.jpg', color: 0xc58d50 },
   Earth: { radiusKm: 6371.0, texture: 'earth.jpg', color: 0x3b77b8 },
-  Moon: { radiusKm: 1737.4, texture: 'moon.jpg', color: 0xaaa9a1 },
+  Moon: { radiusKm: 1737.4, texture: 'moon.png', color: 0xaaa9a1 },
   Mars: { radiusKm: 3389.5, texture: 'mars.jpg', color: 0xc45d37 },
   Jupiter: { radiusKm: 69911, texture: 'jupiter-cassini.webp', color: 0xc69a69 },
   Io: { radiusKm: 1821.6, texture: null, color: 0xb88856 },
@@ -39,11 +39,10 @@ const bodies = {
   Charon: { radiusKm: 606.0, texture: null, color: 0x8c969b }
 };
 const TERRAIN_FLYOVER_ALTITUDE_KM = 350;
-const lunarRoot = '/lunar/lunar/';
 const textureLoader = new THREE.TextureLoader();
 function solarBodyMaterial(name, fallbackColor, emissive = false) {
   if (name === 'Sun') return new THREE.MeshStandardMaterial({ color: fallbackColor, emissive: fallbackColor, emissiveIntensity: 0.8 });
-  const map = textureLoader.load(new URL(name === 'Moon' ? lunarRoot + 'moon.jpg' : `sky/planets/${bodies[name]?.texture ?? name.toLowerCase() + '.jpg'}`, document.baseURI).href);
+  const map = textureLoader.load(new URL(`sky/planets/${bodies[name]?.texture ?? name.toLowerCase() + '.jpg'}`, document.baseURI).href);
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 1, metalness: 0, emissive: emissive ? fallbackColor : 0, emissiveIntensity: emissive ? 0.8 : 0 });
 }
@@ -86,7 +85,7 @@ function clearBody() {
       object.traverse(child => {
         child.geometry?.dispose();
         const materials = Array.isArray(child.material) ? child.material : [child.material];
-        for (const material of materials) { material?.normalMap?.dispose(); material?.displacementMap?.dispose(); material?.map?.dispose(); material?.dispose(); }
+        for (const material of materials) { material?.map?.dispose(); material?.dispose(); }
       });
     }
   }
@@ -117,41 +116,12 @@ function setMission(s) {
   north.crossVectors(targetNormal, east).normalize();
   surfacePoint.copy(targetNormal).multiplyScalar(radius);
 
-  const map = data.texture ? textureLoader.load(new URL(s.body === 'Moon' ? lunarRoot + data.texture : `sky/planets/${data.texture}`, document.baseURI).href, undefined, undefined, () => {
+  const map = data.texture ? textureLoader.load(new URL(`sky/planets/${data.texture}`, document.baseURI).href, undefined, undefined, () => {
     $('data').textContent = 'Base imagery unavailable; elevation remains source driven.';
   }) : null;
   if (map) map.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : data.color, roughness: 1, metalness: 0 });
-  const lunar = s.body === 'Moon';
-  bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, lunar ? 720 : 160, lunar ? 360 : 112), material);
-  if (lunar) {
-    // Simulated morning light keeps the selected site visible on either hemisphere.
-    sun.color.setHex(0xfffcf5);
-    sun.intensity = 5;
-    sun.position.copy(targetNormal).addScaledVector(east, -0.9);
-    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  } else {
-    sun.color.setHex(0xffdfb1);
-    sun.intensity = 2.1;
-    sun.position.set(-4, 5, 7);
-  }
-  if (lunar) {
-    // Keep the reference sphere until both survey layers have decoded.
-    const globe = bodyMesh;
-    const layers = ['height.png', 'slopes.webp'].map(file => textureLoader.loadAsync(lunarRoot + file));
-    Promise.allSettled(layers).then(results => {
-      if (bodyMesh !== globe || results.some(r => r.status === 'rejected')) {
-        results.forEach(r => r.value?.dispose());
-        return;
-      }
-      // Global LOLA displacement spans -11 to +11 km.
-      material.displacementMap = results[0].value;
-      material.displacementScale = 22 * scale;
-      material.displacementBias = -11 * scale;
-      material.normalMap = results[1].value;
-      material.needsUpdate = true;
-    });
-  }
+  bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 160, 112), material);
   bodyMesh.rotation.y = -Math.PI / 2;
   scene.add(bodyMesh);
 
@@ -524,11 +494,6 @@ function animate() {
     return;
   }
   const elapsed = mission.elapsedMs + (mission.paused ? 0 : performance.now() - missionReceivedAt);
-  const lunarPass = mission.body === 'Moon';
-  const hasTerrain = terrainMesh || (lunarPass && bodyMesh?.material.displacementMap);
-  // Clear the highest global lunar elevations even away from regional tiles.
-  const passKm = lunarPass ? 22 : 8;
-  const passLimit = terrainMesh ? flyoverLimit : 60 * scale;
   const approachSeconds = 32;
   const descentSeconds = 16;
   const t = Math.max(0, elapsed / 1000);
@@ -638,29 +603,25 @@ function animate() {
     renderer.render(scene, camera);
     animationFrame = requestAnimationFrame(animate);
     return;
-  } else if (t < approachSeconds + descentSeconds && hasTerrain) {
+  } else if (t < approachSeconds + descentSeconds && terrainMesh) {
     const p = (t - approachSeconds) / descentSeconds;
-    distance = radius + (100 - (100 - passKm) * p) * scale;
+    distance = radius + (100 - 8 * p) * scale;
     probeMarker.position.copy(targetNormal).multiplyScalar(distance);
     probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), targetNormal.clone().negate());
-    $('phase').textContent = lunarPass
-      ? `LUNAR DESCENT · ${(100 - (100 - passKm) * p).toFixed(1)} km above mean radius`
-      : `ATMOSPHERIC DESCENT · ${(100 - 92 * p).toFixed(1)} km AGL`;
-  } else if (hasTerrain) {
-    const drift = Math.min(passLimit, (t - approachSeconds - descentSeconds) * 0.35 * scale) * (mission.flyoverSign || 1);
-    distance = radius + passKm * scale;
+    $('phase').textContent = `ATMOSPHERIC DESCENT · ${(100 - 92 * p).toFixed(1)} km AGL`;
+  } else if (terrainMesh) {
+    const drift = Math.min(flyoverLimit, (t - approachSeconds - descentSeconds) * 0.35 * scale) * (mission.flyoverSign || 1);
+    distance = radius + 8 * scale;
     probeMarker.position.copy(targetNormal).multiplyScalar(distance).add(north.clone().multiplyScalar(drift));
     probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), north.clone().multiplyScalar(mission.flyoverSign || 1));
-    $('phase').textContent = lunarPass
-      ? `LUNAR TERRAIN PASS · ${passKm} km above mean radius`
-      : `LOW ALTITUDE TERRAIN PASS · ${(8).toFixed(1)} km AGL`;
-    const chaseOffset = lunarPass ? 7 * scale : radius * 0.0008;
+    $('phase').textContent = `LOW ALTITUDE TERRAIN PASS · ${(8).toFixed(1)} km AGL`;
+    const chaseOffset = radius * 0.0008;
     camera.position.copy(targetNormal).multiplyScalar(distance + chaseOffset)
       .add(north.clone().multiplyScalar(drift - (mission.flyoverSign || 1) * chaseOffset));
     camera.up.copy(north);
-    const lookAhead = lunarPass && !terrainMesh ? 100 * scale : Math.min(10 * scale, passLimit * 0.5);
+    const lookAhead = Math.min(10 * scale, flyoverLimit * 0.5);
     camera.lookAt(surfacePoint.clone().add(north.clone().multiplyScalar(drift + (mission.flyoverSign || 1) * lookAhead)));
-    $('data').textContent = lunarPass && !terrainMesh ? 'NASA LRO · global LOLA elevation / LROC imagery' : terrainState;
+    $('data').textContent = terrainState;
     $('coords').textContent = `${mission.latitude.toFixed(4)}° · ${mission.longitude.toFixed(4)}°`;
     renderer.render(scene, camera);
     animationFrame = requestAnimationFrame(animate);

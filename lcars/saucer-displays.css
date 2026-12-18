@@ -1,12 +1,11 @@
 #world {
-  --display-top: calc(env(safe-area-inset-top, 0px) + 6px);
-  --handle-width: 30px;
   --display-left: env(safe-area-inset-left, 0px);
   --display-right: env(safe-area-inset-right, 0px);
 }
 .ship-display {
   --edge: var(--display-left);
-  --handle-height: 48px;
+  --handle-width: 48px;
+  --handle-height: 46px;
   --panel-width: min(360px, calc(50% - var(--handle-width) - var(--edge) - 8px));
   --slide: -18px;
   --line: #9cb2c75c;
@@ -18,7 +17,7 @@
   --edge: var(--display-right);
   --slide: 18px;
 }
-.ship-display.front { --dock: var(--display-top); }
+.ship-display.front { --dock: calc(max(8px, env(safe-area-inset-top)) + 32px); }
 .ship-display.rear { --dock: max(8px, env(safe-area-inset-bottom)); }
 
 .ship-display > .display-handle, .display-panel {
@@ -39,40 +38,44 @@
 .ship-display > .display-handle {
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 7px;
   align-items: center;
   justify-items: center;
+  gap: 3px;
   width: var(--handle-width);
   height: var(--handle-height);
-  padding: 0 3px;
+  padding: 0 6px;
   border-radius: 0 9px 9px 0;
   list-style: none;
   user-select: none;
   touch-action: manipulation;
 }
 .starboard > .display-handle {
+  grid-template-columns: 7px 1fr;
   border-radius: 9px 0 0 9px;
 }
 .display-handle::-webkit-details-marker { display: none; }
 .display-handle:focus-visible { outline: 2px solid #b9f2ff; outline-offset: -4px; }
 .display-handle svg {
-  width: 19px;
-  height: 19px;
+  width: 23px;
+  height: 23px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.55;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Keep a 44px touch target without covering more of the scene. */
-.ship-display:not([open]) > .display-handle::before {
+.display-handle::after {
   content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 44px;
+  width: 5px;
+  height: 5px;
+  border-block-start: 1.5px solid;
+  border-inline-end: 1.5px solid;
+  opacity: .75;
+  transform: rotate(45deg);
 }
-.ship-display.starboard:not([open]) > .display-handle::before { inset-inline: auto 0; }
+.starboard > .display-handle svg { grid-area: 1 / 2; }
+.starboard > .display-handle::after { grid-area: 1 / 1; transform: rotate(-135deg); }
 .ship-display[open] > .display-handle {
   inset-inline-start: calc(var(--edge) + var(--panel-width) - 1px);
   border-color: #8fc5dc9c;
@@ -82,7 +85,7 @@
 .ship-display.starboard[open] > .display-handle {
   inset-inline: auto calc(var(--edge) + var(--panel-width) - 1px);
 }
-
+.ship-display[open] > .display-handle::after { rotate: 180deg; }
 
 .display-panel {
   width: var(--panel-width);
@@ -119,7 +122,7 @@
   from { transform: translateX(var(--slide)); opacity: 0; }
 }
 @media (max-width: 720px), (max-height: 530px) {
-  .ship-display { --panel-width: min(360px, calc(100% - var(--display-left) - var(--display-right) - 92px)); }
+  .ship-display { --panel-width: min(390px, calc(100% - var(--display-left) - var(--display-right) - 2 * var(--handle-width) - 8px)); }
   .display-panel { max-height: calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -10,45 +10,14 @@ function seeded(seed) {
   };
 }
 
-export const drivewayDetail = { x: 60, z: 68 };
-// South-facing reference and existing aerial, in local east / south metres.
-export const roofs = [
-  {x:-14.7,z:17.6,w:15.4,d:12.5,angle:0,h:6.38},
-  {x:-23.4,z:6.1,w:7.1,d:12.9,angle:0,h:3.43},
-  {x:4.1,z:-17.3,w:7.2,d:13.4,angle:.025,h:3.18}
-];
-const lane=[[-12,6],[-6,4],[0,1],[8,.6],[14,.4],[18,-1],[22,-4],[25,-8],[27,-14],[28.5,-23],[28.6,-37],[28,-56.78]];
-function clearance(x,z){
-  let dist=Infinity;
-  for(let i=1;i<lane.length;i++){
-    const [a,b]=lane[i-1],[c,d]=lane[i],u=c-a,v=d-b;
-    const t=THREE.MathUtils.clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);
-    dist=Math.min(dist,Math.hypot(x-a-u*t,z-b-v*t));
-  }
-  return dist;
-}
-export function insideDriveway(x,z){
-  if(Math.abs(z+57.06-.00504*x)<5 && Math.abs(x)<105)return true;
-  if(x>26&&x<43&&Math.abs(z)<6)return true;
-  if(x>-28 && x<0 && z>10 && z<34)return true;
-  if(x< -34||x>37||z< -64||z>32)return false;
-  if(x>-21 && x<3 && z>-7 && z<16)return true;
-  if(x>-5 && x<32 && z>-9 && z<10)return true;
-  return clearance(x,z)<4.6 || (x>-13&&x<9&&z>-13&&z<14) ||
-    roofs.some(r=>Math.abs(x-r.x)<r.w/2+3&&Math.abs(z-r.z)<r.d/2+3);
-}
-const laneShader=lane.slice(1).map(([x,z],i)=>
-  'dist=min(dist,segment(p,vec2('+lane[i].map(n=>n.toFixed(2))+'),vec2('+x.toFixed(2)+','+z.toFixed(2)+')));').join('\n');
-
+export const drivewayDetail = { x: 52, z: 42 };
 
 export function drivewaySurface(surface, close = false) {
   surface.customProgramCacheKey = () => 'driveway-ground-' + (close ? 'detail' : 'surrounding');
   surface.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec2 groundMetres;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\ngroundMetres = position.xz;');
-    shader.uniforms.canopyShade={value:surface.userData.canopyShade??null};
     shader.fragmentShader = `varying vec2 groundMetres;
-      uniform sampler2D canopyShade;
       float gravelCorner(vec2 p) {
         vec3 q=fract(vec3(p.xyx)*.1031);
         q+=dot(q,q.yzx+33.33);
@@ -66,56 +35,22 @@ export function drivewaySurface(surface, close = false) {
         float dust=noiseAt(p*3.7);
         return mix(gravel,dust,.27);
       }
-      float segment(vec2 p, vec2 a, vec2 b){
-        vec2 v=b-a;
-        return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));
-      }
-      float driveway(vec2 p){
-        float dist=100.;
-        ${laneShader}
-        return dist;
-      }
       float apron(vec2 p) {
-        vec2 q=abs(p-vec2(-9.5,3.3))-vec2(9.1,5.65);
-        float court=length(max(q,0.))+min(max(q.x,q.y),0.)-2.1;
-        float neck=segment(p,vec2(-2.,1.),vec2(9.,.7))-3.6;
-        float flare=length((p-vec2(-1.,-1.))*vec2(.82,1.))-4.6;
-        return 1.-smoothstep(-.24,.32,min(court,min(neck,flare))+noiseAt(p*2.)*.19);
+        vec2 q=vec2((p.x+.35*p.y+1.5)/14.,(p.y-1.6)/9.8);
+        float clearing=1.-smoothstep(.64,1.18,length(q)+noiseAt(p*.44)*.16);
+        float turnaround=1.-smoothstep(.70,1.22,length((p-vec2(-7.,6.))*vec2(.155,.11)));
+        return max(clearing,turnaround);
       }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       ${close ? '' : `if (abs(groundMetres.x) < ${drivewayDetail.x.toFixed(1)} &&
         abs(groundMetres.y) < ${drivewayDetail.z.toFixed(1)}) discard;`}
-      float laneDistance=100.;
-      float wear=0.;
-      if(abs(groundMetres.x)<55. && abs(groundMetres.y)<65.){
-        laneDistance=driveway(groundMetres);
-        float edge=noiseAt(groundMetres*1.8)*.35;
-        float width=2.3+1.5*smoothstep(48.,55.,-groundMetres.y);
-        wear=max(apron(groundMetres),1.-smoothstep(width-.38,width+.32,laneDistance+edge));
-        wear=max(wear,1.-smoothstep(3.8,4.9,segment(groundMetres,vec2(2.,0.),vec2(3.,-11.))+edge));
-      }
-      float street=1.-smoothstep(3.2,3.9,abs(groundMetres.y+57.06-.00504*groundMetres.x));
-      street*=1.-smoothstep(44.,59.,abs(groundMetres.x));
-      wear=max(wear,street);
+      float wear=apron(groundMetres);
       float groundFootprint=max(length(dFdx(groundMetres)),length(dFdy(groundMetres)));
       float chip=mix(packedGravel(groundMetres),.5,smoothstep(.017,.15,groundFootprint));
       float gravelPatch=noiseAt(groundMetres*.39);
-      vec3 aggregate=mix(vec3(.37,.217,.177),vec3(.515,.35,.274),gravelPatch);
+      vec3 aggregate=mix(vec3(.235,.177,.126),vec3(.398,.322,.238),gravelPatch);
       aggregate*=.65+.66*chip;
-      float wheel=1.-smoothstep(.08,.46,abs(laneDistance-.92));
-      aggregate*=1.-.115*wheel;
-      aggregate=mix(aggregate,vec3(.19,.172,.149)*(.76+.4*chip),street);
-      vec3 woodland=mix(vec3(.032,.078,.028),vec3(.17,.224,.073),gravelPatch);
-      float localMix=1.-smoothstep(36.,60.,length(groundMetres));
-      float turf=noiseAt(groundMetres*4.);
-      woodland*=.57+.61*turf+.23*noiseAt(groundMetres*1.3);
-      diffuseColor.rgb=mix(diffuseColor.rgb,woodland*(.68+.56*chip),localMix*.73);
-      diffuseColor.rgb=mix(diffuseColor.rgb,aggregate,wear*.98);
-      float contact=100.;
-      ${roofs.map(r=>'contact=min(contact,length(max(abs(groundMetres-vec2('+r.x+','+r.z+'))-vec2('+r.w/2+','+r.d/2+'),0.)));').join('\n')}
-      diffuseColor.rgb*=.45+.55*smoothstep(0.,2.8,contact);
-      diffuseColor.rgb*=1.-texture2D(canopyShade,groundMetres/160.+.5).a*
-        (1.-smoothstep(68.,80.,max(abs(groundMetres.x),abs(groundMetres.y))));
+      diffuseColor.rgb=mix(diffuseColor.rgb,aggregate,wear*.90);
     `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec3 slope=dFdx(vViewPosition);
       vec3 crossSlope=dFdy(vViewPosition);
@@ -130,13 +65,13 @@ export function drivewaySurface(surface, close = false) {
 
 function branchCluster(seed, coarse) {
   const random = seeded(seed), parts = [];
-  const count = coarse ? 9 : 56;
+  const count = coarse ? 13 : 87;
   const crown = new THREE.IcosahedronGeometry(1, 0);
   const transform = new THREE.Object3D();
   for (let j = 0; j < count; j++) {
     const tier = j / count;
     const azimuth = j * 2.39996 + random() * .37;
-    const reach = (1 - tier) ** .92 * lerp(.07, .194, random());
+    const reach = (1 - tier) ** .84 * lerp(.07, .29, random());
     const length = (.059 + .13 * (1 - tier) ** .9) * lerp(.75, 1.2, random());
     transform.position.set(Math.cos(azimuth) * reach, lerp(.26, .98, tier) + .08 * (random() - .5),
       Math.sin(azimuth) * reach);
@@ -151,13 +86,6 @@ function branchCluster(seed, coarse) {
     branch.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     parts.push(branch);
   }
-  // A tapered evergreen core connects the branch fans to the trunk at a distance.
-  const core=new THREE.ConeGeometry(.235,.79,coarse?6:9,1).translate(0,.61,0).toNonIndexed();
-  const rgb=new Float32Array(core.attributes.position.count*3);
-  const pine=new THREE.Color(0x657858);
-  for(let i=0;i<rgb.length;i+=3)pine.toArray(rgb,i);
-  core.setAttribute('color',new THREE.BufferAttribute(rgb,3));
-  parts.push(core);
   const canopy = mergeGeometries(parts);
   crown.dispose();
   parts.forEach(part => part.dispose());
@@ -165,35 +93,9 @@ function branchCluster(seed, coarse) {
 }
 
 export function addDrivewayWoodland(group, trees) {
-  // Bake soft contact shading into the ground below nearby pine crowns.
-  const shade=document.createElement('canvas');
-  shade.width=shade.height=512;
-  const ctx=shade.getContext('2d');
-  ctx.translate(256,256);ctx.scale(3.2,3.2);
-  ctx.fillStyle='rgba(0,0,0,.38)';
-  for(const r of roofs){
-    ctx.fillRect(r.x-r.w/2-1.6,r.z-r.d/2-1.1,r.w+2.1,r.d+1.5);
-  }
-  for(const [x,,z,h] of trees){
-    if(Math.abs(x)<66&&Math.abs(z)<66){
-      ctx.save();ctx.translate(x-h*.14,z-h*.1);ctx.rotate(.62);
-      ctx.beginPath();ctx.ellipse(0,0,h*.34,h*.19,0,0,Math.PI*2);
-      ctx.fillStyle='rgba(0,0,0,.24)';ctx.fill();ctx.restore();
-    }
-    if(Math.abs(x)>89||Math.abs(z)>89)continue;
-    const g=ctx.createRadialGradient(x,z,0,x,z,h*.43);
-    g.addColorStop(0,'rgba(0,0,0,.77)');g.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=g;ctx.fillRect(x-h*.5,z-h*.5,h,h);
-  }
-  const shadow=new THREE.CanvasTexture(shade);
-  shadow.flipY=false;
-  for(const ground of group.children.slice(0,2)){
-    ground.material.userData.canopyShade=shadow;
-    ground.material.addEventListener('dispose',()=>shadow.dispose());
-  }
   const subsets = new Map();
   for (const [i, tree] of trees.entries()) {
-    const near = Math.hypot(tree[0], tree[2]) < 75;
+    const near = Math.hypot(tree[0], tree[2]) < 88;
     const variant = i % 3 + (near ? 0 : 3);
     if (!subsets.has(variant)) subsets.set(variant, []);
     subsets.get(variant).push(tree);
@@ -203,7 +105,7 @@ export function addDrivewayWoodland(group, trees) {
   for (const [variant, locations] of subsets) {
     const coarse = variant >= 3;
     const needles = new THREE.InstancedMesh(branchCluster(100 + variant, coarse),
-      new THREE.MeshStandardMaterial({ color: 0xa5afa0, vertexColors: true, roughness: .95 }), locations.length);
+      new THREE.MeshStandardMaterial({ color: 0x919d81, vertexColors: true, roughness: .95 }), locations.length);
     const bark = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(.044, .14, 1, coarse ? 5 : 8),
       new THREE.MeshStandardMaterial({ color: 0x645241, roughness: .95 }), locations.length);
@@ -228,222 +130,48 @@ export function addDrivewayWoodland(group, trees) {
 }
 
 export function addDrivewayStructure(group, ground) {
-  // Batch the siding, roof seams and window joinery in a single vertex-coloured mesh.
-  const parts=[],cube=new THREE.BoxGeometry(),tint=new THREE.Color();
-  const board=0xe8d9b8,metal=0x777b75;
-  let transform=new THREE.Matrix4();
-  function piece(geometry,color,x,y,z,rx=0,ry=0,rz=0){
-    geometry.deleteAttribute("uv");
-    geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz))
-      .setPosition(x,y,z)).applyMatrix4(transform);
-    const rgb=new Float32Array(geometry.attributes.position.count*3);
-    tint.setHex(color);
-    for(let i=0;i<rgb.length;i+=3)tint.toArray(rgb,i);
-    geometry.setAttribute('color',new THREE.BufferAttribute(rgb,3));
-    parts.push(geometry);
+  const structure = new THREE.Group();
+  const x = -18.4, z = 6.9, base = ground(x, z);
+  if (!Number.isFinite(base)) return;
+  const walls = new THREE.MeshStandardMaterial({ color: 0x827b67, roughness: .81 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0xbbb6a5, roughness: .78 });
+  const roof = new THREE.MeshStandardMaterial({ color: 0x423e36, roughness: .96 });
+  const windows = new THREE.MeshStandardMaterial({ color: 0x253b42, roughness: .29, metalness: .18 });
+  function box(width, height, depth, mat, x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    structure.add(mesh);
+    return mesh;
   }
-  function box(x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
-    piece(cube.clone().scale(w,h,d),color,x,y,z,rx,ry,rz);
+  const width = 17.8, depth = 10.8, eave = 3.25, pitch = .29, span = depth * .5 + .4;
+  box(width, eave, depth, walls, 0, eave * .5, 0);
+  box(width + .12, .28, depth + .12, trim, 0, .13, 0);
+  const points = new Float32Array([
+    -width/2,eave,-depth/2, -width/2,eave,depth/2, -width/2,eave+depth*.5*pitch,0,
+    width/2,eave,depth/2, width/2,eave,-depth/2, width/2,eave+depth*.5*pitch,0
+  ]);
+  const ends = new THREE.BufferGeometry();
+  ends.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  ends.computeVertexNormals();
+  const gables = new THREE.Mesh(ends, walls);
+  gables.castShadow = true;
+  structure.add(gables);
+  const angle = Math.atan(pitch);
+  for (const sign of [-1, 1]) {
+    const panel = box(width + .72, .23, span / Math.cos(angle), roof,
+      0, eave + span * .5 * pitch, sign * span * .5);
+    panel.rotation.x = sign * angle;
+    box(width + .73, .18, .13, trim, 0, eave - .05, sign * (depth/2 + .34));
   }
-  const cream=0xf4f0df,slate=0x868993,stone=0xb0aca3,wall=0xd8d3c7,pane=0x314457;
-  // Hip roof with a ridge along the longer axis. Individual faces have flat normals.
-  function hip(x,z,w,d,h,rise,colour=slate){
-    const a=w/2,b=d/2,rx=Math.max(0,a-b),rz=Math.max(0,b-a);
-    const corners=[[-a,0,-b],[a,0,-b],[a,0,b],[-a,0,b]];
-    const ridge=[[-rx,rise,-rz],[rx,rise,-rz],[rx,rise,rz],[-rx,rise,rz]];
-    for(let i=0;i<4;i++){
-      const j=(i+1)%4;
-      const geom=new THREE.BufferGeometry();
-      geom.setAttribute('position',new THREE.Float32BufferAttribute([...corners[i],...ridge[i],...ridge[j],...corners[j]],3));
-      geom.setIndex(rx+rz===0 || (i%2===0?rx:rz)===0?[0,1,3]:[0,1,2,0,2,3]);
-      geom.computeVertexNormals();
-      piece(geom,colour,x,h,z);
-      const u=corners[i],v=ridge[i];
-      const line=new THREE.Vector3(v[0]-u[0],rise,v[2]-u[2]);
-      const cap=new THREE.CylinderGeometry(.068,.068,line.length(),6);
-      cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),line.normalize()));
-      piece(cap,0xb4b6bb,x+(u[0]+v[0])/2,h+rise/2,z+(u[2]+v[2])/2);
-    }
-    box(x,h-.12,z,w,.23,d,cream);
-    if(rx||rz)box(x,h+rise,z,2*rx+.16,.14,2*rz+.16,0xb3b5b8);
+  for (const x of [-5.8, -.1, 5.0]) {
+    box(1.65, 1.34, .07, trim, x, 1.85, -depth / 2 - .045);
+    box(1.42, 1.12, .07, windows, x, 1.85, -depth / 2 - .080);
+    box(.055, 1.12, .06, trim, x, 1.85, -depth / 2 - .12);
   }
-  function sash(x,y,z,yaw=0,w=1.25,h=1.62){
-    const outer=transform.clone();
-    transform.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,y,z));
-    box(0,0,0,w+.21,h+.21,.13,cream);
-    box(0,0,-.08,w,h,.065,pane);
-    box(0,.06,-.13,w,.065,.06,cream);
-    box(0,0,-.13,.055,h,.07,cream);
-    box(0,-h/2-.09,-.06,w+.32,.12,.3,cream);
-    transform=outer;
-  }
-  function shell(w,d,h,paint){
-    box(0,-.88,0,w+.05,2.24,d+.05,0x85837d);
-    box(0,h/2,0,w,h,d,paint);
-    for(const side of [-1,1]){
-      for(let y=.36;y<h-.26;y+=.24){
-        box(0,y,side*d/2,w,.018,.027,stone);
-        box(side*w/2,y,0,.027,.018,d,stone);
-      }
-      for(const end of [-1,1])box(side*w/2,h/2,end*d/2,.18,h,.18,cream);
-    }
-  }
-
-  // Paired wall and eave stations keep the deck, fascias and rails aligned
-  // through the clipped corners and the projecting garden bay.
-  function gardenPorch(w,d){
-    const a=w/2,b=d/2;
-    const stations=[
-      [-a,-4.55,-a-2.17,-4.55],[-a,b,-a-2.17,b+.8],
-      [-a,b,-a-.8,b+2.17],[-3.25,b,-3.25,b+2.17],
-      [-1.9,b,-1.9,b+3.08],[1.9,b,1.9,b+3.08],
-      [3.25,b,3.25,b+2.17],[a,b,a+.8,b+2.17],
-      [a,b,a+2.17,b+.8],[a,-5.7,a+2.17,-5.7]
-    ];
-    function panel(i,inner,outer,color){
-      const [x,z,u,v]=stations[i],[X,Z,U,V]=stations[i+1];
-      const g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute([
-        x,inner,z,u,outer,v,U,outer,V,X,inner,Z],3));
-      g.setIndex(x===X&&z===Z?[0,1,2]:[0,1,2,0,2,3]);
-      g.computeVertexNormals();
-      if(g.attributes.normal.getY(0)<0){
-        g.setIndex(x===X&&z===Z?[0,2,1]:[0,2,1,0,3,2]);
-        g.computeVertexNormals();
-      }
-      piece(g,color,0,0,0);
-    }
-    function post(x,z){
-      box(x,1.82,z,.16,2.52,.16,cream);
-      box(x,.85,z,.26,.67,.26,0xe5dfd0);
-      box(x,1.2,z,.29,.08,.29,cream);
-      box(x,2.94,z,.3,.22,.3,cream);
-      box(x,-.29,z,.25,1.82,.25,0x6c6158);
-    }
-    const base=transform.clone();
-    for(let i=0;i<stations.length-1;i++){
-      const [,,x,z]=stations[i],[,,u,v]=stations[i+1];
-      const len=Math.hypot(u-x,v-z),yaw=-Math.atan2(v-z,u-x);
-      panel(i,.59,.59,0x705746);
-      panel(i,3.91,3.16,0x91969c);
-      transform.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z));
-      box(len/2,.47,0,len+.04,.24,.16,cream);
-      box(len/2,.07,0,len,.61,.09,0x64584e);
-      box(len/2,3.075,0,len+.09,.21,.22,cream);
-      box(len/2,3.19,0,len+.12,.07,.26,0xb9c2cb);
-      // Recessed boards in the covered areas, with a lighter outer edge.
-      if(i===0||i===2||i===4||i===6||i===8){
-        const depth=i===4?3.08:2.17;
-        for(let j=0;j<Math.floor(depth/.165);j++)
-          box(len/2,.595,-.09-j*.165,len,.012,.155,j<2 ? 0x957354 : j%2 ? 0x6d5142 : 0x765847);
-      }
-      const count=i===4 ? 1 : Math.ceil(len/2.75);
-      for(let j=0;j<count;j++)post(j*len/count,0);
-      if(i===stations.length-2)post(len,0);
-      const rail=(start,end)=>{
-        for(const y of [.74,1.5])box((start+end)/2,y,0,end-start,.09,.105,cream);
-        const bars=Math.ceil((end-start)/.195);
-        for(let j=1;j<bars;j++)box(start+(end-start)*j/bars,1.12,0,.048,.72,.048,0xe7e3da);
-      };
-      if(i===4){
-        rail(0,.88);rail(len-.88,len);
-        post(.88,0);post(len-.88,0);
-        for(let j=0;j<4;j++)box(len/2,.49-j*.15,.19+j*.34,2.04,.16,.37,0xb29b81);
-      }else rail(0,len);
-      transform=base.clone();
-    }
-    // Garden door and shallow pediment above the steps.
-    box(0,1.7,b+.09,1.66,2.27,.18,cream);
-    box(0,1.67,b+.21,1.44,2.12,.1,0x55594f);
-    box(0,1.96,b+.28,1.19,1.23,.06,pane);
-    hip(0,b+1.79,4.13,3.31,3.3,.99,0x878d92);
-  }
-  for(const [index,r] of roofs.entries()){
-    const {x,z,w,d,h,angle}=r;
-    const level=ground(x,z);
-    if(!Number.isFinite(level))continue;
-    transform.makeRotationY(angle).setPosition(x,level,z);
-    if(index===0){
-      shell(w,d,h,wall);
-      gardenPorch(w,d);
-      hip(0,0,w+.92,d+.92,h,3.38);
-      hip(.8,3.1,8.6,10.2,h+.25,2.98,0x91939a);
-      hip(2.1,-1.9,7.8,10.3,h+.15,3.41,0x969aa5);
-      hip(-5.3,-3.7,4.7,6.15,h+.05,1.96,0x777f8b);
-      box(-5.7,h+1.1,-3.8,.86,3.55,.88,0xc2a48b);
-      box(-5.7,h+2.87,-3.8,1.02,.16,1.02,cream);
-      for(const side of [-1,1])for(const y of [1.72,4.82]){
-        for(const a of [-4.9,-1.7,1.65,4.9])sash(a,y,d/2+.04,Math.PI);
-        for(const a of [-3.5,.1,3.8])sash(side*(w/2+.04),y,a,-side*Math.PI/2);
-      }
-      // Projecting octagonal bay with two tiers of glazing and a pointed cap.
-      const bx=3.35,bz=-d/2+.08;
-      piece(new THREE.CylinderGeometry(2.05,2.05,h+.25,8),wall,bx,h/2,bz,0,Math.PI/8);
-      for(const y of [.36,3.22,h-.08])
-        piece(new THREE.CylinderGeometry(2.15,2.15,.19,8),cream,bx,y,bz,0,Math.PI/8);
-      for(const yaw of [-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2]){
-        for(const y of [1.74,4.75])
-          sash(bx-1.93*Math.sin(yaw),y,bz-1.93*Math.cos(yaw),yaw,1.06,1.8);
-      }
-      piece(new THREE.CylinderGeometry(.04,2.48,3.05,8),0x747c8c,bx,h+1.53,bz,0,Math.PI/8);
-      for(const x of [-5.65,-3.37,-.65,6.32])sash(x,4.78,-d/2-.06);
-      for(const x of [-5.65,-3.37,6.32])sash(x,1.67,-d/2-.06);
-      box(-.65,1.34,-d/2-.06,1.92,2.7,.28,cream);
-      box(-.65,1.25,-d/2-.23,1.55,2.48,.12,0x594438);
-      box(-.65,1.78,-d/2-.31,1.03,1,.06,pane);
-      for(let i=0;i<3;i++)box(-1.45,.09+i*.135,-d/2-1.8+i*.34,5.1,.18,2.4-i*.3,stone);
-      for(const x of [-3.72,.82])box(x,1.68,-d/2-2.13,.21,3.1,.21,cream);
-      hip(-1.45,-d/2-1.16,5.7,3.25,3.34,1.15);
-    }else if(index===1){
-      shell(w,d,h,wall);
-      hip(0,0,w+.85,d+.85,h,2.58,0x92959c);
-      // Door faces east onto the shared court.
-      for(const a of [-3.55,0,3.55]){
-        box(w/2+.06,1.47,a,.18,2.98,3.32,cream);
-        for(let row=0;row<5;row++){
-          box(w/2+.17,.45+row*.51,a,.06,.485,3.08,0xd2ccc2);
-          for(const j of [-1,0,1])box(w/2+.209,.45+row*.51,a+j*.98,.035,.29,.85,row===4?pane:0xe2ded6);
-        }
-      }
-      sash(0,1.8,-d/2-.045,0,1.6,1.25);
-    }else{
-      shell(w,d,h,0x838b81);
-      const tilt=.43,run=w/2+.37;
-      for(const side of [-1,1]){
-        box(side*run/2,h+run*.5*Math.tan(tilt),0,run/Math.cos(tilt),.17,d+.76,0x676d75,0,0,-side*tilt);
-        for(let a=-d/2;a<d/2;a+=.72)
-          box(side*run/2,h+.1+run*.5*Math.tan(tilt),a,run/Math.cos(tilt),.04,.035,metal,0,0,-side*tilt);
-        for(let j=0;j<20;j++)box(0,h+(j+.5)*.085,side*d/2,w*(1-j/20),.096,.11,0x86897e);
-        for(const a of [-3,0,3])sash(side*(w/2+.04),1.77,a,-side*Math.PI/2,1.05,1.14);
-      }
-      box(0,h+run*Math.tan(tilt),0,.2,.18,d+.84,board);
-      box(0,1.42,d/2+.05,3.9,2.77,.15,cream);
-      for(let j=0;j<5;j++)box(0,.32+j*.52,d/2+.15,3.63,.49,.08,0x979c9a);
-      piece(new THREE.CylinderGeometry(.25,.25,.95,12),metal,.56,h+1.83,-1.6);
-    }
-  }
-  transform.identity();
-  const random=seeded(912);
-  // Low plantings at the edges of the lawn and around the foundation.
-  for(const [x,z] of [[-3.55,17],[-3.55,21],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
-    for(let j=0;j<6;j++){
-      const a=x+random()*2-1,b=z+random()*2-1;
-      piece(new THREE.SphereGeometry(.52+random()*.54,7,5).scale(1,.78,1),
-        j%2?0x4e6b38:0x627d47,a,ground(a,b)+.35,b);
-    }
-  }
-  for(let i=0;i<220;i++){
-    const x=random()*57-24,z=random()*70-49;
-    const dist=clearance(x,z);
-    if(dist<3.2||dist>7||insideDriveway(x,z))continue;
-    const size=.16+random()*.46;
-    piece(new THREE.SphereGeometry(size,5,3).scale(1,.63,.86),
-      0x978571,x,ground(x,z),z,.28,random()*6,.22);
-  }
-  const mesh=new THREE.Mesh(mergeGeometries(parts),new THREE.MeshStandardMaterial({
-    vertexColors:true,roughness:.82}));
-  mesh.name='Monument · aerial footprint reconstruction';
-  mesh.receiveShadow=mesh.castShadow=true;
-  group.add(mesh);
-  cube.dispose();parts.forEach(p=>p.dispose());
+  box(.08, 2.15, 1.14, trim, width/2 + .05, 1.1, 1.25);
+  box(.08, 1.92, .94, roof, width/2 + .095, 1.08, 1.25);
+  structure.position.set(x, base - .18, z);
+  structure.rotation.y = -.08;
+  group.add(structure);
 }
