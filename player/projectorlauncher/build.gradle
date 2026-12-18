@@ -118,7 +118,8 @@ if (project.hasProperty('heritageReliefDir')) {
     def relief = file(project.property('heritageReliefDir'))
     def heritageAssets = layout.buildDirectory.dir('heritageAssets')
     tasks.register('stageHeritage', Sync) {
-        from(relief) { include '*.dem','*.jpg','route.json' }
+        inputs.property('closeOrbitVersion',1)
+        from(relief) { include '*.dem','*.jpg','*.structure','route.json' }
         into heritageAssets.map { it.dir('scene/unesco') }
         doLast {
             def sites = new groovy.json.JsonSlurper().parse(new File(relief,'route.json'))
@@ -126,7 +127,19 @@ if (project.hasProperty('heritageReliefDir')) {
             sites.each { site ->
                 if (!(site.id ==~ /[0-9]+/) || new File(relief,site.id+'.dem').length()!=132102 ||
                    !new File(relief,site.id+'.jpg').isFile()) throw new GradleException("Missing relief for "+site.id)
+                // Set the arrival altitude from the ground at the actual
+                // entry point. The renderer samples ahead throughout the orbit.
+                def radius = (site.modelRadius ?: Math.min(site.span * 0.14d, site.category == 'Cultural' ? 65d : 140d)) as double
+                if (site.modelHeight && !new File(relief,site.id+'.structure').isFile()) throw new GradleException("Missing structure for "+site.id)
+                def grid = java.nio.ByteBuffer.wrap(new File(relief,site.id+'.dem').bytes)
+                int row = 128 + Math.round(256d*radius/site.span)
+                def entry = grid.getShort(4 + (257*row+128)*2)/2d
+                site.orbitRadius = radius
+                def center = grid.getShort(4 + (257*128+128)*2)/2d
+                site.orbitAltitude = Math.max(entry + radius*0.88d,center + radius*0.36d)
+                if(site.modelHeight)site.orbitAltitude = Math.max(site.orbitAltitude,center + site.modelHeight*0.51d + radius*0.85d)
             }
+            new File(destinationDir,'route.json').text=groovy.json.JsonOutput.toJson(sites)
         }
     }
     android.sourceSets.main.assets.srcDir(heritageAssets)

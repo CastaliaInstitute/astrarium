@@ -3881,13 +3881,14 @@ async function start() {
   let leg=null, lastHeight=0, autoWarp=true, prepared=-1;
   function readStop(i){
     const item=JSON.parse(window.NautilusGL.heritageStop(i));
-    return {...item,heritage:true,id:"unesco-"+item.id,heading:270,
-      altitude:Math.max(item.altitude,65),throttle:50,time:"2026-06-21T12:00"};
+    const radius=item.orbitRadius||item.span*.15;
+    return {...item,heritage:true,id:"unesco-"+item.id,heading:270,radius,speed:radius*.225,
+      altitude:item.orbitAltitude??item.altitude,throttle:50,time:"2026-06-21T12:00"};
   }
   const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a));
   function routeTo(stop){
     const a=globePoint(latitude,longitude);
-    const b=globePoint((stop.latitude-stop.span*.15/111195)*radians,stop.longitude*radians);
+    const b=globePoint((stop.latitude-stop.radius/111195)*radians,stop.longitude*radians);
     const axis=V().crossVectors(a,b);
     const angle=Math.atan2(axis.length(),a.dot(b));
     if(axis.lengthSq()<1e-20)axis.copy(eastAt(longitude));
@@ -3914,6 +3915,7 @@ async function start() {
   function propertyAt(i){
     if(!propertyCount||i<0||i>=propertyCount||transit.active||leg)return;
     const stop=readStop(i);
+    glLayer.approach(stop.id);
     if(flyover?.heritage){
       if(i===heritageIndex)return;
       navigationDrawer.open=false;
@@ -3928,6 +3930,7 @@ async function start() {
   }
   function enterStop(i,stop,landing){
     leg=null;prepared=-1;lastHeight=0;
+    circling=false;circleButton.textContent="Circle";
     heritageIndex=i;
     heritageStart=heritageElapsed=0;heritagePause=false;
     pauseButton.textContent="Pause";
@@ -3936,7 +3939,7 @@ async function start() {
     if(landing){
       // Continue in the existing chase camera. The completed leg already
       // established the vehicle configuration and the destination patch.
-      flyover={...stop,island:false,radius:stop.span*.15};
+      flyover={...stop,island:false,radius:stop.radius};
       latitude=(stop.latitude-flyover.radius/111195)*radians;
       longitude=stop.longitude*radians;
       homeSite={type:"earth",name:stop.name,latitude:latitude/radians,longitude:stop.longitude};
@@ -3990,6 +3993,12 @@ async function start() {
     pauseButton.textContent=heritagePause?"Resume":"Pause";
     heritageStart=performance.now();
   });
+  let circling=false;
+  const circleButton=heritageButton("Circle","Keep flying around this site or continue the tour",()=>{
+    circling=!circling;
+    circleButton.textContent=circling?"Continue":"Circle";
+    if(circling){heritagePause=false;pauseButton.textContent="Pause"}
+  });
   const nextButton=heritageButton("›","Next property",()=>propertyAt(heritageIndex+1));
   const musicButton=heritageButton("♫ Off","Toggle Bach prelude",toggleScore);
   heritageButton("×","End tour",()=>{if(!transit.active)$("dockEarth").click()});
@@ -4011,6 +4020,7 @@ async function start() {
   function advanceHeritage(now){
     const blocked=transit.active||displays.some(d=>d.open)||document.hidden;
     tripControls.style.display=blocked?"none":"flex";
+    circleButton.disabled=!!leg;
     prevButton.disabled=!!leg||heritageIndex===0;
     nextButton.disabled=!!leg||heritageIndex===propertyCount-1;
     const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
@@ -4020,7 +4030,7 @@ async function start() {
       prepared=heritageIndex+1;prepareRoute(readStop(prepared));
     }
     heritageStart=now;
-    if(!blocked&&!heritagePause&&heritageElapsed>=12000){
+    if(!blocked&&!heritagePause&&!circling&&heritageElapsed>=12000){
       if(heritageIndex+1<propertyCount)propertyAt(heritageIndex+1);
       else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
     }
@@ -4033,7 +4043,7 @@ async function start() {
     nublarView=false;
     if(nublarTerrain)nublarTerrain.visible=false;
     const island=stop.id==="isla-nublar";
-    const region=nativeTerrain?{...stop,island,radius:stop.heritage?stop.span*.15:island?335:stop.id==="stratosphere"?42000:8500}:null;
+    const region=nativeTerrain?{...stop,island,radius:stop.heritage?stop.radius:island?335:stop.id==="stratosphere"?42000:8500}:null;
     activateEarth(stop.latitude-(stop.heritage?region.radius/111195:island?335/111195:0), stop.longitude, stop.heading,region);
     altitude = flyover ? stop.altitude : Math.max(altitude + 100, stop.altitude);
     speed = stop.heritage?stop.speed:175 * stop.throttle / 100;

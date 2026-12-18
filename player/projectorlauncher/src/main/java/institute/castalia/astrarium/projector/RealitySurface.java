@@ -73,6 +73,7 @@ final class RealitySurface extends GLSurfaceView {
     }
     final class Bridge {
         private double pendingDrift;
+        @JavascriptInterface public void approach(String key){heritage.approach(key);}
         @JavascriptInterface public int heritageCount(){return heritage.size();}
         @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
         @JavascriptInterface public void corridor(String from,String to,double lat,double lon,double metres){
@@ -911,6 +912,8 @@ final class RealitySurface extends GLSurfaceView {
                 flyover.load(getContext().getAssets(),pose.id());
             }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
             if(change){
+                flyover.orbitRadius=heritage.orbitRadius(pose.id());
+                flyover.structureHeight=heritage.modelHeight(pose.id());
                 Log.i("RealityGL","Native flyover "+pose.id());
                 ready=false;drawnRoute=pose.id();due=0;
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
@@ -922,6 +925,13 @@ final class RealitySurface extends GLSurfaceView {
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
             }
             inTransit=pose.link()!=null;
+            SiteStructure model=heritage.takeStructure(pose.id());
+            if(model!=null){
+                flyover.setStructure(model);
+                Log.i("RealityGL","3D structure "+pose.id());
+            }
+            HeritageTour.Detail detail=heritage.takeDetail(pose.id());
+            if(detail!=null){flyover.setDetail(detail);detail.bitmap().recycle();}
             HeritageTour.Photo photo=heritage.take();
             if(photo!=null){
                 if(photo.id().equals(pose.id()))flyover.replace(photo.bitmap());
@@ -934,7 +944,7 @@ final class RealitySurface extends GLSurfaceView {
             if(sampleFence==0 && !inTransit && !sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
                 sampled=true;
                 String evidence=pose.id()+","+((now-flightStart)/1_000_000)+","+(renderedFrames-flightBase)+","+
-                    (movingFrames-changeBase)+","+width+","+height+","+(flyover.photo?"imagery":"relief")+"\n";
+                    (movingFrames-changeBase)+","+width+","+height+","+(flyover.detailLevel>0?"imagery-z"+flyover.detailLevel:flyover.photo?"imagery":"relief")+"\n";
                 captureRelief(pose.id(),evidence);
             }
             clearance=flyover.clearance;

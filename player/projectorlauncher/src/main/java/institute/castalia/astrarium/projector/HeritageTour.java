@@ -14,9 +14,60 @@ import org.json.*;
 final class HeritageTour {
     private final Map<String,JSONObject> properties=new HashMap<>();
     private final JSONArray route;
+    private final AssetManager assets;
+    private volatile SiteStructure structure;
+    SiteStructure takeStructure(String id){
+        SiteStructure value=structure;
+        if(value==null || !id.equals(value.key))return null;
+        structure=null;
+        return value;
+    }
+    float modelHeight(String key){
+        JSONObject site=properties.get(key);
+        return site==null?0:(float)site.optDouble("modelHeight",0);
+    }
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     private volatile String requested="";
     private volatile Photo pending;
+    private final ExecutorService closeWorker=Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicReference<Detail> detail=new java.util.concurrent.atomic.AtomicReference<>();
+    private volatile String focus="";
+    record Detail(String key,Bitmap bitmap,float width,int level) {}
+    Detail takeDetail(String key){
+        Detail d=detail.get();
+        return d!=null && key.equals(d.key) && detail.compareAndSet(d,null)?d:null;
+    }
+    // Download only the active approach. A smaller, denser texture is
+    // registered to the same local origin as the terrain and wide imagery.
+    void approach(String key){
+        JSONObject site=properties.get(key);
+        if(site==null || key.equals(focus) || closeWorker.isShutdown())return;
+        focus=key;
+        closeWorker.execute(()->{
+            if(!key.equals(focus))return;
+            if(site.has("modelHeight"))try{
+                SiteStructure model=SiteStructure.read(assets,key);
+                if(key.equals(focus))structure=model;
+            }catch(IOException failure){Log.w("RealityGL","Cannot decode "+key,failure);}
+            double lat=site.optDouble("latitude");
+            double width=orbitRadius(key)*3.8;
+            double world=40030174*Math.cos(Math.toRadians(lat));
+            int best=Math.min(19,(int)Math.floor(Math.log(5.75*world/width)/Math.log(2)));
+            for(int z=best;z>=best-2 && key.equals(focus);z--){
+                try{
+                    JSONObject area=new JSONObject().put("latitude",lat).put("longitude",site.getDouble("longitude"))
+                        .put("zoom",z-1).put("span",width);
+                    Bitmap b=imagery("close"+key,area);
+                    if(b==null)continue;
+                    if(!key.equals(focus)){b.recycle();return;}
+                    Detail old=detail.getAndSet(new Detail(key,b,(float)width,z));
+                    if(old!=null)old.bitmap.recycle();
+                    Log.i("RealityGL","Detail "+key+" z"+z+" "+b.getWidth()+"px over "+Math.round(width)+"m");
+                    return;
+                }catch(Exception unavailable){Log.i("RealityGL","No close tile "+key+" z"+z);}
+            }
+        });
+    }
     // Only keep the current site and the connecting corridor. Encode on the
     // imagery worker before the render thread takes ownership of the bitmap.
     private record Chart(String key,String data) {}
@@ -64,6 +115,7 @@ final class HeritageTour {
         });
     }
     HeritageTour(AssetManager assets){
+        this.assets=assets;
         JSONArray parsed=new JSONArray();
         try(InputStream in=assets.open("scene/unesco/route.json")){
             ByteArrayOutputStream out=new ByteArrayOutputStream();
@@ -80,14 +132,19 @@ final class HeritageTour {
     }
     int size(){return route.length();}
     String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
+    float orbitRadius(String key){
+        JSONObject site=properties.get(key);
+        return site==null?0:(float)site.optDouble("orbitRadius",65);
+    }
     boolean has(String key){return properties.containsKey(key);}
-    void close(){requested="";network.shutdownNow();}
+    void close(){requested=focus=mapKey="";network.shutdownNow();closeWorker.shutdownNow();}
     Photo take(){
         Photo pic=pending;
         if(pic!=null)pending=null;
         return pic;
     }
     void request(String key){
+        if(key.isEmpty())focus="";
         if(key.equals(requested))return;
         requested=key;
         JSONObject item=properties.get(key);
@@ -110,24 +167,30 @@ final class HeritageTour {
         double y=(.5-Math.log(Math.tan(Math.PI/4+lat/2))/(2*Math.PI))*n;
         double span=item.getDouble("span")*n/(40030174*Math.cos(lat));
         double left=x-span/2,top=y-span/2;
-        Bitmap map=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(map);
-        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
-        float scale=(float)(512/span);
-        long deadline=System.nanoTime()+9_000_000_000L;
-        for(int j=(int)Math.floor(top);j<top+span;j++)for(int i=(int)Math.floor(left);i<left+span;i++){
-            if(!key.equals(key.startsWith("path")?mapKey:requested)||System.nanoTime()>deadline)return null;
-            URL url=new URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+zoom+"/"+j+"/"+Math.floorMod(i,n));
-            HttpURLConnection c=(HttpURLConnection)url.openConnection();
-            c.setReadTimeout(3000);c.setConnectTimeout(3000);c.setUseCaches(false);
-            try(InputStream stream=c.getInputStream()){
-                if(c.getContentLength()==2521)return null;
-                Bitmap tile=BitmapFactory.decodeStream(stream);
-                if(tile==null)return null;
-                float u=(float)(i-left)*scale,v=(float)(j-top)*scale;
-                canvas.drawBitmap(tile,null,new RectF(u,v,u+scale,v+scale),paint);tile.recycle();
-            }finally{c.disconnect();}
-        }
-        return map;
+        boolean close=key.startsWith("close");
+        int size=close?1024:512;
+        Bitmap map=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        boolean complete=false;
+        try{
+            Canvas canvas=new Canvas(map);
+            Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+            float scale=(float)(size/span);
+            long deadline=System.nanoTime()+9_000_000_000L;
+            for(int j=(int)Math.floor(top);j<top+span;j++)for(int i=(int)Math.floor(left);i<left+span;i++){
+                if(!key.equals(close?"close"+focus:key.startsWith("path")?mapKey:requested)||System.nanoTime()>deadline)return null;
+                URL url=new URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+zoom+"/"+j+"/"+Math.floorMod(i,n));
+                HttpURLConnection c=(HttpURLConnection)url.openConnection();
+                c.setReadTimeout(3000);c.setConnectTimeout(3000);c.setUseCaches(false);
+                try(InputStream stream=c.getInputStream()){
+                    if(c.getContentLength()==2521)return null;
+                    Bitmap tile=BitmapFactory.decodeStream(stream);
+                    if(tile==null)return null;
+                    float u=(float)(i-left)*scale,v=(float)(j-top)*scale;
+                    canvas.drawBitmap(tile,null,new RectF(u,v,u+scale,v+scale),paint);tile.recycle();
+                }finally{c.disconnect();}
+            }
+            complete=true;
+            return map;
+        }finally{if(!complete)map.recycle();}
     }
 }

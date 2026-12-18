@@ -8,7 +8,7 @@
 <div id="stats"></div></header>
 <main>
 <details><summary>How to read the grades and evidence</summary>
-<h3>Resolution</h3><p>The elevation grade measures nominal spacing in the source Terrain Tiles grid. A is up to 1 m, B up to 5 m, C up to 10 m, D up to 30 m, and E above 30 m. Smaller values give denser sampling. The separate imagery estimate assumes the requested tiles load, with the 512-pixel texture limit applied. Neither measurement guarantees visible detail or survey accuracy. The display itself runs at 1920 × 1080.</p>
+<h3>Resolution</h3><p>The elevation grade measures nominal spacing in the source Terrain Tiles grid. A is up to 1 m, B up to 5 m, C up to 10 m, D up to 30 m, and E above 30 m. Smaller values give denser sampling. The imagery estimate describes the original 512-pixel overview. Select a site to see the current close pass. The device log records the tile level actually loaded at sampling time. Source photography can be coarser than the tile spacing. Neither measurement guarantees visible detail or survey accuracy. The display itself runs at 1920 × 1080.</p>
 <p>Natural areas use wider views than monuments. A coarse relief grade can still support a regional flyover. The flight uses relief and live satellite imagery when available. The model inventory describes potential upgrades. It does not mean the aircraft is displaying every catalogued model.</p>
 <h3>Review order</h3><p>P1 flags a blank, duplicate, mistargeted or void view, an earlier score of 1, or a patch with more than 95% nearly level samples. P2 covers lower scores, placement or elevation warnings, and cultural properties that lack a verified feature model. P3 covers the rest. Nearly level means a slope below 0.001. Steep means the 99th percentile slope exceeds 1.8. Neither is proof of an error.</p>
 <p>Model recommendations are triage decisions. The inventory verifies file format and checksum. A local asset can cover only part of a property. Check alignment, coverage and rights before reuse. Reconstruction needs documentary support. For natural sites, prioritize relief, vegetation, shoreline and water before architecture.</p>
@@ -23,8 +23,9 @@
 <footer>Local review · The archive images remain in the project. All measurements and recommendations are available in <a href="properties.json">properties.json</a> and <a href="stops.json">stops.json</a>.</footer>
 </main>
 <dialog><button id="close">Close</button><div id="detail"></div></dialog>
-<script src="flight.js"></script><script src="visual.js"></script>
+<script src="close/route.js"></script><script src="flight.js"></script><script src="visual.js"></script>
 <script>
+const closeSites=new Map((window.closeRoute||[]).map(s=>[s.id,s]))
 const sites=__PROPERTIES__, stops=__STOPS__, byId=new Map(sites.map(s=>[s.id,s]))
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const visual=window.visual||{}, results=window.measured?.rows||{}, stats=Object.values(results), num=v=>v.toLocaleString('en-US')
@@ -60,9 +61,11 @@ function draw(){
  }
 }
 function detail(s){
- const d=results[s.id]
+ const d=results[s.id],near=closeSites.get(s.id)
+ const zoom=Number(d?.layer?.split('-z')[1])
+ const detailNote=near?'<article><b>Close pass · '+esc(near.component||near.name)+'</b><p>Orbit radius '+near.orbitRadius+' m · Elevation grid '+near.spacing+' m · '+(zoom?'Sampled imagery z'+zoom+' · nominal tile spacing '+(40030174*Math.cos(near.latitude*Math.PI/180)/(256*2**zoom)).toFixed(2)+' m/px':'Close imagery unverified')+'</p><p>'+esc(near.modelCredit?'3D landmark · '+near.modelCredit:'Terrain and aerial imagery')+'</p></article>':''
  $('#detail').innerHTML='<small>Leg '+s.sequence+' · UNESCO '+s.id+' · '+s.priority+'</small><h2>'+esc(s.name)+'</h2><p>'+esc(s.country)+' · '+s.category+' · '+esc(s.component||'Catalog reference')+' · '+s.latitude.toFixed(5)+', '+s.longitude.toFixed(5)+'</p>'+
- '<div class="grid"><section><b>Resolution '+s.grade+'</b>'+s.spacing+' m elevation grid<br>'+s.imagerySampling+' m imagery target<br>'+s.span+' m patch</section><section><b>'+s.local+' of '+s.models+' files verified</b>Finest survey grid '+(s.bestGrid?s.bestGrid.toFixed(2)+' m':'unknown')+'<br>Largest listed texture '+(s.texture?s.texture+' px':'unknown')+'<br>'+s.surveys+' survey references</section><section><b>HY320F</b>'+(d?esc(d.size)+' · '+d.fps+' FPS<br>'+d.moving+' moving frames<br>'+esc(d.layer):'Pending flight sample')+'</section></div>'+
+ detailNote+'<div class="grid"><section><b>Original resolution '+s.grade+'</b>'+s.spacing+' m elevation grid<br>'+s.imagerySampling+' m imagery target<br>'+s.span+' m patch</section><section><b>'+s.local+' of '+s.models+' files verified</b>Finest survey grid '+(s.bestGrid?s.bestGrid.toFixed(2)+' m':'unknown')+'<br>Largest listed texture '+(s.texture?s.texture+' px':'unknown')+'<br>'+s.surveys+' survey references</section><section><b>HY320F</b>'+(d?esc(d.size)+' · '+d.fps+' FPS<br>'+d.moving+' moving frames<br>'+esc(d.layer):'Pending flight sample')+'</section></div>'+
  (visual[s.id]?'<article><b>First run · HY320F · '+esc(visual[s.id].time)+'</b><p>'+esc(visual[s.id].flags.join(' · ')||'No automated warning')+' · Contrast '+visual[s.id].contrast+' · Strong differences '+(100*visual[s.id].edge).toFixed(2)+'%</p><img alt="Projector sample" style="width:min(100%,800px)" src="projector/'+s.id+'.jpg"></article>':'')+
  (d?.screen?'<article><b>Native terrain sample</b><p>'+esc(d.screen.flags.join(' · ')||'No automated warning')+' · Contrast '+d.screen.contrast+' · Strong differences '+(100*d.screen.edge).toFixed(2)+'% · Dark '+(100*d.screen.dark).toFixed(1)+'% · Bright '+(100*d.screen.bright).toFixed(1)+'%</p></article>':'')+
  '<h3>'+esc(s.need)+'</h3><p>'+esc(s.action)+'</p><p>Route checks · '+esc(s.alerts.join(', ')||'No automated warning')+(s.offset?' · '+s.offset+' km from catalog point':'')+'</p>'+(s.candidate?'<p>Candidate · '+esc(s.candidate)+'</p>':'')+'<p><a href="https://whc.unesco.org/en/list/'+s.id+'/">UNESCO record</a></p>'+

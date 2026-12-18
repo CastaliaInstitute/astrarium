@@ -7,29 +7,35 @@ from PIL import Image
 catalog=json.load(open(sys.argv[1]))
 folder=pathlib.Path(sys.argv[2]);folder.mkdir(exist_ok=True,parents=True)
 cache=pathlib.Path(tempfile.gettempdir())/'astrarium-terrarium';cache.mkdir(exist_ok=True)
-points={'1567':[50+51/60+7/3600,2+53/60+28/3600],'868':[45.047,3.883]}
-components={str(a['id_no']):json.loads(a['components_list'] or '[]') for a in json.load(open(sys.argv[3]))}
-sites=[]
-for row in catalog:
-    lat,lon=row['location'] or points[row['id']]
-    candidates=[a for a in components.get(row['id'],[]) if a.get('latitude') is not None and a.get('longitude') is not None]
-    def km(part):
-        return 111.195*math.hypot(float(part['latitude'])-lat,math.cos(math.radians(lat))*(float(part['longitude'])-lon))
-    selected={'1567':'Menin Gate, Ypres','868':'Notre-Dame Cathedral, Le Puy-en-Velay'}.get(row['id'],'')
-    adjustment=0.
-    if candidates:
-        part=min(candidates,key=km)
-        if km(part)>.12:
-            selected=part['name'];adjustment=round(km(part),3)
-            lat,lon=float(part['latitude']),float(part['longitude'])
-    r=math.radians(lat);l=math.radians(lon)
-    sites.append(dict(component=selected,offset=adjustment,id=row['id'],name=row['name'],country=', '.join(row['countries']),latitude=lat,longitude=lon,category=row['category'],xyz=(math.cos(r)*math.cos(l),math.cos(r)*math.sin(l),math.sin(r))))
-# Keep nearby stops together. The first leg starts at Chichen Itza.
-route=[]
-pos=next(s for s in sites if s['id']=='483')['xyz']
-while sites:
-    s=min(sites,key=lambda item:math.dist(pos,item['xyz']))
-    sites.remove(s);pos=s.pop('xyz');route.append(s)
+# Pass a graded route and a separate output directory with --close to
+# retain the selected components and sequence while refining the terrain.
+close=sys.argv[3]=='--close'
+if close:
+    route=catalog
+else:
+    points={'1567':[50+51/60+7/3600,2+53/60+28/3600],'868':[45.047,3.883]}
+    components={str(a['id_no']):json.loads(a['components_list'] or '[]') for a in json.load(open(sys.argv[3]))}
+    sites=[]
+    for row in catalog:
+        lat,lon=row['location'] or points[row['id']]
+        candidates=[a for a in components.get(row['id'],[]) if a.get('latitude') is not None and a.get('longitude') is not None]
+        def km(part):
+            return 111.195*math.hypot(float(part['latitude'])-lat,math.cos(math.radians(lat))*(float(part['longitude'])-lon))
+        selected={'1567':'Menin Gate, Ypres','868':'Notre-Dame Cathedral, Le Puy-en-Velay'}.get(row['id'],'')
+        adjustment=0.
+        if candidates:
+            part=min(candidates,key=km)
+            if km(part)>.12:
+                selected=part['name'];adjustment=round(km(part),3)
+                lat,lon=float(part['latitude']),float(part['longitude'])
+        r=math.radians(lat);l=math.radians(lon)
+        sites.append(dict(component=selected,offset=adjustment,id=row['id'],name=row['name'],country=', '.join(row['countries']),latitude=lat,longitude=lon,category=row['category'],xyz=(math.cos(r)*math.cos(l),math.cos(r)*math.sin(l),math.sin(r))))
+    # Keep nearby stops together. The first leg starts at Chichen Itza.
+    route=[]
+    pos=next(s for s in sites if s['id']=='483')['xyz']
+    while sites:
+        s=min(sites,key=lambda item:math.dist(pos,item['xyz']))
+        sites.remove(s);pos=s.pop('xyz');route.append(s)
 def tile(z,x,y):
     p=cache/f'{z}-{x}-{y}.png'
     for attempt in range(4):
@@ -46,10 +52,10 @@ def prepare(s):
     p=folder/(key+'.json')
     if p.exists() and (folder/(key+'.dem')).exists() and (folder/(key+'.jpg')).exists():
         old=json.loads(p.read_text())
-        if not old.get('void') and old['latitude']==s['latitude'] and old['longitude']==s['longitude']:return {**old,**s}
+        if not close and not old.get('void') and old['latitude']==s['latitude'] and old['longitude']==s['longitude']:return {**old,**s}
     try:
         lat=math.radians(s['latitude']);lon=s['longitude']
-        z={'Cultural':14,'Natural':11,'Mixed':12}[s['category']]
+        z=14 if close else {'Cultural':14,'Natural':11,'Mixed':12}[s['category']]
         initial=z
         span=round(.80*40030174*math.cos(lat)/(1<<z))
         for z in range(initial,initial-5,-1):
@@ -89,7 +95,9 @@ if __name__=='__main__':
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         result=[]
         for item in pool.map(prepare,route):
-            if item:result.append(item)
+            if item:
+                if close:item['grade']='ABCDE'[sum(item['spacing']>limit for limit in (1,5,10,30))]
+                result.append(item)
             if len(result)%50==0:print(len(result),'ready',flush=True)
     print(len(result),'/',len(route),flush=True)
     if len(result)!=len(route):sys.exit(1)
