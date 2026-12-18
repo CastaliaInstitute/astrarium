@@ -187,13 +187,42 @@ function installNavigationScrolling(drawer) {
       || [...drawer.querySelectorAll(outerLists)].find(canScroll);
   }
 
+  const rows='.lcarsTours button, .artGrid button, #atlasHits button'
+  const visible=node=>node.getClientRects().length && !node.disabled
+  function focusItem(node){
+    node.focus({preventScroll:true})
+    node.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  // Air mouse hover and D-pad navigation share one selection.
+  drawer.addEventListener('pointermove',event=>{
+    const button=event.target.closest?.('button')
+    if(event.pointerType==='mouse' && button && visible(button) && document.activeElement!==button
+       && !document.activeElement.matches('input,textarea,select'))button.focus({preventScroll:true})
+  })
   window.addEventListener('keydown', event => {
     if (!drawer.open || !drawer.getClientRects().length || event.defaultPrevented
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
       || document.querySelector('dialog[open]')) return;
     const key = event.key || event.code;
-    if (key !== 'ArrowUp' && key !== 'ArrowDown') return;
+    if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
     if (event.target.closest?.('input:not(#atlasQuery):not([type=checkbox]), select, textarea, [contenteditable]')) return;
+    const active=drawer.querySelector('.lcarsTab[aria-pressed=true]')
+    if(key==='ArrowLeft'||key==='ArrowRight'){
+      if(event.target.matches?.('input,textarea,select'))return
+      const buttons=[...drawer.querySelectorAll('.lcarsTab')]
+      const index=buttons.indexOf(event.target.closest?.('.lcarsTab')||active)
+      focusItem(buttons[(index+(key==='ArrowRight'?1:-1)+buttons.length)%buttons.length])
+      event.preventDefault()
+      return
+    }
+    const choices=[...drawer.querySelectorAll(rows)].filter(visible)
+    if(choices.length){
+      const index=choices.indexOf(event.target.closest?.(rows))
+      const next=index<0 ? 0 : index+(key==='ArrowUp'?-1:1)
+      focusItem(next<0 && active ? active : choices[Math.max(0,Math.min(choices.length-1,next))])
+      event.preventDefault()
+      return
+    }
     const list = scrollTarget(event.target);
     if (!list) return;
 

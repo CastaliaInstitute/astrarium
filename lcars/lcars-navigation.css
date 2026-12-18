@@ -136,3 +136,7 @@
 #world #navigationDrawer .tourChoice small{color:#ffd490;white-space:nowrap}
 #world #navigationDrawer .tourChoice:focus-visible{outline:2px solid #ffd490;outline-offset:-2px}
 #world #navigationDrawer:not(.expanded) .lcarsTab{min-width:0;padding:0 2px;font-size:clamp(9px,1.1vw,12px)}
+
+#world #navigationDrawer :is(.lcarsTab,.tourChoice,.artGrid button,#atlasHits button):focus {
+  outline:3px solid #ffcc75;outline-offset:-3px;box-shadow:inset 5px 0 #ffcc75;
+}
