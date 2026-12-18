@@ -276,7 +276,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 @media(max-width:600px){#pilotBar:not([hidden]){width: min(90vw,360px)}}
 @media(max-height:500px){#pilotBar:not([hidden]){top:calc(var(--display-top) + 35px);bottom:auto;width:42vw}#pilotReply:not(:empty){top:105%;bottom:auto}}
 </style>
-<link rel="manifest" href="./manifest.webmanifest"></head><body>
+<link rel="manifest" href="./manifest.webmanifest"><style>
+#world #pilotBar[hidden],#world #pilotBar:not(.expanded),#world #pilotToggle[hidden],#world.projectorScreen #touchFlight{display:none!important}
+#world #pilotToggle:not([hidden]){display:grid;place-items:center;min-width:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:#10263b;color:#bdeeea;cursor:pointer}
+#world #pilotToggle[aria-expanded=true]{background:#ffc184;color:#071525}
+#world>#pilotToggle{position:absolute;bottom:calc(7px + env(safe-area-inset-bottom));left:calc(var(--display-left) + 16px);z-index:5}
+#world #pilotBar.expanded{bottom:calc(var(--dockHeight,0px) + 32px + env(safe-area-inset-bottom))}
+@media(max-height:500px){#world #pilotBar.expanded{bottom:auto}}
+@media(max-width:600px){#world #pilotToggle:not([hidden]){min-width:32px;min-height:36px}}
+</style>
+</head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
@@ -825,6 +834,9 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <small>Inspired by Plato’s Republic, Books II–IV and VII. Castalia gives everyone access to education and a choice of occupation.</small>
   </form>
 </dialog>
+<button type="button" id="pilotToggle" aria-controls="pilotBar" aria-expanded="false" aria-label="Flight commands" title="Flight commands (/)" hidden>
+ <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6l6 6-6 6m9 0h7"/></svg>
+</button>
 <form id="pilotBar" hidden aria-label="Nautilus commands">
   <input id="pilotText" type="text" maxlength="140" autocomplete="off" aria-label="Flight command" placeholder="Try “show map”" enterkeyhint="send">
   <button type="button" id="pilotMic" disabled aria-pressed="false" aria-label="Listen for a command">
@@ -867,6 +879,44 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
  </nav>
 </section>
 </main>
+<script>
+(()=>{
+  const world=document.getElementById('world'), dock=document.getElementById('sceneDock')
+  const bar=document.getElementById('pilotBar'), toggle=document.getElementById('pilotToggle')
+  const input=document.getElementById('pilotText'), mic=document.getElementById('pilotMic')
+  const params=new URLSearchParams(location.search)
+  if(params.has('projection')||params.has('display'))return
+  if(params.has('hy320')||/Android TV|HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent))
+    world.classList.add('projectorScreen')
+  function expand(open){
+    bar.classList.toggle('expanded',open)
+    toggle.setAttribute('aria-expanded',String(open))
+    if(open)input.focus()
+    else if(mic.getAttribute('aria-pressed')==='true')mic.click()
+  }
+  function sync(){
+    const parent=dock.hidden?world:dock.querySelector('nav')
+    if(toggle.parentNode!==parent)parent.append(toggle)
+    toggle.hidden=bar.hidden||!!world.querySelector('.ship-display[open]')
+    if(toggle.hidden)expand(false)
+  }
+  toggle.onclick=()=>expand(!bar.classList.contains('expanded'))
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&bar.classList.contains('expanded')){expand(false);toggle.focus()}
+    else if(event.key==='/'&&!toggle.hidden&&!event.target.matches('input,textarea,select,[contenteditable]')){
+      event.preventDefault()
+      expand(true)
+    }
+  })
+  document.addEventListener('pointerdown',event=>{
+    if(!bar.contains(event.target)&&!toggle.contains(event.target))expand(false)
+  })
+  const observer=new MutationObserver(sync)
+  for(const el of [dock,bar])observer.observe(el,{attributes:true,attributeFilter:['hidden']})
+  world.addEventListener('toggle',sync,true)
+  sync()
+})()
+</script>
 <script>
 if (new URLSearchParams(location.search).get('site') === 'monument') {
   for (const file of ['dem.tif','aerial.jpg','woodland.png']) {
