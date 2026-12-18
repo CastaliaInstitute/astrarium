@@ -144,10 +144,6 @@ final class RealitySurface extends GLSurfaceView {
     private static final long FRAME_NS=1_000_000_000L/30;
     private long due;
     private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
-    private static float leFloat(DataInputStream in)throws IOException{return Float.intBitsToFloat(leInt(in));}
-    private static void skip(DataInputStream in,long n)throws IOException{
-        while(n>0){long k=in.skip(n);if(k==0){in.readByte();k=1;}n-=k;}
-    }
     private DataInputStream open(String name)throws IOException{
         return new DataInputStream(new BufferedInputStream(getContext().getAssets().open("scene/"+name),65536));
     }
@@ -593,11 +589,6 @@ final class RealitySurface extends GLSurfaceView {
             glUseProgram(program);glUniform1i(loc("groundLight"),8);
         }
         // canopy.py emits an apex and three rings of seven vertices per tree.
-        // Distant crowns connect the apex directly to the widest ring while
-        // keeping the skirts, sharing all vertex storage with the near mesh.
-        int farIndices(int kind,int v,int n){
-            return kind==12 && v%22==0 && n==v/22*105 ? v/22*63 : 0;
-        }
         // The mask is only valid for this exact camera table and mesh order.
         // Split APKs or a changed survey can always use ordinary frustum culling.
         void loadChamberMasks(){
@@ -618,47 +609,29 @@ final class RealitySurface extends GLSurfaceView {
         }
         void loadSite()throws IOException{
             loadGroundLight();
-            int vertices=0, indices=0;
-            try(DataInputStream in=open("terrain.bin")){
-                int count=leInt(in);
-                for(int i=0;i<count;i++){
-                    int kind=leInt(in),v=leInt(in),n=leInt(in);
-                    vertices+=v;indices+=n+farIndices(kind,v,n);skip(in,16L+36L*v+4L*n);
-                }
+            TerrainData terrain;
+            try(android.content.res.AssetFileDescriptor asset=getContext().getAssets().openFd("scene/terrain.bin");
+                FileInputStream stream=new FileInputStream(asset.getFileDescriptor())){
+                terrain=new TerrainData(stream.getChannel().map(java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                    asset.getStartOffset(),asset.getLength()));
             }
+            int vertices=terrain.vertices,indices=terrain.indices;
             int[] ids=new int[2], va=new int[1];glGenVertexArrays(1,va,0);vao=va[0];glBindVertexArray(vao);
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
             glBufferData(GL_ARRAY_BUFFER,vertices*36,null,GL_STATIC_DRAW);
             for(int i=0;i<3;i++){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12);}
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*4,null,GL_STATIC_DRAW);
-            parts.clear();int vo=0,io=0;
-            try(DataInputStream in=open("terrain.bin")){
-                int count=leInt(in);
-                for(int i=0;i<count;i++){
-                    Part p=new Part();p.kind=leInt(in);int v=leInt(in);p.count=leInt(in);
-                    p.x=leFloat(in);p.y=leFloat(in);p.z=leFloat(in);p.r=leFloat(in);p.offset=io*4;
-                    byte[] raw=new byte[v*36];in.readFully(raw);
-                    ByteBuffer vb=direct(raw.length);vb.put(raw).flip();
-                    glBufferSubData(GL_ARRAY_BUFFER,vo*36,raw.length,vb);
-                    ByteBuffer ib=direct(p.count*4);
-                    for(int j=0;j<p.count;j++)ib.putInt(leInt(in)+vo);
-                    ib.flip();glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,io*4,p.count*4,ib);
-                    io+=p.count;
-                    p.farCount=farIndices(p.kind,v,p.count);
-                    if(p.farCount>0){
-                        p.farOffset=io*4;
-                        ByteBuffer far=direct(p.farCount*4);
-                        for(int base=vo;base<vo+v;base+=22)for(int j=0;j<7;j++){
-                            int a=base+8+j,b=base+8+(j+1)%7;
-                            far.putInt(base).putInt(b).putInt(a);
-                            far.putInt(a+7).putInt(b+7).putInt(a);
-                            far.putInt(b+7).putInt(b).putInt(a);
-                        }
-                        far.flip();glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,io*4,p.farCount*4,far);
-                        io+=p.farCount;
-                    }
-                    vo+=v;parts.add(p);
-                }
+            parts.clear();
+            IntBuffer scratch=direct(terrain.maxIndices*4).asIntBuffer();
+            for(TerrainData.Mesh m:terrain.meshes){
+                Part p=new Part();
+                p.kind=m.kind;p.count=m.count;p.x=m.x;p.y=m.y;p.z=m.z;p.r=m.r;
+                p.offset=m.indexBase*4;
+                p.farCount=m.farCount;p.farOffset=p.offset+p.count*4;
+                glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*36,m.points.remaining(),m.points);
+                m.fill(scratch);
+                glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,p.offset,scratch.remaining()*4,scratch);
+                parts.add(p);
             }
             glBindVertexArray(0);
             Log.i("RealityGL","Loaded "+parts.size()+" meshes, "+vertices+" vertices");
