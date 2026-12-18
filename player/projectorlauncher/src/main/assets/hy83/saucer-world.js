@@ -1773,7 +1773,10 @@ async function start() {
     }
     sync();
   }
+  let inspectionId=0;
   async function inspectLandmark(landmark, requestedProgress) {
+    const request=++inspectionId;
+    let earlyPass=null;
     const chapter = route.get("landmark") === "xibalba" ? route.get("stop") : null;
     const initial = {
       section: "section",
@@ -1831,15 +1834,18 @@ async function start() {
         typeof window.NautilusGL.seek==="function" && $("world").dataset.loadingSite;
       async function prepareSite(){
         const model = await landmarkScenery.load(site);
+        if(request!==inspectionId || (earlyPass && insideCastillo!==earlyPass))return null;
         if (site.id === "el-castillo") {
           templeModel = model;
           weatherTemple(model);
           restoreSculptures(model);
           await groundsRequest;
+          if(request!==inspectionId || (earlyPass && insideCastillo!==earlyPass))return null;
           if (!chichenGrounds && interior) throw Error("Full site unavailable");
         }
         if (site.id === "el-castillo" && chichenGrounds) {
           const { createXibalba } = await import("./xibalba/night.js?v=pbr3");
+          if(request!==inspectionId || (earlyPass && insideCastillo!==earlyPass))return null;
           xibalba = xibalba || createXibalba(model, chichenGrounds, () => {
             endLandmarkInspection();
             dimension.select("reality");
@@ -1850,6 +1856,7 @@ async function start() {
       const pendingModel=prepareSite();
       // Yield until the viewer loop and bridge variables are initialized.
       const model=earlyFlight ? await Promise.resolve(null) : await pendingModel;
+      if(request!==inspectionId)return;
       chooseCamera(landmark.id === "atlantis" ? "reality" : "follow");
       domain = "earth";
       const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
@@ -1866,6 +1873,13 @@ async function start() {
         cameraYaw = cameraPitch = 0;
         cameraZoom = 1;
         startXibalbaFlight(landmark, progress);
+        if(earlyFlight){
+          // Earth must be able to resume immediately if the pilot exits
+          // before the background model and terrain promises settle.
+          earlyPass=insideCastillo;
+          delete $("world").dataset.loadingSite;
+          $("visitLandmark").disabled=false;
+        }
         navigationDrawer.open = false;
         navigationDrawer.classList.remove("expanded");
       }
@@ -1888,9 +1902,8 @@ async function start() {
         startSwim();
       }
       if(earlyFlight){
-        const activePass=insideCastillo;
         const [scene]=await Promise.all([pendingModel,terrainReady]);
-        if(insideCastillo!==activePass)return;
+        if(request!==inspectionId || insideCastillo!==earlyPass)return;
         placeModel(scene);
         status.textContent="Drag to orbit. Pinch or scroll to zoom.";
         return;
@@ -1898,10 +1911,11 @@ async function start() {
       await terrainReady;
       if (inspectedLandmark === landmark) status.textContent = "Drag to orbit. Pinch or scroll to zoom.";
     } catch (error) {
+      if(request!==inspectionId || (earlyPass && insideCastillo!==earlyPass))return;
       console.error("Landmark inspection failed", landmark.id, error);
       status.textContent = "Could not load " + landmark.name + ". Try again when online.";
     } finally {
-      $("visitLandmark").disabled = false;
+      if(request===inspectionId)$("visitLandmark").disabled = false;
     }
   }
   function bindLandmarkControls() {

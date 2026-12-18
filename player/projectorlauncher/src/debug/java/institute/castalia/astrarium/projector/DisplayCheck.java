@@ -30,9 +30,10 @@ public class DisplayCheck extends Instrumentation {
 
     private volatile String state;
     private boolean control,unrecorded,profile,swapTrials,hint,handoff;
-    private boolean flightWindow,buffers,temple,crossing,holdCheck;
+    private boolean flightWindow,buffers,temple,crossing,holdCheck,exitCheck;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        exitCheck=args!=null && "true".equals(args.getString("exitCheck"));
         holdCheck=args!=null && "true".equals(args.getString("holdCheck"));
         crossing=args!=null && "true".equals(args.getString("crossing"));
         temple=args!=null && "true".equals(args.getString("temple"));
@@ -151,7 +152,7 @@ public class DisplayCheck extends Instrumentation {
     String evaluate(String script)throws Exception {
         java.util.concurrent.CompletableFuture<String> answer=new java.util.concurrent.CompletableFuture<>();
         runOnMainSync(()->web.evaluateJavascript(script,answer::complete));
-        return answer.get(10,java.util.concurrent.TimeUnit.SECONDS);
+        return answer.get(exitCheck?45:10,java.util.concurrent.TimeUnit.SECONDS);
     }
     void awaitHud(boolean expected)throws Exception{
         for(int i=0;i<80 && surface.nativeVisible()!=expected;i++)Thread.sleep(100);
@@ -166,6 +167,18 @@ public class DisplayCheck extends Instrumentation {
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
             result.putDouble("startup_seconds",(System.nanoTime()-launch)*1e-9);
             if(!ready)throw new IOException("No active tour "+state);
+            if(exitCheck){
+                long exitStart=System.nanoTime();
+                String released=evaluate("(()=>{const ready=!document.getElementById('world').dataset.loadingSite && !document.getElementById('visitLandmark').disabled;document.getElementById('xib-ship').click();return ready})()");
+                awaitHud(false);
+                result.putDouble("hud_exit_seconds",(System.nanoTime()-exitStart)*1e-9);
+                String hidden=evaluate("document.getElementById('xib-flight').hidden");
+                result.putDouble("web_response_seconds",(System.nanoTime()-exitStart)*1e-9);
+                if(!"true".equals(released)||!"true".equals(hidden))throw new IOException("Exit blocked");
+                result.putString("exit","Startup gate released and flight controls closed");
+                status=-1;
+                return;
+            }
             if(hint)runOnMainSync(()->{
                 flightWindow=true;
                 web.getParent().requestTransparentRegion(web);
