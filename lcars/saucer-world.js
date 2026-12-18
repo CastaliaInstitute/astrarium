@@ -4284,7 +4284,8 @@ async function start() {
       if (dashboardVisible) scaleCabinLights(cabin.scale.y);
       if (now >= nextFlightFeed) {
         nextFlightFeed = now + 130;
-        if (!projectionMode && navigationDrawer.open) {
+        if (!projectionMode && (navigationDrawer.open || now-lastMirrorMap>500)) {
+          lastMirrorMap=now;webMap.navigation=null;
           drawBodyMap(webMap, navigation, bodyMode.status, bodyMode.instruments);
           $('miniMapCaption').textContent = navigation?.telemetry || bodyMode.status;
         }
@@ -4591,6 +4592,7 @@ async function start() {
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === 'earth' && medium === 'water' && diveNavigation && { ...mapState, ...diveNavigation };
       if (!projectionMode && (navigationDrawer.open || mirrorMap)) {
+        webMap.navigation=!dive && mapState.earthTarget ? {...mapState,stamp:now} : null;
         if(navigationDrawer.classList.contains('expanded')&&(atlasTarget||nublarView)){
           $('miniMapCaption').textContent=$('sceneTitle').textContent+' · '+$('sceneState').textContent
         }else{

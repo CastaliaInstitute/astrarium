@@ -89,6 +89,71 @@ function expeditionFace(ctx,text,mode){
   text(flight?'ROUTE  '+step+' / '+count:house?'HOUSE  '+step+' / 6':'FAE',352,23)
 }
 
+// North-up chart. Keep both endpoints inside the circular safe area.
+let chartKey,chart
+function drawNavigation(ctx,state){
+  const {latitude:lat,longitude:lon,heading,earthTarget:t,chart:key,aerialMap}=state
+  if(!t||![lat,lon,t.latitude,t.longitude,heading].every(Number.isFinite))return false
+  const wrap=x=>((x+540)%360)-180
+  const rad=Math.PI/180
+  const cos=Math.max(.01,Math.cos((lat+t.latitude)*rad/2))
+  const dx=wrap(t.longitude-lon)*cos,dy=lat-t.latitude
+  const distance=12742000*Math.asin(Math.min(1,Math.sqrt(Math.sin(dy*rad/2)**2+
+    Math.cos(lat*rad)*Math.cos(t.latitude*rad)*Math.sin((lon-t.longitude)*rad/2)**2)))
+  if(key!==chartKey){chartKey=key;chart=null}
+  if(key&&!chart){
+    const data=window.NautilusGL?.navigationChart?.(key)
+    if(data){
+      const [y,x,width,jpeg]=data.split('|')
+      const image=new Image()
+      image.src='data:image/jpeg;base64,'+jpeg
+      chart={image,lat:+y,lon:+x,width:+width/111195}
+    }
+  }
+  const local=chart?.image.naturalWidth?chart:null
+  const scale=466/Math.max(Math.hypot(dx,dy)*2.32,local?local.width*.72:key?.startsWith('path')?1:.012)
+  const x=233-dx*scale/2,y=233-dy*scale/2
+  const tx=466-x,ty=466-y
+  const earth=picture('./sky/planets/earth-blue-marble.jpg')
+  ctx.save()
+  ctx.beginPath();ctx.arc(233,233,228,0,Math.PI*2);ctx.clip()
+  if(earth.naturalWidth){
+    const width=360*cos*scale
+    for(const shift of [-1,0,1])
+      ctx.drawImage(earth,x-(lon+180)*cos*scale+shift*width,y-(90-lat)*scale,width,180*scale)
+  }
+  if(local){
+    const side=local.width*scale
+    ctx.drawImage(local.image,x+wrap(local.lon-lon)*cos*scale-side/2,y+(lat-local.lat)*scale-side/2,side,side)
+  }else if(aerialMap?.image?.width){
+    const a=aerialMap
+    ctx.drawImage(a.image,x+wrap(a.west-lon)*cos*scale,y+(lat-a.north)*scale,
+      (a.east-a.west)*cos*scale,(a.north-a.south)*scale)
+  }
+  ctx.fillStyle='#02132442';ctx.fillRect(0,0,466,466)
+  ctx.strokeStyle='#dcfaff35';ctx.lineWidth=2
+  ctx.beginPath()
+  for(let i=33;i<466;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,466);ctx.moveTo(0,i);ctx.lineTo(466,i)}
+  ctx.stroke()
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty)
+  ctx.strokeStyle='#062030';ctx.lineWidth=14;ctx.stroke()
+  ctx.strokeStyle='#83ffff';ctx.lineWidth=7;ctx.setLineDash([17,9]);ctx.stroke();ctx.setLineDash([])
+  ctx.strokeStyle='#131c29';ctx.lineWidth=7;ctx.fillStyle='#ffad39'
+  ctx.beginPath();ctx.arc(tx,ty,29,0,Math.PI*2);ctx.fill();ctx.stroke()
+  ctx.beginPath();ctx.arc(tx,ty,12,0,Math.PI*2);ctx.fillStyle='#142233';ctx.fill()
+  ctx.save();ctx.translate(x,y);ctx.rotate(heading)
+  ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(25,25);ctx.lineTo(0,16);ctx.lineTo(-25,25);ctx.closePath()
+  ctx.fillStyle='#64ffff';ctx.fill();ctx.stroke();ctx.restore()
+  ctx.textAlign='center';ctx.fillStyle='#051727ed';ctx.fillRect(0,0,466,92);ctx.fillRect(0,368,466,98)
+  ctx.fillStyle='#ffce86';ctx.font='bold 39px sans-serif'
+  const title=t.name||t.title||'Destination'
+  ctx.fillText(title.length>17?title.slice(0,16)+'…':title,233,77,298)
+  ctx.fillStyle='#e2ffff';ctx.font='bold 42px sans-serif'
+  ctx.fillText(distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(distance<10000?1:0)+' km',233,411,248)
+  ctx.restore()
+  return true
+}
+
 function preview(ctx,station,[title,source,readout],board,manualPage) {
   const page=manualPage||board?.page||title
   const choices=board?.choices??Array.from(photos.keys())
@@ -114,6 +179,8 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     for(const r of [219,219-tick])ctx.lineTo(233+r*Math.sin(angle),233-r*Math.cos(angle))
     ctx.stroke()
   }
+  const state=station==='navigation'&&!board&&(page==='Navigation'||page==='Map')&&get('miniMapCanvas')?.navigation
+  if(state&&performance.now()-state.stamp<3000&&drawNavigation(ctx,state))return
   text(page.toUpperCase(),85,25,'#ffd298')
   const feed=get(source)
   const map=page==='Globe'||page==='Navigation'||page==='Map'
