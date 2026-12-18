@@ -1041,6 +1041,10 @@ async function start() {
   let orbitAscent = false;
   let cueMode;
   let tourReadyAt = 0, tourDeadline = 0;
+  let flyover = null;
+  let atlasTarget = null, atlasNormal = null;
+  let nublarTerrain = null, nublarView = false;
+  const nativeTerrain = typeof window.NautilusGL?.terrain === "function";
   const surveyNormal = V();
   let voiceInput = { yaw: 0, pitch: 0, expires: 0 };
   let layer = "earth";
@@ -1357,6 +1361,19 @@ async function start() {
   function beginFae(name) {
     if (!name || name !== warpDrawer.dataset.fae || pendingFae) return;
     if (name === "Xibalba" && !(insideCastillo == null ? void 0 : insideCastillo.submerged)) return;
+    if(name==="Xibalba" && insideCastillo.loadRealm){
+      const pass=insideCastillo;
+      if(pass.preparing)return;
+      pass.preparing=true;
+      $("xib-advance").disabled=true;
+      $("xib-advance").textContent="Preparing Xibalba…";
+      pass.loadRealm().then(()=>{
+        if(insideCastillo!==pass || !pass.submerged)return;
+        pass.loadRealm=null;
+        beginFae(name);
+      }).catch(error=>console.warn("Realm unavailable",error)).finally(()=>{pass.preparing=false});
+      return;
+    }
     pendingFae = { name, start: performance.now(), pass: insideCastillo, landmark: inspectedLandmark };
     warpDrawer.open = false;
   }
@@ -1385,6 +1402,11 @@ async function start() {
     }
     dimension.select("fae");
     if (transit.name === "Atlantis") setIslandScale(false);
+    if (transit.name === "Isla Nublar" && nativeTerrain) {
+      const island=landmarks.find(l=>l.id==="isla-nublar");
+      startTerrainTour({...island,dimension:"fae",heading:270,altitude:185,throttle:26});
+      return;
+    }
     if (transit.name === "Isla Nublar") {
       nublarView = true;
       if (!nublarTerrain) {
@@ -1655,7 +1677,7 @@ async function start() {
     }
     const { pos, eye, target, aim, yaw, pitch: incline, phase, underground, index, speed: approachSpeed, shaft = 0 } = pass.distance < 0 ? approachPath.pose(-pass.distance) : castilloPose(pass.distance);
     pass.scan = pass.distance > templeEnd && pass.distance < lakeStart;
-    pass.submerged = !!xibalba && underground && pos.y < -12.45 && eye.y < -12.22;
+    pass.submerged = (!!xibalba || !!pass.loadRealm) && underground && pos.y < -12.45 && eye.y < -12.22;
     pass.under = underground ? THREE.MathUtils.smoothstep(-eye.y, 11.95, 12.7) : 0;
     if(glVisible && nativeFlight && pass.destination && pass.distance<templeEnd-.22){
       nativeState={
@@ -1671,7 +1693,7 @@ async function start() {
     if (pass.destination) {
       const selected = index ?? approachPath.stops.length + 1 + (pass.submerged ? 5 : underground ? 4 : pass.scan ? 3 : pass.distance >= templeEnd - 1.55 ? 2 : pass.distance >= templeEnd - 4.3 ? 1 : 0);
       if (document.activeElement !== siteMenu && siteMenu.selectedIndex !== selected) siteMenu.selectedIndex = selected;
-      $("xib-advance").disabled = !!pendingFae;
+      $("xib-advance").disabled = !!pendingFae || !!pass.preparing;
       $("xib-route").textContent = pass.submerged ? "Underwater \xB7 hold Warp for Xibalba" : phase;
       const velocity = pass.held ? 0 : pass.distance < 0 ? approachSpeed : castilloSpeed(pass.distance);
       reality.instruments({
@@ -1684,14 +1706,15 @@ async function start() {
       const label = document.querySelector("#realityHud>div:nth-child(2) small");
       if (label) label.textContent = pass.submerged ? "Depth" : pos.y < 0 ? "Below plaza" : "Above plaza";
       $("xib-hold").hidden = false;
-      $("xib-advance").textContent = pass.submerged ? "Enter Xibalba" : underground ? "Dive" : pass.distance < 0 ? "Skip approach" : pass.distance < templeEnd - 1.55 ? "Red Jaguar" : "Skip to cenote";
+      $("xib-advance").textContent = pass.preparing ? "Preparing Xibalba…" : pass.submerged ? "Enter Xibalba" : underground ? "Dive" : pass.distance < 0 ? "Skip approach" : pass.distance < templeEnd - 1.55 ? "Red Jaguar" : "Skip to cenote";
     }
-    if(glVisible && pass.distance<templeEnd-.22 && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open){
+    if(glVisible && pass.distance<templeEnd-.22 && (pass.loadRealm || (!flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open))){
       if($('landmarkViewName').textContent!==phase)$('landmarkViewName').textContent=phase
       const label=pass.held?'Resume':'Hold'
       if(enterCastillo.textContent!==label)enterCastillo.textContent=label
       return
     }
+    if(pass.distance>=templeEnd-.22 && typeof window.NautilusGL?.subsurface==="function")return;
     const origin = landmarkScenery.place(inspectedLandmark);
     const scanStrength = THREE.MathUtils.smoothstep(pass.distance, templeEnd - 0.22, templeEnd + 0.73) * (1 - THREE.MathUtils.smoothstep(pass.distance, lakeStart - 2.6, lakeStart));
     if (scanStrength > 0 && !scanVolume) {
@@ -1869,14 +1892,15 @@ async function start() {
       const interior = landmark.id === "xibalba";
       if (interior) dimension.select("reality");
       const site = interior ? landmarks.find((l) => l.id === "el-castillo") : landmark;
-      // The native approach has its own packed geometry. Prepare the web
-      // scene concurrently for the subsequent scan and underwater controls.
+      // The GLES tour owns all geometry through the underwater circuit.
+      // Only the optional interactive FAE realm needs the web assets.
       const earlyFlight=interior && progress<0 && window.NautilusGL &&
         typeof window.NautilusGL.seek==="function" && $("world").dataset.loadingSite;
+      const nativeDive=earlyFlight && typeof window.NautilusGL.subsurface==="function";
       async function prepareSite(){
         // Leave the WebView free for input during native startup. An early
         // exit avoids both GLB decodes. A chapter jump ends the wait early.
-        if(earlyFlight && progress < -30){
+        if(earlyFlight && !nativeDive && progress < -30){
           for(let i=0;i<30;i++){
             await new Promise(resolve=>setTimeout(resolve,500));
             if(request!==inspectionId || insideCastillo!==earlyPass)return null;
@@ -1912,7 +1936,7 @@ async function start() {
         }
         return model;
       }
-      const pendingModel=prepareSite();
+      const pendingModel=nativeDive?null:prepareSite();
       // Yield until the viewer loop and bridge variables are initialized.
       const model=earlyFlight ? await Promise.resolve(null) : await pendingModel;
       if(request!==inspectionId)return;
@@ -1959,6 +1983,14 @@ async function start() {
       if (route.get("swim") === "1" && landmark.id === "atlantis") {
         route.delete("swim");
         startSwim();
+      }
+      if(nativeDive){
+        earlyPass.loadRealm=async()=>{
+          const scene=await prepareSite();
+          if(scene && request===inspectionId && insideCastillo===earlyPass)placeModel(scene);
+        };
+        status.textContent="Guided flight";
+        return;
       }
       if(earlyFlight){
         const [scene]=await Promise.all([pendingModel,terrainReady]);
@@ -2053,9 +2085,10 @@ async function start() {
     diveTransit = diveNavigation = null;
     $("locationStatus").textContent = "";
   }
-  function activateEarth(lat, lon, bearing2 = 180) {
-    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2));
+  function activateEarth(lat, lon, bearing2 = 180, region = null) {
+    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
     endLandmarkInspection();
+    flyover=region;
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
     $("terrainTourTitle").hidden = true;
@@ -2079,8 +2112,17 @@ async function start() {
     $("power").value = medium === "surface" ? 0 : 55;
     setUnderway(medium === "surface");
     updateLandingGear(medium === "air" && floor >= 0);
+    if(flyover){
+      detailRequest?.abort();
+      anchor.copy(outward);
+      east.copy(eastAt(longitude));
+      south.crossVectors(east,anchor).negate();
+      medium="air";
+      return;
+    }
     rebase();
     sync();
+    if($("world").dataset.loadingSite && typeof window.NautilusGL?.subsurface==="function")return;
     return transit.track(loadDetail(latitude, longitude));
   }
   function spaceTarget() {
@@ -3193,6 +3235,17 @@ async function start() {
     else if (waterManeuver === "dive") pitchInput = underwater ? -0.55 : -0.8;
     else if (waterManeuver === "alight") pitchInput = -0.38;
     let turn = demand("right", "left");
+    if(flyover && !turn && !following){
+      const {x,z,heading}=nativePosition();
+      const distance=Math.hypot(x,z),radius=flyover.radius;
+      if(distance>radius*.80){
+        // Capture a clockwise orbit inside the relief patch, without a jump
+        // back to the starting point. Manual steering takes priority.
+        const target=Math.atan2(x,-z)+Math.PI/2+Math.atan2(distance-radius,radius*.32);
+        const error=wrap(target-heading+Math.PI,Math.PI*2)-Math.PI;
+        turn=clamp((error*1.25+speed/radius)/.30,-1,1);
+      }
+    }
     const road = driving && roadAssist && !following ? reality.steer(latitude, longitude, Math.atan2(forward.dot(eastAt(longitude)), -forward.dot(south)), speed, dt, turn) : null;
     if ((road == null ? void 0 : road.arrived) && roadLabel === "Arrived" && $("power").valueAsNumber > 0) {
       reality.resetRoad();
@@ -3315,7 +3368,7 @@ async function start() {
       pitch = vertical = 0;
     }
     if (waterManeuver === "surface" && medium === "air" && altitude >= 6) waterManeuver = null;
-    if (anchor.distanceTo(outward) * earthRadius > 14e3) rebase();
+    if (!flyover && anchor.distanceTo(outward) * earthRadius > 14e3) rebase();
     if (altitude >= atmosphereHeight && vertical > 0) leaveEarth();
   }
   function leaveEarth() {
@@ -3808,8 +3861,13 @@ async function start() {
     if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = "earth";
-    activateEarth(stop.latitude, stop.longitude, stop.heading);
-    altitude = Math.max(altitude + 100, stop.altitude);
+    atlasTarget=atlasNormal=null;
+    nublarView=false;
+    if(nublarTerrain)nublarTerrain.visible=false;
+    const island=stop.id==="isla-nublar";
+    const region=nativeTerrain?{...stop,island,radius:island?335:stop.id==="stratosphere"?42000:8500}:null;
+    activateEarth(stop.latitude-(island?335/111195:0), stop.longitude, stop.heading,region);
+    altitude = flyover ? stop.altitude : Math.max(altitude + 100, stop.altitude);
     speed = 175 * stop.throttle / 100;
     $("power").valueAsNumber = stop.throttle;
     isFlying = true;
@@ -3826,6 +3884,16 @@ async function start() {
     $("terrainTourTitle").hidden = false;
     $("terrainTourChoice").value = stop.id;
     $("flightDrawer").open = false;
+    if(flyover){
+      setUnderway(true);
+      $("world").classList.remove("atlasOrbit");
+      $("world").dataset.underway="true";
+      $("terrainTourTitle").hidden=true;
+      $("sceneDock").hidden=false;
+      $("atlasDock").hidden=false;
+      sync();
+      return;
+    }
     tourReadyAt = performance.now() + 1800;
     tourDeadline = performance.now() + 1e4;
     sync();
@@ -4190,8 +4258,6 @@ async function start() {
     reload.hidden = recovery.hidden = true;
   });
   let lastFae = "", dreamStart = -Infinity;
-  let nublarTerrain = null, nublarView = false;
-  let atlasTarget = null, atlasNormal = null;
   const atlas = projectionMode ? null : installAtlas({
     hasCourse: () => Boolean(course),
     starDirection: (item) => galacticPosition(item).sub(sunPosition).setLength(1e6),
@@ -4209,6 +4275,7 @@ async function start() {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
       }
+      flyover=null;
       tourReadyAt = tourDeadline = 0;
       $("terrainTourTitle").hidden = true;
       if (bodyActive) closeBody();
@@ -4245,6 +4312,10 @@ async function start() {
         domain = "earth";
         updateViewScene();
         atlasNormal = globePoint(item.latitude * radians, item.longitude * radians);
+        if (nublarView && nativeTerrain) {
+          startTerrainTour({...item,heading:270,altitude:185,throttle:26});
+          return;
+        }
         if (nublarView) {
           if (!nublarTerrain) {
             nublarTerrain = buildNublar();
@@ -4383,6 +4454,22 @@ async function start() {
   let queuedPass=null,queuedAt=0,queuedHold=false
   function drawProjector(pass) {
     if (!glLayer) return false;
+    if(pass && !pass.section && pass.distance>=templeEnd-.22 && typeof glLayer.subsurface==="function"){
+      const now=performance.now();
+      if(queuedPass===pass && queuedHold===pass.held && glVisible && now-queuedAt<220 &&
+         Math.abs(queuedRoute[0]-pass.distance)<.55)return true;
+      queuedPass=pass;queuedHold=pass.held;queuedAt=now;queuedRoute[0]=pass.distance;
+      const data=[];
+      let d=pass.distance;
+      for(let i=0;i<16;i++){
+        const pose=castilloPose(d),h=Math.cos(pose.pitch);
+        for(const v of [pose.pos,pose.eye,pose.target])data.push(v.x,v.y,v.z);
+        data.push(h*Math.cos(pose.yaw),Math.sin(pose.pitch),-h*Math.sin(pose.yaw),d-lakeStart);
+        if(!pass.held)d+=castilloSpeed(d)/15;
+      }
+      glSent=true;
+      return syncProjector(glLayer.subsurface(data.map(v=>v.toFixed(5)).join(",")));
+    }
     const enabled = pass && pass.distance < 0 && !pass.section && !pass.scan && !projectionMode;
     if(pass && pass.distance>=0 && pass.distance<templeEnd-.22 &&
         !pass.section && !pass.scan && !projectionMode && typeof glLayer.seek==="function"){
@@ -4556,6 +4643,41 @@ async function start() {
       flightTimer=setTimeout(flightTick,400);
     }catch(error){stopNativeHud();console.error(error);}
   }
+  function nativePosition(){
+    return {x:(longitude-flyover.longitude*radians)*earthRadius*Math.cos(flyover.latitude*radians),
+      z:(flyover.latitude*radians-latitude)*earthRadius,
+      heading:Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south))};
+  }
+  function nativeFlyover(now,dt){
+    if(!transit.active){
+      if(touchThrottle){
+        $("power").valueAsNumber=clamp($("power").valueAsNumber+touchThrottle*65*dt,0,100);
+        updateThrottleReadout();
+      }
+      let remaining=dt*Number($("time").value);
+      while(remaining>0){
+        const step=Math.min(.045,remaining);
+        advanceEarth(step);
+        remaining-=step;
+      }
+    }
+    const {x,z,heading}=nativePosition();
+    const state=glLayer.terrain(flyover.id,x,altitude,z,heading,transit.active?0:speed,bank,
+      cameraYaw,cameraPitch,cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
+    glSent=true;
+    if(state){
+      const [stats,height,clearance]=state.split("|");
+      syncProjector(stats);
+      if(now>=nextDisplay){
+        nextDisplay=now+125;
+        updateTouchPilot();
+        atlas?.update("Flying",false,{...flyover,info:Math.round(+height)+" m MSL · "+Math.round(speed*3.6)+" km/h"});
+        reality.instruments({phase:"Flight",navigation:flyover.name,speed,height:+clearance,heading});
+        $("latitude").value=(latitude/radians).toFixed(5);
+        $("longitude").value=(longitude/radians).toFixed(5);
+      }
+    }
+  }
   function runFrame(now) {
     if(nativeFlight)return;
     if (graphicsPaused) return;
@@ -4564,6 +4686,14 @@ async function start() {
        (navigationDrawer.open || scienceDrawer.open) && now-last<180)return;
     if (glLayer && !insideCastillo && $("world").dataset.loadingSite) {
       last = now;
+      return;
+    }
+    if (insideCastillo && !insideCastillo.section && insideCastillo.distance>=templeEnd-.22 &&
+        typeof glLayer?.subsurface==="function" && !pendingFae) {
+      if(now-last<32)return;
+      drawCastillo(Math.min(.08,(now-last)/1000));
+      last=now;
+      drawProjector(insideCastillo);
       return;
     }
     if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < 0 && !insideCastillo.section && now - last < 250) return;
@@ -4595,6 +4725,10 @@ async function start() {
       return;
     }
     pollHotas();
+    if(flyover && domain==="earth" && !insideCastillo && !bodyActive && !inspectedLandmark){
+      nativeFlyover(now,dt);
+      return;
+    }
     if (realitySelected && hotas.rocker) cameraZoom = clamp(cameraZoom * Math.exp(hotas.rocker * dt), 0.85, 2.5);
     if (bodyActive || domain !== "earth" && !atlasTarget) reality.hide();
     if (bodyActive) {

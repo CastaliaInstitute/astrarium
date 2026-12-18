@@ -23,6 +23,12 @@ import android.webkit.JavascriptInterface;
 final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
     private volatile Packet packet;
+    private volatile Flyover.Pose flight;
+    private volatile String drawnRoute="";
+    private volatile float flownAltitude,clearance;
+    private void endFlyover(){
+        if(flight!=null){flight=null;ready=false;drawnRoute="";}
+    }
     private volatile FlightTrack track;
     private volatile String stats="";
     private volatile boolean ready;
@@ -57,12 +63,21 @@ final class RealitySurface extends GLSurfaceView {
         final float[] poses;
         final double offset;
         final boolean held;
+        boolean subsurface;
         Packet(float[] data){ poses=data;offset=0;held=false; }
         Packet(double time,boolean hold){ poses=null;offset=time;held=hold; }
         double time(long now){return offset+(held?0:(now-stamp)*1e-9);}
     }
     final class Bridge {
         private double pendingDrift;
+        @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
+                float bank,float yaw,float pitch,float zoom,int lens){
+            if(!Flyover.supported(id)||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
+            if(flight==null){revealControls();packet=null;ready=false;}
+            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime());
+            if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
+            return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
+        }
         @JavascriptInterface public boolean hud(String json){
             if(!nativeSupported() || json==null || json.length()>8192 || json.isEmpty() ||
                     packet==null || System.nanoTime()<interactUntil){revealControls();return false;}
@@ -77,6 +92,7 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public String seek(double remaining,boolean held){
             FlightTrack current=track;
             if(current==null || !Double.isFinite(remaining) || remaining<current.endRemaining()-.00001 || remaining>current.startRemaining())return null;
+            endFlyover();
             double offset=current.timeAt(remaining);
             Packet old=packet;
             // Keep the rendering clock continuous across delayed web callbacks.
@@ -98,11 +114,14 @@ final class RealitySurface extends GLSurfaceView {
             int mode=held?RENDERMODE_WHEN_DIRTY:RENDERMODE_CONTINUOUSLY;
             if(getRenderMode()!=mode)setRenderMode(mode);
             if(held && adjust)requestRender();
-            return ready?stats:"";
+            return ready && drawnRoute.equals("site") ?stats:"";
         }
         @JavascriptInterface public int poseCount(){return 151;}
-        @JavascriptInterface public String submit(String csv){
+        @JavascriptInterface public String submit(String csv){return enqueue(csv,false);}
+        @JavascriptInterface public String subsurface(String csv){return enqueue(csv,true);}
+        private String enqueue(String csv,boolean below){
             if(csv==null || csv.length()>32768)return "";
+            endFlyover();
             if(csv.isEmpty()){ revealControls();setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
             String[] a=csv.split(",");
             if(a.length!=13*16 && a.length!=13*91 && a.length!=13*poseCount())return "";
@@ -113,9 +132,9 @@ final class RealitySurface extends GLSurfaceView {
                     if(!Float.isFinite(data[i]) || Math.abs(data[i])>50000)return "";
                 }
             }catch(NumberFormatException e){return "";}
-            packet=new Packet(data);
+            Packet next=new Packet(data);next.subsurface=below;packet=next;
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
-            return ready?stats:"";
+            return ready && drawnRoute.equals("site") ?stats:"";
         }
     }
     final Bridge bridge=new Bridge();
@@ -480,6 +499,7 @@ final class RealitySurface extends GLSurfaceView {
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
             sceneLoaded=false;
+            flyover=null;shipVao=0;caveProgram=0;drawnRoute="";
             ready=false;
         }
         private boolean sceneLoaded;
@@ -514,7 +534,7 @@ final class RealitySurface extends GLSurfaceView {
                 if(uniforms[i]!=null)glUniform1i(loc(uniforms[i]),i);
             }
             Log.i("RealityGL","ASTC textures "+compressed+"/"+textures.length);
-            try {loadSite();loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
+            try {loadSite();if(shipVao==0)loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
             glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
             sunlight();
             glViewport(0,0,width,height);
@@ -708,25 +728,126 @@ final class RealitySurface extends GLSurfaceView {
             for(int i=0;i<24;i+=4)if(planes[i]*p.x+planes[i+1]*p.y+planes[i+2]*p.z+planes[i+3]<-p.r)return false;
             return true;
         }
+        // Positions, water and scan samples are baked from the same
+        // interpretive geometry as createCenote() and createScan().
+        int caveProgram,caveKind,caveEye,caveVP,caveAlpha;
+        final int[] caveArrays=new int[4],caveCount=new int[4];
+        void prepareCenote()throws IOException{
+            caveProgram=glCreateProgram();
+            glAttachShader(caveProgram,compile(GL_VERTEX_SHADER,"""
+                #version 300 es
+                layout(location=0) in vec3 p;
+                layout(location=1) in vec3 color;
+                uniform mat4 vp;
+                uniform vec3 eye;
+                out vec3 rgb;
+                uniform int kind;
+                uniform float strength;
+                out float alpha;
+                void main(){
+                    float dist=distance(eye,p);
+                    gl_PointSize=clamp(14./max(.1,dist),1.,5.);
+                    gl_Position=vp*vec4(p,1.);
+                    alpha=1.;
+                    if(kind>=2){
+                        alpha=(kind==2?.77:.24)*strength*(1.-smoothstep(5.,14.,dist));
+                        rgb=color;
+                    }else if(kind==1){
+                        alpha=.65;
+                        rgb=vec3(.045,.38,.42)+.7*(p.y+12.);
+                    }else{
+                        rgb=color*(.35+.85/(1.+.03*dist*dist));
+                        vec3 a=p-vec3(-5.,-9.,-5.), b=p-vec3(5.,-7.,3.);
+                        rgb+=vec3(.05,.41,.43)/(1.+.08*dot(a,a));
+                        rgb+=vec3(.5,.32,.19)/(1.+.10*dot(b,b));
+                        if(eye.y < -12.)rgb=mix(rgb*vec3(.52,1.,1.08),vec3(.012,.14,.18),smoothstep(1.,20.,dist));
+                    }
+                }
+                """));
+            glAttachShader(caveProgram,compile(GL_FRAGMENT_SHADER,"""
+                #version 300 es
+                precision mediump float;
+                in highp vec3 rgb;
+                in highp float alpha;
+                out vec4 frag;
+                void main(){frag=vec4(rgb,alpha);}
+                """));
+            glLinkProgram(caveProgram);
+            int[] ids=new int[4];glGetProgramiv(caveProgram,GL_LINK_STATUS,ids,0);
+            if(ids[0]==0)throw new IOException(glGetProgramInfoLog(caveProgram));
+            caveKind=glGetUniformLocation(caveProgram,"kind");
+            caveEye=glGetUniformLocation(caveProgram,"eye");
+            caveVP=glGetUniformLocation(caveProgram,"vp");
+            caveAlpha=glGetUniformLocation(caveProgram,"strength");
+            glGenVertexArrays(4,caveArrays,0);glGenBuffers(4,ids,0);
+            byte[] chunk=new byte[65536];
+            ByteBuffer block=direct(chunk.length);
+            try(DataInputStream in=open("cenote.bin")){
+                for(int i=0;i<4;i++){
+                    caveCount[i]=leInt(in);
+                    glBindVertexArray(caveArrays[i]);glBindBuffer(GL_ARRAY_BUFFER,ids[i]);
+                    int size=caveCount[i]*16;
+                    glBufferData(GL_ARRAY_BUFFER,size,null,GL_STATIC_DRAW);
+                    for(int off=0;off<size;off+=chunk.length){
+                        int n=Math.min(chunk.length,size-off);
+                        in.readFully(chunk,0,n);block.clear();block.put(chunk,0,n);block.flip();
+                        glBufferSubData(GL_ARRAY_BUFFER,off,n,block);
+                    }
+                    glVertexAttribPointer(0,3,GL_FLOAT,false,16,0);glEnableVertexAttribArray(0);
+                    glVertexAttribPointer(1,3,GL_UNSIGNED_BYTE,true,16,12);glEnableVertexAttribArray(1);
+                }
+            }
+            Log.i("RealityGL","Native cenote and scan ready");
+        }
+        void drawCenote(float distance,float x,float y,float z){
+            if(caveProgram==0)try{prepareCenote();}catch(IOException e){throw new IllegalStateException(e);}
+            glUseProgram(caveProgram);
+            glUniformMatrix4fv(caveVP,1,false,vp,0);
+            glUniform3f(caveEye,x,y,z);
+            glUniform1f(caveAlpha,Math.min(1,Math.max(0,-distance/3)));
+            glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            for(int i=0;i<4;i++){
+                if((i<2 && distance < -3) || (i>=2 && distance>=0))continue;
+                if(i>0){glEnable(GL_BLEND);glDepthMask(false);}
+                glUniform1i(caveKind,i);glBindVertexArray(caveArrays[i]);
+                glDrawArrays(i<2?GL_TRIANGLES:i==2?GL_POINTS:GL_LINES,0,i==2?caveCount[i]/3:caveCount[i]);
+            }
+            glBindVertexArray(0);glDepthMask(true);glDisable(GL_BLEND);
+        }
+        private Flyover flyover;
+        private void renderFlight(Flyover.Pose pose){
+            boolean change=!pose.id().equals(drawnRoute);
+            try{
+                if(flyover==null)flyover=new Flyover();
+                if(shipVao==0)loadShip();
+                flyover.load(getContext().getAssets(),pose.id());
+            }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
+            if(change){
+                Log.i("RealityGL","Native flyover "+pose.id());
+                ready=false;drawnRoute=pose.id();due=0;
+            }
+            pace();
+            long now=System.nanoTime();
+            flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,now,change);
+            glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+            clearance=flyover.clearance;
+            recordFrame(now,pose.x(),flownAltitude,pose.z());
+        }
         @Override public void onDrawFrame(GL10 gl){
 
+            Flyover.Pose routePose=flight;
+            if(routePose!=null && width>0 && height>0){renderFlight(routePose);return;}
             Packet batch=packet;
             if(batch==null || width==0 || height==0)return;
             if(!sceneLoaded)loadScene();
+            if(!drawnRoute.equals("site"))ready=false;
             FrameProbe test=probe;
-            long entry=System.nanoTime();
-            if(test!=null)test.entered(entry);
-            long wait=due-entry;
-            if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
-            long now=System.nanoTime();
-            // Keep a stable 30 Hz phase through normal jitter. After a long
-            // compositor stall, skip missed ticks instead of scheduling a burst.
-            long late=now-due;
-            due=(due==0 || late>=FRAME_NS)?now+FRAME_NS:Math.max(now+FRAME_NS/2,due+FRAME_NS);
+            if(test!=null)test.entered(System.nanoTime());
+            long now=pace();
             if(test!=null && test.replay())return;
             // Android can wait for a writable window buffer at the first
             // framebuffer operation. Sample motion after that wait.
-            glClearColor(.74f,.82f,.89f,1);
+            if(batch.subsurface)glClearColor(.012f,.07f,.14f,1);else glClearColor(.74f,.82f,.89f,1);
             glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
             if(test!=null)test.mark(0);
             Packet latest=packet;
@@ -743,7 +864,7 @@ final class RealitySurface extends GLSurfaceView {
                 for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
             }
             float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
-            float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
+            float dx=q[9],dy=q[10],dz=q[11],scale=batch.subsurface?1:q[12];
             // Camera in survey coordinates of the north stair. Only discard
             // the plaza once the eye has cleared the entrance lintel.
             float along=.406737f*ex-.913545f*ez, across=-.913545f*ex-.406737f*ez;
@@ -782,6 +903,12 @@ final class RealitySurface extends GLSurfaceView {
             model[12]=sx;model[13]=sy;model[14]=sz;
             glUniformMatrix4fv(uModel,1,false,model,0);glUniform1i(uKind,8);
             glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
+            if(batch.subsurface){
+                drawCenote(q[12],ex,ey,ez);
+                glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+                recordFrame(now,ex,ey,ez);drawnRoute="site";
+                return;
+            }
             if(test!=null)test.mark(1);
             boundTerrain=0;
             Matrix.setIdentityM(model,0);
@@ -837,6 +964,21 @@ final class RealitySurface extends GLSurfaceView {
             }else if(front)revealControls();
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(test!=null)test.afterDraw();
+            recordFrame(now,ex,ey,ez);drawnRoute="site";
+        }
+        private long pace(){
+            long entry=System.nanoTime();
+
+            long wait=due-entry;
+            if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
+            long now=System.nanoTime();
+            // Keep a stable 30 Hz phase through normal jitter. After a long
+            // compositor stall, skip missed ticks instead of scheduling a burst.
+            long late=now-due;
+            due=(due==0 || late>=FRAME_NS)?now+FRAME_NS:Math.max(now+FRAME_NS/2,due+FRAME_NS);
+            return now;
+        }
+        private void recordFrame(long now,float ex,float ey,float ez){
             draws++;renderedFrames++;
             if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;movingFrames++;oldX=ex;oldY=ey;oldZ=ez;}
 

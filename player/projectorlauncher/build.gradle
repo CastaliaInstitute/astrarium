@@ -100,3 +100,15 @@ tasks.register('packProjectorTerrain', Exec) {
     commandLine 'python3',packer.absolutePath,src.absolutePath,dst.absolutePath
 }
 tasks.named('preBuild').configure { dependsOn 'stageProjectorAssets','packProjectorTerrain' }
+
+tasks.register('packCenote', Exec) {
+    workingDir rootProject.file('..')
+    inputs.files(rootProject.files('../scripts/pack_cenote.mjs','../parent-pwa/cenote.js',
+        '../parent-pwa/xibalba/scan.js','../parent-pwa/xibalba/surfaces.js',
+        '../parent-pwa/vendor/three.module.js','../parent-pwa/vendor/three.core.js'))
+    def file=cameraAssets.get().file('scene/cenote.bin').asFile
+    outputs.file(file)
+    doFirst { file.parentFile.mkdirs() }
+    commandLine 'node','scripts/pack_cenote.mjs',file.absolutePath
+}
+tasks.named('preBuild').configure { dependsOn 'packCenote' }

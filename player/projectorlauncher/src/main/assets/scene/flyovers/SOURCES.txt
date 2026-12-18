@@ -1,0 +1,15 @@
+Reality View native flyovers
+
+Elevation is resampled from Mapzen Terrain Tiles via the AWS Open Data
+Terrarium collection. Terrain colors and hillshading are generated locally.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+USGS provided 3DEP, GMTED2010 and SRTM elevation data. European relief
+includes EU-DEM layers produced using Copernicus data and information
+funded by the European Union. ETOPO1 data are from NOAA.
+
+Isla Nublar is an interpretation of the FAE landscape generated from
+parent-pwa/dinosaurs/island-geography.js. It uses no real-world DEM.
+
+Rebuild with python3 scripts/pack_flyovers.py from the repository root.
