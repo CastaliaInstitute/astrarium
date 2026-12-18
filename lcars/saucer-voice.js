@@ -4,6 +4,7 @@ export function normalizeSpeech(text) {
 }
 
 const commands = new Map([
+  ['follow', 'follow'], ['follow view', 'follow'], ['fly into holtun', 'holtun'], ['fly to holtun', 'holtun'],
   ['blastoff', 'launch'], ['blast off', 'launch'], ['launch', 'launch'],
   ['drive', 'drive'], ['start driving', 'drive'], ['park', 'park'], ['brake', 'brake'],
   ['cut throttle', 'cut'], ['cut thrust', 'cut'],
@@ -36,7 +37,7 @@ export function parsePilotSpeech(transcript) {
     const value = percent(throttle[1].trim());
     if (Number.isFinite(value) && value <= 100) return { action: 'power', value };
   }
-  const course = phrase.match(/^(?:set|plot) course (?:for|to) (.+)$/);
+  const course = phrase.match(/^(?:(?:set|plot) course (?:for|to)|navigate to|fly to) (.+)$/);
   if (course) return { action: 'plotCourse', destination: course[1] };
   return null;
 }

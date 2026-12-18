@@ -6,6 +6,7 @@ export function bindThumbstick(base, { vertical = false, onMove }) {
     if (event.pointerId !== pointer) return;
     const rect = base.getBoundingClientRect();
     const radius = rect.width * .32;
+    if (!(radius > 0) || !Number.isFinite(event.clientX+event.clientY)) return reset();
     const dx = vertical ? 0 : event.clientX - originX;
     const dy = event.clientY - originY;
     const distance = Math.hypot(dx, dy);
@@ -26,6 +27,7 @@ export function bindThumbstick(base, { vertical = false, onMove }) {
 
   base.addEventListener('pointerdown', event => {
     if (pointer !== undefined || event.button !== 0) return;
+    if(event.cancelable)event.preventDefault();
     pointer = event.pointerId;
     originX = event.clientX;
     originY = event.clientY;

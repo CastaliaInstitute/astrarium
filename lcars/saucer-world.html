@@ -48,7 +48,7 @@ if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { 
 #flightDrawer > .display-panel {
   position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(max(6px,env(safe-area-inset-bottom)) + 44px) max(8px,env(safe-area-inset-left));
   width:auto;max-width:560px;margin-inline:auto;box-sizing:border-box;
-  max-height:min(68dvh,620px);overflow:auto;overscroll-behavior:contain;
+  max-height:min(68vh,620px);overflow:auto;overscroll-behavior:contain;
   border-radius:18px;background:linear-gradient(155deg,#192938f5,#091522f5);
   z-index:4;padding:14px 16px;
 }
@@ -57,7 +57,7 @@ if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { 
 }
 
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
-main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
+main{height:100vh;height:100vh;position:relative}canvas{width:100%;height:100%;display:block}
 a{color:#ffd298}button,input,select{font:inherit}
 button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
 button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
@@ -200,13 +200,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .body-mode.body-overview :is(#cockpitToggle,.pilot-pad,.pilot-throttle){display:none}
 .body-mode #touchTelemetry{max-width:180px}
 .body-mode .console #start{display:inline-block}
+#parkRideView{width:min(960px,94vw);border:1px solid #a77463;background:#201623;color:#fff1d9;padding:.75rem}
+#parkRideView::backdrop{background:#08050be8}
+#parkRideView iframe{display:block;width:100%;height:min(72vh,690px);border:0}
 #bodyStomachView,#pancreasRideView{width:min(880px,calc(100% - 30px));max-width:none;box-sizing:border-box;border:1px solid #64879e;
   border-radius:10px;background:#081421;color:#edf8fc;padding:12px}
 #bodyStomachView::backdrop,#pancreasRideView::backdrop{background:#030811db}
 #bodyStomachView header,#pancreasRideView header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
 #bodyStomachView h2,#pancreasRideView h2{margin:0;font-size:1.1rem}
 #bodyStomachView p{margin:0 0 8px;color:#d7e9f2;font-size:.88rem}
-#bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
+#bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65vh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
 #voyagerMission:not([hidden]){position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 82px);left:50%;transform:translateX(-50%);
@@ -225,24 +228,24 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
-</style><link rel="stylesheet" href="./nautilus-atlas.css?v=511-atlantis">
-<link rel="stylesheet" href="./astrolabe-mirrors.css?v=512-dials">
+</style><link rel="stylesheet" href="./nautilus-atlas.css?v=508">
+<link rel="stylesheet" href="./astrolabe-mirrors.css?v=512">
 <script type="module" src="./astrolabe-mirrors.js?v=journey1"></script>
 <link rel="stylesheet" href="./nautilus-console.css?v=510">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
 <link rel="stylesheet" href="./lcars-navigation.css?v=links1">
 <script type="module" src="./lcars-navigation.js?v=links1"></script>
 <link rel="stylesheet" href="./atlantis-dock.css">
-<meta name="astrarium-build" content="511-atlantis">
+<meta name="astrarium-build" content="510">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 <style>
-#warpDrawer :is(#xib-flight,#xib-bar):not([hidden]){
+#warpDrawer :is(#xib-flight,#xib-bar,#qin-bar):not([hidden]){
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin-bottom:10px;
   background:#071c2b;border:1px solid #477e85;border-radius:14px;color:#e1f4ff;font:14px/1.45 system-ui
 }
-#warpDrawer :is(#xib-flight,#xib-bar) button{min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:#1a4057;color:#e4f2fc;font-weight:600}
-#warpDrawer :is(#xib-flight,#xib-bar) button[hidden]{display:none}
-#warpDrawer :is(#xib-flight,#xib-bar) :is(#xib-next,#xib-advance){background:#96ebd8;color:#071314}
+#warpDrawer :is(#xib-flight,#xib-bar,#qin-bar) button{min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:#1a4057;color:#e4f2fc;font-weight:600}
+#warpDrawer :is(#xib-flight,#xib-bar,#qin-bar) button[hidden]{display:none}
+#warpDrawer :is(#xib-flight,#xib-bar,#qin-bar) :is(#xib-next,#xib-advance){background:#96ebd8;color:#071314}
 #chichenImagery:not([hidden]){position:absolute;bottom:calc(env(safe-area-inset-bottom) + 3px);left:50%;transform:translateX(-50%);background:#071521cc;color:#e5f0ee;z-index:3;text-align:center;font:10px/1.25 system-ui;padding:2px 6px;border-radius:5px;width:max-content;max-width:90vw}
 #chichenImagery:not([data-core],[data-region],[data-east],[data-west]) span{display:none}
 #world .astrolabeMirror.fae-ready[data-station=warp] span{display:block;white-space:nowrap;color:#ffdf9c;font-weight:700}
@@ -250,17 +253,18 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #world .astrolabeMirror.fae-ready canvas{outline:2px solid #ffcf76;box-shadow:0 0 20px #5effe69a}
 #world .astrolabeMirror.fae-charging canvas{animation:fae-charge .7s linear forwards}
 @keyframes fae-charge{to{box-shadow:0 0 36px #fff,inset 0 0 24px #8effef;outline:6px solid #c4fff5}}
-#xib-site,#xib-route,#xib-bar>div{width:100%}
+#xib-site,#xib-route,#xib-bar>div,#qin-bar>div{width:100%}
 #xib-site{min-height:40px}
 #xib-route,#xib-step,#xib-bar a{color:#98eadc}
 #xib-flight a{width:100%;order:5}
 #xib-line{margin:6px 0}
 #xib-settings{display:none}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])) #xib-settings{display:block;margin:0 auto}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]) > :not(#xib-flight,#xib-bar,#xib-settings){display:none!important}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar,#qin-bar):not([hidden])) #xib-settings{display:block;margin:0 auto}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar,#qin-bar):not([hidden])):has(#xib-settings[aria-expanded=false]) > :not(#xib-flight,#xib-bar,#qin-bar,#xib-settings){display:none!important}
 #warpDrawer .display-panel:has(#xib-flight:not([hidden])) :is(#meteorDimension,#warpClock,#warpDrive){display:none!important}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]){height:auto;min-height:0;width:min(370px,94vw)}
-</style><style>#pilotBar:not([hidden]){position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--dockHeight,0px) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:4px;width:min(390px,54vw);border:1px solid #729ebd80;background:#061524f5;border-radius:26px;color:#eafaff}
+#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar,#qin-bar):not([hidden])):has(#xib-settings[aria-expanded=false]){height:auto;min-height:0;width:min(370px,94vw)}
+</style><style>
+#pilotBar:not([hidden]){position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--dockHeight,0px) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:4px;width:min(390px,54vw);border:1px solid #729ebd80;background:#061524f5;border-radius:26px;color:#eafaff}
 #pilotBar input{flex:1;min-width:0;color:inherit;background:transparent;font:16px system-ui;border:0;padding:6px 10px}
 #pilotBar input::placeholder{color:#bdcfdd}
 #pilotBar button{display:grid;place-items:center;border:none;border-radius:50%;width:38px;height:38px;min-height:0;padding:0;background:#ffbd83;color:#081326;font:700 22px system-ui;cursor:pointer}
@@ -271,7 +275,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #world:has(.ship-display[open]) #pilotBar{display:none}
 @media(max-width:600px){#pilotBar:not([hidden]){width: min(90vw,360px)}}
 @media(max-height:500px){#pilotBar:not([hidden]){top:calc(var(--display-top) + 35px);bottom:auto;width:42vw}#pilotReply:not(:empty){top:105%;bottom:auto}}
-</style></head><body>
+</style>
+<link rel="manifest" href="./manifest.webmanifest"></head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
@@ -337,6 +342,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <button type="button" id="hudToggle" hidden>HUD on</button>
       <button type="button" id="realityTop" hidden>Overhead</button><button type="button" id="realityGuide" hidden>Path</button><button type="button" id="realityCenter" hidden>Recenter</button>
       <label>Hull &amp; cabin <select id="saucerPaint" disabled></select></label>
+      <label>Glass transparency <input id="glassTransparency" type="range" min="0" max="100" value="0"></label>
     </div>
     <section id="rocketTheme" aria-label="Red rocket theme" hidden>
       <button id="rocketThemeToggle" type="button" aria-controls="rocketThemePlayer" aria-expanded="false">Play Little Einsteins theme</button>
@@ -378,7 +384,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <button id="xib-enter" type="button" hidden>Enter Xibalba · Fae</button>
     <button id="cenoteEnter" type="button" hidden>Visit inferred cenote</button>
     <small id="cenoteNote" hidden>Illustrative chamber and water level. No connecting tunnel is assumed.</small>
-    <button id="islandScale" type="button" hidden>Visit observatory</button>
+    <button id="islandScale"  type="button" hidden>Visit observatory</button>
     <button id="swimStart" type="button" hidden>Swim</button>
     <button id="exitLandmark" type="button">Back to ship</button>
   </div>
@@ -397,6 +403,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <div id="atlasHits"></div>
   </div>
   <div id="atlasOptions" hidden>
+    <div class="row"><label><input type="checkbox" id="layer-battle" autocomplete="off"> Military Battles</label>
+      <button id="battleCenter" type="button">Locate Gettysburg</button></div>
     <label><input type="checkbox" id="layer-unesco" autocomplete="off"> UNESCO World Heritage</label>
     <label><input type="checkbox" id="layer-satellite" checked> Orbiting satellites</label>
     <label><input type="checkbox" id="layer-debris"> Other orbital objects</label>
@@ -416,6 +424,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 </div>
       <canvas id="miniMapCanvas" class="display-screen" width="512" height="248" aria-label="Navigation map"></canvas>
       <output id="miniMapCaption" class="readout">Earth</output>
+      <a hidden id="gettysburgVisit" href="./battles/?arrival=nautilus">Explore Gettysburg through time</a>
       <p><output id="plottedCourse"></output></p>
       <div class="row">
         <button id="followCourse" hidden>Follow course</button>
@@ -428,6 +437,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
           <label>Explore <select id="bodyEnvironment"></select></label>
           <label id="bodyFocusLabel">Focus <select id="bodyFocus"></select></label>
           <button id="pancreasMenu" type="button" aria-haspopup="dialog" hidden>Enter Pirates of the Pancreas</button>
+        </div>
+        <div class="row">
+          <label><input id="anatomyPark" type="checkbox"> Anatomy Park</label>
+          <button id="piratesCourse" type="button" hidden>Set course · Pirates of the Pancreas</button>
+          <button id="piratesBoard" type="button" hidden>Board Pirates of the Pancreas</button>
         </div>
         <div id="bodyLayers" hidden>
           <label><input type="checkbox" data-body-layer="skin"> Outline</label>
@@ -497,6 +511,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         </div>
         <output id="missionStatus" role="status"></output>
         <div class="row">
+          <label>MIDI sound bank
+            <select id="missionBank">
+              <option value="gm">GeneralUser GS · 30 MiB</option>
+              <option value="basic">Basic · low memory</option>
+            </select>
+          </label>
           <audio id="missionAudio" controls hidden></audio>
           <button id="stopMissionMusic" type="button" hidden>Stop music</button>
           <output id="missionMusicStatus" role="status"></output>
@@ -517,10 +537,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
             </div>
             <label>Soundtrack <select id="missionMusicSource">
               <option value="none">No music</option>
-              <option value="mountain-king">In the Hall of the Mountain King</option>
-              <option value="hungarian-dance">Hungarian Dance No. 5 (online)</option>
+              <option value="hungarian-dance">Hungarian Dance No. 5 (recording)</option>
               <option value="new-world-largo">New World Symphony · Largo</option>
-              <option value="fur-elise">Für Elise</option>
               <option value="file">Upload audio or MIDI</option>
               <option value="url">Audio or MIDI file link</option>
             </select></label>
@@ -598,6 +616,12 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
    <select id="xib-site" aria-label="Fly to a Chichén Itzá landmark"></select>
    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#a9dfda;font-size:11px">© OpenStreetMap contributors</a>
    <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
+ </div>
+ <div id="qin-bar" hidden>
+   <div aria-live="polite"><small id="qin-step"></small> <strong id="qin-title"></strong><div id="qin-line"></div></div>
+   <button id="qin-back">Back</button><button id="qin-next">Descend the stairs</button>
+   <a href="./heritage/qin/field-notes.html" target="_blank" rel="noopener">Site notes ↗</a>
+   <small style="width:100%">Sentinel-2 cloudless · <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Elevation · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen contributors</a></small><button id="qin-exit">Ship</button>
  </div>
  <div id="xib-bar" hidden>
    <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
@@ -697,6 +721,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </header>
     <canvas id="orbitHelmMap" width="512" height="248" aria-label="Trajectory and mission telemetry"></canvas>
     <output id="orbitHelmTelemetry"></output>
+  </dialog>
+  <dialog id="parkRideView" aria-label="Anatomy Park ride">
+    <form method="dialog">
+      <button>Exit ride</button>
+      <button id="closeAnatomyPark" type="button">Switch off Anatomy Park</button>
+    </form>
+    <iframe id="parkRideFrame" title="Pirates of the Pancreas"></iframe>
   </dialog>
   <dialog id="bodyStomachView" aria-labelledby="bodyStomachTitle">
     <header>
@@ -835,13 +866,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <button id="dockLayers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>
  </nav>
 </section>
-  <div id="qin-bar" hidden style="position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);width:min(92%,490px);background:#081b2df2;color:#eef8ff;padding:12px;border-radius:14px;box-sizing:border-box;font:14px system-ui">
-    <div id="qin-step" style="color:#9deaff;font-size:11px"></div>
-    <strong id="qin-title"></strong><div id="qin-line" aria-live="polite"></div>
-    <button id="qin-back">Back</button> <button id="qin-next">Descend the stairs</button>
-    <button id="qin-exit">Ship</button>
-    <a style="color:#9deaff" href="./heritage/qin/field-notes.html" target="_blank" rel="noopener">Site notes ↗</a>
-  </div>
 </main>
 <script>
 if (new URLSearchParams(location.search).get('site') === 'monument') {
@@ -882,5 +906,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=atlweather1"></script>
+<script type="module" src="./saucer-world.js?v=shared55"></script>
 </body></html>

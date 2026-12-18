@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { landmarks } from './saucer-landmark-catalog.js?v=qin-repair2';
+import { landmarks } from './saucer-landmark-catalog.js?v=xib1';
 
 export async function loadRidgeLandmark(landmark, localTerrain) {
   const [{ buildMutianyu }, { loadLandingTerrain }, response] = await Promise.all([

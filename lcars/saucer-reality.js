@@ -204,7 +204,7 @@ export function createRealityHud(root,hasGrid=()=>false) {
     panel.hidden=!enabled;
     if(!enabled) return;
     const now=performance.now();
-    if(now<nextHud) return;
+    if(!s.orbit && now<nextHud) return;
     nextHud=now+50;
     const {heading,speed,height,landing,flying,driving}=s;
     const degrees=heading/rad;
@@ -225,11 +225,6 @@ export function createRealityHud(root,hasGrid=()=>false) {
       speedText.textContent=s.orbit.zoom<.1?s.orbit.zoom.toExponential(0):s.orbit.zoom.toFixed(1)
       altitude.textContent=s.orbit.latitude.toFixed(1)+'°'
       headingText.textContent=s.orbit.longitude.toFixed(1)+'°'
-    }
-    else if(speedText.nextElementSibling.textContent==='×'){
-      speedText.nextElementSibling.textContent='km/h'
-      altitude.previousElementSibling.textContent='Above ground'
-      headingText.previousElementSibling.textContent='Heading'
     }
     else if(speedText.nextElementSibling.textContent==='×'){
       speedText.nextElementSibling.textContent='km/h'

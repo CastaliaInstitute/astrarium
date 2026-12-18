@@ -1,19 +1,18 @@
-import {islandWeather} from './atlantis-weather.js'
-import {restoreSculptures} from './xibalba/sculptures.js?v=masonry2'
+import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
-import {createSection} from './xibalba/section.js?v=masonry2'
-import {weatherTemple} from './xibalba/surfaces.js?v=masonry2'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=holtun1'
+import {createSection} from './xibalba/section.js?v=pbr3'
+import {weatherTemple} from './xibalba/surfaces.js?v=pbr3'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=pbr3'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
 import { installPaintingFlight } from './painting-flight.js?v=dream1';
+import {islandWeather} from './atlantis-weather.js'
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
 import {buildNublar} from './fae-nublar.js?v=508'
-import {createHotas} from './saucer-hotas.js?v=505'
 import {createSwim} from './meteor-swim.js';
 import { yearLabel, earliest } from './coast-time.js';
 import { loadCoasts, seaDrop } from './earth-coasts.js';
@@ -33,22 +32,23 @@ import { createDiveLights } from './saucer-dive-lights.js?v=321';
 import { createInspector, nearbySummit, pickSkyPoint, planetDetails, starDetails } from './saucer-inspect.js?v=390';
 import { buildReef, hanaumaBay, loadHanaumaBay } from './saucer-reef.js?v=319';
 import { addSaturnRings } from './saucer-saturn.js?v=316';
-import { createStreamTerrain } from './saucer-stream-terrain.js?v=qin-repair2';
+import { createStreamTerrain } from './saucer-stream-terrain.js?v=438';
 import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, parsePilotSpeech, normalizeSpeech } from './saucer-voice.js?v=pilot1';
-import { landmarks } from './saucer-landmark-catalog.js?v=qin-repair2';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=atlweather1';
+import { landmarks } from './saucer-landmark-catalog.js?v=cenotegate1';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=castillo483-1';
-import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=420';
+import { createReality } from './saucer-reality.js?v=hull1';
+import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
-import { bindSaucerPaint } from './saucer-paint.js?v=427';
-import {createSaucerCockpit} from './models/aluminum-saucer.js?v=qin-repair2';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=castillo483-1';
+import { bindSaucerPaint } from './saucer-paint.js?v=444';
+
+import { createHotas } from './saucer-hotas.js';
+import { earthDestinations, galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=445';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=438';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
@@ -166,7 +166,8 @@ async function start() {
   earth.fog = new THREE.FogExp2(airColor, .000011);
   space.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(54, 1, .22, 400000);
-  const { cockpit: cabin, setCabinPaint, display, controls, needles, helmDisplays, yokes, scienceStation } = createSaucerCockpit({ science: true, boardingAccess: true });
+  const nautilus = createNautilus({ animateBoarding: true });
+  const { cockpit: cabin, display, controls, needles, helmDisplays, yokes, scienceStation } = nautilus.cabin;
   const dashboardButtons = controls.children.filter(part => part.userData.dashboardAction);
   for (const button of dashboardButtons) {
     const plate = document.createElement('canvas');
@@ -192,7 +193,7 @@ async function start() {
     screen.height = height;
     const texture = new THREE.CanvasTexture(screen);
     texture.colorSpace = THREE.SRGBColorSpace;
-    mesh.material = mesh.material.clone();
+    if (mesh !== display && mesh !== helmDisplays.navigation) mesh.material = mesh.material.clone();
     mesh.material.map = texture;
     mesh.material.toneMapped = false;
     mesh.material.color.set(0xffffff);
@@ -249,8 +250,8 @@ async function start() {
   let cameraYaw = 0, cameraPitch = 0, cameraZoom = 1;
   let cameraView = 'follow';
   let bodyActive = false, bodyMode, bodyRequest = 0, previousBodyPower, scienceView = false;
-  let xibalba, chichenGrounds, groundsRequest
-  let inspectedLandmark, islandOverview = false, meteorModel, qinEstate;
+  let xibalba, qinEstate, chichenGrounds, groundsRequest
+  let inspectedLandmark, islandOverview = false, meteorModel;
   const swim = createSwim(earth,cameraFloor,seaHeight,endSwim);
   const dimension = meteorDimension(switchMeteor);
   installHorizon()
@@ -324,7 +325,18 @@ async function start() {
     cameraYaw = cameraPitch = 0;
     cameraZoom = 1;
   };
-  const chooseCamera = bindCameraViews($('cameraView'), route.get('projection') || route.get('camera') || 'reality', view => {
+  // Reality is also the legacy viewer entry point. Only stationary scenes
+  // should inherit its orbit camera when starting a guided trip.
+  const tripCamera = route.get('projection') || (route.get('camera') === 'cockpit' ? 'cockpit' : 'follow');
+  const guidedStart = ['tour','mission','dive','course','launch'].some(key => route.has(key));
+  const initialCamera = guidedStart ? tripCamera : route.get('projection') || route.get('camera') || 'reality';
+  function startTripCamera() {
+    if (projectionMode) return;
+    chooseCamera(tripCamera);
+    cameraYaw = cameraPitch = 0;
+    cameraZoom = 1;
+  }
+  const chooseCamera = bindCameraViews($('cameraView'), initialCamera, view => {
     endLandmarkInspection();
     scienceView = false;
     $('scienceView').textContent = 'Science station';
@@ -517,7 +529,7 @@ async function start() {
     });
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
-  const { ship, setUnderway: setShipUnderway, updateLandingGear, updatePropellers, headlights, setPaint, setCockpitHull, boarding } = createNautilus({ animateBoarding: true });
+  const { ship, setUnderway: setShipUnderway, updateLandingGear, updatePropellers, setGlassTransparency, updateGimbals, headlights, setPaint, setCockpitHull, boarding } = nautilus;
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   const flightDisplay = $('flightDisplay');
   const flightInk = flightDisplay.getContext('2d');
@@ -548,14 +560,29 @@ async function start() {
   helmDisplays.flight.material.color.set(0xffffff);
   const fpvVelocity = V();
 
+  // Keep the original automatic boarding behavior until a HOTAS takes over.
+  let hatchOpen = null;
+  function canBoard() {
+    return domain === 'earth' && !bodyActive && !inspectedLandmark && !insideCastillo && !isFlying && !driving &&
+      medium === 'air' && speed === 0 && vertical === 0 &&
+      surfaceElevation(latitude, longitude) >= 0;
+  }
+  // The steps fold before the hinge reaches the hull.
+  function hatchSealed() {
+    return !boarding.stairs.visible && boarding.stairs.parent.rotation.x === 0;
+  }
   function sealHatch() {
+    if (hatchOpen !== null) hatchOpen = false;
     boarding.setDeployed(false);
-    // The hinge is still moving after the steps have disappeared.
+    // Finish even a partially open animation before the first movement step.
     boarding.update(Infinity);
   }
   function setUnderway(moving) {
     setShipUnderway(moving);
-    if (moving) sealHatch();
+    if (moving || !canBoard()) {
+      if (hatchOpen || !hatchSealed()) sealHatch();
+      else boarding.setDeployed(false);
+    } else if (hatchOpen !== null) boarding.setDeployed(hatchOpen);
   }
   const stairs = boarding.stairs;
   const boardingRay = new THREE.Raycaster();
@@ -601,7 +628,9 @@ async function start() {
     const hit = boardingRay.intersectObject(cabin, true).find(({ object }) => object.material?.visible)?.object;
     const control = hit?.userData.dashboardAction ? hit : hit?.parent;
     if (yokes.includes(hit)) return hit;
-    if (control === helmDisplays.flight || control === helmDisplays.navigation) return control;
+    if (control?.userData.dashboardAction === 'openHelm') {
+      return control.material === helmDisplays.navigation.material ? helmDisplays.navigation : helmDisplays.flight;
+    }
     if (bodyActive && dashboardButtons.includes(control)) return control;
     return dashboardActions[control?.userData.dashboardAction]?.enabled() ? control : null;
   }
@@ -638,9 +667,11 @@ async function start() {
     });
   }
 
+  const glassTransparency = $('glassTransparency');
+  glassTransparency.oninput = () => setGlassTransparency(glassTransparency.valueAsNumber / 100);
+  glassTransparency.oninput();
   bindSaucerPaint($('saucerPaint'), preset => {
     setPaint(preset);
-    setCabinPaint(preset);
     theme.hidden = projectionMode || preset !== 'red';
     if (theme.hidden) stopTheme();
   });
@@ -831,7 +862,7 @@ async function start() {
   const trenchMagnifier = createTrenchMagnifier(earth, ship);
   const roadPhotos=createRoadImagery(compactGpu);
   const photoEast=new THREE.Vector2();
-  const streamed = createStreamTerrain(earth, detailBounds, reefBounds, { roadPhotos, compactGpu, reuseElevationGrid: compactGpu });
+  const streamed = createStreamTerrain(earth, detailBounds, reefBounds, { roadPhotos, compactGpu, denseGround: !projectionMode && !compactGpu, reuseElevationGrid: true });
   terrain.material.onBeforeCompile = shader => {
     shader.uniforms.detailBounds = { value: detailBounds };
     shader.uniforms.reefBounds = { value: reefBounds };
@@ -1290,9 +1321,30 @@ async function start() {
       atlasNormal=globePoint(island.latitude*radians,island.longitude*radians)
       activateEarth(island.latitude-.006,island.longitude,0)
       configureCourse(island)
-      chooseCamera('reality')
+      startTripCamera()
     }
   }
+  function updateQinBar(){
+    if(!qinEstate)return;
+    const i=qinEstate.index;
+    $('qin-step').textContent='FAE REALTY · '+(i===0?'SURFACE ENTRANCE':'ROOM '+i+' OF 5');
+    $('qin-title').textContent=qinEstate.names[i];
+    $('qin-line').textContent=qinEstate.lines[i];
+    $('qin-back').hidden=i===0;
+    $('qin-next').textContent=i===0?'Descend the stairs':i===5?'Return to entrance':'Next room';
+  }
+  function goQin(i){
+    if(!qinEstate)return;
+    qinEstate.go(i);
+    cameraYaw=cameraPitch=0;cameraZoom=1;
+    dimension.select(i===0?'reality':'fae');
+    updateQinBar();
+  }
+  $('qin-back').onclick=()=>goQin(qinEstate.index-1);
+  $('qin-next').onclick=()=>goQin(qinEstate.index===5?0:qinEstate.index+1);
+  $('qin-exit').onclick=()=>{
+    endLandmarkInspection();dimension.select('reality');chooseCamera('reality');reality.chase();
+  };
   $('xib-enter').onclick=()=>{
     $('landmarkChoice').value='xibalba'
     inspectLandmark(landmarks.find(l=>l.id==='xibalba'))
@@ -1382,6 +1434,7 @@ async function start() {
     pass.section=typeof distance==='string'?Infinity:0
     pass.distance=pass.section?(distance==='oldest'?templeEnd:0):distance
     $('xib-bar').hidden=true
+    $('qin-bar').hidden=true
     $('xib-flight').hidden=false
     $('xib-hold').textContent='Hold'
     $('xib-hold').onclick=()=>{
@@ -1514,27 +1567,12 @@ async function start() {
     $('landmarkViewName').textContent=phase;
     enterCastillo.textContent=pass.distance===passageLength||pass.distance===templeEnd?'Replay':pass.held?'Resume':'Hold';
   }
-  function updateQinBar(){
-    const i=qinEstate.index;
-    $('qin-step').textContent='FAE REALTY · '+(i===0?'SURFACE ENTRANCE':'ROOM '+i+' OF 5');
-    $('qin-title').textContent=qinEstate.names[i];
-    $('qin-line').textContent=qinEstate.lines[i];
-    $('qin-back').hidden=i===0;
-    $('qin-next').textContent=i===0?'Descend the stairs':i===5?'Return to entrance':'Next room';
-  }
-  function goQin(i){
-    if(!qinEstate)return;
-    qinEstate.go(i);cameraYaw=cameraPitch=0;cameraZoom=1;updateQinBar();
-  }
-  $('qin-back').onclick=()=>goQin(qinEstate.index-1);
-  $('qin-next').onclick=()=>goQin(qinEstate.index===5?0:qinEstate.index+1);
-  $('qin-exit').onclick=()=>{endLandmarkInspection();dimension.select('reality');chooseCamera('reality');reality.chase();};
   function endLandmarkInspection() {
-    $('qin-bar').hidden=true;
     leaveCastillo();
     endSwim();
     if (!inspectedLandmark) return;
     $('xib-bar').hidden=true
+    $('qin-bar').hidden=true
     $('chichenImagery').hidden=true
     inspectedLandmark = undefined;
     streets.stop()
@@ -1613,7 +1651,6 @@ async function start() {
   }
 
   async function inspectLandmark(landmark,requestedProgress) {
-    if(landmark.atlasURL){location.href=landmark.atlasURL;return;}
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
     const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
       chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:100-arrivalSeconds,cenote:lakeStart,dive:passageLength}
@@ -1626,16 +1663,19 @@ async function start() {
     status.textContent = 'Loading ' + landmark.name + '…';
     try {
       if(landmark.id==='qin-estate'){
-        chooseCamera('reality');dimension.select('reality');
-        qinEstate=qinEstate||await (await import('./heritage/qin/fae/estate.js?v=qin1')).createQinEstate(renderer);
+        chooseCamera('reality');
+        dimension.select('reality');
+        qinEstate=qinEstate||await (await import('./heritage/qin/fae/estate.js')).createQinEstate(renderer);
         qinEstate.go(0,performance.now()-3000);
         domain='earth';
-        activateEarth(landmark.latitude-.003,landmark.longitude,0);
-        configureCourse(landmark);inspectedLandmark=landmark;
+        await activateEarth(landmark.latitude-.003,landmark.longitude,0);
+        configureCourse(landmark);
+        inspectedLandmark=landmark;
         cameraYaw=cameraPitch=0;cameraZoom=1;
         $('landmarkView').hidden=true;$('touchFlight').hidden=true;
-        $('qin-bar').hidden=false;updateQinBar();
-        status.textContent='Reality View · Approach the surface entrance.';
+        $('qin-bar').hidden=false;warpDrawer.open=true;
+        updateQinBar();
+        status.textContent='Approach the surface gate in Reality View.';
         return;
       }
       const interior=landmark.id==='xibalba'
@@ -1659,13 +1699,13 @@ async function start() {
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(site.id==='el-castillo'&&chichenGrounds){
-        const {createXibalba}=await import('./xibalba/night.js?v=masonry2')
+        const {createXibalba}=await import('./xibalba/night.js?v=pbr3')
         xibalba = xibalba || createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
         },()=>startXibalbaFlight(landmarks.find(l=>l.id==='xibalba'),-arrivalSeconds))
       }
-      chooseCamera(interior || landmark.id==='atlantis' ? 'reality' : 'follow');
+      chooseCamera(landmark.id==='atlantis' ? 'reality' : 'follow');
       domain = 'earth';
       const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
@@ -1674,7 +1714,6 @@ async function start() {
       model.visible = true;
       sealHatch();
       inspectedLandmark = landmark;
-      $('xib-enter').hidden=visitLake.hidden=$('cenoteNote').hidden=landmark.id!=='el-castillo';
       if(interior){
         cameraYaw=cameraPitch=0
         cameraZoom=1
@@ -1682,6 +1721,7 @@ async function start() {
         navigationDrawer.open=false
         navigationDrawer.classList.remove('expanded')
       }
+      $('xib-enter').hidden=visitLake.hidden=$('cenoteNote').hidden=landmark.id!=='el-castillo';
       enterCastillo.hidden=landmark.id!=='el-castillo';
       enterCastillo.textContent='Fly inside · 3% size';
       $('islandScale').hidden = !landmark.islandDistance;
@@ -1701,7 +1741,8 @@ async function start() {
       }
       await terrainReady;
       if (inspectedLandmark === landmark) status.textContent = 'Drag to orbit. Pinch or scroll to zoom.';
-    } catch {
+    } catch (error) {
+      console.error('Landmark inspection failed',landmark.id,error);
       status.textContent = 'Could not load ' + landmark.name + '. Try again when online.';
     } finally {
       $('visitLandmark').disabled = false;
@@ -1809,6 +1850,7 @@ async function start() {
   }
 
   function updateCourseDisplay() {
+    $('gettysburgVisit').hidden = course?.id !== 'gettysburg';
     $('followCourse').hidden = !course || arrived;
     $('explorePlanet').hidden = course?.type !== 'solar';
     if (course?.type === 'solar') $('explorePlanet').textContent = 'Explore ' + course.name;
@@ -1847,6 +1889,8 @@ async function start() {
   }
 
   function beginAscent() {
+    startTripCamera();
+    sealHatch();
     endLandmarkInspection();
     cancelLocationRequest();
     driving = false;
@@ -1892,6 +1936,7 @@ async function start() {
     waterManeuver = null;
     following = !following;
     if (following) {
+      startTripCamera();
       if (domain === 'earth') {
         if (course.type !== 'earth') beginAscent();
         else {
@@ -1955,6 +2000,7 @@ async function start() {
   }
 
   async function openBody(view = 'atlas', scale, entry) {
+    startTripCamera();
     const request = ++bodyRequest;
     if (!bodyActive) {
       previousBodyPower = $('power').value;
@@ -2202,7 +2248,7 @@ async function start() {
   };
   $('ocean').onclick = () => activateEarth(0, -150);
   function selectDiveCamera() {
-    chooseCamera(route.get('camera') || 'cockpit');
+    startTripCamera();
   }
 
   function chartDive(course, progress, phase) {
@@ -2623,6 +2669,7 @@ async function start() {
       $('power').value = 0;
       cues?.play('brake');
     } else {
+      sealHatch();
       const fromWater = medium === 'surface';
       if(driving){
         resetTouchInput?.();
@@ -2734,29 +2781,103 @@ async function start() {
     cues?.play('brake');
   }
 
-  const hotas=createHotas($('world'))
-  function pollHotas(){
-    const input=hotas.poll(!bodyActive&&!diveTransit&&!trenchGuide&&!projectionMode)
-    if(!input)return
-    const {pressed,throttle,direction}=input
-    if((following||orbitAscent)&&(hotas.yaw||hotas.pitch||throttle!==undefined))clearCourseHold()
-    if(throttle!==undefined){$('power').valueAsNumber=throttle;updateThrottleReadout()}
-    if(pressed[0])$(driving?'roadBrake':'start').click()
-    if(pressed[1]&&course)$('followCourse').click()
-    if(pressed[4]&&!$('drive').disabled&&domain==='earth')$('drive').click()
-    if(pressed[5])$('realityTop').click()
-    if(pressed[6])$('realityGuide').click()
-    if(pressed[7])$('realityCenter').click()
-    if(direction!==undefined)openDisplay([navigationDrawer,scienceDrawer,warpDrawer,flightDrawer][direction/2])
-    hotas.display.textContent='Atlas HOTAS · '+$('throttleValue').value+' · B1 launch / stop · Hat opens stations'
+  const hotas = createHotas($('world'));
+  let roadActive = false, roadReady = false;
+  function releaseHotasDrive() {
+    if (roadActive && driving) $('roadBrake').click();
+    roadActive = roadReady = false;
+  }
+  window.addEventListener('blur', releaseHotasDrive);
+  function pollHotas() {
+    const input = hotas.poll(!bodyActive && !diveTransit && !trenchGuide && !projectionMode);
+    if (!input) {
+      if (roadActive) releaseHotasDrive();
+      return;
+    }
+    const { pressed, throttle, direction, trigger, idle } = input;
+    const changeDrive = pressed[4] && (driving || canBoard());
+    if (changeDrive) $('drive').click();
+    if (!driving || !roadActive) roadReady = false;
+    roadActive = driving;
+    if (driving && idle && !trigger) roadReady = true;
+    if (driving && trigger) {
+      if (pressed[0] || speed || $('power').valueAsNumber) $('roadBrake').click();
+      roadReady = false;
+    }
+    if (hatchOpen === null) {
+      hatchOpen = false;
+      sealHatch();
+    }
+    if (!changeDrive && pressed[2] && canBoard() && !pressed[0] && !pressed[1]) {
+      hatchOpen = !hatchOpen;
+      boarding.setDeployed(hatchOpen);
+    }
+    if ((following || orbitAscent) && (hotas.yaw || hotas.pitch || throttle !== undefined)) clearCourseHold();
+    if (!changeDrive && throttle !== undefined && (!driving || roadReady)) {
+      $('power').valueAsNumber = throttle;
+      updateThrottleReadout();
+    }
+    if (direction === 4) {
+      course = courseTarget = null;
+      coursePoint.visible = arrived = false;
+      $('plottedCourse').textContent = '';
+      clearCourseHold();
+    } else if (direction !== undefined) {
+      const type = $('travelType'), picker = $('travelDestination');
+      if (direction === 0 && domain === 'earth') {
+        type.value = 'earth';
+        type.dispatchEvent(new Event('change'));
+        let best = Infinity;
+        for (const site of earthDestinations) {
+          const angle = outward.angleTo(globePoint(site.latitude * radians, site.longitude * radians));
+          if (angle < best) { best = angle; picker.value = site.id; }
+        }
+        picker.dispatchEvent(new Event('change'));
+        $('travelCourse').requestSubmit();
+      } else if (direction === 2 || direction === 6) {
+        const options = Array.from(picker.options).filter(o => o.value && o.value !== 'coordinates');
+        if (options.length) {
+          const i = options.findIndex(o => o.value === course?.id);
+          const next = i < 0 ? (direction === 2 ? 0 : options.length - 1) :
+            (i + (direction === 2 ? 1 : -1) + options.length) % options.length;
+          picker.value = options[next].value;
+          picker.dispatchEvent(new Event('change'));
+          $('travelCourse').requestSubmit();
+        }
+      }
+    }
+    if (!driving && !changeDrive) {
+      if (pressed[0]) $('start').click();
+      else if (pressed[1] && course) $('followCourse').click();
+    }
+    if (pressed[3]) chooseCamera(realitySelected ? 'cockpit' :
+      cameraView === 'follow' && domain === 'earth' && medium === 'air' ? 'reality' : 'follow');
+    if (realitySelected) {
+      if (pressed[5]) $('realityTop').click();
+      if (pressed[6]) $('realityGuide').click();
+      if (pressed[7]) $('realityCenter').click();
+    }
+    const hatch = !canBoard() && hatchSealed() ? 'Hatch locked' :
+      hatchOpen ? (stairs.scale.y === 1 ? 'Hatch open' : 'Opening hatch') :
+      (hatchSealed() ? 'Hatch closed' : 'Closing hatch');
+    const road = driving ? 'Drive ' + Math.round(speed * 3.6) + ' km/h · ' +
+      (trigger ? 'Braking' : roadReady ? 'B1 brake' : 'Pull to idle') + ' · B5 park · ' :
+      canBoard() ? 'B5 drive · ' : '';
+    const label = realitySelected && domain === 'earth' && medium === 'air' ?
+      (driving ? (trigger ? 'Braking' : roadReady ? 'B1 brake' : 'Pull to idle') + ' · B5 park' :
+        (canBoard() ? 'B5 drive · ' : '') + 'B3 ' + hatch) +
+      ' · ' + $('throttleValue').value + ' · B6 overhead · B7 path · B8 center' :
+      'HOTAS · ' + road + $('throttleValue').value + ' · B3 ' + hatch + ' · ' +
+      (course ? $('plottedCourse').textContent : 'HAT ← → Target · ↑ Nearest · ↓ Clear');
+    if (hotas.display.textContent !== label) hotas.display.textContent = label;
   }
 
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
     const touch = plus === 'right' ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
-    const stick = plus==='right'?hotas.yaw:hotas.pitch
-    if(stick)return stick
+    const stick = plus === 'right' ? hotas.yaw : hotas.pitch;
+    if (stick) return stick;
     const voice = plus === 'right' ? voiceInput.yaw : voiceInput.pitch;
     if (voice && performance.now() < voiceInput.expires) return voice;
     if (!crewAllowed() || performance.now() > crewInputs.expires) return 0;
@@ -2816,6 +2937,7 @@ async function start() {
 
   function advanceEarth(dt) {
     if($('roadPlanner').open)return;
+    if (diveTransit || trenchGuide || driving || (!isFlying && medium === 'air')) updateGimbals(dt);
     if (diveTransit) {
       const steering = demand('up', 'down') || demand('right', 'left') || $('power').valueAsNumber > 0;
       if (!steering) return advanceDiveTransit(dt);
@@ -2914,6 +3036,11 @@ async function start() {
     }
     if (orbitAscent && !underwater) pitchInput = 1;
     const levelSurface = driving || floating;
+    if (!driving) {
+      const vector = updateGimbals(dt, turn, floating ? 0 : pitchInput);
+      turn = vector.x;
+      if (pitchInput) pitchInput = vector.y;
+    }
     const attitude = levelSurface ? 0 : pitchInput ? .33 * pitchInput : levelHold ? 0 : pitch;
     pitch = mix(pitch, attitude, 1 - Math.exp(-2.2 * dt));
     const maxBank = driving ? 0 : floating ? .075 : underwater ? .19 : .49;
@@ -3126,6 +3253,7 @@ async function start() {
       }
       const hit = bodyMode?.pick(ray);
       if (!hit) return inspector.dismiss();
+      if (hit.board) return hit.board();
       hit.approach?.();
       inspector.open(hit.detail, hit.point, 'body');
       return;
@@ -3237,7 +3365,7 @@ async function start() {
     const canDeploy = parkedOnLand && !inspectedLandmark && !insideCastillo &&
       speed === 0 && vertical === 0 && heightAboveGear <= .05;
     if (canDeploy) {
-      boarding.setDeployed(true);
+      boarding.setDeployed(hatchOpen ?? true);
       boarding.update(dt, worldWheelGround);
     } else sealHatch();
     cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
@@ -3345,8 +3473,9 @@ async function start() {
   }
 
   function advanceSpace(dt) {
-    galacticYaw += demand('right', 'left') * dt;
-    galacticPitch = clamp(galacticPitch + demand('up', 'down') * dt, -1.55, 1.55);
+    const vector = updateGimbals(dt, -demand('right', 'left'), demand('up', 'down'));
+    galacticYaw -= vector.x * dt;
+    galacticPitch = clamp(galacticPitch + vector.y * dt, -1.55, 1.55);
     const direction = moveDirection.set(Math.cos(galacticPitch) * Math.cos(galacticYaw), Math.sin(galacticPitch),
       Math.cos(galacticPitch) * Math.sin(galacticYaw));
     if (projectionMode) return;
@@ -3443,7 +3572,7 @@ async function start() {
   }
 
   function startTerrainTour(stop) {
-    chooseCamera(route.get('projection') || route.get('camera') || 'reality');
+    startTripCamera();
     domain = 'earth';
     activateEarth(stop.latitude, stop.longitude, stop.heading);
     altitude = Math.max(altitude + 100, stop.altitude);
@@ -3452,9 +3581,7 @@ async function start() {
     isFlying = true;
     levelHold = true;
     $('hold').setAttribute('aria-pressed', 'true');
-    cameraYaw = stop.yaw;
-    cameraPitch = -.04;
-    cameraZoom = 1.65;
+    // Keep the vehicle centered instead of orbiting toward the scenic viewpoint.
     $('saucerPaint').value = 'red';
     $('saucerPaint').dispatchEvent(new Event('change'));
     if (liveTourWeather) $('daylightLive').click();
@@ -3629,7 +3756,7 @@ async function start() {
     if (tour) startTerrainTour(tour);
     const landmark = bindLandmarkControls();
     if (landmark) inspectLandmark(landmark);
-    const stopMissionMusic = bindMissions({ setCourse: configureCourse, stopTheme });
+    const stopMissionMusic = bindMissions({ setCourse(target) { startTripCamera(); configureCourse(target); }, stopTheme });
     themeToggle.addEventListener('click', stopMissionMusic);
   }
   function runVoiceCommand(command) {
@@ -3827,11 +3954,11 @@ async function start() {
           nublarTerrain.visible=true
           activateEarth(item.latitude-.006,item.longitude,0)
           configureCourse(item)
-          reality.chase()
+          startTripCamera()
           return
         }
         const landmark=landmarks.find(l=>l.id===item.landmark)
-        if(landmark?.interior||landmark?.id==='atlantis'||landmark?.id==='el-castillo'){
+        if(landmark?.interior||landmark?.id==='atlantis'){
           dimension.select(!landmark.interior&&item.dimension==='fae'?'fae':'reality')
           $('landmarkChoice').value=landmark.id
           inspectLandmark(landmark)
@@ -3933,34 +4060,32 @@ async function start() {
       }}
   });
   renderer.setAnimationLoop(now => {
-    if(inspectedLandmark?.id==='qin-estate' && qinEstate){
-      reality.instruments({phase:qinEstate.index?'Fae':'Reality',navigation:'Mount Li Estate',speed:0,height:0,heading:cameraYaw});
-      qinEstate.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom);
-      return;
-    }
     if(graphicsPaused)return;
     if (bodyActive) dimension.control.hidden = true;
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
     const dt = clamp((now - last) / 1000, 0, .08);
+    last = now;
     if (paintings.active) {
       last=now;
       paintings.step(dt);
       return;
     }
-    pollHotas()
-    if(hotas.rocker)cameraZoom=clamp(cameraZoom*Math.exp(hotas.rocker*dt),.45,2.5)
-    last = now;
+    pollHotas();
+    if (realitySelected && hotas.rocker) cameraZoom = clamp(cameraZoom * Math.exp(hotas.rocker * dt), .85, 2.5);
     if (bodyActive || domain !== 'earth' && !atlasTarget) reality.hide();
     if (bodyActive) {
-      if (!bodyMode || $('bodyStomachView').open) return;
+      if (!bodyMode || $('bodyStomachView').open || $('parkRideView').open) return;
       if (touchThrottle) {
         const power = $('power');
         power.valueAsNumber = clamp(power.valueAsNumber + touchThrottle * 65 * dt, 0, 100);
         updateThrottleReadout();
       }
-      bodyMode.step(dt, $('power').valueAsNumber / 100, demand('right', 'left'), demand('up', 'down'), now, Number($('rewindRate').value));
+      const turn = demand('right', 'left'), climb = demand('up', 'down');
+      if (bodyMode.flying) updateGimbals(dt, -turn, climb);
+      else updateGimbals(dt);
+      bodyMode.step(dt, $('power').valueAsNumber / 100, turn, climb, now, Number($('rewindRate').value));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       sealHatch();
       cabin.getObjectByName('Interior boarding hatch cover').visible = !stairs.visible;
@@ -4206,7 +4331,7 @@ async function start() {
     const flightYear=!earthOrbit && dimension.mode==='past' ? yearLabel(dimension.year) : yearLabel(earliest)
     if(dateLabel.textContent!==flightYear)dateLabel.textContent=flightYear
     const webFlightVisible = !projectionMode && flightDrawer.open;
-    if ((webFlightVisible || !activeTrenchCamera && cameraView === 'cockpit') && now >= nextFlightFeed) {
+    if ((webFlightVisible || !activeTrenchCamera && ['cockpit', 'rearLeft', 'rearRight'].includes(cameraView)) && now >= nextFlightFeed) {
       nextFlightFeed = now + (webFlightVisible ? 130 : 72);
       renderFlightMonitor(now);
       drawWebFlightFeed();
@@ -4215,15 +4340,15 @@ async function start() {
     if(atlas){
     const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
     if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
-    $('sceneDock').hidden=$('atlasDock').hidden || !!insideCastillo || ['el-castillo','xibalba'].includes(inspectedLandmark?.id)
+    $('sceneDock').hidden=$('atlasDock').hidden || !!insideCastillo || ['el-castillo','xibalba','qin-estate'].includes(inspectedLandmark?.id)
     const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     atlas.update(state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden)
     }
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);
-    const cabinThroughHatch = domain === 'earth' && !cabin.visible && stairs.visible && ship.visible;
-    if (cabinThroughHatch) {
+    const showExteriorCabin = !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
+    if (showExteriorCabin) {
       cabin.position.copy(ship.position);
       cabin.quaternion.copy(ship.quaternion);
       cabin.scale.copy(ship.scale).multiplyScalar(.993);
@@ -4237,6 +4362,9 @@ async function start() {
     updateFae(now)
     if(insideCastillo?.section&&drawSection){
       drawSection(renderer,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
+    }else if(inspectedLandmark?.id==='qin-estate'&&qinEstate){
+      reality.instruments({phase:qinEstate.index?'Fae':'Reality',navigation:'Mount Li Estate',speed:0,height:0,heading:cameraYaw});
+      qinEstate.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom);
     }else if(inspectedLandmark?.id==='xibalba'){
       reality.instruments({phase:'Fae',navigation:'Xibalba',speed:0,height:0,heading:cameraYaw})
       xibalba.draw(renderer,now,camera.aspect,cameraYaw,cameraPitch,cameraZoom,ship)
@@ -4277,7 +4405,7 @@ async function start() {
       $('stationScene').hidden=true
       webMap.hidden=false
     }
-    if (cabinThroughHatch) {
+    if (showExteriorCabin) {
       cabin.scale.copy(ship.scale);
       cabin.visible = false;
     }

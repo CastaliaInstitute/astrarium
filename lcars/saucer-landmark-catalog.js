@@ -2,15 +2,13 @@ import { latitude, longitude, cityLevel, uplift, seaDrop } from './models/landma
 // Geographic coordinates and target height in metres. The assets are display models,
 // aligned to the simulated terrain rather than supplied as georeferenced surveys.
 export const faeSites = [
-  { id:'gettysburg', name:'Gettysburg · Military Battles', latitude:39.813, longitude:-77.23636,
-    height:1, atlasURL:'./battles/?arrival=nautilus', credit:'Gettysburg historical interpretation',
-    source:'./battles/', aliases:['Battle of Gettysburg','Gettysberg'] },
   { id:'qin-estate', name:'Mount Li Estate · Qin mausoleum (Fae)', dimension:'fae',
     latitude:34.3814166667, longitude:109.2536666667, height:12, interior:true,
     aliases:['Qin Shi Huang','Terracotta Army','Mausoleum of the First Qin Emperor','Mount Li'],
-    credit:'Astrarium · fictional estate on mapped terrain', source:'./heritage/qin/field-notes.html',
+    credit:'Astrarium · fictional estate on Mapzen terrain',
+    source:'./heritage/qin/fae/README.md',
     visit:'./saucer-world.html?camera=reality&dimension=reality&landmark=qin-estate',
-    info:'Enter the fictional estate through the surface stair.' },
+    info:'Approach the surface gate and descend the stair into the fictional Mount Li Estate.' },
   { id:'xibalba', name:'Xibalba · Beneath El Castillo (Fae)', dimension:'fae',
     latitude:20.682989, longitude:-88.568641, height:30, interior:true,
     aliases:['Xibalbá','Chichén Itzá','Chichen Itza','cenote','Popol Vuh','haunted house'],
@@ -27,6 +25,9 @@ export const faeSites = [
     info: 'Explore the dinosaur habitats of Saurian Island off the Pacific coast of Costa Rica. Fictional Earth coordinates' }
 ];
 export const landmarks = [
+  { id:'gettysburg', name:'Gettysburg · Military Battles', latitude:39.813, longitude:-77.23636,
+    height:1, atlasURL:'./battles/?arrival=nautilus', credit:'Gettysburg historical interpretation',
+    source:'./battles/' , aliases:['Battle of Gettysburg','Gettysberg'] },
   { id:'el-castillo', name:'Chichén Itzá · El Castillo', aliases:['Kukulkan','Chichen Itza','Kukulkán'],
     latitude:20.682989, longitude:-88.568641, height:30, viewDistance:90, model:'el-castillo.glb?v=plaza1',
     credit:'Castalia Institute · interpretive reconstruction based on Rissolo et al. (2025)',

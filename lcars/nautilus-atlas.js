@@ -1,4 +1,5 @@
 import { requested, placeKey, remember, copyButton } from './mission-links.js?v=1';
+import {battlefieldEntries,angle} from './battles/atlas.js'
 import {motion,longitude,locate} from './atlas-motion.js?v=510'
 import {insulaChart} from './fae-chart.js'
 import {coastStops} from './earth-coasts.js'
@@ -58,13 +59,21 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     return item
   }
   const home=add({name:'Earth',kind:'Orbit',body:globe,latitude:22,longitude,info:'Fossils in mint · Simulated satellite orbits'})
+  const [gettysburg]=battlefieldEntries().map(item=>add(item,item.tags))
   const coasts=coastStops.map(([coast,name,latitude,longitude])=>{
     $('coastStops').add(new Option(name,coast))
     return add({coast,name,latitude,longitude,body:globe,kind:'Coastlines',info:'Compare the shorelines at the same coordinates.'},'coast 9600 BCE '+coast)
   })
   $('coastStops').onchange=e=>select(coasts.find(c=>c.coast===e.target.value)||home)
   locate(home,canvas)
-  const sky=motion({globe,camera,add,home,select,normal,starDirection})
+  const battle={...gettysburg,latitude:angle.lat,longitude:angle.lon}
+  const sky=motion({globe,camera,add,home,select,normal,starDirection,battle})
+  function locateBattle(){
+    $('layer-battle').checked=true
+    select({...home,latitude:battle.latitude,longitude:battle.longitude,info:'Select Gettysburg · July 1863'})
+    navigation.open=false
+  }
+  $('battleCenter').onclick=locateBattle
   const lunar=add({name:'Moon',kind:'Orbit',body:moon,latitude:6,longitude:12,info:'Lunar orbit · equipment locations in gold'})
   for(const p of planets) if(p.id!=='earth') add({...p,kind:'Planet',body:p.mesh,latitude:12,longitude:20})
   const meteor=landmarks.find(place=>place.id==='atlantis')
@@ -116,7 +125,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     const sites=[]
     for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
       const [latitude,longitude]=s.location
-      sites.push(add({type:'earth',latitude,longitude,catalogId:s.id,name:s.name,landmark:String(s.id)==='483'||/Chich[eé]n[ -]Itz/i.test(s.name)?'el-castillo':s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
+      sites.push(add({type:'earth',latitude,longitude,catalogId:s.id,name:s.name,landmark:s.landmark,kind:'UNESCO',info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))
     }
     const heritage=markers(globe,sites,0xffbb49,3)
     const toggle=$('layer-unesco')
@@ -153,6 +162,10 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   }
   function select(item,initializing=false){
     linked=''
+    if(item.battleURL){
+      location.assign(item.battleURL)
+      return
+    }
     sky.choose(item)
     showLayers(false)
     active=item
@@ -170,8 +183,8 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     if(!initializing && !item.battleURL) remember(placeKey(item))
   }
   function search(){
-    const q=clean(query.value.trim())
-    const hits=!q?[nublar,lunar,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
+    const q=clean(query.value.trim()).replace(/\bgettysberg\b/g,'gettysburg')
+    const hits=!q?[nublar,lunar,gettysburg,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
       entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
         .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
     $('atlasPrompt').textContent=q?'Search results':'Choose a destination'
@@ -292,6 +305,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   if(linked)queueMicrotask(tryLink)
   const initial=requested?null:route.get('atlas')
   if(initial)queueMicrotask(()=>{
+    if(initial==='battles'){locateBattle();return}
     if(['isla-nublar','nublar','isla nublar'].includes(initial.toLowerCase())){select(nublar,true);return}
     if(initial==='great-meteor'||initial==='atlantis'){
       select(initial==='atlantis'?island:summit,true)

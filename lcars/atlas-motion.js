@@ -20,14 +20,15 @@ const routes={
  train:[['California coast',34,-118,35,-120,37,-122],['Northeast Corridor',39,-77,40,-75,41,-74,42,-71],['Front Range',38.8,-104.8,39.7,-105,40.6,-105],['Paris – Lyon',49,2,47,4,46,5],['Osaka – Tokyo',35,135,35,137,36,140],['Delhi – Agra',29,77,27,78],['Beijing – Shanghai',40,116,37,117,32,119,31,121]]
 }
 const icons={
+ battle:'M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
  satellite:'M9 9h6v6H9zM1 7h6v10H1zM17 7h6v10h-6zM11 3h2v5h-2zM8 18h8l-4 4z',
  air:'M12 1l2 3v5l9 6v2l-9-3v5l3 2v2l-5-1-5 1v-2l3-2v-5l-9 3v-2l9-6V4z',
  boat:'M2 12l10-3 10 3-4 7H6zM7 9V5h4V2h2v3h4v4l-5-2zM3 21h18v2H3z',
  train:'M5 3h14v14H5zM8 5v6h8V5zM8 18h8l4 5h-3l-2-2H9l-2 2H4z',
  star:'M12 0l2 9 10 3-10 2-2 10-2-10-10-2 10-3z'
 }
-const colors={air:'#9af1ff',boat:'#73c4ff',train:'#ffbe74',satellite:'#a1f4ef',star:'#fff5da'}
-export function motion({globe,camera,add,home,select,normal,starDirection}){
+const colors={battle:'#ffcf73',air:'#9af1ff',boat:'#73c4ff',train:'#ffbe74',satellite:'#a1f4ef',star:'#fff5da'}
+export function motion({globe,camera,add,home,select,normal,starDirection,battle}){
   const group=$('skyLabels'), markers=[]
   let last=0,selected=null
   function marker(type,name,position,action){
@@ -41,6 +42,10 @@ export function motion({globe,camera,add,home,select,normal,starDirection}){
     b.onclick=action
     group.append(b)
     markers.push({type,b,position})
+  }
+  if(battle){
+    const point=normal(battle.latitude,battle.longitude).multiplyScalar(1.001)
+    marker('battle',battle.name,()=>point,()=>select(battle))
   }
   const cloud=orbitCloud(globe,home,add)
   for(const [type,paths] of Object.entries(routes))paths.forEach(([name,...coords],i)=>{
