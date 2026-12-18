@@ -9,6 +9,13 @@ for (const prototype of [Array.prototype, String.prototype, Object.getPrototypeO
     return this[n];
   }});
 }
+for (const p of [Element.prototype,Document.prototype,DocumentFragment.prototype]) {
+  if (!p.replaceChildren) p.replaceChildren = function(...nodes) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...nodes); };
+}
+if (!Object.hasOwn) Object.hasOwn = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+if (!AbortSignal.timeout) AbortSignal.timeout = ms => { const c = new AbortController(); setTimeout(() => c.abort(),ms); return c.signal; };
+if (!Array.prototype.findLast) Array.prototype.findLast = function(f) { for(let i=this.length-1;i>=0;i--) if(f(this[i],i,this)) return this[i]; };
+if (!Array.prototype.findLastIndex) Array.prototype.findLastIndex = function(f) { for(let i=this.length-1;i>=0;i--) if(f(this[i],i,this)) return i; return -1; };
 // Older Android WebViews lack weak references. Keep decoder objects alive
 // for the lifetime of the flight when garbage-collection hooks are absent.
 if (!globalThis.WeakRef) globalThis.WeakRef = class { constructor(value) { this.value = value; } deref() { return this.value; } };
