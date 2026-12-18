@@ -238,7 +238,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     navigation.open=true
     query.value=''
     showSearch()
-    query.focus({preventScroll:true})
+    if(!window.NautilusGL)query.focus({preventScroll:true})
   }
   $('dockEarth').onclick=()=>select(home)
   $('dockLayers').onclick=()=>{
@@ -324,6 +324,12 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     else if(navigation.open&&!hasCourse())showSearch()
   })
   return {
+    navigate(name){
+      const matches=entries.filter(item=>clean(item.name)===clean(name)&&!item.battleURL)
+      if(matches.length!==1)return false
+      select(matches[0])
+      return true
+    },
     update(state,show,site){sky.update(active,state,show,site)},
     locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},
     setCoasts(grid,maxSize,fae,drop){

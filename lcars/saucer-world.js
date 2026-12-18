@@ -3796,6 +3796,40 @@ async function start() {
       return 'Command not recognized.';
     }
     const { action, value, destination } = command;
+    if (action === "free") { chooseCamera("reality"); return "Free view."; }
+    if (action === "dismiss") {
+      for (const drawer of displays) drawer.open=false;
+      return "Drawers closed.";
+    }
+    if (action === "panel" || action === "travel") {
+      const show = name => {
+        for (const drawer of displays) drawer.open=false;
+        navigationDrawer.open=true;
+        const tab=[...navigationDrawer.querySelectorAll(".lcarsTab")].find(b=>b.textContent.toLowerCase()===name);
+        tab?.click();
+        if(navigationDrawer.open)tab?.focus({preventScroll:true});
+      };
+      if(action==="panel"){
+        show(value==="navigation"?"find":value==="flight controls"?"controls":value);
+        return "Opened "+value+".";
+      }
+      if(transit.active)return "Already in warp.";
+      const name=destination.replace(/ tour$/,"");
+      const tour=terrainTour.find(t=>normalizeSpeech(t.name.split("·")[0])===name||t.id===name);
+      if(tour||["xibalba","chichen itza","el castillo"].includes(name)){
+        show("tours");
+        const button=[...navigationDrawer.querySelectorAll(".tourChoice")].find(b=>b.dataset.tour===(tour?.id||"xibalba"));
+        if(!button)return "Tours are still loading.";
+        button.click();
+        return "Starting "+name+".";
+      }
+      if(atlas?.navigate(name))return "Flying to "+name+".";
+      show("find");
+      const field=$("atlasQuery");
+      field.value=name;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+      return "Choose a destination from the results.";
+    }
     if(action==='holtun'){
       if(insideCastillo?.destination){
         siteMenu.value='129'
