@@ -8,11 +8,24 @@ import java.nio.file.*;
 public class CheckTerrainData {
     static void check(boolean ok){if(!ok)throw new AssertionError();}
     public static void main(String[] args)throws Exception{
+        // Force both sides of the 16-bit restart boundary.
+        for(int vertices:new int[]{65535,65536}){
+            ByteBuffer fixture=ByteBuffer.allocate(32+36*vertices+12).order(ByteOrder.LITTLE_ENDIAN);
+            fixture.putInt(1).putInt(2).putInt(vertices).putInt(3);
+            fixture.position(32+36*vertices);
+            fixture.putInt(0).putInt(1).putInt(vertices-1).flip();
+            TerrainData sample=new TerrainData(fixture);
+            check(sample.indexBytes==(vertices==65535?2:4));
+            ByteBuffer output=ByteBuffer.allocateDirect(12).order(ByteOrder.nativeOrder());
+            sample.meshes[0].fill(output,sample.indexBytes);
+            check((sample.indexBytes==2?Short.toUnsignedInt(output.getShort(4)):output.getInt(8))==vertices-1);
+        }
         Path file=Path.of(args[0]);
         try(FileChannel channel=FileChannel.open(file)){
             ByteBuffer source=channel.map(FileChannel.MapMode.READ_ONLY,0,channel.size()).order(ByteOrder.LITTLE_ENDIAN);
             TerrainData terrain=new TerrainData(source);
-            IntBuffer out=ByteBuffer.allocateDirect(terrain.maxIndices*4).order(ByteOrder.nativeOrder()).asIntBuffer();
+            int bytes=terrain.indexBytes;
+            ByteBuffer out=ByteBuffer.allocateDirect(terrain.maxIndices*bytes).order(ByteOrder.nativeOrder());
             check(terrain.meshes.length==source.getInt());
             int vo=0,io=0;
             for(TerrainData.Mesh m:terrain.meshes){
@@ -21,25 +34,26 @@ public class CheckTerrainData {
                 check(m.x==source.getFloat() && m.y==source.getFloat() && m.z==source.getFloat() && m.r==source.getFloat());
                 check(m.points.isDirect() && m.points.remaining()==36*v);
                 for(int j=0;j<v*36;j++)check(m.points.get(j)==source.get());
-                m.fill(out);
+                m.fill(out,bytes);
+                java.util.function.IntSupplier read=()->m.groupBase+(bytes==2?Short.toUnsignedInt(out.getShort()):out.getInt());
                 for(int i=0;i<n;i++){
                     int idx=source.getInt();
-                    check(idx>=0 && idx<v && out.get()==idx+vo);
+                    check(idx>=0 && idx<v && read.getAsInt()==idx+vo);
                 }
                 if(kind==12 && v%22==0 && n==v/22*105){
                     for(int base=vo;base<vo+v;base+=22)for(int j=0;j<7;j++){
                         int a=base+8+j,b=base+8+(j+1)%7;
-                        for(int expected:new int[]{base,b,a,a+7,b+7,a,b+7,b,a})check(out.get()==expected);
+                        for(int expected:new int[]{base,b,a,a+7,b+7,a,b+7,b,a})check(read.getAsInt()==expected);
                     }
                 }
-                check(!out.hasRemaining() && out.limit()==n+m.farCount);
-                vo+=v;io+=out.limit();
+                check(!out.hasRemaining() && out.limit()==bytes*(n+m.farCount));
+                vo+=v;io+=out.limit()/bytes;
             }
             check(!source.hasRemaining() && terrain.vertices==vo && terrain.indices==io);
             source.rewind();source.limit(source.limit()-1);
             try{new TerrainData(source);throw new AssertionError("Truncated mesh accepted");}
             catch(IOException expected){}
-            System.out.println(terrain.meshes.length+" meshes, "+vo+" vertices, "+io+" indices, scratch bytes="+4*terrain.maxIndices);
+            System.out.println(terrain.meshes.length+" meshes, "+vo+" vertices, "+io+" indices, scratch bytes="+bytes*terrain.maxIndices+", index bytes="+bytes*io);
         }
     }
 }

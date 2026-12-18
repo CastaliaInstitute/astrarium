@@ -149,7 +149,7 @@ final class RealitySurface extends GLSurfaceView {
     }
     private static ByteBuffer direct(int size){return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());}
     private static class Part {
-        int kind, count, offset, farCount, farOffset;
+        int array, kind, count, offset, farCount, farOffset;
         int chamberMask=-1;
         float x,y,z,r;
     }
@@ -159,7 +159,15 @@ final class RealitySurface extends GLSurfaceView {
         int indoor, indoorVP, indoorEye, indoorKind;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
-        int program, vao, shipVao, shipCount;
+        int program, boundTerrain, terrainType, shipVao, shipCount;
+        void drawTerrain(Part part,boolean distant){
+            if(boundTerrain!=part.array){
+                glBindVertexArray(part.array);
+                boundTerrain=part.array;
+            }
+            glDrawElements(GL_TRIANGLES,distant?part.farCount:part.count,terrainType,
+                distant?part.farOffset:part.offset);
+        }
         int[] textures=new int[5];
         float[] proj=new float[16],view=new float[16],vp=new float[16],model=new float[16],planes=new float[24];
         int uVP,uModel,uKind,uEye;
@@ -534,9 +542,9 @@ final class RealitySurface extends GLSurfaceView {
                 glUseProgram(sun);
                 glViewport(0,0,2048,2048);
                 glClear(GL_DEPTH_BUFFER_BIT);
-                glBindVertexArray(vao);
+                boundTerrain=0;
                 for(Part part:parts)if(part.kind==2||part.kind==3||part.kind==10)
-                    glDrawElements(GL_TRIANGLES,part.count,GL_UNSIGNED_INT,part.offset);
+                    drawTerrain(part,false);
                 glBindVertexArray(0);
                 glDeleteProgram(sun);
             }
@@ -616,21 +624,34 @@ final class RealitySurface extends GLSurfaceView {
                     asset.getStartOffset(),asset.getLength()));
             }
             int vertices=terrain.vertices,indices=terrain.indices;
-            int[] ids=new int[2], va=new int[1];glGenVertexArrays(1,va,0);vao=va[0];glBindVertexArray(vao);
+            int bytes=terrain.indexBytes;
+            terrainType=bytes==2?GL_UNSIGNED_SHORT:GL_UNSIGNED_INT;
+            int[] ids=new int[2], va=new int[1];
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
             glBufferData(GL_ARRAY_BUFFER,vertices*36,null,GL_STATIC_DRAW);
-            for(int i=0;i<3;i++){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12);}
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*4,null,GL_STATIC_DRAW);
             parts.clear();
-            IntBuffer scratch=direct(terrain.maxIndices*4).asIntBuffer();
+            ByteBuffer scratch=direct(terrain.maxIndices*bytes);
+            int origin=-1;
             for(TerrainData.Mesh m:terrain.meshes){
+                if(origin!=m.groupBase){
+                    origin=m.groupBase;
+                    glGenVertexArrays(1,va,0);
+                    glBindVertexArray(va[0]);
+                    for(int i=0;i<3;i++){
+                        glEnableVertexAttribArray(i);
+                        glVertexAttribPointer(i,3,GL_FLOAT,false,36,origin*36+i*12);
+                    }
+                    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);
+                    if(parts.isEmpty())glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*bytes,null,GL_STATIC_DRAW);
+                }
                 Part p=new Part();
+                p.array=va[0];
                 p.kind=m.kind;p.count=m.count;p.x=m.x;p.y=m.y;p.z=m.z;p.r=m.r;
-                p.offset=m.indexBase*4;
-                p.farCount=m.farCount;p.farOffset=p.offset+p.count*4;
+                p.offset=m.indexBase*bytes;
+                p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
                 glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*36,m.points.remaining(),m.points);
-                m.fill(scratch);
-                glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,p.offset,scratch.remaining()*4,scratch);
+                m.fill(scratch,bytes);
+                glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,p.offset,scratch.remaining(),scratch);
                 parts.add(p);
             }
             glBindVertexArray(0);
@@ -736,7 +757,7 @@ final class RealitySurface extends GLSurfaceView {
             Matrix.setIdentityM(model,0);glUniformMatrix4fv(uModel,1,false,model,0);
             glUniform3f(uEye,ex,ey,ez);
 
-            glBindVertexArray(vao);
+            boundTerrain=0;
             boolean insideShaft=ey<9.1f && Math.abs(ex+226.765f)<.5f && Math.abs(ez-175.04f)<.5f;
             // Ship local +X points along the flight direction.
             float len=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
@@ -753,7 +774,7 @@ final class RealitySurface extends GLSurfaceView {
             glUniformMatrix4fv(uModel,1,false,model,0);glUniform1i(uKind,8);
             glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
             if(test!=null)test.mark(1);
-            glBindVertexArray(vao);
+            boundTerrain=0;
             Matrix.setIdentityM(model,0);
             glUniformMatrix4fv(uModel,1,false,model,0);
             if(enclosed){
@@ -768,7 +789,7 @@ final class RealitySurface extends GLSurfaceView {
                 if(insideShaft && p.kind!=10)continue;
                 float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==13?12:850);
                 if(ax*ax+az*az>limit*limit||!visible(p))continue;
-                glUniform1i(enclosed?indoorKind:uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
+                glUniform1i(enclosed?indoorKind:uKind,p.kind);drawTerrain(p,false);
             }
             if(test!=null)test.mark(2);
             if(!insideShaft && !enclosed){
@@ -783,7 +804,7 @@ final class RealitySurface extends GLSurfaceView {
                     if(current!=p.kind){current=p.kind;glUniform1i(forestKind,current);}
                     float ay=p.y-ey;
                     boolean distant=p.farCount>0 && ax*ax+ay*ay+az*az>(p.r+100)*(p.r+100);
-                    glDrawElements(GL_TRIANGLES,distant?p.farCount:p.count,GL_UNSIGNED_INT,distant?p.farOffset:p.offset);
+                    drawTerrain(p,distant);
                 }
             }
             glBindVertexArray(0);

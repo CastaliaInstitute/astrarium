@@ -6,28 +6,35 @@ import java.nio.*;
 // Read mesh headers once. Vertex slices refer to the uncompressed APK asset.
 final class TerrainData {
     static final class Mesh {
-        int kind,vertices,count,farCount,vertexBase,indexBase;
+        int groupBase,kind,vertices,count,farCount,vertexBase,indexBase;
         float x,y,z,r;
         ByteBuffer points;
         IntBuffer indices;
 
-        void fill(IntBuffer out){
+        private void put(ByteBuffer out,int bytes,int absolute){
+            int index=absolute-groupBase;
+            if(bytes==2){
+                if(index<0 || index>=65535)throw new IllegalArgumentException("Index outside vertex group");
+                out.putShort((short)index);
+            }else out.putInt(index);
+        }
+        void fill(ByteBuffer out,int bytes){
             out.clear();
-            for(int i=0;i<count;i++)out.put(vertexBase+indices.get(i));
+            for(int i=0;i<count;i++)put(out,bytes,vertexBase+indices.get(i));
             // Join the apex directly to the widest ring for distant crowns.
             if(farCount>0)for(int base=vertexBase;base<vertexBase+vertices;base+=22){
                 for(int j=0;j<7;j++){
                     int a=base+8+j,b=base+8+(j+1)%7;
-                    out.put(base).put(b).put(a);
-                    out.put(a+7).put(b+7).put(a);
-                    out.put(b+7).put(b).put(a);
+                    put(out,bytes,base);put(out,bytes,b);put(out,bytes,a);
+                    put(out,bytes,a+7);put(out,bytes,b+7);put(out,bytes,a);
+                    put(out,bytes,b+7);put(out,bytes,b);put(out,bytes,a);
                 }
             }
             out.flip();
         }
     }
     final Mesh[] meshes;
-    int vertices,indices,maxIndices;
+    int vertices,indices,maxIndices,indexBytes=2;
     TerrainData(ByteBuffer data)throws IOException{
         data=data.slice().order(ByteOrder.LITTLE_ENDIAN);
         if(data.remaining()<4)throw new IOException("Missing terrain header");
@@ -50,9 +57,16 @@ final class TerrainData {
             data.position(data.position()+4*m.count);
             if(m.kind==12 && m.vertices%22==0 && m.count==m.vertices/22*105)
                 m.farCount=m.vertices/22*63;
+            if(m.vertices>65535)indexBytes=4;
             vertices+=m.vertices;
             indices+=m.count+m.farCount;
             maxIndices=Math.max(maxIndices,m.count+m.farCount);
+        }
+        // One attribute origin per group. Reserve 0xffff for primitive restart.
+        int base=0;
+        for(Mesh m:meshes){
+            if(indexBytes==2 && m.vertexBase-base+m.vertices>65535)base=m.vertexBase;
+            m.groupBase=base;
         }
         if(data.hasRemaining())throw new IOException("Unexpected terrain bytes");
     }
