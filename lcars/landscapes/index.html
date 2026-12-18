@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painted Places · Landscape Atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:3vw auto;padding:0 4vw;max-width:1500px;background:#f7f4eb;color:#193932;font:16px/1.5 Georgia,serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,nav,footer,input,button{font:14px/1.5 system-ui;color:inherit}
+small{letter-spacing:.12em;text-transform:uppercase;font-size:11px;font-weight:650}
+h1,h2,p{margin:0 0 12px;font-weight:400}
+h1{font-size:clamp(40px,5vw,78px);letter-spacing:-.05em;line-height:1.12}
+h2{font-size:28px;line-height:1.1;margin-top:8px}
+a{color:#914224;text-underline-offset:4px}
+main{display:grid;grid-template-columns:1.5fr 1fr;gap:3vw;border-block:1px solid #b6b8a9;padding:24px 0}
+#map{position:relative;background:#dbe7e4 url(world.svg) center/contain no-repeat;aspect-ratio:2; margin-bottom:12px}
+button{background:none;border:0;cursor:pointer;padding:0;text-align:left}
+#map button{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:2px solid ivory;border-radius:50%;background:#863b23}
+#map button[aria-pressed=true],#map button:hover,#map button:focus{z-index:1;background:#f06d30;box-shadow:0 0 0 5px #c7502944}
+#art{width:100%;max-height:38vh;object-fit:contain;background:#eae7db;margin-bottom:10px}
+nav,footer{padding:20px 0}
+input{padding:9px 12px;background:transparent;border:1px solid #abb4a8;max-width:100%;width:310px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:22px 16px}
+#gallery img{width:100%;aspect-ratio:1.5;object-fit:cover;display:block;margin-bottom:8px}
+#gallery button{align-self:start}
+#gallery button[aria-pressed=true] img,#gallery button:hover img{outline:3px solid #ad522f;outline-offset:3px}
+b{display:block;font:19px Georgia,serif}
+@media(max-width:760px){main{grid-template-columns:1fr}#gallery{grid-template-columns:1fr 1fr}#map button{width:10px;height:10px}}
+.fly{display:inline-block;background:#193932;color:ivory;padding:9px 16px;text-decoration:none;margin:0 12px 8px 0;border-radius:4px}
+</style>
+<header><div><small>Landscape atlas &nbsp; / &nbsp; 12th–19th centuries</small><h1>Painted Places</h1></div>
+<a id="download" download="landscapes.geojson">Download GeoJSON ↓</a></header>
+<main>
+<section><div id="map" aria-label="World map of depicted places"></div>
+<p>Pins mark the landscape shown. Coordinates are approximate, especially for imagined scenes and regional views.</p>
+<div id="location"></div></section>
+<article aria-live="polite" id="detail"></article>
+</main>
+<nav><span id="count"></span><input type="search" id="search" aria-label="Search collection" placeholder="Search artist, title, date or place"></nav>
+<div id="gallery"></div>
+<footer>Images via Wikimedia Commons · Select a work for sources.<a href="https://www.naturalearthdata.com/">Map data by Natural Earth</a></footer>
+<script src="collection.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+el('download').href=URL.createObjectURL(new Blob([JSON.stringify(atlas,null,2)],{type:'application/geo+json'}));
+let selected=atlas.features[Number(location.hash.slice(1) || -1)] || atlas.features.find(f=>f.properties.title==='The Oxbow');
+function show(work){
+ selected=work;
+ for(const button of document.querySelectorAll('button')) button.setAttribute('aria-pressed',button.work===work);
+ if(!work){
+  el('location').replaceChildren();
+  el('detail').textContent='No matching works. Try a different search.';
+  return;
+ }
+ const p=work.properties,[x,y]=work.geometry.coordinates;
+ el('location').innerHTML=`<small>${p.locationType}</small><h2>${p.place}</h2><p>${p.note}</p>
+ <a href="https://www.openstreetmap.org/?mlat=${y}&mlon=${x}#map=11/${y}/${x}">Explore nearby · ${y}°, ${x}° ↗</a>`;
+ el('detail').innerHTML=`<a href="${p.image}"><img id="art" alt="${p.title}" src="${p.image}"></a>
+ <small>${p.date}</small><h2>${p.title}</h2><p>${p.artist}</p>
+ <a class="fly" href="${location.protocol==='file:'?'http://127.0.0.1:8734/landscapes/':''}fly.html#${atlas.features.indexOf(work)}">Fly into painting ↗</a><a href="${p.source}">About the work</a> &nbsp; <a href="${p.imageSource}">Image source</a>`;
+}
+function render(){
+ const query=el('search').value.trim().toLowerCase();
+ const works=atlas.features.filter(({properties:p})=>[p.title,p.artist,p.date,p.place,p.locationType].join(' ').toLowerCase().includes(query));
+ el('map').replaceChildren();
+ el('gallery').replaceChildren();
+ el('count').textContent=works.length+' of '+atlas.features.length+' works · Earliest first';
+ for(const work of works){
+  const p=work.properties,[x,y]=work.geometry.coordinates;
+  const pin=document.createElement('button'),card=document.createElement('button');
+  pin.style.left=(180+x)/3.6+'%';
+  pin.style.top=(90-y)/1.8+'%';
+  pin.title=p.place+' — '+p.title;
+  pin.setAttribute('aria-label',pin.title);
+  card.innerHTML=`<img alt="" src="${p.image}"><small>${p.date}</small><b>${p.title}</b>${p.artist}`;
+  pin.work=card.work=work;
+  pin.onclick=()=>show(work);
+  card.onclick=()=>{show(work);document.querySelector('main').scrollIntoView()};
+  el('map').append(pin);
+  el('gallery').append(card);
+ }
+ show(works.includes(selected)?selected:works[0]);
+}
+el('search').oninput=render;
+render();
+</script>
+</html>

@@ -1,0 +1,307 @@
+import * as THREE from './vendor/three.module.js';
+
+const {clamp,lerp,smoothstep}=THREE.MathUtils;
+
+// Traced in reference-image pixels. Each ridge lists the upper edge of the land
+// or water at equal horizontal intervals. The aim point guides the approach.
+// Buildings: left, right, foundation, eaves, apex, form, depth in image pixels.
+export const studies={
+  0:{size:[340,243],ridge:[18,15,10,15,14,17],aim:[129,91],buildings:[
+    [73,155,109,45,34,'wall',48],[79,151,78,41,9,'pavilion',44],
+    [94,136,55,24,4,'pavilion',32],[3,53,131,93,67,'gable',22],
+    [8,38,226,210,197,'gable',20]]},
+  1:{size:[340,181],ridge:[55,48,36,43,56,47,25,0,22,70],aim:[177,94]},
+  2:{size:[301,340],ridge:[170,159,149,138,126,135,132,125,122],aim:[205,159],buildings:[
+    [240,273,132,109,103,'hip',18],[242,247,126,106,101,'spire',5],
+    [267,273,127,107,102,'spire',5],[201,210,138,117,98,'spire',8],
+    [175,201,152,140,136,'hip',14],[225,251,150,133,125,'hip',16],
+    [256,289,142,129,123,'gable',12],[250,282,177,165,157,'hip',13],
+    [79,85,203,187,184,'wall',7],[132,139,199,180,177,'wall',7]]},
+  3:{size:[340,282],ridge:[170,176,173,178,180,183,174,186,184],aim:[167,197],water:212,buildings:[
+    [0,26,191,175,167,'gable',13],[27,48,190,177,170,'gable',12],
+    [49,66,191,174,167,'gable',12],[70,77,180,166,155,'spire',7],
+    [79,110,191,179,172,'hip',12],[113,134,192,178,171,'gable',14],
+    [137,163,205,177,163,'hip',20],[147,152,166,155,144,'spire',6],
+    [213,220,190,163,148,'spire',7],[232,258,198,174,161,'hip',17],
+    [262,303,208,187,176,'wall',17],[275,285,207,177,157,'spire',10],
+    [303,313,206,177,155,'spire',10],[315,334,195,182,177,'hip',11]]},
+  4:{size:[340,197],ridge:[53,37,44,13,0,3,18,6,20,50,85],aim:[201,99],buildings:[
+    [240,278,171,160,149,'pavilion',16],[211,232,173,164,156,'gable',10]]},
+  5:{size:[340,234],ridge:[105,91,126,141,143,137,134,140],aim:[153,146],water:174,buildings:[
+    [6,60,152,115,95,'hip',30],[9,39,158,136,115,'gable',19],
+    [55,63,127,94,90,'wall',6]]},
+  6:{size:[340,234],ridge:[193,183,170,156,136,108,77,49,74,116],aim:[245,97]},
+  7:{size:[340,231],ridge:[105,119,137,138,134,131,122,124,134,128],aim:[211,165]},
+  8:{size:[340,186],ridge:[56,47,42,61,47,35,28,37,37,24],aim:[196,104]},
+  9:{size:[340,158],ridge:[55,61,65,67,68,68,64,58],aim:[181,90],water:68,falls:true},
+  10:{size:[340,264],ridge:[115,107,109,104,105,102,111,109],aim:[179,135],water:121,buildings:[
+    [72,77,117,77,73,'wall',5],[103,107,107,55,53,'wall',4],
+    [125,128,105,59,56,'wall',3]]},
+  11:{size:[340,271],ridge:[191,198,191,189,183,176,174,165,158,136,100],aim:[193,207],buildings:[
+    [139,161,226,217,210,'gable',12],[163,179,231,219,211,'hip',12],
+    [181,203,232,218,209,'gable',13],[190,197,228,207,169,'spire',8],
+    [212,230,230,217,209,'gable',14],[232,254,233,221,212,'hip',14],
+    [227,260,261,248,239,'gable',18],[261,278,253,239,231,'hip',10],
+    [281,303,236,226,219,'gable',12]]},
+  12:{size:[340,178],ridge:[66,65,67,69,71,73,70,67,61],aim:[187,94]},
+  15:{size:[340,228],ridge:[87,72,37,21,34,148,164,147,171,148,93],aim:[211,150]}
+};
+
+// Tree bases, canopy widths and heights in the same image coordinates.
+// Only the study model needs these proxies. The color view retains the painted foliage.
+const groves={
+  0:[[47,127,24,67],[124,228,43,104],[260,147,30,102],[306,130,25,82]],
+  1:[[89,140,12,30],[120,156,17,42],[186,130,14,30],[275,150,20,48]],
+  3:[[201,193,18,24],[226,190,9,21]],
+  4:[[91,158,15,24],[128,150,12,20],[213,178,15,25],[296,166,22,38]],
+  5:[[82,157,37,102],[122,159,57,122],[155,160,39,102],[210,163,28,79],[226,159,13,53]],
+  7:[[103,164,26,38],[131,167,20,36],[152,178,18,27],[171,204,24,40],[195,212,21,27]],
+  8:[[22,162,35,90],[80,153,32,68],[250,144,24,84],[288,149,37,102],[321,146,33,119]],
+  11:[[65,257,30,229],[86,260,23,162],[103,255,21,100],[121,252,18,68]],
+  12:[[204,89,28,86],[181,80,9,24],[263,79,17,53],[304,74,14,35]]
+};
+
+export function makeLandscape(art,height,id) {
+  const study=studies[id];
+  const [w,h]=study.size, ratio=art.width/art.height;
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x080a11);
+  const texture=new THREE.Texture(art);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.needsUpdate=true;
+  const sample=document.createElement('canvas');
+  sample.width=sample.height=256;
+  const ctx=sample.getContext('2d');
+  ctx.filter='blur(3px)';
+  ctx.drawImage(height,-3,-3,262,262);
+  const depth=ctx.getImageData(0,0,256,256).data;
+  const project=(x,y,d)=>[(2*x/w-1)*ratio*d,(1-2*y/h)*d,-d];
+  function ridge(x) {
+    const s=clamp(x/w,0,.999999)*(study.ridge.length-1), i=Math.floor(s);
+    return lerp(study.ridge[i],study.ridge[i+1],s-i);
+  }
+  // Bilinear sampling avoids terraces from the quantized depth texture.
+  function relief(x,y) {
+    const u=clamp(x/w*255,0,254.999), v=clamp(y/h*255,0,254.999);
+    const a=Math.floor(u), b=Math.floor(v), i=4*(b*256+a);
+    return lerp(lerp(depth[i],depth[i+4],u-a),
+      lerp(depth[i+1024],depth[i+1028],u-a),v-b)/255;
+  }
+  function range(x,y) {
+    const edge=ridge(x);
+    if(y<=edge) return 10;
+    const f=(y-edge)/(h-edge);
+    const value=relief(x,y);
+    const terrain=lerp(10/(1+2.55*f),9.4-6.7*value,.42);
+    let d=lerp(10,terrain,smoothstep(f,0,.22));
+    if(study.water && y>study.water) {
+      const t=(y-study.water)/(h-study.water);
+      const surface=study.falls ? 8.1-1.1*t-4*smoothstep(t,.26,.95) : 6.6/(1+1.32*t);
+      d=lerp(d,surface,smoothstep(t,0,.16));
+    }
+    return d;
+  }
+  const parts=[];
+  const details=[],indices=[];
+  // Facade relief is batched so windows and cornices cost a single draw call.
+  function panel(points) {
+    const start=details.length;
+    details.push(...points);
+    for(let i=2;i<points.length;i++) indices.push(start,start+i-1,start+i);
+  }
+  function add(name,geometry,color,shade=1) {
+    const painted=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
+    painted.color.setScalar(shade);
+    const clay=new THREE.MeshStandardMaterial({color,flatShading:true,roughness:1,side:THREE.DoubleSide,toneMapped:false});
+    const pos=geometry.attributes.position;
+    const flat=pos.clone();
+    for(let i=0;i<pos.count;i++) {
+      const k=-5/pos.getZ(i);
+      flat.setXYZ(i,pos.getX(i)*k,pos.getY(i)*k,-5);
+    }
+    geometry.morphAttributes.position=[flat];
+    const mesh=new THREE.Mesh(geometry,painted);
+    mesh.name=name;
+    mesh.userData={painted,clay};
+    scene.add(mesh);
+    parts.push(mesh);
+    return mesh;
+  }
+  // Terrain and sky share a projection seam at the traced skyline.
+  function strip(name,top,bottom,rows,color) {
+    const cols=192;
+    const geo=new THREE.PlaneGeometry(2,2,cols,rows);
+    const {position,uv}=geo.attributes;
+    for(let i=0;i<position.count;i++){
+      const x=w*(i%(cols+1))/cols;
+      const y=lerp(top(x),bottom(x),Math.floor(i/(cols+1))/rows);
+      position.setXYZ(i,...project(x,y,range(x,y)));
+      uv.setXY(i,x/w,1-y/h);
+    }
+    geo.computeVertexNormals();
+    return add(name,geo,color);
+  }
+  const sky=strip('Sky',()=>0,ridge,8,0x263746);
+  const shore=x=>study.water ?? h;
+  strip('Relief',ridge,shore,112,0x8eaa92);
+  if(study.water) strip(study.falls?'Falls':'Water',shore,()=>h,48,0x477e9b);
+
+  // Closed solids. Project front faces onto the painting, carry the facade
+  // palette around unseen side walls, and build a separate roof volume.
+  function solid(name,vertices,faces,color,shade) {
+    const geo=new THREE.BufferGeometry(), coords=[],uv=[];
+    for(const [x,y,d] of vertices){
+      coords.push(...project(x,y,d));
+      uv.push(x/w,1-y/h);
+    }
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(typeof faces[0]==='number' ? faces : faces.flatMap(([a,b,c,d])=>d===undefined?[a,b,c]:[a,b,c,a,c,d]));
+    geo.computeVertexNormals();
+    add(name,geo,color,shade);
+  }
+  const boxFaces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+  for(const [l,r,base,eave,peak,kind,span] of study.buildings||[]) {
+    const mid=(l+r)/2;
+    const d=range(mid,base)*.94;
+    const back=d+span*2*d/h;
+    const width=r-l, rise=base-eave;
+    // Constant world X and Y along the depth of a building.
+    const point=(x,y,z)=>[w/2+(x-w/2)*d/z,h/2+(y-h/2)*d/z,z];
+    const ring=(a,b,y)=>[point(a,y,d),point(b,y,d),point(b,y,back),point(a,y,back)];
+    const floor=base+Math.min(6,(base-eave)*.3);
+    solid('Masonry',[...ring(l,r,floor),...ring(l,r,eave)],boxFaces,0xe6bb83,.99);
+    if (width>5 && rise>5) {
+      const front=d-.012;
+      const opening=(cx,y,rx,ht)=>{
+        const arch=[[cx-rx,y,front]];
+        for(let j=0;j<=8;j++) {
+          const a=j*Math.PI/8;
+          arch.push([cx-rx*Math.cos(a),y-ht+rx-rx*Math.sin(a),front]);
+        }
+        arch.push([cx+rx,y,front]);
+        panel(arch);
+      };
+      const bays=kind==='spire'?1:Math.max(2,Math.min(7,Math.round(width/7)));
+      const rows=rise>20?2:1;
+      const bay=width/bays;
+      const gate=(id===3 && l===137)||(id===0 && l===73);
+      for(let row=0;row<rows;row++) for(let col=0;col<bays;col++){
+        if(gate && row>0 && Math.abs(col+.5-bays/2)<1.35)continue;
+        opening(l+(col+.5)*bay,eave+rise*(row+.67)/rows,
+          Math.min(bay*.19,rise*.095),Math.min(rise*.36/rows,bay*.76));
+      }
+      if(gate || (width>=12 && kind!=='wall')) opening(mid,base,width*(gate?.13:.062),rise*(gate?.46:.28));
+      const trim=Math.min(1.2,rise*.08);
+      panel([[l,eave,front],[r,eave,front],[r,eave+trim,front],[l,eave+trim,front]]);
+      if(kind==='pavilion')for(let j=0;j<=bays;j++) {
+        const x=l+bay*j;
+        panel([[x-.7,eave,front],[x+.7,eave,front],[x+.7,base,front],[x-.7,base,front]]);
+      }
+    }
+    const overhang=(r-l)*(kind==='pavilion'?.16:.04);
+    const roof=ring(l-overhang,r+overhang,eave);
+    if(kind==='spire'){
+      roof.push(point(mid,peak,(d+back)/2));
+      solid('Spire',roof,[[0,1,2,3],[0,4,1],[1,4,2],[2,4,3],[3,4,0]],0x914c39,.94);
+    } else {
+      const inset=(r-l)*(kind==='gable'?.46:kind==='wall'?0:.22);
+      const z=kind==='gable'?d:(d+back)/2;
+      roof.push(point(l+inset,peak,z),point(r-inset,peak,kind==='gable'?back:z));
+      const faces=kind==='gable'?[[0,1,2,3],[0,4,1],[1,4,5,2],[2,5,3],[3,5,4,0]]:
+        [[0,1,2,3],[0,4,5,1],[1,5,2],[2,5,4,3],[3,4,0]];
+      solid('Roof',roof,faces,0xb36647,.96);
+    }
+  }
+  if(details.length) solid('Arched openings and trim',details,indices,0x453c37,.85);
+
+
+  if(id===7) {
+    // The painted river follows the old bend before the 1840 cutoff.
+    const line=new THREE.CatmullRomCurve3([
+      [148,151,1],[183,151,1.3],[230,152,1.7],[266,159,2.5],
+      [270,165,3],[255,171,3],[220,176,4],[207,185,5],[227,196,6],
+      [265,205,7],[304,223,10],[313,231,11]
+    ].map(v=>new THREE.Vector3(...v)));
+    const ribbon=[],faces=[];
+    for(let i=0;i<=180;i++) {
+      const p=line.getPoint(i/180), dir=line.getTangent(i/180);
+      const across=24;
+      for(let j=0;j<=across;j++) {
+        const side=2*j/across-1;
+        const x=p.x+side*dir.y*p.z, y=Math.min(h,p.y-side*dir.x*p.z);
+        ribbon.push([x,y,range(x,y)-.074]);
+        if(i && j) {
+          const last=ribbon.length-1;
+          faces.push([last-across-2,last-across-1,last,last-1]);
+        }
+      }
+
+    }
+    solid('Connecticut River',ribbon,faces,0x4b899f,1);
+  }
+  const crowns=[],bark=[],leaves=[],trunks=[];
+  for (const [x,y,width,tall] of groves[id]||[]) {
+    const d=range(x,y), radius=d*width/h, height=2*d*tall/h;
+    const [cx,cy]=project(x,y,d);
+    function band(points,faces,fractions) {
+      const start=points.length;
+      for(const [level,scale] of fractions) {
+        for(let j=0;j<8;j++) {
+          const angle=j*Math.PI/4+level*.46;
+          const z=d+Math.sin(angle)*radius*scale;
+          const px=cx+Math.cos(angle)*radius*scale;
+          points.push([(1+px/(ratio*z))*w/2,(1-(cy+level*height)/z)*h/2,z]);
+        }
+      }
+      for(let i=start;i<points.length-8;i++) {
+        const next=(i-start)%8===7?i-7:i+1;
+        faces.push([i,next,next+8,i+8]);
+      }
+    }
+    band(bark,trunks,[[-.035,.085],[.61,.045]]);
+    band(crowns,leaves,id===11?[[.01,.6],[.23,1],[.76,.36],[1,.01]]:
+      [[.28,.05],[.43,.78],[.63,1],[.87,.63],[1,.01]]);
+  }
+  if(crowns.length) {
+    solid('Canopies',crowns,leaves,0x426e57,1);
+    solid('Trunks',bark,trunks,0x795d47,1);
+    for(const mesh of parts.slice(-2)) {
+      mesh.userData.studyOnly=true;
+      mesh.visible=false;
+    }
+  }
+  const original=new THREE.Mesh(new THREE.PlaneGeometry(10*ratio,10),
+    new THREE.MeshBasicMaterial({map:texture,toneMapped:false,transparent:true,depthTest:false}));
+  original.position.z=-5;
+  original.renderOrder=20;
+  scene.add(original);
+  const sun=new THREE.DirectionalLight(0xffefd3,2.3);
+  sun.position.set(-5,9,4);
+  scene.add(sun,new THREE.HemisphereLight(0xe8efff,0x786755,1.45));
+  function expand(amount) {
+    for (const m of parts) m.morphTargetInfluences[0]=1-amount;
+  }
+  function model(enabled) {
+    for(const m of parts) {
+      m.material=enabled?m.userData.clay:m.userData.painted;
+      if(m.userData.studyOnly) m.visible=enabled;
+    }
+    sky.visible=!enabled;
+    scene.background.set(enabled?0x192533:0x080a11);
+  }
+  function dispose() {
+    for(const m of parts) {
+      m.geometry.dispose();
+      m.userData.clay.dispose();
+      m.userData.painted.dispose();
+    }
+    original.geometry.dispose();
+    original.material.dispose();
+    texture.dispose();
+  }
+  const [ax,ay]=study.aim;
+  // Broader views for large gatehouses, tighter views for distant villages.
+  const framing=({0:2.2,2:1.35,3:1.35,5:1.55,7:1.6,11:1.25})[id]??1.25;
+  return {scene,original,ratio,framing,model,expand,dispose,aim:[2*ax/w-1,1-2*ay/h],center:new THREE.Vector3(...project(ax,ay,range(ax,ay)))};
+}
