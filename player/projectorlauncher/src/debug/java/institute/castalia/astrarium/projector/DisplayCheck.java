@@ -29,9 +29,11 @@ public class DisplayCheck extends Instrumentation {
     private volatile boolean ready;
 
     private volatile String state;
-    private boolean control,unrecorded;
+    private boolean control,unrecorded,profile,swapTrials;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
+        profile=args!=null && "true".equals(args.getString("profile"));
         control=args!=null && "true".equals(args.getString("control"));
         unrecorded=args!=null && "true".equals(args.getString("unrecorded"));
         start();
@@ -128,12 +130,29 @@ public class DisplayCheck extends Instrumentation {
             runOnMainSync(this::open);
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
             if(!ready)throw new IOException("No active tour "+state);
+            FrameTiming timing=new FrameTiming(-1);
+            if(profile)surface.probe=timing;
             if(sink!=null)sink.begin();
             int start=frames.get();long t=System.nanoTime();
             Thread.sleep(30000);
             result.putString("display",state+" frames/s="+(frames.get()-start)*1e9/(System.nanoTime()-t));
             if(sink!=null)result.putString("unrecorded",sink.end());
             if(error!=null || frames.get()<=start)throw new IOException("Display output "+error);
+            if(profile){
+                result.putString("default_timing",timing.report());
+                // Alternate the swap interval while keeping the 30 Hz scene
+                // clock and the live dashboard on the same private display.
+                for(int round=0;swapTrials && round<4;round++){
+                    timing=new FrameTiming(round%2);
+                    surface.probe=timing;
+                    sink.begin();
+                    start=frames.get(); t=System.nanoTime();
+                    Thread.sleep(10000);
+                    double fps=(frames.get()-start)*1e9/(System.nanoTime()-t);
+                    result.putString("trial"+round,"deliveries/s="+fps+" "+sink.end()+" "+timing.report());
+                }
+                surface.probe=null;
+            }
             if(control){
                 CachedFrame sample=new CachedFrame();
                 surface.probe=sample;

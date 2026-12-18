@@ -70,7 +70,7 @@ final class RealitySurface extends GLSurfaceView {
         setRenderMode(RENDERMODE_WHEN_DIRTY);
     }
     // Used only by the private-display instrumentation to isolate composition.
-    interface FrameProbe {boolean replay();void afterDraw();}
+    interface FrameProbe {default void entered(long time){} default void mark(int index){} boolean replay();void afterDraw();}
     volatile FrameProbe probe;
     private long due;
     private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
@@ -493,22 +493,30 @@ final class RealitySurface extends GLSurfaceView {
 
             Packet batch=packet;
             if(batch==null || width==0 || height==0)return;
-            long wait=due-System.nanoTime();
+            FrameProbe test=probe;
+            long entry=System.nanoTime();
+            if(test!=null)test.entered(entry);
+            long wait=due-entry;
             if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
             long now=System.nanoTime();
             due=Math.max(now,due+33333333L);
-            FrameProbe test=probe;
             if(test!=null && test.replay())return;
+            // Android can wait for a writable window buffer at the first
+            // framebuffer operation. Sample motion after that wait.
+            glClearColor(.74f,.82f,.89f,1);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            if(test!=null)test.mark(0);
+            Packet latest=packet;
+            if(latest!=null)batch=latest;
+            long poseTime=System.nanoTime();
             int last=batch.poses.length/13-1;
-            double frame=Math.min(last,(now-batch.stamp)*1e-9*15);
+            double frame=Math.min(last,(poseTime-batch.stamp)*1e-9*15);
             int i=Math.min(last-1,(int)frame)*13;
             float t=(float)frame-i/13;
             float[] a=batch.poses;
             for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
             float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
             float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
-            glClearColor(.74f,.82f,.89f,1);
-            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
             Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,5000);
             float fx=tx-ex,fy=ty-ey,fz=tz-ez;
             float fl=(float)Math.sqrt(fx*fx+fy*fy+fz*fz);
@@ -541,6 +549,7 @@ final class RealitySurface extends GLSurfaceView {
             model[12]=sx;model[13]=sy;model[14]=sz;
             glUniformMatrix4fv(uModel,1,false,model,0);glUniform1i(uKind,8);
             glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
+            if(test!=null)test.mark(1);
             glBindVertexArray(vao);
             Matrix.setIdentityM(model,0);
             glUniformMatrix4fv(uModel,1,false,model,0);
@@ -551,6 +560,7 @@ final class RealitySurface extends GLSurfaceView {
                 if(ax*ax+az*az>limit*limit||!visible(p))continue;
                 glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
             }
+            if(test!=null)test.mark(2);
             if(!insideShaft){
                 glUseProgram(forestProgram);
                 glUniformMatrix4fv(forestVP,1,false,vp,0);
@@ -565,6 +575,7 @@ final class RealitySurface extends GLSurfaceView {
                 }
             }
             glBindVertexArray(0);
+            if(test!=null)test.mark(3);
             // Draw at far depth after opaque geometry. Skip the pass entirely
             // when the upper edge of the camera is pointed into the ground.
             if(!insideShaft && fy+uy/proj[5]>-.05f){
