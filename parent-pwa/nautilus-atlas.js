@@ -130,6 +130,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     for(const s of data.stars) if(s.distanceLy>0) sky.star(add({...s,type:'star',distance:s.distanceLy,kind:'Star',info:s.distanceLy.toFixed(2)+' light-years'}))
   })
   catalog('./heritage/catalog.json','UNESCO',rows=>{
+    $('scienceReadout').catalog=new Map(rows.map(row=>[String(row.id),row]))
     const sites=[]
     for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
       const [latitude,longitude]=s.location

@@ -129,7 +129,11 @@ final class HeritageTour {
         }catch(FileNotFoundException absent){Log.i("RealityGL","No optional UNESCO pack");}
         catch(IOException|JSONException e){Log.w("RealityGL","Invalid route",e);parsed=new JSONArray();properties.clear();}
         route=parsed;
+        try{plates=assets.list("scene/unesco/specimens").length>0;}
+        catch(IOException missing){plates=false;}
     }
+    private boolean plates;
+    boolean hasPlates(){return plates;}
     int size(){return route.length();}
     String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
     float orbitRadius(String key){

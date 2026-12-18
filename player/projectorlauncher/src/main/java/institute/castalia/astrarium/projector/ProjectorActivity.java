@@ -305,6 +305,10 @@ public final class ProjectorActivity extends Activity {
             String asset = url.getPath().substring("/lcars/".length());
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
+            if(asset.matches("specimens/[A-Za-z0-9_.-]+[.]jpg")){
+                try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("scene/unesco/"+asset));}
+                catch(IOException absent){return null;}
+            }
             switch(key){
                 case "sky/planets/earth-blue-marble.jpg?null":
                 case "lunar/half-moon.jpg?null":
@@ -323,6 +327,9 @@ public final class ProjectorActivity extends Activity {
                 case "astrolabe-mirrors.js?v=journey1":
                 case "astrolabe-mirrors.js?v=course2":
                 case "astrolabe-mirrors.js?v=disc3":
+                case "astrolabe-mirrors.js?v=exhibits1":
+                case "saucer-science.js?v=1":
+                case "saucer-collection.js?v=1":
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
                 case "painting-flight.js?v=dream1":

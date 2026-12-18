@@ -1849,6 +1849,8 @@ async function start() {
   let inspectionId=0;
   async function inspectLandmark(landmark, requestedProgress) {
     if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress));
+    const siteId=({'el-castillo':'483',xibalba:'483','taj-mahal':'252','eiffel-tower':'600','statue-of-liberty':'307','big-ben':'426','qin-estate':'441'})[landmark.id]
+    $('scienceReadout').site=siteId?{catalogId:siteId,name:landmark.name}:null
     const request=++inspectionId;
     let earlyPass=null;
     const chapter = route.get("landmark") === "xibalba" ? route.get("stop") : null;
@@ -2088,9 +2090,11 @@ async function start() {
   }
   function activateEarth(lat, lon, bearing2 = 180, region = null) {
     if (!region?.heritage && transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
+    $('scienceReadout').site=null
     endLandmarkInspection();
     if(flyover?.heritage && !region?.heritage){leg=null;tripControls.style.display="none";}
     flyover=region;
+    if(region?.heritage)$('scienceReadout').site=region;
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
     $("terrainTourTitle").hidden = true;
@@ -2148,6 +2152,7 @@ async function start() {
     $("plottedCourse").textContent = arrived ? "Destination reached \xB7 " + course.name : (following ? "Following course \xB7 " : "Course set \xB7 ") + course.name + range;
   }
   function configureCourse(target) {
+    $('scienceReadout').site=target.kind==='UNESCO'?target:null
     course = target;
     arrived = following = orbitAscent = false;
     waterManeuver = null;
@@ -3921,6 +3926,7 @@ async function start() {
       navigationDrawer.open=false;
       if(i!==prepared)prepareRoute(stop);
       leg={...routeTo(stop),i};
+      $('scienceReadout').site=stop;
       heritageStart=performance.now();
       heritagePause=false;
       pauseButton.textContent="Pause";
@@ -3950,6 +3956,7 @@ async function start() {
       $("terrainTourTitle").textContent=stop.name;
       nextDisplay=0;
     }else startTerrainTour(stop);
+    $('scienceReadout').site=stop;
   }
   function flyLeg(now,elapsed){
     const r=leg,rate=autoWarp?r.rate:1;
@@ -4450,6 +4457,7 @@ async function start() {
     canvas,
     camera,
     visit: function visit(item){
+      $('scienceReadout').site=null
       if (transit.available) {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));

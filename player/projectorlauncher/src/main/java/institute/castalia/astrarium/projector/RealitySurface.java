@@ -74,6 +74,7 @@ final class RealitySurface extends GLSurfaceView {
     final class Bridge {
         private double pendingDrift;
         @JavascriptInterface public void approach(String key){heritage.approach(key);}
+        @JavascriptInterface public boolean scienceCache(){return heritage.hasPlates();}
         @JavascriptInterface public int heritageCount(){return heritage.size();}
         @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
         @JavascriptInterface public void corridor(String from,String to,double lat,double lon,double metres){

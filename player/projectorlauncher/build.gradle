@@ -119,7 +119,7 @@ if (project.hasProperty('heritageReliefDir')) {
     def heritageAssets = layout.buildDirectory.dir('heritageAssets')
     tasks.register('stageHeritage', Sync) {
         inputs.property('closeOrbitVersion',1)
-        from(relief) { include '*.dem','*.jpg','*.structure','route.json' }
+        from(relief) { include '*.dem','*.jpg','*.structure','route.json','specimens/*.jpg' }
         into heritageAssets.map { it.dir('scene/unesco') }
         doLast {
             def sites = new groovy.json.JsonSlurper().parse(new File(relief,'route.json'))
