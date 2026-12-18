@@ -26,8 +26,8 @@ export function addOsario(scene){
     part.updateMatrix()
     parts.get(mat).push(part.matrix.clone())
   }
-  // Each course is a ring with a 1 m opening all the way through.
-  function course(mat,r,y,h,gap=.5){
+  // Leave clearance for the independently coursed shaft lining.
+  function course(mat,r,y,h,gap=1.15){
     for(const s of [-1,1]){
       place(mat,s*(gap+r)/2,y,0,r-gap,h,r*2)
       place(mat,0,y,s*(gap+r)/2,gap*2,h,r-gap)
@@ -38,7 +38,7 @@ export function addOsario(scene){
     course(blocks,r,j*1.28+.56,1.12)
     course(trim,r+.12,j*1.28+1.2,.16)
   }
-  course(trim,.91,9.07,.22)
+  course(trim,1.28,9.07,.22)
   for(let k=0;k<4;k++){
     const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a)
     for(let i=0;i<32;i++){
@@ -56,8 +56,31 @@ export function addOsario(scene){
       place(trim,x,9.28+h,z,.93,.18,.93)
     }
   }
-  // The shaft continues below the plaza to the natural cave.
-  for(let i=0;i<6;i++)course(rock,.88,-.14-i*.28,.28,.51)
+  // Karla Ortega's shaft photograph in Arqueología Mexicana shows
+  // clipped corners and a narrower opening through the stone floor.
+  // Cross sections are estimates. The documented drop is 10.51 m.
+  const limestone=stoneMaterial('rock',0xbcb9b3)
+  const patina=stoneMaterial('rock',0x999590)
+  let seed=1947
+  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const bottom=9.18-10.51
+  for(let y=9.18;y>bottom;){
+    const h=Math.min(y-bottom,.105+noise()*.11)
+    const gap=(y>4.68?.57:.75)+noise()*.036
+    for(let k=0;k<8;k++){
+      const diagonal=k%2
+      const a=k*Math.PI/4
+      const inner=(diagonal?1.16:1)*gap+noise()*.026
+      const r=inner+.195
+      const width=gap*(diagonal?.83:1.81)
+      const mat=noise()<.3?patina:limestone
+      place(mat,r*Math.sin(a),y-h*.5,r*Math.cos(a),width,h,.39,a)
+    }
+    y-=h
+  }
+  course(rock,1.32,bottom-.12,.24,.41)
+  // A constricted vestibule opens into the larger natural cavity.
+  for(let i=0;i<7;i++)course(rock,2.5,bottom-.34-i*.2,.2,.67+.1*i+noise()*.12)
   for(const [material,matrices] of parts){
     const mesh=new T.InstancedMesh(box,material,matrices.length)
     matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))

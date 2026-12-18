@@ -403,5 +403,5 @@ for(const [station,details] of Object.entries(stations)){
   dialog.onclick=e=>{if(e.target===dialog||enlarged.contains(e.target))dialog.close()}
   drawer.addEventListener('toggle',refresh)
   refresh()
-  setInterval(refresh,500)
+  setInterval(refresh,window.NautilusGL ? 1000 : 500)
 }

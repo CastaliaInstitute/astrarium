@@ -318,7 +318,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     else if(navigation.open&&!hasCourse())showSearch()
   })
   return {
-    update(state,show){sky.update(active,state,show)},
+    update(state,show,site){sky.update(active,state,show,site)},
     locate(x,y,z){if(exhibit.children.length)exhibit.position.set(x,y,z)},
     setCoasts(grid,maxSize,fae,drop){
       if(fae && !atlantis){

@@ -1,7 +1,7 @@
 #sceneDock:not([hidden]){
  position:absolute;z-index:5;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
  display:flex;align-items:center;gap:14px;width:min(670px,94vw);box-sizing:border-box;
- padding:9px 14px;border:1px solid #88cce44d;border-radius:19px;background:#061524ed;backdrop-filter:blur(14px);
+ padding:9px 14px;border:1px solid #88cce44d;border-radius:19px;background:rgba(6,21,36,.68);backdrop-filter:blur(6px);
  font:14px/1.35 system-ui;color:#edf8ff
 }
 #world:has(.ship-display[open]) #sceneDock{display:none}
@@ -54,7 +54,7 @@
  #world #navigationDrawer.expanded .display-panel>details{clear:both}
 }
 
-#sceneDock .cameraModes{display:flex;align-items:center;gap:2px;background:#192638;border-radius:15px;padding:3px}
+#sceneDock .cameraModes{display:flex;align-items:center;gap:2px;background:rgba(25,38,56,.5);border-radius:15px;padding:3px}
 #sceneDock .cameraModes button{color:#d6e1f9;font-size:13px;display:block;min-height:32px;padding:5px 9px}
 #sceneDock .cameraModes button[aria-pressed=true]{background:#ffc184;color:#101724;font-weight:700}
 #world #sceneDock:not([hidden]){width:min(800px,calc(100vw - 36px))}

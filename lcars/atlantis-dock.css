@@ -1,4 +1,8 @@
-#world #sceneDock:not([hidden]){width:min(575px,calc(100vw - 2 * min(17vw,25dvh,208px) - 56px));gap:6px;padding:7px 9px;bottom:calc(8px + env(safe-area-inset-bottom))}
+#world #sceneDock:not([hidden]){
+ position:absolute;top:auto;bottom:0;left:50%;transform:translateX(-50%);
+ width:94%;max-width:670px;gap:6px;padding:6px 9px;
+ padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0
+}
 #world:has(.ship-display[open]) #sceneDock{display:none}
 #sceneDock #cityBar:not([hidden]){display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;width:100%}
 #sceneDock:has(#cityBar:not([hidden])) :is(#sceneCopy,nav,.cameraModes){display:none}
@@ -25,3 +29,6 @@
  #world #sceneDock:not([hidden]){width:min(94vw,510px)}
  #world #sceneDock:has(#cityBar:not([hidden])){max-height:148px;overflow:auto}
 }
+/* Avoid sampling the moving scene through a second full-screen WebView pass. */
+#world.projectorScreen #sceneDock,
+#world.projectorScreen .astrolabeMirror{backdrop-filter:none;-webkit-backdrop-filter:none}
