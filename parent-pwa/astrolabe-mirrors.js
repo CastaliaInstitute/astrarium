@@ -116,7 +116,7 @@ function drawNavigation(ctx,state){
   const tx=466-x,ty=466-y
   const earth=picture('./sky/planets/earth-blue-marble.jpg')
   ctx.save()
-  ctx.beginPath();ctx.arc(233,233,228,0,Math.PI*2);ctx.clip()
+  ctx.beginPath();ctx.arc(233,233,233,0,Math.PI*2);ctx.clip()
   if(earth.naturalWidth){
     const width=360*cos*scale
     for(const shift of [-1,0,1])
@@ -144,12 +144,20 @@ function drawNavigation(ctx,state){
   ctx.save();ctx.translate(x,y);ctx.rotate(heading)
   ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(25,25);ctx.lineTo(0,16);ctx.lineTo(-25,25);ctx.closePath()
   ctx.fillStyle='#64ffff';ctx.fill();ctx.stroke();ctx.restore()
-  ctx.textAlign='center';ctx.fillStyle='#051727ed';ctx.fillRect(0,0,466,92);ctx.fillRect(0,368,466,98)
-  ctx.fillStyle='#ffce86';ctx.font='bold 35px sans-serif'
+  ctx.textAlign='center'
+  ctx.lineJoin='round'
+  ctx.strokeStyle='#051727'
+  ctx.lineWidth=8
+  const label=(text,y,maxWidth,font,color)=>{
+    ctx.font=font
+    ctx.strokeText(text,233,y,maxWidth)
+    ctx.fillStyle=color
+    ctx.fillText(text,233,y,maxWidth)
+  }
   const title=t.name||t.title||'Destination'
-  ctx.fillText(title.length>17?title.slice(0,16)+'…':title,233,79,258)
-  ctx.fillStyle='#e2ffff';ctx.font='bold 42px sans-serif'
-  ctx.fillText(distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(distance<10000?1:0)+' km',233,411,248)
+  label(title.length>17?title.slice(0,16)+'…':title,79,258,'bold 35px sans-serif','#ffce86')
+  const range=distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(distance<10000?1:0)+' km'
+  label(range,411,248,'bold 42px sans-serif','#e2ffff')
   ctx.restore()
   return true
 }
@@ -186,34 +194,35 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   const map=page==='Globe'||page==='Navigation'||page==='Map'
   if(board||manualPage||station==='navigation'){
     if(map){
-      if(!board){
-        const mapCanvas=get('miniMapCanvas')
-        const scene=get('stationScene')
-        const source=scene&&!scene.hidden?scene:mapCanvas
-        const earth=picture('./sky/planets/earth.jpg')
-        const globe=page==='Globe' && earth.naturalWidth
-        text(globe?'Earth':location.slice(0,26),123,23)
-        if(globe)ctx.drawImage(earth,65,143,336,168)
-        else ctx.drawImage(source,65,143,336,168)
-        text(globe?'World map':get('miniMapCaption').textContent.slice(0,32),340,19,'#82efdc')
+      const scene=get('stationScene')
+      const earth=picture('./sky/planets/earth-blue-marble.jpg')
+      const {lat,lon}=board?.globe||{}
+      const located=Number.isFinite(lat)&&Number.isFinite(lon)
+      const globe=(board||page==='Globe')&&earth.naturalWidth
+      const image=globe?earth:scene&&!scene.hidden?scene:get('miniMapCanvas')
+      const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height
+      if(!w||!h)return
+      ctx.save()
+      ctx.beginPath();ctx.arc(233,233,233,0,Math.PI*2);ctx.clip()
+      const width=466*w/h
+      const left=233-width*(globe&&located ? .5+lon/360 : .5)
+      ctx.drawImage(image,left,0,width,466)
+      if(globe){
+        if(left>0)ctx.drawImage(image,left-width,0,width,466)
+        if(left+width<466)ctx.drawImage(image,left+width,0,width,466)
+        if(located){
+          ctx.beginPath();ctx.arc(233,233-lat*466/180,12,0,Math.PI*2)
+          ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke()
+          ctx.fillStyle='#ff693a';ctx.fill()
+        }
       }
       if(board){
-        const {lat,lon}=board.globe||{}
-        const earth=picture('./sky/planets/earth.jpg')
-        if(earth.naturalWidth && Number.isFinite(lat) && Number.isFinite(lon)){
-          ctx.drawImage(earth,65,143,336,168)
-          const x=233+lon*336/360,y=227-lat*168/180
-          ctx.beginPath()
-          ctx.arc(x,y,7,0,Math.PI*2)
-          ctx.strokeStyle='#fff'
-          ctx.stroke()
-          ctx.fillStyle='#ff693a'
-          ctx.fill()
-        }
-        text(location.slice(0,26),126,23)
-        text([lat,lon].map(v=>Number.isFinite(v)?v.toFixed(2)+'°':'').join('  '),342,22,'#82efdc')
-        if(values.azimuth!=null)text('Heading '+values.azimuth+'°',397,17)
+        ctx.shadowColor='#001020';ctx.shadowBlur=6
+        text(location.slice(0,20),83,30,'#ffce86')
+        if(located)text(lat.toFixed(2)+'°  '+lon.toFixed(2)+'°',395,23)
+        if(values.azimuth!=null)text('Heading '+values.azimuth+'°',421,18)
       }
+      ctx.restore()
     }else if(page==='Explore' && Array.isArray(choices) && choices.length){
       text(board?.prompt||"Where shall we fly?",123,23)
       choices.slice(0,4).forEach((choice,i)=>{

@@ -322,6 +322,7 @@ public final class ProjectorActivity extends Activity {
                 case "atlas-motion.js?v=510":
                 case "astrolabe-mirrors.js?v=journey1":
                 case "astrolabe-mirrors.js?v=course2":
+                case "astrolabe-mirrors.js?v=disc3":
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
                 case "painting-flight.js?v=dream1":
