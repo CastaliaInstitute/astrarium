@@ -1,6 +1,10 @@
 package institute.castalia.astrarium.projector;
 
 import android.graphics.SurfaceTexture;
+import android.graphics.ImageFormat;
+import android.hardware.HardwareBuffer;
+import android.media.ImageReader;
+import android.media.Image;
 import android.opengl.*;
 import android.os.Handler;
 import android.view.Surface;
@@ -35,6 +39,21 @@ final class DisplaySink {
         try{return future.get(10,TimeUnit.SECONDS);}
         catch(Exception e){throw new IllegalStateException(e);}
     }
+    private ImageReader reader;
+    // No CPU mapping, EGL texture import or recording. The private display
+    // still composes the complete viewer at the requested resolution.
+    Surface openBuffers(){
+        return call(()->{
+            reader=ImageReader.newInstance(1920,1080,ImageFormat.PRIVATE,4,
+                    HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE);
+            reader.setOnImageAvailableListener(source->{
+                try(Image frame=source.acquireNextImage()){
+                    if(frame!=null)record(frame.getTimestamp());
+                }catch(RuntimeException ex){failure=ex.toString();}
+            },handler);
+            return reader.getSurface();
+        });
+    }
     Surface open(){
         return call(()->{
             display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -57,12 +76,14 @@ final class DisplaySink {
     private void consume(SurfaceTexture texture){
         try{
             texture.updateTexImage();
-            long stamp=texture.getTimestamp();
+            record(texture.getTimestamp());
+        }catch(RuntimeException ex){failure=ex.toString();}
+    }
+    private void record(long stamp){
             if(stamp<=last)return;
             if(measuring && last>0 && used<gaps.length)gaps[used++]=stamp-last;
             last=stamp;
             delivered.incrementAndGet();
-        }catch(RuntimeException ex){failure=ex.toString();}
     }
     void begin(){call(()->{used=0;last=0;measuring=true;return null;});}
     String end(){
@@ -78,6 +99,8 @@ final class DisplaySink {
     }
     void close(){
         call(()->{
+            if(reader!=null){reader.close();return null;}
+            if(input==null)return null;
             input.setOnFrameAvailableListener(null);
             input.release();
             eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);

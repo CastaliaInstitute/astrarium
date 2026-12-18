@@ -30,9 +30,10 @@ public class DisplayCheck extends Instrumentation {
 
     private volatile String state;
     private boolean control,unrecorded,profile,swapTrials,hint,handoff;
-    private boolean flightWindow;
+    private boolean flightWindow,buffers;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        buffers=args!=null && "true".equals(args.getString("buffers"));
         swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
         hint=args!=null && "true".equals(args.getString("hint"));
         profile=args!=null && "true".equals(args.getString("profile"));
@@ -44,9 +45,9 @@ public class DisplayCheck extends Instrumentation {
     private void open(){
         Context app=getTargetContext();
         collector.start();
-        if(unrecorded){
+        if(unrecorded || buffers){
             sink=new DisplaySink(new Handler(collector.getLooper()),frames);
-            output=sink.open();
+            output=buffers?sink.openBuffers():sink.open();
         }else try{
             encoder=MediaCodec.createEncoderByType("video/avc");
             Log.i(TAG,"Encoder "+encoder.getName());
@@ -171,7 +172,20 @@ public class DisplayCheck extends Instrumentation {
             if(sink!=null)sink.begin();
             long moving=surface.motionCount();
             int start=frames.get();long t=System.nanoTime();
-            Thread.sleep(30000);
+            long lastMotion=moving, lastTime=t;
+            double minimum=Double.POSITIVE_INFINITY;
+            StringBuilder windows=new StringBuilder();
+            for(int i=0;i<6;i++){
+                Thread.sleep(5000);
+                long current=surface.motionCount(), now=System.nanoTime();
+                double rate=(current-lastMotion)*1e9/(now-lastTime);
+                minimum=Math.min(minimum,rate);
+                windows.append(String.format(java.util.Locale.US," %.2f",rate));
+                lastMotion=current;
+                lastTime=now;
+            }
+            result.putString("motion_windows","collector="+(buffers?"buffers":sink!=null?"texture":"encoder")+
+                    " five_second_fps="+windows+" min="+minimum);
             double interval=(System.nanoTime()-t)/1e9;
             long moved=surface.motionCount()-moving;
             result.putString("display",state+" frames/s="+(frames.get()-start)/interval+
