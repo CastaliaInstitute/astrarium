@@ -24,12 +24,17 @@ android {
 tasks.register('bundleProjectorPwa', Sync) {
     from(rootProject.file('../parent-pwa')) {
         include 'saucer-world.html', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
-        include 'models/landmarks/el-castillo.glb','castillo-path.js',
+        include 'lcars-navigation.js','models/landmarks/el-castillo.glb','castillo-path.js',
                 'xibalba/grounds.js','xibalba/osario.js','xibalba/scan.js','xibalba/section.js',
                 'xibalba/sculptures.js','xibalba/surfaces.js','xibalba/night.js'
         include 'xibalba/compact.glb', 'vendor/**', 'earth-landing/**', 'sky/planets/**', 'models/aluminum-saucer.js'
         exclude 'sky/planets/earth-blue-marble.jpg'
         into 'pwa'
+    }
+    from(rootProject.file('../parent-pwa/nautilus-atlas.js')) {
+        into 'pwa'
+        filter { line -> line.replace('markers(globe,sites,0x61ffca,2)', 'markers(globe,sites,0x61ffca,2).visible=false')
+                             .replace('Fossils in mint · Simulated satellite orbits','Simulated satellite orbits') }
     }
     into layout.buildDirectory.dir('offlineAssets')
     doLast {

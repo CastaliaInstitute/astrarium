@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.KeyEvent;
 import android.webkit.GeolocationPermissions;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -44,6 +45,11 @@ public final class ProjectorActivity extends Activity {
     private RealitySurface surface;
     private Uri activePage;
     private boolean offline;
+    private volatile boolean navigationKeys;
+    private final android.util.SparseBooleanArray captured=new android.util.SparseBooleanArray();
+    private final class NavigationKeys {
+        @android.webkit.JavascriptInterface public void enabled(boolean value){navigationKeys=value;}
+    }
     private GeolocationPermissions.Callback locationCallback;
     private String locationOrigin;
 
@@ -53,6 +59,7 @@ public final class ProjectorActivity extends Activity {
         settings = getSharedPreferences("projector", MODE_PRIVATE);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
         web = new WebView(this);
+        web.addJavascriptInterface(new NavigationKeys(),"NautilusNavigationKeys");
         web.setBackgroundColor(0xff000000);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -89,7 +96,29 @@ public final class ProjectorActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
+                navigationKeys=false;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript("""
+                    (()=>{
+                      const drawer=document.getElementById('navigationDrawer');
+                      if(!drawer || drawer.dataset.remoteBound)return;
+                      drawer.dataset.remoteBound='1';
+                      function update(){
+                        const active=document.activeElement;
+                        NautilusNavigationKeys.enabled(drawer.open && drawer.getClientRects().length>0 &&
+                          !document.querySelector('dialog[open]') &&
+                          !active?.closest('input:not(#atlasQuery):not([type=checkbox]),select,textarea,[contenteditable]'));
+                      }
+                      drawer.addEventListener('toggle',update);
+                      document.addEventListener('focusin',update,true);
+                      document.addEventListener('focusout',()=>setTimeout(update,0),true);
+                      update();
+                    })()
+                    """,null);
                 if (Uri.parse(url).equals(activePage)) handler.removeCallbacks(timeout);
                 fullscreen();
             }
@@ -128,6 +157,23 @@ public final class ProjectorActivity extends Activity {
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
         if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
+        int code=event.getKeyCode();
+        boolean up=code==KeyEvent.KEYCODE_DPAD_UP || code==KeyEvent.KEYCODE_PAGE_UP;
+        boolean down=code==KeyEvent.KEYCODE_DPAD_DOWN || code==KeyEvent.KEYCODE_PAGE_DOWN;
+        if(up || down){
+            if(event.getAction()==KeyEvent.ACTION_UP && captured.get(code)){
+                captured.delete(code);
+                return true;
+            }
+            if(event.getAction()==KeyEvent.ACTION_DOWN && navigationKeys && event.hasNoModifiers()){
+                captured.put(code,true);
+                String key=up?"ArrowUp":"ArrowDown";
+                web.evaluateJavascript("if(document.getElementById('navigationDrawer')?.open)"+
+                    "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'"+
+                    key+"',code:'"+key+"'}))",null);
+                return true;
+            }
+        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -168,6 +214,9 @@ public final class ProjectorActivity extends Activity {
             String key=asset+"?"+url.getEncodedQuery();
             switch(key){
                 case "models/landmarks/el-castillo.glb?v=plaza1":
+                case "nautilus-atlas.js?v=links1":
+                case "lcars-navigation.js?v=links1":
+                case "lcars-navigation.js?v=scroll1":
                 case "castillo-path.js?v=journey1":
                 case "xibalba/grounds.js?v=gles60":
                 case "xibalba/osario.js?v=journey1":
