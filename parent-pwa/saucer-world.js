@@ -3949,6 +3949,8 @@ async function start() {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
       }
+      tourReadyAt = tourDeadline = 0;
+      $("terrainTourTitle").hidden = true;
       if(bodyActive)closeBody()
       cancelLocationRequest()
       displays.forEach(d=>{
