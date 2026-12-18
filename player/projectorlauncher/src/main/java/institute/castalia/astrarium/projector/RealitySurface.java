@@ -139,6 +139,8 @@ final class RealitySurface extends GLSurfaceView {
     }
     private class Layer implements GLSurfaceView.Renderer {
         ArrayList<Part> parts=new ArrayList<>();
+        final ArrayList<Part> chambers=new ArrayList<>();
+        int indoor, indoorVP, indoorEye, indoorKind;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
         int program, vao, shipVao, shipCount;
@@ -202,6 +204,7 @@ final class RealitySurface extends GLSurfaceView {
             out vec4 frag;
             void main(){
               vec3 c=shade.rgb;
+              #ifndef INDOOR
               if(kind==10){
                 highp vec3 d=worldP-eye;
                 float light=.28+.82/(1.+.23*dot(d,d));
@@ -241,7 +244,9 @@ final class RealitySurface extends GLSurfaceView {
               }
               else if(kind==10 && worldP.y < -1.55)c*=texture(rock,uv*.6).rgb;
               else if(kind==10)c*=mix(texture(stone,uv).rgb,texture(rock,uv*1.73).rgb,.51);
-              else if(kind==2)c*=texture(stone,uv).rgb;
+              else
+              #endif
+              if(kind==2)c*=texture(stone,uv).rgb;
               else if(kind==13)c*=.83+.36*texture(rock,uv).rgb;
               if(shadows && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
@@ -255,6 +260,7 @@ final class RealitySurface extends GLSurfaceView {
                 vec3 lamp=vec3(1.12,1.01,.89)*(.42+1.68/(1.+.18*dot(delta,delta)));
                 c*=mix(vec3(1.),lamp,chamber);
               }
+              #ifndef INDOOR
               if(kind==1 || kind==9){
                 highp vec2 mapUV=(worldP.xz+vec2(800.,932.))/1600.;
                 c*=mix(1.,texture(groundLight,mapUV).r,.72*smoothstep(.002,.005,gl_FragCoord.w));
@@ -270,6 +276,7 @@ final class RealitySurface extends GLSurfaceView {
                 float fresnel=pow(1.-clamp(dot(V,N),0.,1.),3.);
                 c=mix(c,reflection,(.10+.54*fresnel)*smoothstep(-2.,8.,worldP.y));
               }
+              #endif
               frag=vec4(mix(c,vec3(.74,.82,.89),shade.a),1.);
             }
             """;
@@ -521,6 +528,32 @@ final class RealitySurface extends GLSurfaceView {
             glUseProgram(program);
             glUniform1i(loc("sunDepth"),5);
             glUniform1i(loc("shadows"),complete?1:0);
+            initChambers(complete);
+        }
+        void initChambers(boolean shadows){
+            indoor=glCreateProgram();
+            glAttachShader(indoor,compile(GL_VERTEX_SHADER,vertex));
+            glAttachShader(indoor,compile(GL_FRAGMENT_SHADER,
+                fragment.replace("#version 300 es","#version 300 es\n#define INDOOR")));
+            glLinkProgram(indoor);
+            int[] linked=new int[1];
+            glGetProgramiv(indoor,GL_LINK_STATUS,linked,0);
+            if(linked[0]==0)throw new IllegalStateException(glGetProgramInfoLog(indoor));
+            glUseProgram(indoor);
+            indoorVP=glGetUniformLocation(indoor,"vp");
+            indoorEye=glGetUniformLocation(indoor,"eye");
+            indoorKind=glGetUniformLocation(indoor,"kind");
+            Matrix.setIdentityM(model,0);
+            glUniformMatrix4fv(glGetUniformLocation(indoor,"model"),1,false,model,0);
+            glUniform1i(glGetUniformLocation(indoor,"rock"),0);
+            glUniform1i(glGetUniformLocation(indoor,"stone"),1);
+            glUniform1i(glGetUniformLocation(indoor,"sunDepth"),5);
+            glUniform1i(glGetUniformLocation(indoor,"shadows"),shadows?1:0);
+            // Narrow passage and sanctuary meshes before the large outer
+            // shells. Depth testing keeps the same occlusion at the doorway.
+            chambers.clear();
+            for(Part p:parts)if(p.kind==2 || p.kind==13)chambers.add(p);
+            chambers.sort((a,b)->Float.compare(a.r,b.r));
         }
         int loc(String s){return glGetUniformLocation(program,s);}
         void loadGroundLight()throws IOException{
@@ -711,13 +744,17 @@ final class RealitySurface extends GLSurfaceView {
             glBindVertexArray(vao);
             Matrix.setIdentityM(model,0);
             glUniformMatrix4fv(uModel,1,false,model,0);
-            for(Part p:parts){
+            if(enclosed){
+                glUseProgram(indoor);
+                glUniformMatrix4fv(indoorVP,1,false,vp,0);
+                glUniform3f(indoorEye,ex,ey,ez);
+            }
+            for(Part p:enclosed?chambers:parts){
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
                 if(insideShaft && p.kind!=10)continue;
-                if(enclosed && p.kind!=2 && p.kind!=13)continue;
                 float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==13?12:850);
                 if(ax*ax+az*az>limit*limit||!visible(p))continue;
-                glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
+                glUniform1i(enclosed?indoorKind:uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
             }
             if(test!=null)test.mark(2);
             if(!insideShaft && !enclosed){
