@@ -6,9 +6,9 @@ import {GLTFLoader} from '../vendor/GLTFLoader.js'
 
 // Shared with the Chichén expedition. Local metres east, up and south.
 // Keep the detailed, traversable Castillo in place of the outer study mesh.
-export async function loadGrounds(){
+export async function loadGrounds(compact=false){
   const images=satelliteLayers()
-  const url=new URL('../../puppets/chichen-itza/site.bin',import.meta.url)
+  const url=new URL(compact?'./compact.glb':'../../puppets/chichen-itza/site.bin',import.meta.url)
   const response=await fetch(url.pathname.startsWith("/puppets/") && ["localhost","127.0.0.1"].includes(url.hostname) ? "https://astrarium.castalia.institute"+url.pathname : url)
   if(!response.ok)throw Error('Chichén Itzá grounds unavailable')
   let bytes=await response.arrayBuffer()
@@ -50,7 +50,7 @@ export async function loadGrounds(){
     else m.material=/limestone/i.test(name)?rim:wallFor(name)
   })
   addOsario(scene)
-  outerGrounds(scene)
+  outerGrounds(scene,compact)
   scene.position.set(-.922,0,27.529)
   const group=new T.Group()
   group.add(scene)
@@ -60,12 +60,12 @@ export async function loadGrounds(){
 
 // Approximate outer sites, in the expedition's survey frame. See Art & story.
 const eastPool=[2400,-28], westPool=[-2599,-28]
-function outerGrounds(scene){
+function outerGrounds(scene,compact){
   // Work in XY (east, north), then rotate the terrain into Three's XZ plane.
   const square=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]].map(p=>new T.Vector2(...p))
   const land=new T.Shape(square(8000,8000))
   land.holes.push(new T.Path(square(650,750).map(p=>p.add(new T.Vector2(0,160)))))
-  const stone=new T.IcosahedronGeometry(1,1)
+  const stone=new T.IcosahedronGeometry(1,compact?0:1)
   let seed=483
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   function pool([x,z],rectangular){
@@ -90,7 +90,7 @@ function outerGrounds(scene){
     const water=new T.Mesh(poolGeometry,drape(poolSurface(0,0,rectangular?6:23,rectangular?'shaft':'east'),'siteP.xz+'+offset,'.18'))
     water.position.set(x,.05-depth,z)
     scene.add(water)
-    const scatter=new T.InstancedMesh(stone,drape(canopy(true),'siteP.xz','.38+smoothstep(1.,3.,siteP.y)*.58'),1700)
+    const scatter=new T.InstancedMesh(stone,drape(canopy(true),'siteP.xz','.38+smoothstep(1.,3.,siteP.y)*.58'),compact?400:1700)
     const obj=new T.Object3D()
     for(let i=0;i<scatter.count;i++){
       const a=random()*Math.PI*2
@@ -213,13 +213,13 @@ export function siteApproach(angle,entry){
     forward.lerp(pos.clone().setY(0).normalize().negate(),tilt).normalize()
     // Look down through each mouth, keeping the hull below the centre of the view.
     const overhead=1-T.MathUtils.smoothstep(Math.min(...[9,42,84,129].map(time=>Math.abs(t-time))),0,3.4)
-    const back=forward.multiplyScalar(-2.7-tilt+.15*overhead).addScaledVector(up,2.95-1.35*tilt+2.15*overhead)
+    // Follow the horizontal track and frame the route above the hull.
+    // Ease toward a steeper view at the pools and tuck in before the entrance.
+    const back=forward.clone().multiplyScalar(-5.6+1.9*tilt+1.8*overhead)
+      .addScaledVector(up,3.9-2.3*tilt+1.5*overhead)
     const eye=pos.clone().add(entry.eye.clone().sub(entry.pos).lerp(back,blend))
-    const target=pos.clone().add(entry.target.clone().sub(entry.pos).lerp(new T.Vector3(0,-.78+.22*tilt,0),blend))
-    if(overhead>0){
-      const ahead=direction.clone().setY(0).normalize()
-      target.addScaledVector(ahead,-2.17*overhead)
-    }
+    const ahead=forward.multiplyScalar(2.4*(1-tilt)*(1-overhead))
+    const target=pos.clone().add(entry.target.clone().sub(entry.pos).lerp(ahead,blend))
     if(shaft>0){
       const look=pos.clone().add(new T.Vector3(0,-1,0))
       const above=pos.clone().add(new T.Vector3(.014,1.68,.084))

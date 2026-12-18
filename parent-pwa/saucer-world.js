@@ -2,7 +2,7 @@ import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=pbr3'
 import {weatherTemple} from './xibalba/surfaces.js?v=pbr3'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=pbr3'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=chase58'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -152,10 +152,13 @@ async function start() {
   const elevation = (lat,lon) => historic ? coastGrid.sample(lat/radians,lon/radians) : modernRelief(lat,lon);
   const surveyOffset = () => historic ? dimension.drop : 0;
   const canvas = $('view');
-  const compactGpu=matchMedia('(pointer: coarse)').matches ||
+  const projectorGPU = /HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent) || route.has('hy320');
+  const compactGpu=projectorGPU || matchMedia('(pointer: coarse)').matches ||
     (navigator.maxTouchPoints>0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactGpu, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6));
+  // The overlay stays at display resolution. Limit the expensive 3D pass only.
+  const sceneRatio=projectorGPU ? .5 : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
+  renderer.setPixelRatio(sceneRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = !compactGpu;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -1682,7 +1685,7 @@ async function start() {
       if(interior)dimension.select('reality')
       const site=interior?landmarks.find(l=>l.id==='el-castillo'):landmark
       if(site.id==='el-castillo'&&!groundsRequest){
-        groundsRequest=loadGrounds().then(group=>{
+        groundsRequest=loadGrounds(projectorGPU).then(group=>{
           chichenGrounds=group
           earth.add(group)
         }).catch(error=>{
@@ -3381,6 +3384,11 @@ async function start() {
     camera.position.y = y + mix(rise - sight.y * chase * freeChase, 11, groundView);
     camera.position.x += sight.z * 19 * groundView;
     camera.position.z += mix(mix(-10, -6, diveBlend), -sight.x * 19, groundView);
+    if(cameraView==='follow'&&!realitySelected&&!inspectedLandmark&&medium==='air'){
+      const behind=steerTo.copy(sight).setY(0).normalize()
+      camera.position.copy(ship.position).addScaledVector(behind,driving? -32:-49)
+      camera.position.y+=driving?21:32
+    }
     flight.follow(camera,ship.position);
     sea.position.set(x, y - altitude, z);
     wakeOrigin.value.set(x, z);
@@ -3451,6 +3459,8 @@ async function start() {
       camera.position.copy(cameraAim).add(cameraOffset.setFromSpherical(orbit));
     } else {
       cameraAim.copy(ship.position);
+      if(domain==='earth'&&medium==='air'&&!realitySelected&&cameraView==='follow'&&!cameraYaw&&!cameraPitch)
+        cameraAim.addScaledVector(steerTo.copy(sight).setY(0).normalize(),(driving?12:18)*flight.chase)
       if (domain === 'earth' && rossSquid?.group.visible && rossSquid.group.position.distanceToSquared(ship.position) < 4900) {
         const narrow = camera.aspect < .85;
         cameraAim.lerp(rossSquid.group.position, narrow ? .65 : .48);
@@ -3900,7 +3910,7 @@ async function start() {
   canvas.addEventListener('webglcontextrestored',()=>{
     clearTimeout(restoreTimer);
     renderer.setRenderTarget(null);
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(sceneRatio);
     resizeView();
     last=performance.now();
     graphicsPaused=false;
@@ -4065,6 +4075,7 @@ async function start() {
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
+    const approachDt=clamp((now-last)/1000,0,.5)
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
     if (paintings.active) {
@@ -4171,7 +4182,7 @@ async function start() {
       const nearTaj = tajInspection || outward.angleTo(landmarkNormals.get('taj-mahal')) * earthRadius < 1200;
       const terrainLatitude = tajInspection ? inspectedLandmark.latitude * radians : latitude;
       const terrainLongitude = tajInspection ? inspectedLandmark.longitude * radians : longitude;
-      if (!diveTransit) streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
+      if (!diveTransit && !(projectorGPU && insideCastillo)) streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
       positionDetail();
       updateReef(now);
       updateTrench();
@@ -4212,7 +4223,7 @@ async function start() {
       if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
       if (medium === 'surface') altitude = floatingHeight;
       earthView(dt);
-      drawCastillo(dt);
+      drawCastillo(insideCastillo?.distance<0 ? approachDt : dt);
       if(streets.active && meteorModel){
         streets.update(camera,meteorModel,cameraYaw,cameraPitch,dt)
         ship.visible=cabin.visible=false
@@ -4347,7 +4358,7 @@ async function start() {
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;
     inspector.update(displayCamera, layer);
-    const showExteriorCabin = !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
+    const showExteriorCabin = !(projectorGPU && insideCastillo) && !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
     if (showExteriorCabin) {
       cabin.position.copy(ship.position);
       cabin.quaternion.copy(ship.quaternion);
