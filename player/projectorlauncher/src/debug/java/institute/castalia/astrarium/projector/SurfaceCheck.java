@@ -1,0 +1,51 @@
+package institute.castalia.astrarium.projector;
+import android.app.Instrumentation;
+import android.graphics.*;
+import android.opengl.*;
+import android.os.Bundle;
+import java.io.*;
+import java.nio.*;
+import static android.opengl.EGL14.*;
+import static android.opengl.GLES30.*;
+
+public class SurfaceCheck extends Instrumentation {
+    public void onCreate(Bundle args){start();}
+    public void onStart(){
+        Bundle result=new Bundle();
+        try{
+            EGLDisplay d=eglGetDisplay(EGL_DEFAULT_DISPLAY);
+            int[] tmp=new int[2];
+            eglInitialize(d,tmp,0,tmp,1);
+            EGLConfig[] cfg=new EGLConfig[1];
+            eglChooseConfig(d,new int[]{EGL_RENDERABLE_TYPE,64,EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_DEPTH_SIZE,24,EGL_NONE},0,cfg,0,1,tmp,0);
+            EGLContext c=eglCreateContext(d,cfg[0],EGL_NO_CONTEXT,new int[]{EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE},0);
+            EGLSurface surf=eglCreatePbufferSurface(d,cfg[0],new int[]{EGL_WIDTH,1920,EGL_HEIGHT,1080,EGL_NONE},0);
+            if(!eglMakeCurrent(d,surf,surf,c))throw new IOException("EGL "+eglGetError());
+            RealitySurface surface=new RealitySurface(getTargetContext(),true);
+            BufferedReader lines=new BufferedReader(new InputStreamReader(getContext().getAssets().open("poses.txt")));
+            int i=0;String line;long begin=0;
+            while((line=lines.readLine())!=null){
+                if(i==16)begin=System.nanoTime();
+                String[] a=line.split(",");float[] data=new float[13];
+                for(int j=0;j<13;j++)data[j]=Float.parseFloat(a[j]);
+                surface.testPose(data);
+                glFlush();
+                if(glGetError()!=0)throw new IOException("GLES frame "+i);
+                if(i<16){
+                    ByteBuffer buf=ByteBuffer.allocateDirect(1920*1080*4);
+                    glReadPixels(0,0,1920,1080,GL_RGBA,GL_UNSIGNED_BYTE,buf);
+                    Bitmap b=Bitmap.createBitmap(1920,1080,Bitmap.Config.ARGB_8888);
+                    b.copyPixelsFromBuffer(buf);
+                    android.graphics.Matrix m=new android.graphics.Matrix();m.setScale(.5f,-.5f);
+                    Bitmap img=Bitmap.createBitmap(b,0,0,1920,1080,m,true);
+                    try(OutputStream out=getTargetContext().openFileOutput("frame"+i+".jpg",0)){img.compress(Bitmap.CompressFormat.JPEG,91,out);}
+                    img.recycle();b.recycle();
+                }
+                i++;
+            }
+            glFinish();
+            result.putString("report",(i-16)+" completed frames at "+(i-16)*1e9/(System.nanoTime()-begin)+" fps");
+            finish(-1,result);
+        }catch(Throwable e){result.putString("failure",android.util.Log.getStackTraceString(e));finish(0,result);}
+    }
+}

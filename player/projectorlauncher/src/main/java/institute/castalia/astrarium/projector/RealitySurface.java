@@ -1,0 +1,404 @@
+package institute.castalia.astrarium.projector;
+
+import android.content.Context;
+import android.view.*;
+import android.widget.*;
+import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.opengl.GLSurfaceView;
+import android.opengl.GLUtils;
+import android.opengl.Matrix;
+import android.util.Log;
+import java.io.*;
+import java.nio.*;
+import java.util.*;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+import static android.opengl.GLES30.*;
+
+import android.webkit.JavascriptInterface;
+
+// A GPU layer under the shared HTML controls. No route or navigation lives here.
+final class RealitySurface extends GLSurfaceView {
+    private final Layer layer=new Layer();
+    private volatile Packet packet;
+    private volatile String stats="";
+    private volatile boolean ready;
+    private static final class Packet {
+        final long stamp=System.nanoTime();
+        final float[] poses;
+        Packet(float[] data){ poses=data; }
+    }
+    final class Bridge {
+        @JavascriptInterface public String submit(String csv){
+            if(csv==null || csv.length()>8192)return "";
+            if(csv.isEmpty()){ setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
+            String[] a=csv.split(",");
+            if(a.length!=13*16)return "";
+            float[] data=new float[a.length];
+            try{
+                for(int i=0;i<a.length;i++){
+                    data[i]=Float.parseFloat(a[i]);
+                    if(!Float.isFinite(data[i]) || Math.abs(data[i])>50000)return "";
+                }
+            }catch(NumberFormatException e){return "";}
+            packet=new Packet(data);
+            if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
+            return ready?stats:"";
+        }
+    }
+    final Bridge bridge=new Bridge();
+    RealitySurface(Context context,boolean test){
+        super(context);
+        layer.onSurfaceCreated(null,null);
+        layer.onSurfaceChanged(null,1920,1080);
+    }
+    void testPose(float[] pose){
+        float[] a=new float[16*13];
+        for(int i=0;i<16;i++)System.arraycopy(pose,0,a,i*13,13);
+        packet=new Packet(a);layer.onDrawFrame(null);
+    }
+    RealitySurface(Context context){
+        super(context);
+        setEGLContextClientVersion(3);
+        setEGLConfigChooser(8,8,8,0,24,0);
+        getHolder().setFixedSize(1920,1080);
+        setPreserveEGLContextOnPause(true);
+        setRenderer(layer);
+        setRenderMode(RENDERMODE_WHEN_DIRTY);
+    }
+    private long due;
+    private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
+    private static float leFloat(DataInputStream in)throws IOException{return Float.intBitsToFloat(leInt(in));}
+    private static void skip(DataInputStream in,long n)throws IOException{
+        while(n>0){long k=in.skip(n);if(k==0){in.readByte();k=1;}n-=k;}
+    }
+    private DataInputStream open(String name)throws IOException{
+        return new DataInputStream(new BufferedInputStream(getContext().getAssets().open("scene/"+name),65536));
+    }
+    private static ByteBuffer direct(int size){return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());}
+    private static class Part {
+        int kind, count, offset;
+        float x,y,z,r;
+    }
+    private class Layer implements GLSurfaceView.Renderer {
+        ArrayList<Part> parts=new ArrayList<>();
+        int program, vao, shipVao, shipCount;
+        int[] textures=new int[4];
+        float[] proj=new float[16],view=new float[16],vp=new float[16],model=new float[16],planes=new float[24];
+        int uVP,uModel,uKind,uEye;
+        int width,height;
+        long start, report, draws, changed;
+        float oldX=Float.NaN,oldY,oldZ;
+
+        final String vertex="""
+            #version 300 es
+            layout(location=0) in vec3 pos;
+            layout(location=1) in vec3 norm;
+            layout(location=2) in vec3 color;
+            uniform mat4 vp,model;
+            uniform highp int kind;
+            uniform vec3 eye;
+            out vec2 uv;
+            out vec3 worldP;
+            out lowp vec4 shade;
+            void main(){
+              vec3 p=(model*vec4(pos,1.)).xyz;
+              worldP=p;
+              vec3 n=normalize(mat3(model)*norm);
+              float sun=.58+.46*abs(dot(n,vec3(-.4,.85,.33)));
+              vec3 rgb=color*sun;
+              uv=p.xz;
+              if(kind==1 || kind==7){
+                uv=.5+vec2(p.x+.922,p.z-27.529)/16000.;
+                rgb=vec3(1.04,1.06,1.03);
+              }else if(kind==2 || kind==5 || kind==10){
+                vec3 a=abs(n);
+                uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)*.317;
+                rgb=vec3(1.15,1.1,.96)*sun;
+              }else if(kind==3)rgb=color*vec3(1.12,1.06,1.02);
+              else if(kind==9)rgb=vec3(.81,.74,.60);
+              else if(kind==11)rgb=vec3(.83,.91,.82);
+              else if(kind==4)rgb=vec3(.065,.37,.34);
+              else if(kind==8){
+                rgb=mix(vec3(.68,.035,.025),color,.35);
+                uv=pos.xy;
+              }
+              shade=vec4(rgb,kind==7?0.:min(.82,distance(p,eye)*.00029));
+              gl_Position=vp*vec4(p,1.);
+            }
+            """;
+        final String fragment="""
+            #version 300 es
+            precision mediump float;
+            uniform sampler2D rock, stone, forest, grass;
+            uniform highp sampler2DShadow sunDepth;
+            uniform bool shadows;
+            uniform highp int kind;
+            in highp vec2 uv;
+            in highp vec3 worldP;
+            uniform highp vec3 eye;
+            in lowp vec4 shade;
+            out vec4 frag;
+            void main(){
+              vec3 c=shade.rgb;
+              if(kind==10){
+                highp vec3 d=worldP-eye;
+                float light=.28+.82/(1.+.23*dot(d,d));
+                c*=mix(vec3(1.3,.98,.72)*light,vec3(1.),smoothstep(5.,10.,worldP.y));
+              }
+              if(kind==7){
+
+                vec3 detail=texture(forest,uv*96.).rgb;
+                vec3 canopy=texture(forest,uv*19.7).rgb;
+                float haze=smoothstep(.18,2.3,length((worldP.xz-eye.xz)*.001));
+                c=mix(detail*(.64+canopy.g*1.24),vec3(.63,.76,.81),haze);
+              }
+              else if(kind==1)c*=texture(grass,uv*246.).rgb*vec3(.94,1.2,.91);
+              else if(kind==3)c*=texture(forest,uv*.006).rgb;
+              else if(kind==11)c*=texture(forest,uv*.005).rgb;
+              else if(kind==9)c*=.7+texture(stone,uv*.15).rgb*.4;
+              else if(kind==4){
+                float wave=texture(rock,uv*.065).g;
+                c=mix(vec3(.025,.19,.19),vec3(.11,.54,.50),wave);
+                c+=.08*texture(rock,uv.yx*.26).r;
+              }
+              if(kind==5 || (kind==10 && worldP.y < -1.55))c*=texture(rock,uv*.6).rgb;
+              else if(kind==2 || kind==10)c*=texture(stone,uv).rgb;
+              if(shadows && kind!=7 && kind!=8 && worldP.y>=-.1){
+                highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
+                highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
+                c*=mix(vec3(.54,.63,.74),vec3(1.),lit);
+              }
+              if(kind==8){
+                vec3 N=normalize(cross(dFdx(worldP),dFdy(worldP)));
+                vec3 V=normalize(eye-worldP);
+                vec3 L=vec3(-.4,.85,.33);
+                c*=.58+.53*max(0.,dot(N,L));
+                c+=vec3(.58,.61,.72)*pow(max(0.,dot(N,normalize(V+L))),30.);
+                c+=vec3(.32,.46,.62)*pow(1.-clamp(dot(V,N),0.,1.),3.);
+              }
+              frag=vec4(mix(c,vec3(.65,.82,.94),shade.a),1.);
+            }
+            """;
+        int compile(int type,String source){
+            int s=glCreateShader(type);glShaderSource(s,source);glCompileShader(s);
+            int[] ok=new int[1];glGetShaderiv(s,GL_COMPILE_STATUS,ok,0);
+            if(ok[0]==0)throw new IllegalStateException(glGetShaderInfoLog(s));return s;
+        }
+        @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
+            Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
+            program=glCreateProgram();glAttachShader(program,compile(GL_VERTEX_SHADER,vertex));
+            glAttachShader(program,compile(GL_FRAGMENT_SHADER,fragment));glLinkProgram(program);
+            int[] ok=new int[1];glGetProgramiv(program,GL_LINK_STATUS,ok,0);
+            if(ok[0]==0)throw new IllegalStateException(glGetProgramInfoLog(program));
+            uVP=loc("vp");uModel=loc("model");uKind=loc("kind");uEye=loc("eye");
+            glUseProgram(program);
+            glGenTextures(4,textures,0);
+            String[] files={"rock.jpg","ashlar.jpg","canopy.jpg","aerial_grass_rock.jpg"};
+            String[] uniforms={"rock","stone","forest","grass"};
+            for(int i=0;i<4;i++){
+                glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,textures[i]);
+                try(InputStream in=getContext().getAssets().open("scene/"+files[i])){
+                    Bitmap b=BitmapFactory.decodeStream(in);
+                    if(b==null)throw new IOException("Decode "+files[i]);
+                    GLUtils.texImage2D(GL_TEXTURE_2D,0,b,0);b.recycle();
+                }catch(IOException e){throw new IllegalStateException(e);}
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
+                glGenerateMipmap(GL_TEXTURE_2D);glUniform1i(loc(uniforms[i]),i);
+            }
+            try {loadSite();loadShip();}catch(IOException e){throw new IllegalStateException(e);}
+            glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
+            sunlight();
+            start=System.nanoTime();report=start;draws=changed=0;
+        }
+        // Orthographic depth from the sun. The survey is static, so draw once
+        // at surface creation and use hardware depth comparisons during flight.
+        void sunlight(){
+            int[] id=new int[1];
+            glGenFramebuffers(1,id,0);
+            glBindFramebuffer(GL_FRAMEBUFFER,id[0]);
+            glGenTextures(1,id,0);
+            glActiveTexture(GL_TEXTURE4);
+            glBindTexture(GL_TEXTURE_2D,id[0]);
+            glTexStorage2D(GL_TEXTURE_2D,1,GL_DEPTH_COMPONENT16,2048,2048);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+            glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,id[0],0);
+            glDrawBuffers(1,new int[]{GL_NONE},0);
+            glReadBuffer(GL_NONE);
+            boolean complete=glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE;
+            if(complete){
+                int sun=glCreateProgram();
+                glAttachShader(sun,compile(GL_VERTEX_SHADER,"#version 300 es\nlayout(location=0) in vec3 p;void main(){gl_Position=vec4((p.xz+vec2(.49,-.38)*p.y+vec2(0.,132.))/800.,-p.y/55.,1.);}"));
+                glAttachShader(sun,compile(GL_FRAGMENT_SHADER,"#version 300 es\nprecision mediump float;void main(){}"));
+                glLinkProgram(sun);
+                glUseProgram(sun);
+                glViewport(0,0,2048,2048);
+                glClear(GL_DEPTH_BUFFER_BIT);
+                glBindVertexArray(vao);
+                for(Part part:parts)if(part.kind==2||part.kind==3||part.kind==10)
+                    glDrawElements(GL_TRIANGLES,part.count,GL_UNSIGNED_INT,part.offset);
+                glBindVertexArray(0);
+                glDeleteProgram(sun);
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER,0);
+            glUseProgram(program);
+            glUniform1i(loc("sunDepth"),4);
+            glUniform1i(loc("shadows"),complete?1:0);
+        }
+        int loc(String s){return glGetUniformLocation(program,s);}
+        void loadSite()throws IOException{
+            int vertices=0, indices=0;
+            try(DataInputStream in=open("terrain.bin")){
+                int count=leInt(in);
+                for(int i=0;i<count;i++){
+                    leInt(in);int v=leInt(in),n=leInt(in);
+                    vertices+=v;indices+=n;skip(in,16L+36L*v+4L*n);
+                }
+            }
+            int[] ids=new int[2], va=new int[1];glGenVertexArrays(1,va,0);vao=va[0];glBindVertexArray(vao);
+            glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
+            glBufferData(GL_ARRAY_BUFFER,vertices*36,null,GL_STATIC_DRAW);
+            for(int i=0;i<3;i++){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12);}
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*4,null,GL_STATIC_DRAW);
+            parts.clear();int vo=0,io=0;
+            try(DataInputStream in=open("terrain.bin")){
+                int count=leInt(in);
+                for(int i=0;i<count;i++){
+                    Part p=new Part();p.kind=leInt(in);int v=leInt(in);p.count=leInt(in);
+                    p.x=leFloat(in);p.y=leFloat(in);p.z=leFloat(in);p.r=leFloat(in);p.offset=io*4;
+                    byte[] raw=new byte[v*36];in.readFully(raw);
+                    ByteBuffer vb=direct(raw.length);vb.put(raw).flip();
+                    glBufferSubData(GL_ARRAY_BUFFER,vo*36,raw.length,vb);
+                    ByteBuffer ib=direct(p.count*4);
+                    for(int j=0;j<p.count;j++)ib.putInt(leInt(in)+vo);
+                    ib.flip();glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,io*4,p.count*4,ib);
+                    vo+=v;io+=p.count;parts.add(p);
+                }
+            }
+            glBindVertexArray(0);
+            Log.i("RealityGL","Loaded "+parts.size()+" meshes, "+vertices+" vertices");
+        }
+        void loadShip()throws IOException{
+            byte[] raw;
+            try(InputStream in=getContext().getAssets().open("scene/ship.mesh")){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+                while((n=in.read(buf))!=-1)out.write(buf,0,n);raw=out.toByteArray();
+            }
+            ByteBuffer src=ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
+            int vertices=src.getInt(),count=src.getInt(),ranges=src.getInt();
+            src.position(12+ranges*28);
+            int indexSize=vertices<=65535?2:4;
+            // Convert the ship to the same position/normal/color layout as the site.
+            ByteBuffer vb=direct(vertices*36);
+            for(int i=0;i<vertices;i++){
+                int off=src.position()+i*16;
+                vb.putFloat(src.getFloat(off));vb.putFloat(src.getFloat(off+4));vb.putFloat(src.getFloat(off+8));
+                vb.putFloat(0);vb.putFloat(1);vb.putFloat(0);
+                for(int j=0;j<3;j++)vb.putFloat((raw[off+12+j]&255)/255f);
+            }
+            vb.flip();ByteBuffer ib=direct(count*4);
+            int offset=src.position()+vertices*16;
+            for(int i=0;i<count;i++)ib.putInt(indexSize==2?src.getShort(offset+i*2)&65535:src.getInt(offset+i*4));
+            ib.flip();int[] ids=new int[2],va=new int[1];glGenVertexArrays(1,va,0);shipVao=va[0];
+            glBindVertexArray(shipVao);glGenBuffers(2,ids,0);
+            glBindBuffer(GL_ARRAY_BUFFER,ids[0]);glBufferData(GL_ARRAY_BUFFER,vertices*36,vb,GL_STATIC_DRAW);
+            for(int i=0;i<3;i++){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12);}
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,count*4,ib,GL_STATIC_DRAW);
+            shipCount=count;glBindVertexArray(0);
+        }
+        @Override public void onSurfaceChanged(GL10 gl,int w,int h){
+            width=w;height=h;glViewport(0,0,w,h);Log.i("RealityGL","Surface "+w+"x"+h);
+        }
+        void frustum(){
+            for(int i=0;i<6;i++){
+                int axis=i/2;float sign=i%2==0?1:-1;
+                for(int j=0;j<4;j++)planes[i*4+j]=vp[j*4+3]+sign*vp[j*4+axis];
+                float d=(float)Math.sqrt(planes[i*4]*planes[i*4]+planes[i*4+1]*planes[i*4+1]+planes[i*4+2]*planes[i*4+2]);
+                for(int j=0;j<4;j++)planes[i*4+j]/=d;
+            }
+        }
+        boolean visible(Part p){
+            for(int i=0;i<24;i+=4)if(planes[i]*p.x+planes[i+1]*p.y+planes[i+2]*p.z+planes[i+3]<-p.r)return false;
+            return true;
+        }
+        @Override public void onDrawFrame(GL10 gl){
+
+            Packet batch=packet;
+            if(batch==null || width==0 || height==0)return;
+            long wait=due-System.nanoTime();
+            if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
+            long now=System.nanoTime();
+            due=Math.max(now,due+33333333L);
+            double frame=Math.min(15,(now-batch.stamp)*1e-9*15);
+            int i=Math.min(14,(int)frame)*13;
+            float t=(float)frame-i/13;
+            float[] a=batch.poses;
+            for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
+            float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
+            float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
+            glClearColor(.65f,.82f,.94f,1);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,5000);
+            float fx=tx-ex,fy=ty-ey,fz=tz-ez;
+            float fl=(float)Math.sqrt(fx*fx+fy*fy+fz*fz);
+            fx/=fl;fy/=fl;fz/=fl;
+            float rxCam=-fz,rzCam=fx;
+            float hl=(float)Math.sqrt(rxCam*rxCam+rzCam*rzCam);
+            if(hl<.015f){rxCam=-dz;rzCam=dx;hl=(float)Math.sqrt(rxCam*rxCam+rzCam*rzCam);}
+            if(hl<.0001f){rxCam=1;rzCam=0;hl=1;}
+            rxCam/=hl;rzCam/=hl;
+            float ux=-rzCam*fy,uy=rzCam*fx-rxCam*fz,uz=rxCam*fy;
+            Matrix.setLookAtM(view,0,ex,ey,ez,tx,ty,tz,ux,uy,uz);
+            Matrix.multiplyMM(vp,0,proj,0,view,0);frustum();
+            glUseProgram(program);glUniformMatrix4fv(uVP,1,false,vp,0);
+            Matrix.setIdentityM(model,0);glUniformMatrix4fv(uModel,1,false,model,0);
+            glUniform3f(uEye,ex,ey,ez);
+
+            glBindVertexArray(vao);
+            boolean insideShaft=ey<9.1f && Math.abs(ex+226.765f)<.5f && Math.abs(ez-175.04f)<.5f;
+            for(Part p:parts)if(visible(p)){
+                if(insideShaft && p.kind!=10)continue;
+                float ax=p.x-ex,az=p.z-ez;
+                float cutoff=p.r+(p.kind==3?540:850);
+                if(p.kind!=7 && ax*ax+az*az>cutoff*cutoff)continue;
+                glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
+            }
+            // Ship local +X points along the flight direction.
+            float len=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if(len>0){dx/=len;dy/=len;dz/=len;}
+            float rx=-dz,rz=dx,rl=(float)Math.sqrt(rx*rx+rz*rz);
+            if(rl<.001f){rx=rxCam;rz=rzCam;}else{rx/=rl;rz/=rl;}
+            // +X nose, +Z starboard. Up is starboard cross forward.
+            float vx=-dy*rz,vy=dx*rz-dz*rx,vz=dy*rx;
+            float s=scale*.25f;
+            model[0]=dx*s;model[1]=dy*s;model[2]=dz*s;
+            model[4]=vx*s;model[5]=vy*s;model[6]=vz*s;
+            model[8]=rx*s;model[9]=0;model[10]=rz*s;
+            model[12]=sx;model[13]=sy;model[14]=sz;
+            glUniformMatrix4fv(uModel,1,false,model,0);glUniform1i(uKind,8);
+            glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,GL_UNSIGNED_INT,0);
+            glBindVertexArray(0);
+            draws++;
+            if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;oldX=ex;oldY=ey;oldZ=ez;}
+
+            if(!ready){report=now;stats=width+"×"+height+" · GLES";draws=changed=0;ready=true;}
+            if(now-report>=1_000_000_000L){
+                float fps=draws*1e9f/(now-report);
+                stats=String.format(Locale.US,"%d×%d · %.1f FPS",width,height,fps);
+                Log.i("RealityGL",stats+" draws="+draws+" changed="+changed);
+                report=now;draws=changed=0;
+            }
+        }
+        private final float[] q=new float[13];
+    }
+}

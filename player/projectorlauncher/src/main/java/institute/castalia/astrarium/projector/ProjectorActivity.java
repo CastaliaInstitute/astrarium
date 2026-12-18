@@ -16,6 +16,7 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.webkit.WebViewClient;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -39,6 +40,8 @@ public final class ProjectorActivity extends Activity {
     private final Runnable timeout = this::openOffline;
     private SharedPreferences settings;
     private WebView web;
+    private FrameLayout viewerRoot;
+    private RealitySurface surface;
     private Uri activePage;
     private boolean offline;
     private GeolocationPermissions.Callback locationCallback;
@@ -48,12 +51,14 @@ public final class ProjectorActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         settings = getSharedPreferences("projector", MODE_PRIVATE);
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
         web = new WebView(this);
         web.setBackgroundColor(0xff000000);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
+
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
@@ -73,6 +78,19 @@ public final class ProjectorActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
+                        && url.getPath().startsWith("/lcars/")) {
+                    String asset = url.getPath().substring("/lcars/".length());
+                    // Never pin a future hosted entry point to this build's camera code.
+                    if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v"))) return null;
+                    if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
+                        try {
+                            String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;
+                            return new WebResourceResponse("text/javascript", "UTF-8",
+                                    getAssets().open("hy83/" + bundled));
+                        } catch (IOException ignored) { return null; }
+                    }
+                }
                 return OFFLINE_HOST.equals(url.getHost()) ? offlineAsset(url) : null;
             }
 
@@ -97,12 +115,30 @@ public final class ProjectorActivity extends Activity {
                 useOfflineIfMain(request);
             }
         });
-        setContentView(web);
+        viewerRoot = new FrameLayout(this);
+        if (getSystemService(android.app.ActivityManager.class).getDeviceConfigurationInfo().reqGlEsVersion>=0x30000
+                && PUBLIC_HOST.equals(settings.getString("host", PUBLIC_HOST)) && !settings.getBoolean("offline",false)) {
+            surface = new RealitySurface(this);
+            viewerRoot.addView(surface,new FrameLayout.LayoutParams(-1,-1));
+            web.setBackgroundColor(0);
+            web.addJavascriptInterface(surface.bridge,"NautilusGL");
+        }
+        viewerRoot.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(viewerRoot);
         if (!settings.contains("output")) {
             showSettings();
         } else {
             openSavedSource();
         }
+    }
+
+    @Override protected void onPause() {
+        if (surface!=null) surface.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if (surface!=null) surface.onResume();
     }
 
     private boolean hasLocationPermission() {
@@ -131,9 +167,26 @@ public final class ProjectorActivity extends Activity {
             return;
         }
         String host = settings.getString("host", PUBLIC_HOST);
-        load(Uri.parse(host + "/projector/").buildUpon()
-                .appendQueryParameter("output", selectedOutput()).build(), false);
-        handler.postDelayed(timeout, 6500);
+        boolean chichen = getIntent().getBooleanExtra("xibalba", false)
+                || (getIntent().getComponent() != null
+                    && getIntent().getComponent().getClassName().endsWith(".ChichenTourActivity"));
+        Uri source = PUBLIC_HOST.equals(host)
+                ? Uri.parse(host + "/saucer-world.html").buildUpon()
+                    .appendQueryParameter("camera", "reality")
+                    .appendQueryParameter(chichen ? "landmark" : "atlas",
+                            chichen ? "xibalba" : "earth")
+                    .appendQueryParameter("dimension", "reality")
+                    .appendQueryParameter("hy320", "1")
+                    .appendQueryParameter("v", "gles60").build()
+                : Uri.parse(host + "/projector/").buildUpon()
+                    .appendQueryParameter("output", selectedOutput()).build();
+        if (chichen && PUBLIC_HOST.equals(host)) {
+            String stop=getIntent().getStringExtra("stop");
+            if ("osario".equals(stop)||"shaft".equals(stop)||"holtun".equals(stop))
+                source=source.buildUpon().appendQueryParameter("stop",stop).build();
+        }
+        load(source, false);
+        handler.postDelayed(timeout, 90000);
     }
 
     private void openOffline() {
@@ -233,6 +286,7 @@ public final class ProjectorActivity extends Activity {
     private static String mimeType(String path) {
         if (path.endsWith(".html")) return "text/html";
         if (path.endsWith(".js")) return "text/javascript";
+        if (path.endsWith(".md")) return "text/plain";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".json")) return "application/json";
         if (path.endsWith(".jpg")) return "image/jpeg";
