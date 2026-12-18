@@ -140,3 +140,8 @@
 #world #navigationDrawer :is(.lcarsTab,.tourChoice,.artGrid button,#atlasHits button):focus {
   outline:3px solid #ffcc75;outline-offset:-3px;box-shadow:inset 5px 0 #ffcc75;
 }
+
+/* Keep the projector compositor from filtering each moving dial and star. */
+#world.projectorScreen .display-panel { backdrop-filter: none !important; }
+#world.projectorScreen .movingPoint,
+#world.projectorScreen .astrolabeMirror { filter: none !important; }

@@ -476,6 +476,14 @@ final class RealitySurface extends GLSurfaceView {
         }
         @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
             Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
+            if(track==null)try(DataInputStream input=open("flight.bin")){
+                track=new FlightTrack(input);
+            }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
+            sceneLoaded=false;
+            ready=false;
+        }
+        private boolean sceneLoaded;
+        private void loadScene(){
             if(nativeSupported())hud.setup();
             initForest();
             program=glCreateProgram();glAttachShader(program,compile(GL_VERTEX_SHADER,vertex));
@@ -506,12 +514,12 @@ final class RealitySurface extends GLSurfaceView {
                 if(uniforms[i]!=null)glUniform1i(loc(uniforms[i]),i);
             }
             Log.i("RealityGL","ASTC textures "+compressed+"/"+textures.length);
-            if(track==null)try(DataInputStream input=open("flight.bin")){
-                track=new FlightTrack(input);
-            }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
             try {loadSite();loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
             glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
             sunlight();
+            glViewport(0,0,width,height);
+            sceneLoaded=true;
+            Log.i("RealityGL","Flight resources ready");
             start=System.nanoTime();report=start;draws=changed=0;
         }
         // Orthographic depth from the sun. The survey is static, so draw once
@@ -704,6 +712,7 @@ final class RealitySurface extends GLSurfaceView {
 
             Packet batch=packet;
             if(batch==null || width==0 || height==0)return;
+            if(!sceneLoaded)loadScene();
             FrameProbe test=probe;
             long entry=System.nanoTime();
             if(test!=null)test.entered(entry);

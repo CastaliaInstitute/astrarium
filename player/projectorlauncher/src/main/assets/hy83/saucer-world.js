@@ -156,7 +156,11 @@ async function start() {
   const canvas = $("view");
   const projectorGPU = /HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent) || route.has("hy320");
   const compactGpu = projectorGPU || matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactGpu, logarithmicDepthBuffer: true });
+  // Let the projector submit frames without waiting for the WebView compositor.
+  const context = window.NautilusGL ? canvas.getContext("webgl2", {
+    alpha:true, desynchronized:true, powerPreference:"high-performance"
+  }) : null;
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !compactGpu, logarithmicDepthBuffer: true });
   const sceneRatio = projectorGPU ? 1920 / Math.max(1, canvas.clientWidth) : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
   renderer.setPixelRatio(sceneRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -4481,6 +4485,9 @@ async function start() {
   function runFrame(now) {
     if(nativeFlight)return;
     if (graphicsPaused) return;
+    // Leave the UI compositor time for remote input on low-memory projectors.
+    if(glLayer && !insideCastillo && !paintings.active && !isFlying && !driving &&
+       (navigationDrawer.open || scienceDrawer.open) && now-last<180)return;
     if (glLayer && !insideCastillo && $("world").dataset.loadingSite) {
       last = now;
       return;

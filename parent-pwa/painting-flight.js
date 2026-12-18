@@ -29,6 +29,17 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   bar.setAttribute('aria-label','Art flight');
   bar.innerHTML='<button>← Art</button><button>Fly in</button><input type="range" min="0" max="1000" value="0" aria-label="Flight distance"><button>Original</button><button aria-pressed="false">Model</button><output></output>';
   world.append(bar);
+  // Previewing a reproduction should not allocate a second 3D world.
+  const still=document.createElement('img');
+  still.style.cssText='position:fixed;inset:0;width:100vw;height:calc(100vh - 58px);object-fit:contain;background:#080a11;pointer-events:none';
+  still.hidden=true;
+  bar.append(still);
+  let pendingPreview;
+  function releasePreview(action){
+    const resolve=pendingPreview;
+    pendingPreview=null;
+    resolve?.(action);
+  }
   const [back,play,reset,model]=bar.querySelectorAll('button');
   const slider=bar.querySelector('input'), label=bar.querySelector('output');
   let returnURL, key;
@@ -86,6 +97,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     elevation=.32;
   }
   model.onclick=()=>{
+    if(pendingPreview)return releasePreview("model");
     pause();
     if(!current?.world) {
       if(inspecting)seek(entry+t*(duration-entry));
@@ -111,6 +123,9 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   function close() {
     if (!saved) return;
+    releasePreview(null);
+    still.hidden=true;
+    still.removeAttribute('src');
     home();
     held.clear();
     actions.clear();
@@ -131,6 +146,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   back.onclick=close;
   reset.onclick=home;
   play.onclick=()=>{
+    if(pendingPreview)return releasePreview("play");
     if (auto) return pause();
     if (t>=1 && !inspecting) home();
     preview=false;
@@ -147,12 +163,26 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ? new URL('./saucer-world.html?camera=reality&atlas=art',location.href).href : location.href;
     remember(key);
     const session=saved=camera.clone();
-    waiting=true;
-    launch.preload().then(()=>{if(saved===session)waiting=false;});
+    waiting=false;
     world.classList.add('paintingFlight');
     home();
     actions.clear();
     canvas.focus({preventScroll:true});
+    let requestedAction;
+    if(window.NautilusGL){
+      still.alt=work.title;
+      still.src='./landscapes/'+work.image;
+      still.hidden=false;
+      label.textContent=work.title;
+      model.textContent='Model';
+      play.disabled=model.disabled=false;
+      reset.disabled=slider.disabled=true;
+      play.focus({preventScroll:true});
+      requestedAction=await new Promise(resolve=>{pendingPreview=resolve;});
+      if(saved!==session || !requestedAction)return;
+    }
+    waiting=true;
+    launch.preload().then(()=>{if(saved===session)waiting=false;});
     label.textContent='Loading '+work.title+'…';
     play.disabled=reset.disabled=model.disabled=slider.disabled=true;
     try {
@@ -183,6 +213,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       play.disabled=reset.disabled=model.disabled=slider.disabled=false;
       label.textContent=current.caption=work.title+'  ·  W/S or scroll to fly  ·  Drag to steer';
       model.textContent=current.world?'Roam':'Model';
+      still.hidden=true;
+      still.removeAttribute('src');
+      if(requestedAction==='play')play.click();
+      if(requestedAction==='model')model.click();
     } catch(error) {
       if (saved===session) label.textContent='Painting unavailable. Return to Art to retry.';
       console.error(error);
@@ -219,6 +253,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   },true);
   window.addEventListener('blur',()=>{held.clear();power=0;});
   canvas.addEventListener('wheel',e=>{
+    if(pendingPreview){e.preventDefault();releasePreview('play');return;}
     if (!current) return;
     e.preventDefault();
     e.stopImmediatePropagation();
