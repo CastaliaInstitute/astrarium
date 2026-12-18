@@ -1,3 +1,4 @@
+import {transit} from './saucer-transit.js?v=1'
 import { requested, placeKey, remember, copyButton } from './mission-links.js?v=1';
 import {battlefieldEntries,angle} from './battles/atlas.js'
 import {motion,longitude,locate} from './atlas-motion.js?v=510'
@@ -38,14 +39,14 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   globe.geometry=new T.SphereGeometry(1,192,128)
   const base=new T.MeshBasicMaterial({color:0x23415b})
   const warn=name=>{ $('atlasWarning').textContent+=name+' unavailable. ' }
-  const texture=(url,material)=>loader.load(url,map=>{
+  const texture=(url,material)=>transit.track(loader.loadAsync(url).then(map=>{
     map.colorSpace=T.SRGBColorSpace
     material.userData.map=map
     if(material===base && !$('atlasSatellite').checked)return
     material.map=map
     material.color.setHex(0xffffff)
     material.needsUpdate=true
-  },undefined,()=>warn(url))
+  }).catch(()=>warn(url)))
   let active=null
   let linked=requested.startsWith('place-')?requested:''
   const copy=copyButton(()=>active && placeKey(active),'Copy destination link')
@@ -166,6 +167,10 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
       location.assign(item.battleURL)
       return
     }
+    if(!initializing && transit.available){
+      navigation.open=false
+      return transit.go(item.name,()=>select(item))
+    }
     sky.choose(item)
     showLayers(false)
     active=item
@@ -179,8 +184,9 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     status.textContent=item.name+' · '+(item.info||item.kind)+(item.model?' · Mint reconstruction':'')
     panel.hidden=true
     query.value=''
-    visit(item)
+    const arrival=visit(item)
     if(!initializing && !item.battleURL) remember(placeKey(item))
+    return arrival
   }
   function search(){
     const q=clean(query.value.trim()).replace(/\bgettysberg\b/g,'gettysburg')
