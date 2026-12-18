@@ -2,6 +2,13 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
+for (const prototype of [Array.prototype, String.prototype, Object.getPrototypeOf(Uint8Array.prototype)]) {
+  if (!prototype.at) Object.defineProperty(prototype, 'at', { configurable: true, writable: true, value: function(index) {
+    let n = Math.trunc(Number(index) || 0);
+    if (n < 0) n += this.length;
+    return this[n];
+  }});
+}
 // Older Android WebViews lack weak references. Keep decoder objects alive
 // for the lifetime of the flight when garbage-collection hooks are absent.
 if (!globalThis.WeakRef) globalThis.WeakRef = class { constructor(value) { this.value = value; } deref() { return this.value; } };
