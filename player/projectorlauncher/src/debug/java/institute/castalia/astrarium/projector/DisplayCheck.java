@@ -120,7 +120,10 @@ public class DisplayCheck extends Instrumentation {
             public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
                 Uri uri=req.getUrl();
                 WebResourceResponse module=ProjectorActivity.bundledModule(ctx,uri);
-                if(module!=null)return module;
+                if(module!=null){
+                    if(uri.getPath().endsWith("el-castillo.glb"))Log.i(TAG,"Bundled El Castillo");
+                    return module;
+                }
                 if("https".equals(uri.getScheme()) && "astrarium.castalia.institute".equals(uri.getHost()) && uri.getPath().startsWith("/lcars/")){
                     String path=uri.getPath().substring(7);
                     String mime=path.endsWith(".html")?"text/html":path.endsWith(".css")?"text/css":"text/javascript";
@@ -158,8 +161,10 @@ public class DisplayCheck extends Instrumentation {
         Bundle result=new Bundle();
         int status=0;
         try{
+            long launch=System.nanoTime();
             runOnMainSync(this::open);
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
+            result.putDouble("startup_seconds",(System.nanoTime()-launch)*1e-9);
             if(!ready)throw new IOException("No active tour "+state);
             if(hint)runOnMainSync(()->{
                 flightWindow=true;

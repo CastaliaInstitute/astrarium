@@ -164,6 +164,24 @@ public final class ProjectorActivity extends Activity {
         if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
                 && url.getPath().startsWith("/lcars/")) {
             String asset = url.getPath().substring("/lcars/".length());
+            // Only serve exact revisions used by the packaged flight.
+            String key=asset+"?"+url.getEncodedQuery();
+            switch(key){
+                case "models/landmarks/el-castillo.glb?v=plaza1":
+                case "castillo-path.js?v=journey1":
+                case "xibalba/grounds.js?v=gles60":
+                case "xibalba/osario.js?v=journey1":
+                case "xibalba/scan.js?v=journey1":
+                case "xibalba/section.js?v=pbr3":
+                case "xibalba/sculptures.js?v=pbr3":
+                case "xibalba/surfaces.js?v=pbr3":
+                case "xibalba/night.js?v=pbr3":
+                    try{
+                        boolean model=asset.endsWith(".glb");
+                        return new WebResourceResponse(model?"model/gltf-binary":"text/javascript",
+                            model?null:"UTF-8",context.getAssets().open("pwa/"+asset));
+                    }catch(IOException missing){return null;}
+            }
             if (url.getQuery()==null) {
                 try {
                     if ("terrain-data/chichen/satellite.jpg".equals(asset))
