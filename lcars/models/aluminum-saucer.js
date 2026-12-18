@@ -428,7 +428,19 @@ export function createSaucerCockpit({ science = false, boardingAccess = false } 
   const fill = new THREE.PointLight(0xe0edf9, .15, 0, 2);
   fill.position.set(-.54, 1.24, .50);
   cockpit.add(fill);
-  return { cockpit, display, controls, needles, helmDisplays, yokes, scienceStation };
+  function setCabinPaint(preset) {
+    const palette = {
+      red: [0xf1f4f4, 0xe0e6eb, 0xf3f5f6],
+      yellow: [0xffe8a6, 0xffcf63, 0xeab84c],
+      nautilus: [0xc89b52, 0x986335, 0x71482c]
+    }[preset] || [0xf1f4f4, 0xe0e6eb, 0xf3f5f6];
+    panels.color.setHex(palette[0]);
+    trim.color.setHex(palette[1]);
+    cockpit.traverse(part => {
+      if (part.material?.name === 'White seat upholstery') part.material.color.setHex(palette[2]);
+    });
+  }
+  return { cockpit, setCabinPaint, display, controls, needles, helmDisplays, yokes, scienceStation };
 }
 
 function cockpitHullGeometry(position, scale) {

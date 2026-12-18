@@ -304,5 +304,5 @@ export function createStreamTerrain(scene, detailBounds, reefBounds) {
       !inside(hit.point, reefBounds) && !inside(hit.point, detailBounds));
   }
 
-  return { rebase, update, sample, pick, coverage, get tiles() { return active.size; }, get photos() { return imageryCount; } };
+  return { rebase, update, sample, pick, coverage, setEnabled(enabled) { earth.visible = enabled; }, get tiles() { return active.size; }, get photos() { return imageryCount; } };
 }
