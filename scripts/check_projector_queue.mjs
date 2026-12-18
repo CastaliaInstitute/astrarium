@@ -52,3 +52,27 @@ for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/sr
   console.log(filename,count,'poses passed')
  }
 }
+// Exercise the new table path without deriving camera points in WebView.
+// A null response must fall back to the previous 151-pose path.
+{
+  const file=fs.readFileSync('player/projectorlauncher/src/main/assets/hy83/saucer-world.js','utf8')
+  const calls=[]
+  let enabled=true
+  const layer={
+    poseCount:()=>151,
+    seek:(remaining,held)=>{calls.push([remaining,held]);return enabled?'30 FPS':null},
+    submit:csv=>{calls.push(csv?csv.split(',').length:0);return csv?'30 FPS':''}
+  }
+  const draw=vm.runInNewContext(file.slice(file.indexOf('  const glLayer'),file.indexOf('  const renderStats'))+'\ndrawProjector',{
+    window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
+    passageUp:new T.Vector3(0,1,0),northStair,approachPath:path,performance:{now:()=>1},
+    document:{documentElement:{style:{}}},canvas:{style:{}},renderStats:{},drawn:0,sampleStart:0
+  })
+  for(const held of [false,true,false])draw({distance:-70,held})
+  draw({distance:-45,held:false})
+  draw(null)
+  enabled=false
+  draw({distance:-25,held:false})
+  assert.deepEqual(calls,[[70,false],[70,true],[70,false],[45,false],0,[25,false],151*13])
+  console.log('Native route clock, hold, seek, exit and fallback passed')
+}

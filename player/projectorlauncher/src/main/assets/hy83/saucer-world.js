@@ -4217,6 +4217,13 @@ async function start() {
     if (!glLayer) return false;
     const enabled = pass && pass.distance < 0 && !pass.section && !pass.scan && !projectionMode;
     if (!enabled && !glSent) return false;
+    if(enabled && typeof glLayer.seek==="function"){
+      const status=glLayer.seek(-pass.distance,!!pass.held)
+      if(status!=null){
+        glSent=true
+        return syncProjector(status)
+      }
+    }
     // A multi-second queue only needs periodic replenishment. Always submit
     // immediately on a seek, hold change, new route or surface transition.
     const now = performance.now()
@@ -4247,7 +4254,9 @@ async function start() {
       }
     }
     glSent = !!enabled;
-    const status = glLayer.submit(batch.join(","));
+    return syncProjector(glLayer.submit(batch.join(",")))
+  }
+  function syncProjector(status){
     if (!!status !== glVisible) {
       glVisible = !!status;
       document.documentElement.style.background = glVisible ? "transparent" : "";

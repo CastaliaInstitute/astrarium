@@ -1,1 +1,3 @@
 *.rgba binary
+*.astcmips binary
+*.r8 binary

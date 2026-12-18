@@ -9,8 +9,8 @@ android {
         applicationId 'institute.castalia.astrarium.projector'
         minSdk 24
         targetSdk 34
-        versionCode 20
-        versionName '1.0.19'
+        versionCode 21
+        versionName '1.0.20'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -50,3 +50,17 @@ tasks.register('stageDisplayCheck', Sync) {
 }
 android.sourceSets.debug.assets.srcDir(layout.buildDirectory.dir('displayCheckAssets'))
 tasks.named('preBuild').configure { dependsOn 'stageDisplayCheck' }
+
+// Generate directly from the same path and camera the PWA uses.
+def cameraAssets=layout.buildDirectory.dir('cameraAssets')
+tasks.register('sampleRealityFlight', Exec) {
+    workingDir rootProject.file('..')
+    inputs.files(rootProject.files('../scripts/pack_flight.mjs','../parent-pwa/xibalba/grounds.js',
+        '../parent-pwa/castillo-path.js','../parent-pwa/vendor/three.module.js','../parent-pwa/vendor/three.core.js'))
+    def file=cameraAssets.get().file('scene/flight.bin').asFile
+    outputs.file(file)
+    doFirst { file.parentFile.mkdirs() }
+    commandLine 'node','scripts/pack_flight.mjs',file.absolutePath
+}
+android.sourceSets.main.assets.srcDir(cameraAssets)
+tasks.named('preBuild').configure { dependsOn 'sampleRealityFlight' }

@@ -23,6 +23,7 @@ import android.webkit.JavascriptInterface;
 final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
     private volatile Packet packet;
+    private volatile FlightTrack track;
     private volatile String stats="";
     private volatile boolean ready;
     private volatile FlightHud.State instruments;
@@ -49,7 +50,11 @@ final class RealitySurface extends GLSurfaceView {
     private static final class Packet {
         final long stamp=System.nanoTime();
         final float[] poses;
-        Packet(float[] data){ poses=data; }
+        final double offset;
+        final boolean held;
+        Packet(float[] data){ poses=data;offset=0;held=false; }
+        Packet(double time,boolean hold){ poses=null;offset=time;held=hold; }
+        double time(long now){return offset+(held?0:(now-stamp)*1e-9);}
     }
     final class Bridge {
         @JavascriptInterface public boolean hud(String json){
@@ -61,6 +66,20 @@ final class RealitySurface extends GLSurfaceView {
                 instruments=state;
                 return true;
             }catch(org.json.JSONException ex){revealControls();return false;}
+        }
+        @JavascriptInterface public String seek(double remaining,boolean held){
+            FlightTrack current=track;
+            if(current==null || !Double.isFinite(remaining) || remaining<0 || remaining>current.startRemaining())return null;
+            double offset=current.timeAt(remaining);
+            Packet old=packet;
+            // Keep the rendering clock continuous across delayed web callbacks.
+            if(old==null || old.poses!=null || old.held!=held ||
+                    Math.abs(old.time(System.nanoTime())-offset)>(held?.00001:.10)){
+                packet=new Packet(offset,held);
+                if(old==null||old.poses!=null)Log.i("RealityGL","Shared flight table active");
+            }
+            if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
+            return ready?stats:"";
         }
         @JavascriptInterface public int poseCount(){return 151;}
         @JavascriptInterface public String submit(String csv){
@@ -103,6 +122,7 @@ final class RealitySurface extends GLSurfaceView {
     // Used only by the private-display instrumentation to isolate composition.
     interface FrameProbe {default void entered(long time){} default void mark(int index){} boolean replay();void afterDraw();}
     volatile FrameProbe probe;
+    private static final long FRAME_NS=1_000_000_000L/30;
     private long due;
     private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
     private static float leFloat(DataInputStream in)throws IOException{return Float.intBitsToFloat(leInt(in));}
@@ -114,7 +134,7 @@ final class RealitySurface extends GLSurfaceView {
     }
     private static ByteBuffer direct(int size){return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());}
     private static class Part {
-        int kind, count, offset;
+        int kind, count, offset, farCount, farOffset;
         float x,y,z,r;
     }
     private class Layer implements GLSurfaceView.Renderer {
@@ -167,7 +187,7 @@ final class RealitySurface extends GLSurfaceView {
         final String fragment="""
             #version 300 es
             precision mediump float;
-            uniform sampler2D rock, stone, grass, forest;
+            uniform sampler2D rock, stone, grass, forest, groundLight;
             uniform samplerCube daylight;
             uniform highp sampler2DShadow sunDepth;
             uniform bool shadows;
@@ -224,6 +244,10 @@ final class RealitySurface extends GLSurfaceView {
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
                 c*=mix(vec3(.64,.71,.8),vec3(1.),lit);
               }
+              if(kind==1 || kind==9){
+                highp vec2 mapUV=(worldP.xz+vec2(800.,932.))/1600.;
+                c*=mix(1.,texture(groundLight,mapUV).r,.72*smoothstep(.002,.005,gl_FragCoord.w));
+              }
               if(kind==8){
                 vec3 N=normalize(cross(dFdx(worldP),dFdy(worldP)));
                 vec3 V=normalize(eye-worldP);
@@ -274,7 +298,7 @@ final class RealitySurface extends GLSurfaceView {
                 #version 300 es
                 precision mediump float;
                 uniform highp int kind;
-                uniform sampler2D forest, satellite, soil;
+                uniform sampler2D forest, satellite, soil, groundLight;
                 in highp vec3 tex;
                 in lowp vec4 tint;
                 in mediump vec3 weights;
@@ -299,7 +323,9 @@ final class RealitySurface extends GLSurfaceView {
                             vec2 border=vec2(650.,750.)-abs((tex.xy-.5)*16000.+vec2(0.,160.));
                             float local=smoothstep(0.,56.,min(border.x,border.y));
                             vec3 ground=texture(soil,tex.xy*246.).rgb*vec3(.84,1.06,.8);
-                            leaves=mix(leaves,mix(albedo,ground,.52),local);
+                            highp vec2 mapUV=((tex.xy-.5)*16000.+vec2(799.078,959.529))/1600.;
+                            float contact=mix(1.,texture(groundLight,mapUV).r,.72*smoothstep(.002,.005,gl_FragCoord.w));
+                            leaves=mix(leaves,mix(albedo,ground,.52),local)*contact;
                         }
                         fog=smoothstep(.18,2.3,.001/gl_FragCoord.w);
                     }else if(kind==12){
@@ -374,6 +400,38 @@ final class RealitySurface extends GLSurfaceView {
             int[] ok=new int[1];glGetShaderiv(s,GL_COMPILE_STATUS,ok,0);
             if(ok[0]==0)throw new IllegalStateException(glGetShaderInfoLog(s));return s;
         }
+        // Each GPU-compressed texture includes its complete mip pyramid.
+        // Keep the original JPEG path for devices without ASTC support.
+        boolean uploadBlocks(String filename){
+            try(DataInputStream in=open(filename.replace(".jpg",".astcmips"))){
+                if(in.readInt()!=0x41535431)throw new IOException("ASTC header");
+                int w=leInt(in),h=leInt(in),block=leInt(in);
+                if(w<1||h<1||w>4096||h>4096||(block!=4&&block!=5))throw new IOException("ASTC size");
+                int format=block==4?0x93b0:0x93b2; // GL_COMPRESSED_RGBA_ASTC_4x4/5x5_KHR
+                int size=16*((w+block-1)/block)*((h+block-1)/block);
+                ByteBuffer bytes=direct(size);
+                byte[] chunk=new byte[65536];
+                for(int level=0;;level++){
+                    size=16*((w+block-1)/block)*((h+block-1)/block);
+                    bytes.clear();
+                    while(bytes.position()<size){
+                        int count=Math.min(chunk.length,size-bytes.position());
+                        in.readFully(chunk,0,count);
+                        bytes.put(chunk,0,count);
+                    }
+                    bytes.flip();
+                    glCompressedTexImage2D(GL_TEXTURE_2D,level,format,w,h,0,size,bytes);
+                    int error=glGetError();
+                    if(error!=GL_NO_ERROR)throw new IOException("ASTC upload "+error);
+                    if(w==1&&h==1)break;
+                    w=Math.max(1,w/2);h=Math.max(1,h/2);
+                }
+                return true;
+            }catch(IOException failed){
+                Log.w("RealityGL","Using source image "+filename,failed);
+                return false;
+            }
+        }
         @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
             Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
             if(nativeSupported())hud.setup();
@@ -387,9 +445,13 @@ final class RealitySurface extends GLSurfaceView {
             glGenTextures(textures.length,textures,0);
             String[] files={"rock.jpg","ashlar.jpg","canopy.jpg","aerial_grass_rock.jpg","satellite.jpg"};
             String[] uniforms={"rock","stone","forest","grass",null};
+            boolean astc=glGetString(GL_EXTENSIONS).contains("GL_KHR_texture_compression_astc_ldr");
+            int compressed=0;
             for(int i=0;i<textures.length;i++){
                 glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,textures[i]);
-                try(InputStream in=getContext().getAssets().open("scene/"+files[i])){
+                boolean packed=astc && uploadBlocks(files[i]);
+                if(packed)compressed++;
+                else try(InputStream in=getContext().getAssets().open("scene/"+files[i])){
                     Bitmap b=BitmapFactory.decodeStream(in);
                     if(b==null)throw new IOException("Decode "+files[i]);
                     GLUtils.texImage2D(GL_TEXTURE_2D,0,b,0);b.recycle();
@@ -398,9 +460,13 @@ final class RealitySurface extends GLSurfaceView {
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
-                glGenerateMipmap(GL_TEXTURE_2D);
+                if(!packed)glGenerateMipmap(GL_TEXTURE_2D);
                 if(uniforms[i]!=null)glUniform1i(loc(uniforms[i]),i);
             }
+            Log.i("RealityGL","ASTC textures "+compressed+"/"+textures.length);
+            if(track==null)try(DataInputStream input=open("flight.bin")){
+                track=new FlightTrack(input);
+            }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
             try {loadSite();loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
             glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
             sunlight();
@@ -446,13 +512,35 @@ final class RealitySurface extends GLSurfaceView {
             glUniform1i(loc("shadows"),complete?1:0);
         }
         int loc(String s){return glGetUniformLocation(program,s);}
+        void loadGroundLight()throws IOException{
+            final int side=1536;
+            byte[] map=new byte[side*side];
+            try(DataInputStream in=open("ground.r8")){in.readFully(map);}
+            int[] id=new int[1];glGenTextures(1,id,0);
+            glActiveTexture(GL_TEXTURE8);glBindTexture(GL_TEXTURE_2D,id[0]);
+            ByteBuffer data=direct(map.length);data.put(map).flip();
+            glTexImage2D(GL_TEXTURE_2D,0,GL_R8,side,side,0,GL_RED,GL_UNSIGNED_BYTE,data);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+            glGenerateMipmap(GL_TEXTURE_2D);
+            glUseProgram(forestProgram);glUniform1i(glGetUniformLocation(forestProgram,"groundLight"),8);
+            glUseProgram(program);glUniform1i(loc("groundLight"),8);
+        }
+        // canopy.py emits an apex and three rings of seven vertices per tree.
+        // Distant crowns connect the apex directly to the widest ring while
+        // keeping the skirts, sharing all vertex storage with the near mesh.
+        int farIndices(int kind,int v,int n){
+            return kind==12 && v%22==0 && n==v/22*105 ? v/22*63 : 0;
+        }
         void loadSite()throws IOException{
+            loadGroundLight();
             int vertices=0, indices=0;
             try(DataInputStream in=open("terrain.bin")){
                 int count=leInt(in);
                 for(int i=0;i<count;i++){
-                    leInt(in);int v=leInt(in),n=leInt(in);
-                    vertices+=v;indices+=n;skip(in,16L+36L*v+4L*n);
+                    int kind=leInt(in),v=leInt(in),n=leInt(in);
+                    vertices+=v;indices+=n+farIndices(kind,v,n);skip(in,16L+36L*v+4L*n);
                 }
             }
             int[] ids=new int[2], va=new int[1];glGenVertexArrays(1,va,0);vao=va[0];glBindVertexArray(vao);
@@ -472,7 +560,21 @@ final class RealitySurface extends GLSurfaceView {
                     ByteBuffer ib=direct(p.count*4);
                     for(int j=0;j<p.count;j++)ib.putInt(leInt(in)+vo);
                     ib.flip();glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,io*4,p.count*4,ib);
-                    vo+=v;io+=p.count;parts.add(p);
+                    io+=p.count;
+                    p.farCount=farIndices(p.kind,v,p.count);
+                    if(p.farCount>0){
+                        p.farOffset=io*4;
+                        ByteBuffer far=direct(p.farCount*4);
+                        for(int base=vo;base<vo+v;base+=22)for(int j=0;j<7;j++){
+                            int a=base+8+j,b=base+8+(j+1)%7;
+                            far.putInt(base).putInt(b).putInt(a);
+                            far.putInt(a+7).putInt(b+7).putInt(a);
+                            far.putInt(b+7).putInt(b).putInt(a);
+                        }
+                        far.flip();glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,io*4,p.farCount*4,far);
+                        io+=p.farCount;
+                    }
+                    vo+=v;parts.add(p);
                 }
             }
             glBindVertexArray(0);
@@ -531,7 +633,10 @@ final class RealitySurface extends GLSurfaceView {
             long wait=due-entry;
             if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
             long now=System.nanoTime();
-            due=Math.max(now,due+33333333L);
+            // Keep a stable 30 Hz phase through normal jitter. After a long
+            // compositor stall, skip missed ticks instead of scheduling a burst.
+            long late=now-due;
+            due=(due==0 || late>=FRAME_NS)?now+FRAME_NS:Math.max(now+FRAME_NS/2,due+FRAME_NS);
             if(test!=null && test.replay())return;
             // Android can wait for a writable window buffer at the first
             // framebuffer operation. Sample motion after that wait.
@@ -541,12 +646,16 @@ final class RealitySurface extends GLSurfaceView {
             Packet latest=packet;
             if(latest!=null)batch=latest;
             long poseTime=System.nanoTime();
-            int last=batch.poses.length/13-1;
-            double frame=Math.min(last,(poseTime-batch.stamp)*1e-9*15);
-            int i=Math.min(last-1,(int)frame)*13;
-            float t=(float)frame-i/13;
-            float[] a=batch.poses;
-            for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
+            if(batch.poses==null){
+                track.sample(batch.time(poseTime),q);
+            }else{
+                int last=batch.poses.length/13-1;
+                double frame=Math.min(last,(poseTime-batch.stamp)*1e-9*15);
+                int i=Math.min(last-1,(int)frame)*13;
+                float t=(float)frame-i/13;
+                float[] a=batch.poses;
+                for(int j=0;j<13;j++)q[j]=a[i+j]+t*(a[i+j+13]-a[i+j]);
+            }
             float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
             float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
             Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,5000);
@@ -603,7 +712,9 @@ final class RealitySurface extends GLSurfaceView {
                     float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==12?175:p.kind==3?420:850);
                     if((p.kind!=7&&ax*ax+az*az>limit*limit)||!visible(p))continue;
                     if(current!=p.kind){current=p.kind;glUniform1i(forestKind,current);}
-                    glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
+                    float ay=p.y-ey;
+                    boolean distant=p.farCount>0 && ax*ax+ay*ay+az*az>(p.r+100)*(p.r+100);
+                    glDrawElements(GL_TRIANGLES,distant?p.farCount:p.count,GL_UNSIGNED_INT,distant?p.farOffset:p.offset);
                 }
             }
             glBindVertexArray(0);
