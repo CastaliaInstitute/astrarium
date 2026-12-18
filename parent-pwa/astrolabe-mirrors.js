@@ -111,7 +111,7 @@ function drawNavigation(ctx,state){
     }
   }
   const local=chart?.image.naturalWidth?chart:null
-  const scale=466/Math.max(Math.hypot(dx,dy)*2.32,local?local.width*.72:key?.startsWith('path')?1:.012)
+  const scale=466/Math.max(Math.hypot(dx,dy)*2.32,local?local.width*(key.startsWith('path') ? .18 : .72):key?.startsWith('path')?1:.012)
   const x=233-dx*scale/2,y=233-dy*scale/2
   const tx=466-x,ty=466-y
   const earth=picture('./sky/planets/earth-blue-marble.jpg')
@@ -145,9 +145,9 @@ function drawNavigation(ctx,state){
   ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(25,25);ctx.lineTo(0,16);ctx.lineTo(-25,25);ctx.closePath()
   ctx.fillStyle='#64ffff';ctx.fill();ctx.stroke();ctx.restore()
   ctx.textAlign='center';ctx.fillStyle='#051727ed';ctx.fillRect(0,0,466,92);ctx.fillRect(0,368,466,98)
-  ctx.fillStyle='#ffce86';ctx.font='bold 39px sans-serif'
+  ctx.fillStyle='#ffce86';ctx.font='bold 35px sans-serif'
   const title=t.name||t.title||'Destination'
-  ctx.fillText(title.length>17?title.slice(0,16)+'…':title,233,77,298)
+  ctx.fillText(title.length>17?title.slice(0,16)+'…':title,233,79,258)
   ctx.fillStyle='#e2ffff';ctx.font='bold 42px sans-serif'
   ctx.fillText(distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(distance<10000?1:0)+' km',233,411,248)
   ctx.restore()
