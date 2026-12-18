@@ -134,7 +134,12 @@ public class DisplayCheck extends Instrumentation {
     }
     private void probe(){
         web.evaluateJavascript("JSON.stringify([innerWidth,innerHeight,document.querySelector('#sceneDock')?.getBoundingClientRect().bottom,document.querySelector('#sceneState')?.textContent,document.querySelector('#renderStats')?.textContent])",
-            v->{state=v;Log.i(TAG,v);ready=v!=null&&v.contains("FPS")&&v.contains("Tour");});
+            v->{
+                String actual=surface.renderStats();
+                state=v+" native="+actual;
+                Log.i(TAG,state);
+                ready=v!=null && v.contains("Tour") && surface.nativeVisible() && actual.contains("FPS");
+            });
     }
     String evaluate(String script)throws Exception {
         java.util.concurrent.CompletableFuture<String> answer=new java.util.concurrent.CompletableFuture<>();
@@ -157,12 +162,21 @@ public class DisplayCheck extends Instrumentation {
                 web.getParent().requestTransparentRegion(web);
                 web.requestLayout();
             });
+            // Permit first-use text rasterization and shader compilation to
+            // finish before timing the steady-state flight. Startup is logged.
+            Thread.sleep(4000);
+            if(!surface.nativeVisible())throw new IOException("Native HUD exited before timing");
             FrameTiming timing=new FrameTiming(-1);
             if(profile)surface.probe=timing;
             if(sink!=null)sink.begin();
+            long moving=surface.motionCount();
             int start=frames.get();long t=System.nanoTime();
             Thread.sleep(30000);
-            result.putString("display",state+" frames/s="+(frames.get()-start)*1e9/(System.nanoTime()-t));
+            double interval=(System.nanoTime()-t)/1e9;
+            long moved=surface.motionCount()-moving;
+            result.putString("display",state+" frames/s="+(frames.get()-start)/interval+
+                    " moving="+moved+" moving/s="+moved/interval+" native="+surface.nativeVisible());
+            if(!surface.nativeVisible() || moved==0)throw new IOException("No sustained native motion");
             if(sink!=null)result.putString("unrecorded",sink.end());
             if(error!=null || frames.get()<=start)throw new IOException("Display output "+error);
             if(profile){

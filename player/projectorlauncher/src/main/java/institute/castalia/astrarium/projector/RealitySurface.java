@@ -31,6 +31,9 @@ final class RealitySurface extends GLSurfaceView {
     private final FlightHud hud=new FlightHud();
     private boolean nativeSupported(){return android.os.Build.VERSION.SDK_INT>=30;}
     boolean nativeVisible(){return front;}
+    String renderStats(){return stats;}
+    private volatile long movingFrames;
+    long motionCount(){return movingFrames;}
     private void revealControls(){
         instruments=null;
         if(front)post(()->{
@@ -625,7 +628,7 @@ final class RealitySurface extends GLSurfaceView {
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
             if(test!=null)test.afterDraw();
             draws++;
-            if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;oldX=ex;oldY=ey;oldZ=ez;}
+            if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;movingFrames++;oldX=ex;oldY=ey;oldZ=ez;}
 
             if(!ready){report=now;stats=width+"×"+height+" · GLES";draws=changed=0;ready=true;}
             if(now-report>=1_000_000_000L){
