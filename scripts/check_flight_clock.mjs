@@ -30,3 +30,25 @@ pass.distance=templeEnd-.01
 tick(.4)
 assert.equal(pass.distance,templeEnd)
 console.log('Door crossing, hold and sanctuary stop passed')
+if(process.argv[2]){
+  const data=fs.readFileSync(process.argv[2])
+  const n=data.readUInt32LE(8)
+  const time=i=>data.readFloatLE(12+i*60)
+  const distance=i=>-data.readFloatLE(16+i*60)
+  for(const cadence of [[.4],[.408,.437,.52,.398,1.21],[.077,.033,.25,.8]]){
+    let elapsed=0,k=0,i=0,peak=0
+    pass.distance=distance(0)
+    while(pass.distance<templeEnd-.22 && elapsed<time(n-1)){
+      const dt=cadence[k++%cadence.length]
+      elapsed+=dt
+      tick(dt)
+      while(i<n-2 && distance(i+1)<pass.distance)i++
+      const fraction=(pass.distance-distance(i))/(distance(i+1)-distance(i))
+      const at=time(i)+fraction*(time(i+1)-time(i))
+      peak=Math.max(peak,Math.abs(elapsed-at))
+    }
+    assert(pass.distance>=templeEnd-.22)
+    assert(peak<.003,'Clock drift '+peak)
+    console.log('Peak clock drift in seconds',peak)
+  }
+}

@@ -1566,32 +1566,46 @@ async function start() {
       leaveCastillo();
       return;
     }
-    if (pass.distance < 0) {
-      // The approach uses route seconds. Carry unused wall time into
-      // the passage, which uses metres, without resetting the GLES clock.
-      while(!pass.held && dt>0 && pass.distance<0){
-        const rate=approachPath.rate(-pass.distance);
-        const step=Math.min(dt,glVisible?1/60:1/15);
-        if(-pass.distance<=rate*step){
-          dt+=pass.distance/rate;
-          pass.distance=0;
-        }else{
-          pass.distance+=step*rate;
-          dt-=step;
+    if(glVisible && !pass.section && pass.distance<templeEnd){
+      // Match the packed 60 Hz route. Evaluate a partial step for the HUD
+      // without using it as the origin of the next integration step.
+      if(!pass.held){
+        let d=pass.distance, left=dt;
+        if(pass.clock && pass.clock.shown===d){
+          d=pass.clock.base;
+          left+=pass.clock.fraction;
         }
+        while(left>=1/60 && d<templeEnd){
+          if(d<0){
+            const rate=approachPath.rate(-d);
+            const step=Math.min(1/60,-d/rate);
+            d=step<1/60 ? 0 : d+rate/60;
+            left-=step;
+          }else{
+            d=Math.min(templeEnd,d+castilloSpeed(d)/60);
+            left-=1/60;
+          }
+        }
+        // A seek can land less than one tick before the change of units.
+        if(d<0 && -d<=left*approachPath.rate(-d)){
+          left+=d/approachPath.rate(-d);
+          d=0;
+        }
+        pass.distance=d<0 ? d+left*approachPath.rate(-d)
+                          : Math.min(templeEnd,d+left*castilloSpeed(d));
+        pass.clock={base:d,fraction:left,shown:pass.distance};
       }
-    }
-    if(pass.distance>=0){
-      if (pass.section) {
-        if (!pass.held) pass.section = Math.max(0, pass.section - dt);
-        if (!pass.section && pass.distance === templeEnd) pass.distance = lakeStart;
-      } else if (!pass.held) {
-        const stop = pass.destination ? Infinity : pass.distance >= lakeStart ? passageLength : templeEnd;
-        if(glVisible && pass.distance<templeEnd){
-          // Integrate delayed native HUD ticks without slowing the route.
-          for(let left=dt;left>0 && pass.distance<templeEnd;left-=1/60)
-            pass.distance=Math.min(templeEnd,pass.distance+castilloSpeed(pass.distance)*Math.min(left,1/60));
-        }else pass.distance = Math.min(stop, pass.distance + castilloSpeed(pass.distance) * Math.min(0.08, dt));
+    }else{
+      pass.clock=null;
+      if(pass.distance<0){
+        for(let left=dt;!pass.held && left>0 && pass.distance<0;left-=1/15)
+          pass.distance=Math.min(0,pass.distance+approachPath.rate(-pass.distance)*Math.min(left,1/15));
+      }else if(pass.section){
+        if(!pass.held)pass.section=Math.max(0,pass.section-dt);
+        if(!pass.section && pass.distance===templeEnd)pass.distance=lakeStart;
+      }else if(!pass.held){
+        const stop=pass.destination ? Infinity : pass.distance>=lakeStart ? passageLength : templeEnd;
+        pass.distance=Math.min(stop,pass.distance+castilloSpeed(pass.distance)*Math.min(.08,dt));
       }
     }
     if (pass.section) {
