@@ -15,7 +15,7 @@ const ctx={
   document:{addEventListener:(key,fn)=>handlers[key]=fn,querySelector:sel=>sel.startsWith('dialog')?(blocked?el:null):el,
     querySelectorAll:()=>[el],hidden:false},
   performance:{now:()=>clock},innerWidth:960,innerHeight:540,
-  nativeFlight:false,glVisible:true,insideCastillo:{distance:-90,destination:{}},graphicsPaused:false,
+  templeEnd:93,nativeFlight:false,glVisible:true,insideCastillo:{distance:-90,destination:{}},graphicsPaused:false,
   flightDrawer:drawer,navigationDrawer:drawer,scienceDrawer:drawer,displays:[drawer],
   renderer:{setAnimationLoop:fn=>webLoop=fn},renderStats:el,$:()=>el,
   glLayer:{hud:json=>{data.push(json);return !!json}},
@@ -53,7 +53,12 @@ tick()
 assert.equal(webLoop,ctx.frame)
 blocked=false
 native()
-ctx.insideCastillo.distance=0
+for(const distance of [0,48,89]){
+  ctx.insideCastillo.distance=distance
+  tick()
+  assert.ok(ctx.nativeFlight)
+}
+ctx.insideCastillo.distance=93
 tick()
 assert.equal(webLoop,ctx.frame)
 assert.equal(timers.size,0)

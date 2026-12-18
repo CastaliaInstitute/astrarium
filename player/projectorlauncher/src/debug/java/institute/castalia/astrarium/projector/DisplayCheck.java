@@ -30,9 +30,10 @@ public class DisplayCheck extends Instrumentation {
 
     private volatile String state;
     private boolean control,unrecorded,profile,swapTrials,hint,handoff;
-    private boolean flightWindow,buffers;
+    private boolean flightWindow,buffers,temple;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        temple=args!=null && "true".equals(args.getString("temple"));
         buffers=args!=null && "true".equals(args.getString("buffers"));
         swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
         hint=args!=null && "true".equals(args.getString("hint"));
@@ -167,6 +168,11 @@ public class DisplayCheck extends Instrumentation {
             // finish before timing the steady-state flight. Startup is logged.
             Thread.sleep(4000);
             if(!surface.nativeVisible())throw new IOException("Native HUD exited before timing");
+            if(temple){
+                String selected=evaluate("(()=>{const m=document.getElementById('xib-site');m.value='178';m.onchange();return m.value})()");
+                if(!"\"178\"".equals(selected))throw new IOException("Temple route unavailable "+selected);
+                result.putString("route","El Castillo passage");
+            }
             FrameTiming timing=new FrameTiming(-1);
             if(profile)surface.probe=timing;
             if(sink!=null)sink.begin();
@@ -175,7 +181,7 @@ public class DisplayCheck extends Instrumentation {
             long lastMotion=moving, lastTime=t;
             double minimum=Double.POSITIVE_INFINITY;
             StringBuilder windows=new StringBuilder();
-            for(int i=0;i<6;i++){
+            for(int i=0;i<(temple?12:6);i++){
                 Thread.sleep(5000);
                 long current=surface.motionCount(), now=System.nanoTime();
                 double rate=(current-lastMotion)*1e9/(now-lastTime);

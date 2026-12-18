@@ -26,13 +26,14 @@ final class FlightTrack {
                 (data[i]<=data[i-STRIDE] || data[i+1]>=data[i+1-STRIDE]))
                 throw new IOException("Unordered flight table");
         }
-        if(data[0]!=0||data[end+1]!=0)throw new IOException("Incomplete flight table");
+        if(data[0]!=0||data[end+1]>=0)throw new IOException("Incomplete flight table");
     }
     float duration(){return data[end];}
     float startRemaining(){return data[1];}
+    float endRemaining(){return data[end+1];}
     double timeAt(double remaining){
         if(remaining>=data[1])return 0;
-        if(remaining<=0)return duration();
+        if(remaining<=endRemaining())return duration();
         int lo=0,hi=end/STRIDE;
         while(hi-lo>1){
             int mid=(lo+hi)>>>1;

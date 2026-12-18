@@ -69,7 +69,7 @@ final class RealitySurface extends GLSurfaceView {
         }
         @JavascriptInterface public String seek(double remaining,boolean held){
             FlightTrack current=track;
-            if(current==null || !Double.isFinite(remaining) || remaining<0 || remaining>current.startRemaining())return null;
+            if(current==null || !Double.isFinite(remaining) || remaining<current.endRemaining()-.00001 || remaining>current.startRemaining())return null;
             double offset=current.timeAt(remaining);
             Packet old=packet;
             // Keep the rendering clock continuous across delayed web callbacks.
@@ -174,6 +174,9 @@ final class RealitySurface extends GLSurfaceView {
                 vec3 a=abs(n);
                 uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)*.317;
                 rgb=vec3(1.15,1.1,.96)*sun;
+              }else if(kind==13){
+                uv=vec2(p.x+p.z*.43,p.y+p.z*.51)*1.8;
+                rgb=color*(.65+.45*max(0.,dot(n,normalize(eye-p))));
               }else if(kind==9)rgb=vec3(.81,.74,.60);
               else if(kind==4)rgb=vec3(.065,.37,.34);
               else if(kind==8){
@@ -239,10 +242,18 @@ final class RealitySurface extends GLSurfaceView {
               else if(kind==10 && worldP.y < -1.55)c*=texture(rock,uv*.6).rgb;
               else if(kind==10)c*=mix(texture(stone,uv).rgb,texture(rock,uv*1.73).rgb,.51);
               else if(kind==2)c*=texture(stone,uv).rgb;
+              else if(kind==13)c*=.83+.36*texture(rock,uv).rgb;
               if(shadows && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
                 c*=mix(vec3(.64,.71,.8),vec3(1.),lit);
+              }
+              if(kind==2 || kind==13){
+                // Lamp falloff as the chase camera enters the enclosed passage.
+                highp vec3 delta=worldP-eye;
+                float chamber=1.-smoothstep(26.,32.,length(eye.xz));
+                vec3 lamp=vec3(1.12,1.01,.89)*(.42+1.68/(1.+.18*dot(delta,delta)));
+                c*=mix(vec3(1.),lamp,chamber);
               }
               if(kind==1 || kind==9){
                 highp vec2 mapUV=(worldP.xz+vec2(800.,932.))/1600.;
@@ -658,7 +669,13 @@ final class RealitySurface extends GLSurfaceView {
             }
             float sx=q[0],sy=q[1],sz=q[2],ex=q[3],ey=q[4],ez=q[5],tx=q[6],ty=q[7],tz=q[8];
             float dx=q[9],dy=q[10],dz=q[11],scale=q[12];
-            Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,5000);
+            // Camera in survey coordinates of the north stair. Only discard
+            // the plaza once the eye has cleared the entrance lintel.
+            float along=.406737f*ex-.913545f*ez, across=-.913545f*ex-.406737f*ez;
+            boolean enclosed=along>0 && along<27 && ey>0 && ey<20 &&
+                (Math.abs(across)<.9f || (along>22 && across>0 && across<6.6f)) &&
+                (batch.poses==null ? batch.time(poseTime)>track.timeAt(0) : !isAttachedToWindow());
+            Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,enclosed?36:5000);
             float fx=tx-ex,fy=ty-ey,fz=tz-ez;
             float fl=(float)Math.sqrt(fx*fx+fy*fy+fz*fz);
             fx/=fl;fy/=fl;fz/=fl;
@@ -697,12 +714,13 @@ final class RealitySurface extends GLSurfaceView {
             for(Part p:parts){
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
                 if(insideShaft && p.kind!=10)continue;
-                float ax=p.x-ex,az=p.z-ez,limit=p.r+850;
+                if(enclosed && p.kind!=2 && p.kind!=13)continue;
+                float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==13?12:850);
                 if(ax*ax+az*az>limit*limit||!visible(p))continue;
                 glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
             }
             if(test!=null)test.mark(2);
-            if(!insideShaft){
+            if(!insideShaft && !enclosed){
                 glUseProgram(forestProgram);
                 glUniformMatrix4fv(forestVP,1,false,vp,0);
                 glUniform3f(forestEye,ex,ey,ez);
@@ -721,7 +739,7 @@ final class RealitySurface extends GLSurfaceView {
             if(test!=null)test.mark(3);
             // Draw at far depth after opaque geometry. Skip the pass entirely
             // when the upper edge of the camera is pointed into the ground.
-            if(!insideShaft && fy+uy/proj[5]>-.05f){
+            if(!insideShaft && !enclosed && fy+uy/proj[5]>-.05f){
                 glUseProgram(skyProgram);
                 glUniformMatrix4fv(skyView,1,false,view,0);
                 glUniform2f(skyExtent,1f/proj[0],1f/proj[5]);

@@ -1502,6 +1502,7 @@ async function start() {
     pass.submerged = false;
     setFae("");
     pendingFae = null;
+    if(nativeFlight)last=performance.now();
     pass.distance = stops[siteMenu.value] ?? (offset > 0 ? lakeStart + 2 : offset);
     pass.held = false;
     $("xib-hold").textContent = "Hold";
@@ -1570,7 +1571,11 @@ async function start() {
       if (!pass.section && pass.distance === templeEnd) pass.distance = lakeStart;
     } else if (!pass.held) {
       const stop = pass.destination ? Infinity : pass.distance >= lakeStart ? passageLength : templeEnd;
-      pass.distance = Math.min(stop, pass.distance + castilloSpeed(pass.distance) * Math.min(0.08, dt));
+      if(glVisible && pass.distance<templeEnd){
+        // Integrate delayed native HUD ticks without slowing the route.
+        for(let left=dt;left>0 && pass.distance<templeEnd;left-=1/60)
+          pass.distance=Math.min(templeEnd,pass.distance+castilloSpeed(pass.distance)*Math.min(left,1/60));
+      }else pass.distance = Math.min(stop, pass.distance + castilloSpeed(pass.distance) * Math.min(0.08, dt));
     }
     if (pass.section) {
       setFae("");
@@ -1592,11 +1597,11 @@ async function start() {
     pass.scan = pass.distance > templeEnd && pass.distance < lakeStart;
     pass.submerged = !!xibalba && underground && pos.y < -12.45 && eye.y < -12.22;
     pass.under = underground ? THREE.MathUtils.smoothstep(-eye.y, 11.95, 12.7) : 0;
-    if(glVisible && nativeFlight && pass.destination && pass.distance<-.6){
+    if(glVisible && nativeFlight && pass.destination && pass.distance<templeEnd-.22){
       nativeState={
         heading: Math.round(wrap(yaw+northStair+Math.PI/2,2*Math.PI)*180/Math.PI)%360,
         height: Math.round(Math.abs(pos.y))+" m",
-        speed: String(Math.round((pass.held?0:approachSpeed)*3.6)),
+        speed: String(Math.round((pass.held?0:pass.distance<0?approachSpeed:castilloSpeed(pass.distance))*3.6)),
         mode: pass.held?"Holding":"Guided flight",
         route: phase, level: pos.y<0?"Below plaza":"Above plaza"
       };
@@ -1621,7 +1626,7 @@ async function start() {
       $("xib-hold").hidden = false;
       $("xib-advance").textContent = pass.submerged ? "Enter Xibalba" : underground ? "Dive" : pass.distance < 0 ? "Skip approach" : pass.distance < templeEnd - 1.55 ? "Red Jaguar" : "Skip to cenote";
     }
-    if(glVisible && pass.distance<-.6 && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open){
+    if(glVisible && pass.distance<templeEnd-.22 && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open){
       if($('landmarkViewName').textContent!==phase)$('landmarkViewName').textContent=phase
       const label=pass.held?'Resume':'Hold'
       if(enterCastillo.textContent!==label)enterCastillo.textContent=label
@@ -4216,6 +4221,11 @@ async function start() {
   function drawProjector(pass) {
     if (!glLayer) return false;
     const enabled = pass && pass.distance < 0 && !pass.section && !pass.scan && !projectionMode;
+    if(pass && pass.distance>=0 && pass.distance<templeEnd-.22 &&
+        !pass.section && !pass.scan && !projectionMode && typeof glLayer.seek==="function"){
+      const status=glLayer.seek(-pass.distance,!!pass.held)
+      if(status!=null){glSent=true;return syncProjector(status)}
+    }
     if (!enabled && !glSent) return false;
     if(enabled && typeof glLayer.seek==="function"){
       const status=glLayer.seek(-pass.distance,!!pass.held)
@@ -4312,7 +4322,7 @@ async function start() {
   }
   function submitHud(){
     if(!hasNativeHud || performance.now()<controlUntil || !glVisible || !insideCastillo ||
-        !insideCastillo.destination || insideCastillo.distance>=-.6 || insideCastillo.section ||
+        !insideCastillo.destination || insideCastillo.distance>=templeEnd-.22 || insideCastillo.section ||
         document.hidden || innerWidth<720 || innerWidth/innerHeight<1.5 ||
         document.querySelector('dialog[open],.ship-display[open],#pilotBar.expanded,.astrolabeMirror[data-source="usb"]'))return false;
     if(nativeState && hudLayout)return glLayer.hud(JSON.stringify({...hudLayout,...nativeState}));
@@ -4347,7 +4357,7 @@ async function start() {
     if(!nativeFlight)return;
     try{
       const now=performance.now();
-      if(!insideCastillo || insideCastillo.distance>=-.6 || insideCastillo.section ||
+      if(!insideCastillo || insideCastillo.distance>=templeEnd-.22 || insideCastillo.section ||
           displays.some(el=>el.open)||graphicsPaused){stopNativeHud();return;}
       const dt=clamp((now-last)/1000,0,(poseCount-1)/15);
       last=now;
@@ -4364,7 +4374,7 @@ async function start() {
       return;
     }
     if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < 0 && !insideCastillo.section && now - last < 250) return;
-    if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < -0.6 && !insideCastillo.section && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open) {
+    if (glVisible && (insideCastillo == null ? void 0 : insideCastillo.distance) < templeEnd-.22 && !insideCastillo.section && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open) {
       const step = clamp((now - last) / 1e3, 0, (poseCount-1)/15);
       last = now;
       drawCastillo(step);

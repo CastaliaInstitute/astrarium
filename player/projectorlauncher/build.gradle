@@ -9,8 +9,8 @@ android {
         applicationId 'institute.castalia.astrarium.projector'
         minSdk 24
         targetSdk 34
-        versionCode 21
-        versionName '1.0.20'
+        versionCode 22
+        versionName '1.0.21'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -56,7 +56,7 @@ def cameraAssets=layout.buildDirectory.dir('cameraAssets')
 tasks.register('sampleRealityFlight', Exec) {
     workingDir rootProject.file('..')
     inputs.files(rootProject.files('../scripts/pack_flight.mjs','../parent-pwa/xibalba/grounds.js',
-        '../parent-pwa/castillo-path.js','../parent-pwa/vendor/three.module.js','../parent-pwa/vendor/three.core.js'))
+        '../parent-pwa/castillo-path.js','../parent-pwa/nautilus-engine.js','../parent-pwa/vendor/three.module.js','../parent-pwa/vendor/three.core.js'))
     def file=cameraAssets.get().file('scene/flight.bin').asFile
     outputs.file(file)
     doFirst { file.parentFile.mkdirs() }

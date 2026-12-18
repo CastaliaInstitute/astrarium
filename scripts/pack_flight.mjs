@@ -5,14 +5,20 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 globalThis.matchMedia=()=>({matches:false})
 const {siteApproach,arrivalSeconds}=await import('../parent-pwa/xibalba/grounds.js')
-const {castilloPose}=await import('../parent-pwa/castillo-path.js')
+const {castilloPose,castilloSpeed,templeEnd}=await import('../parent-pwa/castillo-path.js')
 const angle=Math.PI-24*Math.PI/180,up=new T.Vector3(0,1,0)
 const path=siteApproach(angle,castilloPose(0))
 const hz=60
 function sample(remaining){
-  const p=path.pose(remaining),h=Math.max(.004,Math.cos(p.pitch))
+  const p=remaining>0?path.pose(remaining):castilloPose(-remaining),h=Math.max(.004,Math.cos(p.pitch))
   const dir=new T.Vector3(h*Math.cos(p.yaw),Math.sin(p.pitch),-h*Math.sin(p.yaw))
-  return [remaining,...[p.pos,p.eye,p.target,dir].flatMap(v=>v.applyAxisAngle(up,angle).toArray()),1-.74*p.shaft]
+  // The two curves meet at the same eye and target but have different
+  // one-sided hull tangents. Ease onto the entrance tangent before arrival.
+  if(remaining>0 && remaining<.5){
+    const {yaw,pitch}=castilloPose(0),c=Math.cos(pitch)
+    dir.lerp(new T.Vector3(c*Math.cos(yaw),Math.sin(pitch),-c*Math.sin(yaw)),1-T.MathUtils.smoothstep(remaining,0,.5)).normalize()
+  }
+  return [remaining,...[p.pos,p.eye,p.target,dir].flatMap(v=>v.applyAxisAngle(up,angle).toArray()),remaining>0?1-.74*p.shaft:1-.37*(1-T.MathUtils.smoothstep(Math.abs(remaining+templeEnd-2.25),2.5,3.85))]
 }
 const rows=[]
 let peak=0
@@ -37,7 +43,15 @@ for(let remaining=arrivalSeconds;remaining>0;){
   segment(elapsed,current,elapsed+1/hz,sample(remaining))
   elapsed+=1/hz
 }
-rows.push([elapsed,...sample(0)])
+// After arrival, the signed seek key is minus the distance inside El Castillo.
+for(let d=0;d<templeEnd;){
+  const speed=castilloSpeed(d),next=Math.min(templeEnd,d+speed/hz)
+  const end=elapsed+(next-d)/speed
+  segment(elapsed,sample(-d),end,sample(-next))
+  elapsed=end
+  d=next
+}
+rows.push([elapsed,...sample(-templeEnd)])
 const binary=Buffer.alloc(12+rows.length*60)
 binary.write('RV01')
 binary.writeUInt32LE(hz,4)
@@ -57,5 +71,7 @@ if(process.argv[2])fs.writeFileSync(process.argv[2],binary)
 if(process.argv[3]){
   const reference=[]
   for(let i=0;i<=arrivalSeconds*100;i++)reference.push(sample(arrivalSeconds-i/100).join(','))
+  for(let d=.01;d<templeEnd;d+=.01)reference.push(sample(-d).join(','))
+  reference.push(sample(-templeEnd).join(','))
   fs.writeFileSync(process.argv[3],reference.join('\n'))
 }

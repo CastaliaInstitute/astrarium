@@ -10,7 +10,7 @@ public class CheckFlightTrack {
             track=new FlightTrack(source);
         }
         if(Math.abs(track.startRemaining()-178)>.001 || track.timeAt(178)!=0 ||
-            track.timeAt(0)!=track.duration())throw new AssertionError("Bad endpoints");
+            track.timeAt(0)>=track.duration() || track.timeAt(track.endRemaining())!=track.duration())throw new AssertionError("Bad endpoints");
         float[] q=new float[13];
         double peak=0,prev=-1;
         for(String row:Files.readAllLines(Path.of(args[1]))){

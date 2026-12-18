@@ -23,7 +23,7 @@ for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/sr
   }}
   if(count>=91)layer.poseCount=()=>count
   const draw=vm.runInNewContext(body+'\ndrawProjector',{
-   window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
+   templeEnd:93,window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
    passageUp:new T.Vector3(0,1,0),northStair,approachPath:path,
    performance:{now:()=>now},document:{documentElement:{style:{}}},canvas:{style:{}},
    renderStats:{},drawn:0,sampleStart:0
@@ -64,15 +64,18 @@ for(const filename of ['parent-pwa/saucer-world.js','player/projectorlauncher/sr
     submit:csv=>{calls.push(csv?csv.split(',').length:0);return csv?'30 FPS':''}
   }
   const draw=vm.runInNewContext(file.slice(file.indexOf('  const glLayer'),file.indexOf('  const renderStats'))+'\ndrawProjector',{
-    window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
+    templeEnd:93,window:{NautilusGL:layer},V:(...a)=>new T.Vector3(...a),projectionMode:false,
     passageUp:new T.Vector3(0,1,0),northStair,approachPath:path,performance:{now:()=>1},
     document:{documentElement:{style:{}}},canvas:{style:{}},renderStats:{},drawn:0,sampleStart:0
   })
   for(const held of [false,true,false])draw({distance:-70,held})
   draw({distance:-45,held:false})
+  draw({distance:48,held:true})
+  draw({distance:91,held:false})
+  draw({distance:93,held:false})
   draw(null)
   enabled=false
   draw({distance:-25,held:false})
-  assert.deepEqual(calls,[[70,false],[70,true],[70,false],[45,false],0,[25,false],151*13])
+  assert.deepEqual(calls,[[70,false],[70,true],[70,false],[45,false],[-48,true],[-91,false],0,[25,false],151*13])
   console.log('Native route clock, hold, seek, exit and fallback passed')
 }

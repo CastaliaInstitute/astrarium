@@ -9,8 +9,8 @@ import static android.opengl.EGL14.*;
 import static android.opengl.GLES30.*;
 
 public class SurfaceCheck extends Instrumentation {
-    private boolean scan;
-    public void onCreate(Bundle args){scan=args!=null && "true".equals(args.getString("scan"));start();}
+    private boolean scan,temple;
+    public void onCreate(Bundle args){temple=args!=null && "true".equals(args.getString("temple"));scan=args!=null && "true".equals(args.getString("scan"));start();}
     public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -24,6 +24,12 @@ public class SurfaceCheck extends Instrumentation {
             if(!eglMakeCurrent(d,surf,surf,c))throw new IOException("EGL "+eglGetError());
             RealitySurface surface=new RealitySurface(getTargetContext(),true);
             BufferedReader lines=new BufferedReader(new InputStreamReader(getContext().getAssets().open("poses.txt")));
+            FlightTrack track=null;
+            if(temple)try(InputStream input=getContext().getAssets().open("scene/flight.bin")){
+                track=new FlightTrack(input);
+            }
+            double[] stops={0,35,45,48,50,53,56,59,63,68,74,80,85,89.66,92.46,93};
+            double arrival=temple?track.timeAt(0):0;
             int[] fb=new int[1], rb=new int[1];
             ByteBuffer pixels=ByteBuffer.allocateDirect(64*36*4);
             PrintWriter samples=null;
@@ -38,11 +44,15 @@ public class SurfaceCheck extends Instrumentation {
                 if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw new IOException("Luma framebuffer");
                 glBindFramebuffer(GL_FRAMEBUFFER,0);
             }
-            int i=0;String line;long begin=0;
-            while((line=lines.readLine())!=null){
+            int i=0;String line=null;long begin=0;
+            while(temple?arrival+(i-16)/30.0<track.duration():(line=lines.readLine())!=null){
                 if(i==16)begin=System.nanoTime();
-                String[] a=line.split(",");float[] data=new float[13];
-                for(int j=0;j<13;j++)data[j]=Float.parseFloat(a[j]);
+                float[] data=new float[13];
+                if(temple)track.sample(i<16?track.timeAt(-stops[i]):arrival+(i-16)/30.0,data);
+                else{
+                    String[] a=line.split(",");
+                    for(int j=0;j<13;j++)data[j]=Float.parseFloat(a[j]);
+                }
                 surface.testPose(data);
                 glFlush();
                 if(glGetError()!=0)throw new IOException("GLES frame "+i);
@@ -64,7 +74,7 @@ public class SurfaceCheck extends Instrumentation {
                     b.copyPixelsFromBuffer(buf);
                     android.graphics.Matrix m=new android.graphics.Matrix();m.setScale(.5f,-.5f);
                     Bitmap img=Bitmap.createBitmap(b,0,0,1920,1080,m,true);
-                    try(OutputStream out=getTargetContext().openFileOutput("frame"+i+".jpg",0)){img.compress(Bitmap.CompressFormat.JPEG,91,out);}
+                    try(OutputStream out=getTargetContext().openFileOutput((temple?"temple":"frame")+i+".jpg",0)){img.compress(Bitmap.CompressFormat.JPEG,91,out);}
                     img.recycle();b.recycle();
                 }
                 i++;
