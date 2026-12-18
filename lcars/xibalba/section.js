@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js'
-import {stoneMaterial,poolSurface} from './surfaces.js?v=masonry2'
+import {stoneMaterial,poolSurface} from './surfaces.js?v=pbr3'
 
 // Interpretive cross-section, in metres. The construction phases are separated
 // slightly in depth so each buried stair and sanctuary can be seen from above.

@@ -43,7 +43,67 @@ export function canopy(outer=false){
   `)
 }
 
+// Photographic PBR masonry. The maps are CC0 Poly Haven Sandstone Blocks 05. World-space projection keeps courses continuous across
+// the many separate meshes of the archaeological site.
+function masonryMap(name,linear=false){
+  const map=texture(name)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  if(linear)map.colorSpace=T.NoColorSpace
+  return map
+}
+function masonry(tint){
+  const maps={
+    wallColor:masonryMap('maya-ashlar-diffuse'),
+    wallHeight:masonryMap('maya-ashlar-displacement',true),
+    wallRough:masonryMap('maya-ashlar-rough',true)
+  }
+  const mat=projected(new T.MeshStandardMaterial({
+    color:new T.Color(tint).lerp(new T.Color(0xffffff),.65),roughness:.9,metalness:0,side:T.DoubleSide
+  }),'chichen-pbr-masonry-1',maps,`
+    vec3 n=normalize(cross(dFdx(worldP),dFdy(worldP)));
+    vec3 weights=pow(abs(n),vec3(8.));
+    weights/=max(.0001,weights.x+weights.y+weights.z);
+    vec3 p=worldP/3.15;
+    vec2 ux=p.zy, uz=p.xy, uy=worldP.xz/3.15;
+    vec3 wall=texture2D(wallColor,ux).rgb*weights.x+texture2D(wallColor,uz).rgb*weights.z;
+    float wh=texture2D(wallHeight,ux).r*weights.x+texture2D(wallHeight,uz).r*weights.z;
+    float wr=texture2D(wallRough,ux).r*weights.x+texture2D(wallRough,uz).r*weights.z;
+    vec3 paving=texture2D(wallColor,uy).rgb;
+    float ph=texture2D(wallHeight,uy).r;
+    float pr=texture2D(wallRough,uy).r;
+    float horizontal=weights.y;
+    vec3 albedo=mix(wall,paving,horizontal);
+    // Broad patches of bleaching and damp at the foot of each structure.
+    float macro=texture2D(wallColor,worldP.xz*.027+worldP.y*.013).g;
+    float damp=(1.-smoothstep(.05,1.7,worldP.y))*(.45+.55*macro);
+    albedo*=mix(vec3(1.22,1.17,1.07),vec3(.72,.83,.68),damp*.55);
+    albedo*=.9+macro*.5;
+    diffuseColor.rgb*=albedo;
+    float masonryHeight=mix(wh,ph,horizontal)*.048;
+    float masonryRough=mix(wr,pr,horizontal);
+  `)
+  const compile=mat.onBeforeCompile
+  mat.onBeforeCompile=shader=>{
+    compile(shader)
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        roughnessFactor=clamp(masonryRough,.62,1.);
+      `)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
+        vec3 r1=cross(sy,normal), r2=cross(normal,sx);
+        float det=dot(sx,r1);
+        vec3 gradient=sign(det)*(dFdx(masonryHeight)*r1+dFdy(masonryHeight)*r2);
+        normal=normalize(abs(det)*normal-gradient);
+      `)
+  }
+  return mat
+}
+
 export function stoneMaterial(kind='rock',tint=0xffffff){
+  if(kind==='block')return masonry(tint)
   const m=new T.MeshStandardMaterial({color:tint,roughness:.84,flatShading:true,side:T.DoubleSide})
   const block=kind==='block', dark=kind==='basalt'
   const material=projected(m,'rock-'+kind,{stoneTex:texture(block?'mossy_sandstone':'rock_face_03')},`

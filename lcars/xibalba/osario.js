@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js'
-import {stoneMaterial} from './surfaces.js?v=masonry2'
+import {stoneMaterial} from './surfaces.js?v=pbr3'
 
 // Survey-frame centre of OSM way 49475777. The modeled shaft and chamber
 // belong exclusively to El Osario, 280 m southwest of El Castillo.

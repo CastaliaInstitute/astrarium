@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js'
-import {stoneMaterial} from './surfaces.js?v=masonry2'
+import {stoneMaterial} from './surfaces.js?v=pbr3'
 
 // Sculptural studies after the supplied photographs. Retain the survey-frame
 // pedestals and sculpture envelopes so the chamber flight clears both pieces.

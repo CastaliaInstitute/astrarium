@@ -1,6 +1,6 @@
 import {addOsario,osarioX,osarioZ} from './osario.js?v=journey1'
 import {satelliteLayers,drape} from './satellite.js?v=hy83'
-import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=masonry2'
+import {canopy,groundShade,soil,stoneMaterial,poolSurface,outlyingTerrain} from './surfaces.js?v=pbr3'
 import * as T from '../vendor/three.module.js'
 import {GLTFLoader} from '../vendor/GLTFLoader.js'
 
@@ -25,7 +25,15 @@ export async function loadGrounds(){
   const trees=drape(canopy(),'siteP.xz','.94')
   const grass=drape(soil(shade),'siteP.xz','.97')
   const paths=drape(soil(shade,true),'siteP.xz','.96')
-  const walls=stoneMaterial('block'),cliffs=stoneMaterial()
+  // The exposed limestone varies slightly between buildings. Keep each
+  // building's tone stable across its meshes.
+  const walls=[0xffffff,0xf0e6d2,0xdce0d3,0xe9dac4].map(tint=>stoneMaterial('block',tint))
+  const cliffs=stoneMaterial()
+  const wallFor=name=>{
+    let hash=0
+    for(const c of name)hash=(Math.imul(hash,31)+c.charCodeAt(0))|0
+    return walls[(hash>>>0)%walls.length]
+  }
   const rim=drape(stoneMaterial(),'siteP.xz','.57')
   scene.traverse(m=>{
     if(!m.isMesh)return
@@ -39,7 +47,7 @@ export async function loadGrounds(){
     else if(/forest|canopy|understory|scrub/i.test(name))m.material=trees
     else if(/ground|clearing/i.test(name))m.material=grass
     else if(/paths/i.test(name))m.material=paths
-    else m.material=/limestone/i.test(name)?rim:walls
+    else m.material=/limestone/i.test(name)?rim:wallFor(name)
   })
   addOsario(scene)
   outerGrounds(scene)
