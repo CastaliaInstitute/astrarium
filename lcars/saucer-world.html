@@ -810,6 +810,14 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
    <button id="cityWalk" title="Drag to look. Use WASD or the arrows to walk.">Walk</button>
    <button data-step="left" aria-label="Step left">←</button><button data-step="ahead" aria-label="Walk forward">↑</button>
    <button data-step="reverse" aria-label="Walk backward">↓</button><button data-step="right" aria-label="Step right">→</button>
+   <select id="cityWeather" aria-label="Atlantis weather" title="Simulated weather">
+     <option value="cycle">Weather · Auto</option>
+     <option value="clear">Clear skies</option>
+     <option value="mist">Sea mist</option>
+     <option value="rain">Rain</option>
+     <option value="squall">Squall</option>
+     <option value="">Earth settings</option>
+   </select>
    <button id="cityCouncil">Council</button>
    <button id="cityDepth">Depth chart</button>
    <button id="citySwim">Swim</button>
@@ -874,5 +882,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=pbr5"></script>
+<script type="module" src="./saucer-world.js?v=atlweather1"></script>
 </body></html>

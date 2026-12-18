@@ -1,3 +1,4 @@
+import {dressMasonry} from './atlas-masonry.js'
 import * as T from '../../vendor/three.module.js'
 
 export const rings=[[112,36,23],[196,66,15],[285,96,8]]
@@ -34,6 +35,7 @@ export function streetHeight(x,z){
 export function addStreets(put,box,drum,bead,stone,basalt,brass,light){
   const mat=color=>new T.MeshStandardMaterial({color,roughness:.82})
   const timber=mat(0x83432e), ivory=mat(0xfff3cf), leaf=mat(0x337b58)
+  dressMasonry(ivory,'carved')
   const shade=mat(0x123e4c), paving=mat(0xc99868)
   const banners=[0xa74b38,0x186b79,0xd88637,0x417a66,0x495288,0xa14258].map(mat)
   const crown=new T.IcosahedronGeometry(1,1)

@@ -1,8 +1,9 @@
-import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
+import {islandWeather} from './atlantis-weather.js'
+import {restoreSculptures} from './xibalba/sculptures.js?v=masonry2'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
-import {createSection} from './xibalba/section.js?v=pbr3'
-import {weatherTemple} from './xibalba/surfaces.js?v=pbr3'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=pbr3'
+import {createSection} from './xibalba/section.js?v=masonry2'
+import {weatherTemple} from './xibalba/surfaces.js?v=masonry2'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=holtun1'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -38,7 +39,7 @@ import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, parsePilotSpeech, normalizeSpeech } from './saucer-voice.js?v=pilot1';
 import { landmarks } from './saucer-landmark-catalog.js?v=qin-repair2';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=atlweather1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
@@ -253,6 +254,11 @@ async function start() {
   const swim = createSwim(earth,cameraFloor,seaHeight,endSwim);
   const dimension = meteorDimension(switchMeteor);
   installHorizon()
+  const cityWeather=$('cityWeather')
+  const preset=route.get('weather')
+  if(preset==='live')cityWeather.value=''
+  else if(preset && [...cityWeather.options].some(option=>option.value===preset))cityWeather.value=preset
+  const updateIslandWeather=islandWeather(earth,cityWeather)
   const streets=cityWalk({
     go(a){
       setIslandScale(false)
@@ -267,7 +273,7 @@ async function start() {
     $('cityBar').hidden=!active
     if(!active)return
     const fae=dimension.fae
-    $('cityPlace').hidden=$('cityWalk').hidden=$('cityCouncil').hidden=!fae
+    cityWeather.hidden=$('cityPlace').hidden=$('cityWalk').hidden=$('cityCouncil').hidden=!fae
     if(!streets.active)$('cityPlace').value=islandOverview?'-2':'-1'
     $('cityWalk').hidden=!fae||streets.active
     for(const b of $('cityBar').querySelectorAll('[data-step]'))b.hidden=!streets.active
@@ -1653,7 +1659,7 @@ async function start() {
         if(!chichenGrounds&&interior)throw Error('Full site unavailable')
       }
       if(site.id==='el-castillo'&&chichenGrounds){
-        const {createXibalba}=await import('./xibalba/night.js?v=pbr3')
+        const {createXibalba}=await import('./xibalba/night.js?v=masonry2')
         xibalba = xibalba || createXibalba(model,chichenGrounds,()=>{
           endLandmarkInspection()
           dimension.select('reality')
@@ -4109,8 +4115,14 @@ async function start() {
       const cameraSubmerged = waterDepth > 0;
       const immersion = smooth(waterDepth, -.48, .65);
       const nearSurface = weatherEnabled.checked && !cameraSubmerged && medium !== 'water' && heightAboveTerrain < 3200;
+      const localAir=updateIslandWeather(dt,camera.position,
+        inspectedLandmark?.id==='atlantis' && dimension.fae && !cameraSubmerged,daylight,streets.active || orbit.radius<180)
       daylight.update(now, latitude / radians, longitude / radians, ship.position,
-        nearSurface ? atmosphere : {}, immersion);
+        localAir ?? (nearSurface ? atmosphere : {}), immersion);
+      if(localAir){
+        const density=Math.max(.000011,1/(localAir.visibility*.6))
+        earth.fog.density=streets.active?density:Math.min(density,.68/Math.max(1,orbit.radius))
+      }
       // The overview looks down from above most of the atmosphere.
       if (inspectedLandmark?.id === 'atlantis' && !dimension.fae && !islandOverview) {
         if(swim.active){
@@ -4121,7 +4133,7 @@ async function start() {
       }
       if (islandOverview) earth.fog.density = Math.min(earth.fog.density, .28 / camera.position.distanceTo(cameraAim));
       waterSky.value.copy(earth.background).lerp(waterHaze, .18);
-      weather.update(dt, camera.position, ship.position, nearSurface);
+      weather.update(dt, camera.position, ship.position, nearSurface && !localAir);
       const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
       const reefSurfaceVisible = atReef || (cameraSubmerged && reef?.group.visible);
       reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;
