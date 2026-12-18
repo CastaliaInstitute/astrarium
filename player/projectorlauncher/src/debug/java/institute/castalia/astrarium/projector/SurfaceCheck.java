@@ -9,7 +9,8 @@ import static android.opengl.EGL14.*;
 import static android.opengl.GLES30.*;
 
 public class SurfaceCheck extends Instrumentation {
-    public void onCreate(Bundle args){start();}
+    private boolean scan;
+    public void onCreate(Bundle args){scan=args!=null && "true".equals(args.getString("scan"));start();}
     public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -23,6 +24,20 @@ public class SurfaceCheck extends Instrumentation {
             if(!eglMakeCurrent(d,surf,surf,c))throw new IOException("EGL "+eglGetError());
             RealitySurface surface=new RealitySurface(getTargetContext(),true);
             BufferedReader lines=new BufferedReader(new InputStreamReader(getContext().getAssets().open("poses.txt")));
+            int[] fb=new int[1], rb=new int[1];
+            ByteBuffer pixels=ByteBuffer.allocateDirect(64*36*4);
+            PrintWriter samples=null;
+            if(scan){
+                samples=new PrintWriter(getTargetContext().openFileOutput("brightness.csv",0));
+                glGenFramebuffers(1,fb,0);
+                glBindFramebuffer(GL_FRAMEBUFFER,fb[0]);
+                glGenRenderbuffers(1,rb,0);
+                glBindRenderbuffer(GL_RENDERBUFFER,rb[0]);
+                glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,64,36);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,rb[0]);
+                if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw new IOException("Luma framebuffer");
+                glBindFramebuffer(GL_FRAMEBUFFER,0);
+            }
             int i=0;String line;long begin=0;
             while((line=lines.readLine())!=null){
                 if(i==16)begin=System.nanoTime();
@@ -31,7 +46,18 @@ public class SurfaceCheck extends Instrumentation {
                 surface.testPose(data);
                 glFlush();
                 if(glGetError()!=0)throw new IOException("GLES frame "+i);
-                if(i<16){
+                if(scan){
+                    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,fb[0]);
+                    glBlitFramebuffer(0,0,1920,1080,0,0,64,36,GL_COLOR_BUFFER_BIT,GL_NEAREST);
+                    glBindFramebuffer(GL_READ_FRAMEBUFFER,fb[0]);
+                    glReadPixels(0,0,64,36,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+                    glBindFramebuffer(GL_FRAMEBUFFER,0);
+                    if(glGetError()!=0)throw new IOException("Luma readback "+i);
+                    int sum=0;
+                    for(int j=0;j<pixels.capacity();j+=4)
+                        sum+=54*(pixels.get(j)&255)+183*(pixels.get(j+1)&255)+19*(pixels.get(j+2)&255);
+                    samples.println(i+","+sum/(256f*64*36));
+                }else if(i<16){
                     ByteBuffer buf=ByteBuffer.allocateDirect(1920*1080*4);
                     glReadPixels(0,0,1920,1080,GL_RGBA,GL_UNSIGNED_BYTE,buf);
                     Bitmap b=Bitmap.createBitmap(1920,1080,Bitmap.Config.ARGB_8888);
@@ -44,7 +70,10 @@ public class SurfaceCheck extends Instrumentation {
                 i++;
             }
             glFinish();
-            result.putString("report",(i-16)+" completed frames at "+(i-16)*1e9/(System.nanoTime()-begin)+" fps");
+            if(scan){
+                samples.close();
+                result.putString("scan",i+" frames sampled");
+            }else result.putString("report",(i-16)+" completed frames at "+(i-16)*1e9/(System.nanoTime()-begin)+" fps");
             finish(-1,result);
         }catch(Throwable e){result.putString("failure",android.util.Log.getStackTraceString(e));finish(0,result);}
     }

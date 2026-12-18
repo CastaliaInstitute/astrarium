@@ -117,7 +117,10 @@ final class RealitySurface extends GLSurfaceView {
                 vec3 a=abs(n);
                 uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)*.317;
                 rgb=vec3(1.15,1.1,.96)*sun;
-              }else if(kind==3)rgb=color*vec3(1.12,1.06,1.02);
+              }else if(kind==12){
+                uv=p.xz;
+                rgb=color*vec3(1.07,1.04,1.02);
+              }else if(kind==3)rgb=color*vec3(.81,.88,.83);
               else if(kind==9)rgb=vec3(.81,.74,.60);
               else if(kind==11)rgb=vec3(.83,.91,.82);
               else if(kind==4)rgb=vec3(.065,.37,.34);
@@ -156,6 +159,14 @@ final class RealitySurface extends GLSurfaceView {
                 c=mix(detail*(.64+canopy.g*1.24),vec3(.63,.76,.81),haze);
               }
               else if(kind==1)c*=texture(grass,uv*246.).rgb*vec3(.94,1.2,.91);
+              else if(kind==12){
+                highp vec3 normal=normalize(cross(dFdx(worldP),dFdy(worldP)));
+                vec3 weights=normal*normal;
+                highp vec3 t=worldP*.017;
+                c*=texture(forest,t.zy).rgb*weights.x+
+                   texture(forest,t.xz).rgb*weights.y+
+                   texture(forest,t.xy).rgb*weights.z;
+              }
               else if(kind==3)c*=texture(forest,uv*.006).rgb;
               else if(kind==11)c*=texture(forest,uv*.005).rgb;
               else if(kind==9)c*=.7+texture(stone,uv*.15).rgb*.4;
@@ -371,7 +382,7 @@ final class RealitySurface extends GLSurfaceView {
             for(Part p:parts)if(visible(p)){
                 if(insideShaft && p.kind!=10)continue;
                 float ax=p.x-ex,az=p.z-ez;
-                float cutoff=p.r+(p.kind==3?540:850);
+                float cutoff=p.r+(p.kind==12?245:p.kind==3?540:850);
                 if(p.kind!=7 && ax*ax+az*az>cutoff*cutoff)continue;
                 glUniform1i(uKind,p.kind);glDrawElements(GL_TRIANGLES,p.count,GL_UNSIGNED_INT,p.offset);
             }
