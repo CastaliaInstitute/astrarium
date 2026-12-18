@@ -40,6 +40,7 @@ public final class ProjectorActivity extends Activity {
     };
     private void voiceCommand(){
         if(speech!=null){speech.cancel();return;}
+        if(surface!=null)surface.interact();
         if(!sameOrigin(Uri.parse(web.getUrl()==null?"":web.getUrl()),activePage))return;
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);
@@ -109,6 +110,10 @@ public final class ProjectorActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if(request.isForMainFrame() && "nautilus://voice".equals(request.getUrl().toString())){
+                    if(request.hasGesture() && view.hasWindowFocus()) voiceCommand();
+                    return true;
+                }
                 return request.isForMainFrame() && !sameOrigin(request.getUrl(), activePage);
             }
 
@@ -128,7 +133,7 @@ public final class ProjectorActivity extends Activity {
                         const active=document.activeElement;
                         NautilusNavigationKeys.enabled(drawer.open && drawer.getClientRects().length>0 &&
                           !document.querySelector('dialog[open]') &&
-                          !active?.closest('input:not(#atlasQuery):not([type=checkbox]),select,textarea,[contenteditable]'));
+                          !active?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]'));
                       }
                       drawer.addEventListener('toggle',update);
                       document.addEventListener('focusin',update,true);
@@ -179,18 +184,8 @@ public final class ProjectorActivity extends Activity {
         return super.dispatchTouchEvent(event);
     }
 
-    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
-        int code=event.getKeyCode();
-        if(code==KeyEvent.KEYCODE_VOICE_ASSIST || code==KeyEvent.KEYCODE_ASSIST || code==KeyEvent.KEYCODE_SEARCH){
-            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)voiceCommand();
-            return true;
-        }
-        if(navigationKeys && (code==KeyEvent.KEYCODE_DPAD_CENTER || code==KeyEvent.KEYCODE_ENTER ||
-                code==KeyEvent.KEYCODE_NUMPAD_ENTER || code==KeyEvent.KEYCODE_BUTTON_A)){
-            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
-                captured.put(code,true);
-                web.evaluateJavascript("""
+    private void selectNavigationItem(){
+        web.evaluateJavascript("""
                     (()=>{
                       const drawer=document.querySelector('#navigationDrawer[open]');
                       if(!drawer || !drawer.getClientRects().length)return;
@@ -200,6 +195,19 @@ public final class ProjectorActivity extends Activity {
                       else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
                     })()
                     """,null);
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
+        int code=event.getKeyCode();
+        if(code==KeyEvent.KEYCODE_VOICE_ASSIST || code==KeyEvent.KEYCODE_ASSIST || code==KeyEvent.KEYCODE_SEARCH){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)voiceCommand();
+            return true;
+        }
+        if(navigationKeys && (code==KeyEvent.KEYCODE_ENTER || code==KeyEvent.KEYCODE_NUMPAD_ENTER || code==KeyEvent.KEYCODE_BUTTON_A)){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
+                captured.put(code,true);
+                selectNavigationItem();
             }
             if(event.getAction()==KeyEvent.ACTION_UP)captured.delete(code);
             return true;
@@ -218,6 +226,7 @@ public final class ProjectorActivity extends Activity {
                 KeyEvent downEvent=centerDown;
                 centerDown=null;
                 if(!longCenter && !event.isCanceled() && downEvent!=null){
+                    if(navigationKeys){selectNavigationItem();return true;}
                     super.dispatchKeyEvent(downEvent);
                     super.dispatchKeyEvent(event);
                 }
@@ -274,7 +283,8 @@ public final class ProjectorActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if(requestCode==VOICE_REQUEST){
             if(results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)
-                android.widget.Toast.makeText(this,"Microphone ready. Press voice or hold OK to speak.",android.widget.Toast.LENGTH_SHORT).show();
+                voiceCommand();
+            else android.widget.Toast.makeText(this,"Allow microphone access to use voice commands.",android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         if (requestCode == LOCATION_REQUEST && locationCallback != null) {
@@ -306,6 +316,7 @@ public final class ProjectorActivity extends Activity {
                     catch(IOException missing){return null;}
                 case "models/landmarks/el-castillo.glb?v=plaza1":
                 case "nautilus-atlas.js?v=links1":
+                case "saucer-voice.js?v=pilot1":
                 case "saucer-reality.js?v=hull1":
                 case "atlas-motion.js?v=510":
                 case "saucer-transit.js?v=1":

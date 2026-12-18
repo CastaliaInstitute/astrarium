@@ -31,6 +31,12 @@ function percent(text) {
 export function parsePilotSpeech(transcript) {
   const phrase = normalizeSpeech(transcript);
   if (commands.has(phrase)) return { action: commands.get(phrase) };
+  const panel=phrase.match(/^(?:(?:open|show) )?(navigation|flight controls|controls|tours|art|layers)$/);
+  if(panel)return {action:'panel',value:panel[1]};
+  if(/^(close|close (navigation|controls|drawer)|go back)$/.test(phrase))return {action:'dismiss'};
+  if(phrase==='free view'||phrase==='free camera')return {action:'free'};
+  const trip=phrase.match(/^(?:(?:go|fly|warp|navigate|return) to|fly into|start tour of|tour|start) (.+)$/);
+  if(trip)return {action:'travel',destination:trip[1]};
   if (phrase === 'full throttle') return { action: 'power', value: 100 };
   const throttle = phrase.match(/^(?:set )?throttle (?:to )?([a-z0-9 ]+?)(?: percent|\s*%)?$/);
   if (throttle) {

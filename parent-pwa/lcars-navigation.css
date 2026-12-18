@@ -164,3 +164,9 @@
 #world.projectorScreen #navigationDrawer .tourChoice:hover {
   background: #524978;
 }
+
+#world.projectorScreen #navigationDrawer :is(#atlasQuery, #atlasOptions input, #atlasOptions button):focus,
+#world.projectorScreen #flightDrawer .display-panel :is(button, summary, input, select, a[href]):focus {
+  outline: 3px solid #ffcc75;
+  outline-offset: -2px;
+}

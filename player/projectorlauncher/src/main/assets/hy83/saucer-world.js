@@ -3948,7 +3948,7 @@ async function start() {
     const bar = $("pilotBar"), mic = $("pilotMic"), input = $("pilotText"), reply = $("pilotReply");
     const listen = $("pilotListen"), voiceStatus = $("pilotVoiceStatus");
     let clearReply;
-    const cancelVoice = bindPilotVoice({
+    const cancelVoice = window.NautilusGL ? null : bindPilotVoice({
       button: $("pilotListen"),
       status: $("pilotVoiceStatus"),
       onActivity(active) {
@@ -3961,7 +3961,12 @@ async function start() {
     mic.disabled = listen.disabled;
     mic.title = mic.disabled ? voiceStatus.textContent : "Speak one flight command";
     if (mic.disabled) input.placeholder = "Type a command";
-    mic.onclick = () => listen.click();
+    if (window.NautilusGL) {
+      mic.disabled = listen.disabled = false;
+      mic.title = listen.title = "Speak a command · Hold OK";
+      voiceStatus.textContent = "Hold OK and say “Open navigation” or “Show tours”.";
+      mic.onclick = listen.onclick = () => { location.href="nautilus://voice"; };
+    } else mic.onclick = () => listen.click();
     new MutationObserver(() => report(voiceStatus.textContent)).observe(voiceStatus, { childList: true });
     bar.onsubmit = (event) => {
       event.preventDefault();
@@ -4008,6 +4013,40 @@ async function start() {
       return "Command not recognized.";
     }
     const { action, value, destination } = command;
+    if (action === "free") { chooseCamera("reality"); return "Free view."; }
+    if (action === "dismiss") {
+      for (const drawer of displays) drawer.open=false;
+      return "Drawers closed.";
+    }
+    if (action === "panel" || action === "travel") {
+      const show = name => {
+        for (const drawer of displays) drawer.open=false;
+        navigationDrawer.open=true;
+        const tab=[...navigationDrawer.querySelectorAll(".lcarsTab")].find(b=>b.textContent.toLowerCase()===name);
+        tab?.click();
+        if(navigationDrawer.open)tab?.focus({preventScroll:true});
+      };
+      if(action==="panel"){
+        show(value==="navigation"?"find":value==="flight controls"?"controls":value);
+        return "Opened "+value+".";
+      }
+      if(transit.active)return "Already in warp.";
+      const name=destination.replace(/ tour$/,"");
+      const tour=terrainTour.find(t=>normalizeSpeech(t.name.split("·")[0])===name||t.id===name);
+      if(tour||["xibalba","chichen itza","el castillo"].includes(name)){
+        show("tours");
+        const button=[...navigationDrawer.querySelectorAll(".tourChoice")].find(b=>b.dataset.tour===(tour?.id||"xibalba"));
+        if(!button)return "Tours are still loading.";
+        button.click();
+        return "Starting "+name+".";
+      }
+      if(atlas?.navigate(name))return "Flying to "+name+".";
+      show("find");
+      const field=$("atlasQuery");
+      field.value=name;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+      return "Choose a destination from the results.";
+    }
     if (action === "holtun") {
       if (insideCastillo == null ? void 0 : insideCastillo.destination) {
         siteMenu.value = "129";

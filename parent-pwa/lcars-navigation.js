@@ -10,6 +10,42 @@ tabs.setAttribute('aria-label','Navigation stations')
 const original=[...panel.children]
 const atlas=document.getElementById('atlasDock')
 const pages=new Map()
+const searchQuery=document.getElementById('atlasQuery')
+const isProjector=()=>document.getElementById('world').classList.contains('projectorScreen')
+const isVisible=node=>node?.getClientRects().length && !node.disabled
+const focusControl=node=>{
+  if(!isVisible(node))return
+  node.focus({preventScroll:true})
+  node.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+const arrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
+function arrowFrom(event){
+  if(event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+    || document.querySelector('dialog[open]'))return
+  const key=event.key||event.code
+  if(arrows.includes(key))return key
+}
+// Pick a card or button in the requested direction using its visible layout.
+function controlInDirection(current,controls,key){
+  const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+  const direction=key==='ArrowLeft'||key==='ArrowUp'?-1:1
+  const origin=current.getBoundingClientRect()
+  let next,score=Infinity
+  for(const control of controls){
+    if(control===current)continue
+    const rect=control.getBoundingClientRect()
+    const x=(rect.left+rect.right-origin.left-origin.right)/2
+    const y=(rect.top+rect.bottom-origin.top-origin.bottom)/2
+    const along=(horizontal?x:y)*direction
+    const across=Math.abs(horizontal?y:x)
+    if(along<4)continue
+    const distance=along+across*3
+    if(distance>=score)continue
+    next=control
+    score=distance
+  }
+  return next
+}
 const settings=make('lcarsFlightSettings','details')
 const settingsHeading=make('','summary')
 settingsHeading.textContent='Flight settings'
@@ -40,10 +76,12 @@ const flyovers=document.getElementById('terrainTourChoice')
 const landmarks=document.getElementById('landmarkChoice')
 function showTours(){
   const choices=[]
+  const selected=document.activeElement?.dataset.tour
   const add=(label,kind,select,option,start)=>{
     if(!option)return
     const button=make('tourChoice','button')
     button.type='button'
+    button.dataset.tour=option.value
     const title=make('','span'),tag=make('','small')
     title.textContent=label
     tag.textContent=kind+' ↗'
@@ -62,6 +100,7 @@ function showTours(){
   for(const stop of flyovers.options)
     add(stop.text,'Flyover',flyovers,stop,document.getElementById('terrainTourStart'))
   tours.replaceChildren(...choices)
+  if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'
 }
 const tourObserver=new MutationObserver(()=>{if(!tours.hidden)showTours()})
@@ -129,7 +168,7 @@ function openFlightControls(){
   settings.open=false
   missions.open=false
   flightPanel.scrollTop=0
-  flightPanel.focus({preventScroll:true})
+  if(!isProjector())flightPanel.focus({preventScroll:true})
 }
 function activate(name){
   art.hidden=name!=='Art'
@@ -138,7 +177,7 @@ function activate(name){
   for(const [key,b] of pages)b.setAttribute('aria-pressed',String(key===name))
 }
 tab('Find',()=>document.getElementById('dockSearch').click())
-tab('Earth',()=>document.getElementById('dockEarth').click())
+tab('Orbit',()=>document.getElementById('dockEarth').click())
 tab('Tours',showTours)
 tab('Art',showArt)
 tab('Layers',()=>document.getElementById('dockLayers').click())
@@ -152,12 +191,36 @@ const heading=make('lcarsHeading','strong')
 heading.textContent='LCARS  /  NAV'
 tabs.prepend(heading)
 activate('Find')
-for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Earth'],['dockSearch','Find']]){
+for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Orbit'],['dockSearch','Find']]){
  document.getElementById(id).addEventListener('click',()=>activate(name))
 }
-document.getElementById('navigationDrawer').addEventListener('toggle',e=>{
- if(tours.hidden && art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
+navigationDrawer.addEventListener('toggle',()=>{
+  if(!navigationDrawer.open)return
+  if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden)activate('Find')
+  if(isProjector() && !navigationDrawer.contains(document.activeElement)){
+    focusControl(tabs.querySelector('[aria-pressed="true"]'))
+  }
 })
+
+const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')].filter(isVisible)
+flightDrawer.addEventListener('toggle',()=>{
+  if(flightDrawer.open && isProjector() && !flightPanel.contains(document.activeElement)){
+    focusControl(flightControls()[0])
+  }
+})
+window.addEventListener('keydown',event=>{
+  if(!isProjector() || !flightDrawer.open || !isVisible(flightPanel))return
+  const key=arrowFrom(event)
+  if(!key)return
+  const current=document.activeElement
+  if(current.matches('textarea,select,[contenteditable],input:not([type=range]):not([type=checkbox])'))return
+  if(current.matches('input[type=range]') && (key==='ArrowLeft'||key==='ArrowRight'))return
+  const controls=flightControls()
+  const index=controls.indexOf(current)
+  const next=index<0 ? controls[0] : controlInDirection(current,controls,key)
+  if(next)focusControl(next)
+  event.preventDefault()
+},true)
 
 window.addEventListener('open-missions',()=>{
   openFlightControls()
@@ -187,48 +250,51 @@ function installNavigationScrolling(drawer) {
       || [...drawer.querySelectorAll(outerLists)].find(canScroll);
   }
 
-  const rows='.lcarsTours button, .artGrid button, #atlasHits button'
-  const visible=node=>node.getClientRects().length && !node.disabled
-  function focusItem(node){
-    node.focus({preventScroll:true})
-    node.scrollIntoView({block:'nearest',inline:'nearest'})
-  }
+  const rows='.lcarsTours button, .artGrid button, #atlasHits button, #atlasOptions input, #atlasOptions button, #atlasOptions a[href]'
   // Air mouse hover and D-pad navigation share one selection.
-  drawer.addEventListener('pointermove',event=>{
+  drawer.addEventListener('pointerover',event=>{
     const button=event.target.closest?.('button')
-    if(event.pointerType==='mouse' && button && visible(button) && document.activeElement!==button
+    if(event.pointerType==='mouse' && !event.buttons && isVisible(button) && document.activeElement!==button
        && !document.activeElement.matches('input,textarea,select'))button.focus({preventScroll:true})
   })
   window.addEventListener('keydown', event => {
-    if (!drawer.open || !drawer.getClientRects().length || event.defaultPrevented
-      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-      || document.querySelector('dialog[open]')) return;
-    const key = event.key || event.code;
-    if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
-    if (event.target.closest?.('input:not(#atlasQuery):not([type=checkbox]), select, textarea, [contenteditable]')) return;
+    if (!drawer.open || !drawer.getClientRects().length) return;
+    const key=arrowFrom(event);
+    if(!key || event.target.closest?.('input:not(#atlasQuery):not([type=checkbox]), select, textarea, [contenteditable]'))return
     const active=drawer.querySelector('.lcarsTab[aria-pressed=true]')
-    if(key==='ArrowLeft'||key==='ArrowRight'){
-      if(event.target.matches?.('input,textarea,select'))return
+    const current=event.target
+    const heldTab=current.closest?.('.lcarsTab')
+    const choices=[...drawer.querySelectorAll(rows)].filter(isVisible)
+    const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+    let next
+    if(current===searchQuery){
+      if(horizontal)return
+      next=key==='ArrowDown'?choices[0]:active
+    }else if(horizontal && (heldTab||!choices.includes(current))){
       const buttons=[...drawer.querySelectorAll('.lcarsTab')]
-      const index=buttons.indexOf(event.target.closest?.('.lcarsTab')||active)
-      focusItem(buttons[(index+(key==='ArrowRight'?1:-1)+buttons.length)%buttons.length])
+      const index=buttons.indexOf(heldTab||active)
+      next=buttons[Math.max(0,Math.min(buttons.length-1,index+(key==='ArrowRight'?1:-1)))]
+    }else if(choices.includes(current)){
+      next=controlInDirection(current,choices,key)
+      if(!next && key==='ArrowUp')next=isProjector() && active===pages.get('Find') && isVisible(searchQuery)?searchQuery:active
+    }else if(key==='ArrowDown'){
+      next=choices[0]
+    }else if(key==='ArrowUp' && active===pages.get('Find') && isVisible(searchQuery)){
+      next=searchQuery
+    }
+    if(next){
+      focusControl(next)
       event.preventDefault()
       return
     }
-    const choices=[...drawer.querySelectorAll(rows)].filter(visible)
-    if(choices.length){
-      const index=choices.indexOf(event.target.closest?.(rows))
-      const next=index<0 ? 0 : index+(key==='ArrowUp'?-1:1)
-      focusItem(next<0 && active ? active : choices[Math.max(0,Math.min(choices.length-1,next))])
+    if(choices.includes(current)||horizontal){
       event.preventDefault()
       return
     }
-    const list = scrollTarget(event.target);
-    if (!list) return;
-
-    const step = Math.max(40, Math.round(list.clientHeight / 4));
-    list.scrollTop += key === 'ArrowUp' ? -step : step;
-    event.preventDefault();
+    const list=scrollTarget(current)
+    if(!list)return
+    list.scrollTop+=(key==='ArrowUp'?-1:1)*Math.max(40,Math.round(list.clientHeight/4))
+    event.preventDefault()
   }, true);
 
   drawer.addEventListener('wheel', event => {
