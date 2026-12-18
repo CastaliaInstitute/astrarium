@@ -23,11 +23,13 @@ import android.webkit.JavascriptInterface;
 final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
     private volatile Packet packet;
+    private final HeritageTour heritage=new HeritageTour(getContext().getAssets());
+    @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();}
     private volatile Flyover.Pose flight;
     private volatile String drawnRoute="";
     private volatile float flownAltitude,clearance;
     private void endFlyover(){
-        if(flight!=null){flight=null;ready=false;drawnRoute="";}
+        if(flight!=null){heritage.request("");flight=null;ready=false;drawnRoute="";}
     }
     private volatile FlightTrack track;
     private volatile String stats="";
@@ -70,10 +72,13 @@ final class RealitySurface extends GLSurfaceView {
     }
     final class Bridge {
         private double pendingDrift;
+        @JavascriptInterface public int heritageCount(){return heritage.size();}
+        @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
-            if(!Flyover.supported(id)||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
+            if((!Flyover.supported(id)&&!heritage.has(id))||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
             if(flight==null){revealControls();packet=null;ready=false;}
+            heritage.request(id);
             flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime());
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
@@ -814,6 +819,8 @@ final class RealitySurface extends GLSurfaceView {
             }
             glBindVertexArray(0);glDepthMask(true);glDisable(GL_BLEND);
         }
+        private long flightStart,flightBase,changeBase;
+        private boolean sampled;
         private Flyover flyover;
         private void renderFlight(Flyover.Pose pose){
             boolean change=!pose.id().equals(drawnRoute);
@@ -825,11 +832,27 @@ final class RealitySurface extends GLSurfaceView {
             if(change){
                 Log.i("RealityGL","Native flyover "+pose.id());
                 ready=false;drawnRoute=pose.id();due=0;
+                flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
+            }
+            HeritageTour.Photo photo=heritage.take();
+            if(photo!=null){
+                if(photo.id().equals(pose.id()))flyover.replace(photo.bitmap());
+                photo.bitmap().recycle();
             }
             pace();
             long now=System.nanoTime();
             flownAltitude=flyover.draw(pose,width,height,shipVao,shipCount,now,change);
             glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+            if(!sampled && pose.id().startsWith("unesco-") && now-flightStart>10_000_000_000L){
+                sampled=true;
+                String evidence=pose.id()+","+((now-flightStart)/1_000_000)+","+(renderedFrames-flightBase)+","+
+                    (movingFrames-changeBase)+","+width+","+height+","+(flyover.photo?"imagery":"relief")+"\n";
+                post(()->{
+                    try(FileOutputStream out=getContext().openFileOutput("heritage-flights.csv",Context.MODE_APPEND)){
+                        out.write(evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }catch(IOException failure){Log.w("RealityGL","Flight log",failure);}
+                });
+            }
             clearance=flyover.clearance;
             recordFrame(now,pose.x(),flownAltitude,pose.z());
         }

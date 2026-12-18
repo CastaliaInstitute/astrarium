@@ -112,3 +112,23 @@ tasks.register('packCenote', Exec) {
     commandLine 'node','scripts/pack_cenote.mjs',file.absolutePath
 }
 tasks.named('preBuild').configure { dependsOn 'packCenote' }
+
+// Optional local pack. The desktop review and source model archive stay off device.
+if (project.hasProperty('heritageReliefDir')) {
+    def relief = file(project.property('heritageReliefDir'))
+    def heritageAssets = layout.buildDirectory.dir('heritageAssets')
+    tasks.register('stageHeritage', Sync) {
+        from(relief) { include '*.dem','*.jpg','route.json' }
+        into heritageAssets.map { it.dir('scene/unesco') }
+        doLast {
+            def sites = new groovy.json.JsonSlurper().parse(new File(relief,'route.json'))
+            if (!sites || sites.collect{it.id}.unique().size()!=sites.size()) throw new GradleException("Invalid UNESCO manifest")
+            sites.each { site ->
+                if (!(site.id ==~ /[0-9]+/) || new File(relief,site.id+'.dem').length()!=132102 ||
+                   !new File(relief,site.id+'.jpg').isFile()) throw new GradleException("Missing relief for "+site.id)
+            }
+        }
+    }
+    android.sourceSets.main.assets.srcDir(heritageAssets)
+    tasks.named('preBuild').configure { dependsOn 'stageHeritage' }
+}

@@ -1,3 +1,4 @@
+import {createMissionMusic} from './saucer-mission-music.js?v=305';
 import { transit } from './saucer-transit.js?v=1';
 import { restoreSculptures } from "./xibalba/sculptures.js?v=pbr3";
 import { createScan, bubbles } from "./xibalba/scan.js?v=journey1";
@@ -2088,6 +2089,7 @@ async function start() {
   function activateEarth(lat, lon, bearing2 = 180, region = null) {
     if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
     endLandmarkInspection();
+    if(flyover?.heritage && !region?.heritage)tripControls.style.display="none";
     flyover=region;
     nextWeatherPosition = 0;
     tourReadyAt = tourDeadline = 0;
@@ -3219,7 +3221,7 @@ async function start() {
     if (!isFlying && !driving && !floating) return;
     const underwater = medium === "water";
     let pitchInput = demand("up", "down");
-    const floorHere = surfaceElevation(latitude, longitude);
+    const floorHere = flyover?.heritage?0:surfaceElevation(latitude, longitude);
     if (floating && floorHere >= 0) {
       medium = "air";
       altitude = floorHere + landingClearance;
@@ -3293,13 +3295,13 @@ async function start() {
     if (driving) {
       speed = driveSpeed(speed, power, road == null ? void 0 : road.limit, dt);
     } else {
-      const targetSpeed = power * (floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed) * (highClimb ? 1 : hullFactor());
+      const targetSpeed = flyover?.heritage?power*2*flyover.speed:power * (floating ? surfaceSpeed : underwater ? 24 : 175 + ascentSpeed) * (highClimb ? 1 : hullFactor());
       speed = mix(speed, targetSpeed, 1 - Math.exp(-(floating ? 0.85 : underwater ? 0.42 : 0.23) * dt));
     }
     if (driving && (road == null ? void 0 : road.limit) === 0 && road.rate === 0) speed = 0;
     if (floating && power === 0 && speed < 0.05) speed = 0;
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
-    const stall = levelSurface || underwater ? 0 : Math.max(0, 38 * (highClimb ? 1 : hullFactor()) - speed) * 0.43 * stallWeight;
+    const stall = levelSurface || underwater || flyover?.heritage ? 0 : Math.max(0, 38 * (highClimb ? 1 : hullFactor()) - speed) * 0.43 * stallWeight;
     vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2, 40 / Math.max(1, speed));
     turnRate = (road == null ? void 0 : road.rate) ?? turn * (floating ? 0.41 : underwater ? 0.45 : 0.3);
@@ -3308,7 +3310,7 @@ async function start() {
     const distance = speed * Math.cos(pitch) * dt;
     samplePoint.copy(outward).applyAxisAngle(axis, distance / earthRadius).normalize();
     const [nextLat, nextLon] = coordinates(samplePoint);
-    const floor = surfaceElevation(nextLat, nextLon);
+    const floor = flyover?.heritage?0:surfaceElevation(nextLat, nextLon);
     if (floating && floor >= -minimumFloatingDepth) {
       speed = 0;
       return;
@@ -3857,6 +3859,73 @@ async function start() {
     if (layer !== "solar") camera.position.z -= 2.3 * scale;
     drawCabinCamera();
   }
+  // UNESCO stays on the existing camera, HUD and Android RealitySurface.
+  const propertyCount=window.NautilusGL?.heritageCount?.()||0;
+  let heritageIndex=0,heritageStart=0,heritagePause=false,heritageElapsed=0;
+  const tripControls=document.createElement("div");
+  tripControls.id="heritageControls";
+  tripControls.style.cssText="position:absolute;display:none;bottom:19%;left:50%;transform:translateX(-50%);z-index:5;background:#061725ce;border-radius:18px;padding:2px;gap:2px";
+  const heritageButton=(label,title,act)=>{
+    const button=document.createElement("button");
+    button.textContent=label;button.title=title;button.setAttribute("aria-label",title);
+    button.style.cssText="background:transparent;color:#c6ebff;padding:5px 11px;border:0;font-size:14px;border-radius:14px";
+    button.onclick=act;tripControls.append(button);return button;
+  };
+  let musicPlayer,loopScore=false;
+  const score={name:"Bach · Prelude in C · BWV 846",midi:true,url:"./demo/music/bach-prelude.mid"};
+  function toggleScore(){
+    loopScore=!loopScore;
+    musicButton.textContent=loopScore?"♫ On":"♫ Off";
+    if(loopScore)musicPlayer.play(score);else musicPlayer.stop();
+  }
+  function propertyAt(i){
+    if(!propertyCount||i<0||i>=propertyCount||transit.active)return;
+    const item=JSON.parse(window.NautilusGL.heritageStop(i));
+    heritageIndex=i;
+    heritageStart=heritageElapsed=0;heritagePause=false;
+    pauseButton.textContent="Pause";
+    navigationDrawer.open=false;
+    localStorage.setItem("atlas.heritage.position",String(i));
+    const name=item.name;
+    startTerrainTour({...item,name,heritage:true,id:"unesco-"+item.id,heading:270,
+      altitude:Math.max(item.altitude,65),throttle:50,time:"2026-06-21T12:00"});
+  }
+  const prevButton=heritageButton("‹","Previous property",()=>propertyAt(heritageIndex-1));
+  const pauseButton=heritageButton("Pause","Pause or resume",()=>{
+    heritagePause=!heritagePause;
+    pauseButton.textContent=heritagePause?"Resume":"Pause";
+    heritageStart=performance.now();
+  });
+  const nextButton=heritageButton("›","Next property",()=>propertyAt(heritageIndex+1));
+  const musicButton=heritageButton("♫ Off","Toggle Bach prelude",toggleScore);
+  heritageButton("×","End tour",()=>{if(!transit.active)$("dockEarth").click()});
+  if(propertyCount){
+    $("world").append(tripControls);
+    musicPlayer=createMissionMusic($("missionAudio"),$("missionMusicStatus"),$("stopMissionMusic"));
+    const status=$("missionMusicStatus");
+    new MutationObserver(()=>{
+      if(loopScore && status.textContent==="Soundtrack finished.")musicPlayer.play(score);
+      if(/^(Could not play|Soundtrack stopped)/.test(status.textContent)){
+        loopScore=false;musicButton.textContent="♫ Off";
+      }
+    }).observe(status,{childList:true});
+    document.addEventListener("heritage-tour",e=>{
+      if(!loopScore)toggleScore();
+      propertyAt(Math.max(0,Math.min(propertyCount-1,Number(e.detail)||0)));
+    });
+  }
+  function advanceHeritage(now){
+    const blocked=transit.active||displays.some(d=>d.open)||document.hidden;
+    tripControls.style.display=blocked?"none":"flex";
+    prevButton.disabled=heritageIndex===0;
+    nextButton.disabled=heritageIndex===propertyCount-1;
+    if(!blocked&&!heritagePause&&heritageStart)heritageElapsed+=Math.max(0,Math.min(350,now-heritageStart));
+    heritageStart=now;
+    if(!blocked&&!heritagePause&&heritageElapsed>=12000){
+      if(heritageIndex+1<propertyCount)propertyAt(heritageIndex+1);
+      else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
+    }
+  }
   function startTerrainTour(stop) {
     if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
@@ -3865,17 +3934,18 @@ async function start() {
     nublarView=false;
     if(nublarTerrain)nublarTerrain.visible=false;
     const island=stop.id==="isla-nublar";
-    const region=nativeTerrain?{...stop,island,radius:island?335:stop.id==="stratosphere"?42000:8500}:null;
-    activateEarth(stop.latitude-(island?335/111195:0), stop.longitude, stop.heading,region);
+    const region=nativeTerrain?{...stop,island,radius:stop.heritage?stop.span*.15:island?335:stop.id==="stratosphere"?42000:8500}:null;
+    activateEarth(stop.latitude-(stop.heritage?region.radius/111195:island?335/111195:0), stop.longitude, stop.heading,region);
     altitude = flyover ? stop.altitude : Math.max(altitude + 100, stop.altitude);
-    speed = 175 * stop.throttle / 100;
+    speed = stop.heritage?stop.speed:175 * stop.throttle / 100;
     $("power").valueAsNumber = stop.throttle;
     isFlying = true;
     levelHold = true;
     $("hold").setAttribute("aria-pressed", "true");
     $("saucerPaint").value = "red";
     $("saucerPaint").dispatchEvent(new Event("change"));
-    if (liveTourWeather) $("daylightLive").click();
+    if (stop.heritage) { /* The native survey uses its own terrain lighting. */ }
+    else if (liveTourWeather) $("daylightLive").click();
     else {
       $("daylightTime").value = stop.time;
       $("daylightTime").dispatchEvent(new Event("change"));
@@ -4275,6 +4345,7 @@ async function start() {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
       }
+      if(flyover?.heritage)tripControls.style.display="none";
       flyover=null;
       tourReadyAt = tourDeadline = 0;
       $("terrainTourTitle").hidden = true;
@@ -4649,7 +4720,9 @@ async function start() {
       heading:Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south))};
   }
   function nativeFlyover(now,dt){
-    if(!transit.active){
+    if(flyover.heritage)advanceHeritage(now);
+    const paused=transit.active || (flyover.heritage && (heritagePause||displays.some(d=>d.open)));
+    if(!paused){
       if(touchThrottle){
         $("power").valueAsNumber=clamp($("power").valueAsNumber+touchThrottle*65*dt,0,100);
         updateThrottleReadout();
@@ -4662,7 +4735,7 @@ async function start() {
       }
     }
     const {x,z,heading}=nativePosition();
-    const state=glLayer.terrain(flyover.id,x,altitude,z,heading,transit.active?0:speed,bank,
+    const state=glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,
       cameraYaw,cameraPitch,cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
     glSent=true;
     if(state){
@@ -4671,8 +4744,12 @@ async function start() {
       if(now>=nextDisplay){
         nextDisplay=now+125;
         updateTouchPilot();
-        atlas?.update("Flying",false,{...flyover,info:Math.round(+height)+" m MSL · "+Math.round(speed*3.6)+" km/h"});
-        reality.instruments({phase:"Flight",navigation:flyover.name,speed,height:+clearance,heading});
+        if(flyover.heritage){
+          const detail=heritageElapsed%10000<5200?flyover.component||flyover.country:
+             "DEM "+flyover.grade+" · "+flyover.spacing.toFixed(1)+" m · "+flyover.need;
+          atlas?.update("UNESCO "+(heritageIndex+1)+" / "+propertyCount,false,{...flyover,info:detail});
+        }else atlas?.update("Flying",false,{...flyover,info:Math.round(+height)+" m MSL · "+Math.round(speed*3.6)+" km/h"});
+        reality.instruments({phase:paused?"Holding":"Flight",navigation:flyover.heritage?flyover.country:flyover.name,speed:paused?0:speed,height:+clearance,heading});
         $("latitude").value=(latitude/radians).toFixed(5);
         $("longitude").value=(longitude/radians).toFixed(5);
       }

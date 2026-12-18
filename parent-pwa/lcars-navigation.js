@@ -99,6 +99,19 @@ function showTours(){
       [...landmarks.options].find(o=>o.value==='xibalba'),document.getElementById('visitLandmark'))
   for(const stop of flyovers.options)
     add(stop.text,'Flyover',flyovers,stop,document.getElementById('terrainTourStart'))
+  const count=window.NautilusGL?.heritageCount?.()||0
+  if(count){
+    const start=(position,text)=>{
+      const b=make('tourChoice','button'),label=make('','span'),action=make('','small')
+      b.type='button';b.dataset.tour='unesco-'+position
+      label.textContent=text;action.textContent='World tour ↗';b.append(label,action)
+      b.onclick=()=>document.dispatchEvent(new CustomEvent('heritage-tour',{detail:position}))
+      choices.push(b)
+    }
+    const position=Number(localStorage.getItem('atlas.heritage.position'))
+    if(position>0 && position<count)start(position,'Resume UNESCO · '+(position+1)+' / '+count)
+    start(0,'UNESCO · All '+count.toLocaleString()+' properties')
+  }
   tours.replaceChildren(...choices)
   if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'

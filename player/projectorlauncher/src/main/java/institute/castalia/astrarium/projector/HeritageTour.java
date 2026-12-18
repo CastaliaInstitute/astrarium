@@ -1,0 +1,85 @@
+package institute.castalia.astrarium.projector;
+
+import android.content.res.AssetManager;
+import android.graphics.*;
+import android.util.Log;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+
+/** Device-local route and live World Imagery for the current view only. */
+final class HeritageTour {
+    private final Map<String,JSONObject> properties=new HashMap<>();
+    private final JSONArray route;
+    private final ExecutorService network=Executors.newSingleThreadExecutor();
+    private volatile String requested="";
+    private volatile Photo pending;
+    record Photo(String id,Bitmap bitmap) {}
+    HeritageTour(AssetManager assets){
+        JSONArray parsed=new JSONArray();
+        try(InputStream in=assets.open("scene/unesco/route.json")){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] block=new byte[16384];int n;
+            while((n=in.read(block))!=-1)out.write(block,0,n);
+            parsed=new JSONArray(out.toString(StandardCharsets.UTF_8.name()));
+            for(int i=0;i<parsed.length();i++){
+                JSONObject site=parsed.getJSONObject(i);
+                properties.put("unesco-"+site.getString("id"),site);
+            }
+        }catch(FileNotFoundException absent){Log.i("RealityGL","No optional UNESCO pack");}
+        catch(IOException|JSONException e){Log.w("RealityGL","Invalid route",e);parsed=new JSONArray();properties.clear();}
+        route=parsed;
+    }
+    int size(){return route.length();}
+    String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
+    boolean has(String key){return properties.containsKey(key);}
+    void close(){requested="";network.shutdownNow();}
+    Photo take(){
+        Photo pic=pending;
+        if(pic!=null)pending=null;
+        return pic;
+    }
+    void request(String key){
+        if(key.equals(requested))return;
+        requested=key;
+        JSONObject item=properties.get(key);
+        if(item==null||network.isShutdown())return;
+        network.execute(()->{
+            if(!key.equals(requested))return;
+            try{
+                Bitmap b=imagery(key,item);
+                if(b!=null && key.equals(requested))pending=new Photo(key,b);
+            }catch(Exception unavailable){Log.i("RealityGL","Relief only "+key+" "+unavailable.getClass().getSimpleName());}
+        });
+    }
+    private Bitmap imagery(String key,JSONObject item)throws Exception{
+        int zoom=item.getInt("zoom")+1,n=1<<zoom;
+        double lat=Math.toRadians(item.getDouble("latitude"));
+        double x=(item.getDouble("longitude")/360+.5)*n;
+        double y=(.5-Math.log(Math.tan(Math.PI/4+lat/2))/(2*Math.PI))*n;
+        double span=item.getDouble("span")*n/(40030174*Math.cos(lat));
+        double left=x-span/2,top=y-span/2;
+        Bitmap map=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(map);
+        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+        float scale=(float)(512/span);
+        long deadline=System.nanoTime()+9_000_000_000L;
+        for(int j=(int)Math.floor(top);j<top+span;j++)for(int i=(int)Math.floor(left);i<left+span;i++){
+            if(!key.equals(requested)||System.nanoTime()>deadline)return null;
+            URL url=new URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+zoom+"/"+j+"/"+Math.floorMod(i,n));
+            HttpURLConnection c=(HttpURLConnection)url.openConnection();
+            c.setReadTimeout(3000);c.setConnectTimeout(3000);c.setUseCaches(false);
+            try(InputStream stream=c.getInputStream()){
+                if(c.getContentLength()==2521)return null;
+                Bitmap tile=BitmapFactory.decodeStream(stream);
+                if(tile==null)return null;
+                float u=(float)(i-left)*scale,v=(float)(j-top)*scale;
+                canvas.drawBitmap(tile,null,new RectF(u,v,u+scale,v+scale),paint);tile.recycle();
+            }finally{c.disconnect();}
+        }
+        return map;
+    }
+}

@@ -26,7 +26,8 @@ final class Flyover {
     private int count;
     private float span;
     private String region;
-    private boolean island;
+    private boolean island,heritage;
+    boolean photo;
     private static final String VERTEX="""
         #version 300 es
         layout(location=0) in vec3 position;
@@ -117,7 +118,9 @@ final class Flyover {
     }
     void load(AssetManager assets,String id)throws IOException{
         if(id.equals(region))return;
-        String path="scene/flyovers/"+id;
+        heritage=id.startsWith("unesco-");
+        photo=false;
+        String path=heritage?"scene/unesco/"+id.substring(7):"scene/flyovers/"+id;
         island=id.equals("isla-nublar");
         FloatBuffer data=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
         try(DataInputStream input=new DataInputStream(new BufferedInputStream(assets.open(path+".dem"),65536))){
@@ -142,6 +145,12 @@ final class Flyover {
         glActiveTexture(GL_TEXTURE0);
         region=id;
     }
+    void replace(Bitmap map){
+        glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_2D,texture);
+        GLUtils.texImage2D(GL_TEXTURE_2D,0,map,0);
+        glGenerateMipmap(GL_TEXTURE_2D);glActiveTexture(GL_TEXTURE0);photo=true;
+        android.util.Log.i("RealityGL","Imagery ready "+region);
+    }
     private float height(float x,float z){
         float u=Math.max(0,Math.min(255.99f,128+256*x/span)),v=Math.max(0,Math.min(255.99f,128+256*z/span));
         int index=(int)v*N+(int)u;
@@ -155,13 +164,13 @@ final class Flyover {
         float dx=(float)Math.sin(p.heading),dz=-(float)Math.cos(p.heading);
         float x=p.x+dx*delta*p.speed,z=p.z+dz*delta*p.speed;
         float floor=height(x,z),ahead=height(x+dx*p.speed*2,z+dz*p.speed*2);
-        float target=Math.max(p.y,Math.max(floor,ahead)+(island?8:110));
+        float target=Math.max(p.y,Math.max(floor,ahead)+(island?8:heritage?24:110));
         altitude=reset?target:Math.max(floor+5,altitude+(target-altitude)*.09f);
         clearance=altitude-floor;
-        float yaw=p.heading+p.yaw+(island&&p.lens==0?.57f:0),s=(float)Math.sin(yaw),c=(float)Math.cos(yaw);
+        float yaw=p.heading+p.yaw+(heritage?1.31f:island&&p.lens==0?.57f:0),s=(float)Math.sin(yaw),c=(float)Math.cos(yaw);
         boolean cockpit=p.lens==1;
         float distance=cockpit?0:(p.lens==2?(island?310:160):13)*p.zoom;
-        float tilt=Math.max(-1.1f,Math.min(1.42f,(cockpit?.12f:island?.58f:.36f)+p.pitch));
+        float tilt=Math.max(-1.1f,Math.min(1.42f,(heritage?.85f:cockpit?.12f:island?.58f:.36f)+p.pitch));
         float horizontal=distance*(float)Math.cos(tilt);
         float ex=x-s*horizontal,ez=z+c*horizontal;
         float ey=Math.max(height(ex,ez)+2,altitude+1+distance*(float)Math.sin(tilt));
