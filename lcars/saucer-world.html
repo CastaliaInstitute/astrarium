@@ -1,61 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>
-for (const prototype of [Array.prototype, String.prototype, Object.getPrototypeOf(Uint8Array.prototype)]) {
-  if (!prototype.at) Object.defineProperty(prototype, 'at', { configurable: true, writable: true, value: function(index) {
-    let n = Math.trunc(Number(index) || 0);
-    if (n < 0) n += this.length;
-    return this[n];
-  }});
-}
-for (const p of [Element.prototype,Document.prototype,DocumentFragment.prototype]) {
-  if (!p.replaceChildren) p.replaceChildren = function(...nodes) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...nodes); };
-}
-if (!Object.hasOwn) Object.hasOwn = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
-if (!AbortSignal.timeout) AbortSignal.timeout = ms => { const c = new AbortController(); setTimeout(() => c.abort(),ms); return c.signal; };
-if (!Array.prototype.findLast) Array.prototype.findLast = function(f) { for(let i=this.length-1;i>=0;i--) if(f(this[i],i,this)) return this[i]; };
-if (!Array.prototype.findLastIndex) Array.prototype.findLastIndex = function(f) { for(let i=this.length-1;i>=0;i--) if(f(this[i],i,this)) return i; return -1; };
-// Older Android WebViews lack weak references. Keep decoder objects alive
-// for the lifetime of the flight when garbage-collection hooks are absent.
-if (!globalThis.WeakRef) globalThis.WeakRef = class { constructor(value) { this.value = value; } deref() { return this.value; } };
-if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { register() {} unregister() { return false; } };
-</script>
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
-<link rel="stylesheet" href="./saucer-reality.css?v=440">
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
-<link rel="stylesheet" href="./saucer-displays.css?v=440">
-<link rel="stylesheet" href="./meteor-dimension.css">
-<link rel="stylesheet" href="./meteor-swim.css">
+<link rel="stylesheet" href="./saucer-displays.css?v=3">
 <style>
-#flightDrawer > .display-handle,
-#flightDrawer[open] > .display-handle {
-  position:fixed;inset:auto auto max(6px,env(safe-area-inset-bottom)) 50%;
-  transform:translateX(-50%);width:150px;height:38px;box-sizing:border-box;
-  border-radius:14px;display:flex;align-items:center;justify-content:center;
-  gap:7px;touch-action:none;cursor:pointer;animation:none;z-index:5;
-  font:600 13px system-ui;
-}
-#flightDrawer > .display-handle::before {content:none}
-#flightDrawer > .display-handle svg {width:17px;height:17px}
-#flightDrawer > .display-handle::after {
-  content:"";position:absolute;top:3px;left:50%;transform:translateX(-50%);
-  width:28px;height:2px;border-radius:2px;background:#9db9ca;
-}
-#flightDrawer > .display-panel {display:flex;flex-direction:column}
-#flightDrawer > .display-panel > .pilot-helm {order:-1}
-#flightDrawer > .display-panel > * {flex-shrink:0}
-#flightDrawer > .display-panel {
-  position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(max(6px,env(safe-area-inset-bottom)) + 44px) max(8px,env(safe-area-inset-left));
-  width:auto;max-width:560px;margin-inline:auto;box-sizing:border-box;
-  max-height:min(68dvh,620px);overflow:auto;overscroll-behavior:contain;
-  border-radius:18px;background:linear-gradient(155deg,#192938f5,#091522f5);
-  z-index:4;padding:14px 16px;
-}
-@media (any-pointer:coarse) {
-  .touch-flight:not([hidden]) {bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
-}
-
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
 main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
 a{color:#ffd298}button,input,select{font:inherit}
@@ -75,13 +24,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #flightLayer { color:#b6ecf6; font-weight:700; }
 #travelCoordinates[hidden], #missionCoordinates[hidden], label:has(#travelQuery[hidden]), label:has(#missionQuery[hidden]) { display:none; }
 #view{touch-action:none}
-#view,.touch-flight,.touch-flight *,#realityHud,#surroundMap canvas{
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
-}
-#flightRecovery:not([hidden]){
-  position:absolute;inset:0;z-index:30;display:grid;place-content:center;gap:12px;
-  background:#102336;color:#def4ff;text-align:center
-}
 .object-info header{display:flex;align-items:start;justify-content:space-between;gap:8px}
 .object-info h2{font-size:1.06rem;margin:.14rem 0 0}
 .object-info header p,.object-info dt{color:#a7cdd3;font-size:.78rem;margin:0}
@@ -99,25 +41,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   .pilot-actions button{min-height:44px}
 }
 .touch-flight{display:none}
-#driveLaunch,.touch-pilot[data-mode="parked"] #touchAction,
-.touch-pilot[data-mode="surface"] #touchAction {
-  background:#ffcf9f;color:#211708;border-color:#ffdbb6;font-weight:700
-}
-@media not all and (any-pointer:coarse) {
-  #touchFlight[data-launch]:not([hidden]){
-    display:block;position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:2
-  }
-  #touchFlight :is(.thumbstick-wrap,.touch-telemetry,#touchWaterTransition,#touchWaterBrake,#touchDrive),
-  #touchPilot[data-mode="road"] #touchAction {display:none}
-  #touchFlight button{min-height:44px;padding-inline:20px}
-  #flightDrawer[open] ~ #touchFlight[data-launch]:not([hidden]){display:none}
-}
-@media(max-width:380px){
-  #touchPilot[data-mode="road"] button {font-size:13px;padding-inline:6px}
-}
-@media(max-width:340px){
-  #touchPilot[data-mode="road"] .touch-pilot-actions{flex-direction:column-reverse;gap:4px}
-}
 @media (any-pointer:coarse){
   .touch-flight:not([hidden]){
     position:absolute;inset:auto max(10px,env(safe-area-inset-right)) calc(max(10px,env(safe-area-inset-bottom)) + 48px) max(10px,env(safe-area-inset-left));
@@ -134,7 +57,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   .touch-pilot-actions{display:flex;justify-content:center;gap:6px}
   .touch-pilot button{min-height:44px;pointer-events:auto;white-space:nowrap}
   .touch-pilot[data-mode="parked"]{grid-column:1/-1}
-
+  .touch-pilot[data-mode="parked"] #touchAction{background:#ffcf9f;color:#211708;border-color:#ffdbb6;font-weight:700}
   .touch-telemetry{
     display:grid;justify-items:center;gap:1px;padding:4px 8px;border-radius:6px;
     background:#091827d9;color:#ebf7ff;font-size:.75rem;font-variant-numeric:tabular-nums
@@ -148,36 +71,16 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 }
 .landmark-view span{background:#091827e6;border-radius:6px;padding:6px 10px;text-align:center}
 .landmark-view button{pointer-events:auto;min-height:44px}
-#coastFlight{color:#bce7ff;align-self:center;font:600 13px system-ui;padding:6px;text-decoration:none}
-#coastStops{width:124px;color:#fff;background:#17344d;border:0;border-radius:9px;padding:6px;font:13px system-ui}
-#meteorDimension[aria-busy=true]{opacity:.6}
-#world #navigationDrawer #atlasDock:has(#landmarkView:not([hidden])){overflow-y:auto;overscroll-behavior:contain}
-#world #navigationDrawer #atlasDock:has(#landmarkView:not([hidden])) #atlasPanel:not([hidden]){flex:0 0 auto;min-height:150px}
-#navigationDrawer #landmarkView:not([hidden]){
-  display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;flex:none
-}
-#landmarkViewName{flex:1 0 100%;font-weight:600;overflow-wrap:anywhere}
-#navigationDrawer #landmarkView button{flex:1 1 auto;min-height:44px}
 #flightDrawer[open] ~ .landmark-view{display:none}
 #trenchWildlifeControls:not([hidden]){
   top:calc(max(8px,env(safe-area-inset-top)) + 82px);right:max(8px,env(safe-area-inset-right));
   bottom:auto;left:auto;transform:none;justify-items:end
 }
 .terrain-credit{
-  position:absolute;top:calc(var(--display-top) + 52px);left:var(--display-left);z-index:2
+  position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  padding:3px 6px;border-radius:4px;background:#081421aa;font-size:.69rem
 }
-.terrain-credit button{
-  display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;
-  border:0;border-radius:50%;background:#08142199;color:#e3edf5;touch-action:manipulation
-}
-.terrain-credit button:hover,.terrain-credit button:focus-visible{background:#18334b}
-#terrainSources{
-  position:fixed;inset:calc(var(--display-top) + 88px) auto auto max(8px,env(safe-area-inset-left));
-  width:min(310px,calc(100vw - 52px));margin:0;padding:14px 16px;border:1px solid #587187;
-  border-radius:12px;background:#081b2bf5;color:#eef8ff;font:14px/1.6 system-ui
-}
-#terrainSources a{color:#aee8ff}
-#terrainSources strong{display:block;margin-bottom:6px}
+.terrain-credit a{color:#dbe7ef}
 .terrain-tour-title{
   position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:max-content;max-width:90%;
   border-radius:6px;background:#081421e8;font-weight:700;padding:8px 12px;color:#eaf5ff;text-align:center;pointer-events:none
@@ -225,53 +128,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmMap{display:block;width:100%;height:auto;aspect-ratio:2 / 1;border-radius:8px}
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
-</style><link rel="stylesheet" href="./nautilus-atlas.css?v=511-atlantis">
-<link rel="stylesheet" href="./astrolabe-mirrors.css?v=512-dials">
-<script type="module" src="./astrolabe-mirrors.js?v=journey1"></script>
-<link rel="stylesheet" href="./nautilus-console.css?v=510">
-<script type="module" src="./astrolabe-link.js?v=506"></script>
-<link rel="stylesheet" href="./lcars-navigation.css?v=links1">
-<script type="module" src="./lcars-navigation.js?v=links1"></script>
-<link rel="stylesheet" href="./atlantis-dock.css">
-<meta name="astrarium-build" content="511-atlantis">
-<script type="module" src="./pwa-refresh.js?v=510"></script>
-<style>
-#warpDrawer :is(#xib-flight,#xib-bar):not([hidden]){
-  display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin-bottom:10px;
-  background:#071c2b;border:1px solid #477e85;border-radius:14px;color:#e1f4ff;font:14px/1.45 system-ui
-}
-#warpDrawer :is(#xib-flight,#xib-bar) button{min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:#1a4057;color:#e4f2fc;font-weight:600}
-#warpDrawer :is(#xib-flight,#xib-bar) button[hidden]{display:none}
-#warpDrawer :is(#xib-flight,#xib-bar) :is(#xib-next,#xib-advance){background:#96ebd8;color:#071314}
-#chichenImagery:not([hidden]){position:absolute;bottom:calc(env(safe-area-inset-bottom) + 3px);left:50%;transform:translateX(-50%);background:#071521cc;color:#e5f0ee;z-index:3;text-align:center;font:10px/1.25 system-ui;padding:2px 6px;border-radius:5px;width:max-content;max-width:90vw}
-#chichenImagery:not([data-core],[data-region],[data-east],[data-west]) span{display:none}
-#world .astrolabeMirror.fae-ready[data-station=warp] span{display:block;white-space:nowrap;color:#ffdf9c;font-weight:700}
-#world .astrolabeMirror.fae-ready{touch-action:none;-webkit-touch-callout:none;user-select:none}
-#world .astrolabeMirror.fae-ready canvas{outline:2px solid #ffcf76;box-shadow:0 0 20px #5effe69a}
-#world .astrolabeMirror.fae-charging canvas{animation:fae-charge .7s linear forwards}
-@keyframes fae-charge{to{box-shadow:0 0 36px #fff,inset 0 0 24px #8effef;outline:6px solid #c4fff5}}
-#xib-site,#xib-route,#xib-bar>div{width:100%}
-#xib-site{min-height:40px}
-#xib-route,#xib-step,#xib-bar a{color:#98eadc}
-#xib-flight a{width:100%;order:5}
-#xib-line{margin:6px 0}
-#xib-settings{display:none}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])) #xib-settings{display:block;margin:0 auto}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]) > :not(#xib-flight,#xib-bar,#xib-settings){display:none!important}
-#warpDrawer .display-panel:has(#xib-flight:not([hidden])) :is(#meteorDimension,#warpClock,#warpDrive){display:none!important}
-#warpDrawer .display-panel:has(:is(#xib-flight,#xib-bar):not([hidden])):has(#xib-settings[aria-expanded=false]){height:auto;min-height:0;width:min(370px,94vw)}
-</style><style>#pilotBar:not([hidden]){position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--dockHeight,0px) + 18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:4px;width:min(390px,54vw);border:1px solid #729ebd80;background:#061524f5;border-radius:26px;color:#eafaff}
-#pilotBar input{flex:1;min-width:0;color:inherit;background:transparent;font:16px system-ui;border:0;padding:6px 10px}
-#pilotBar input::placeholder{color:#bdcfdd}
-#pilotBar button{display:grid;place-items:center;border:none;border-radius:50%;width:38px;height:38px;min-height:0;padding:0;background:#ffbd83;color:#081326;font:700 22px system-ui;cursor:pointer}
-#pilotBar #pilotMic{background:#254760;color:#b2ffef}
-#pilotBar #pilotMic[aria-pressed=true]{background:#ff766f;color:#071525}
-#pilotBar #pilotMic:disabled{opacity:.5;cursor:help}
-#pilotReply:not(:empty){position:absolute;bottom:calc(100% + 5px);left:0;right:0;padding:6px 10px;border-radius:12px;background:#061524ed;color:#b2ffef;font:13px/1.4 system-ui;overflow-wrap:anywhere}
-#world:has(.ship-display[open]) #pilotBar{display:none}
-@media(max-width:600px){#pilotBar:not([hidden]){width: min(90vw,360px)}}
-@media(max-height:500px){#pilotBar:not([hidden]){top:calc(var(--display-top) + 35px);bottom:auto;width:42vw}#pilotReply:not(:empty){top:105%;bottom:auto}}
-</style></head><body>
+</style><link rel="stylesheet" href="./saucer-reality.css?v=qin1">
+</head><body>
 <main id="world">
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
@@ -296,18 +154,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       </label>
     </div>
   </section>
-  <details id="flightDrawer" class="ship-display rear port">
+  <details id="flightDrawer" class="ship-display front port">
     <summary class="display-handle" aria-label="Flight controls">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2 4 4-8 2 4h4"/><path d="M4 5v3m0-3h3m13 0h-3m3 0v3M4 19v-3m0 3h3m13 0h-3m3 0v-3"/></svg>
-    <span>Flight controls</span>
     </summary>
   <section class="display-panel console" aria-label="Nautilus controls">
-    <section aria-label="Connected devices">
-    <button type="button" id="connectBoards">Connect Astrolabes</button>
-    <output id="boardStatus">USB bridge · state sync</output>
-    <div id="crewDials"></div>
-    <output id="hotasHint">Pair Atlas HOTAS over Bluetooth and press a controller button to activate.</output>
-    </section>
     <canvas id="flightDisplay" class="display-screen" width="480" height="240" aria-label="Forward camera with flight-path gates"></canvas>
     <div class="pilot-helm">
       <div class="row pilot-actions">
@@ -315,8 +166,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="start">Blastoff</button>
         <button id="cockpitToggle" type="button" disabled>Cockpit</button>
         <button id="drive">Drive</button>
-        <button type="button" id="planDrive">Plan drive</button>
-        <button id="roadAssist" type="button" aria-pressed="true">Follow roads: on</button>
         <button id="waterTransition" type="button" hidden>Dive</button>
         <button id="orbitLaunch">Launch to orbit</button>
         <button id="hold" aria-pressed="true">Level hold</button>
@@ -334,9 +183,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </div>
     <div class="row">
       <label>Camera <select id="cameraView"></select></label>
-      <button type="button" id="hudToggle" hidden>HUD on</button>
-      <button type="button" id="realityTop" hidden>Overhead</button><button type="button" id="realityGuide" hidden>Path</button><button type="button" id="realityCenter" hidden>Recenter</button>
-      <label>Hull &amp; cabin <select id="saucerPaint" disabled></select></label>
+      <label>Vehicle paint <select id="saucerPaint" disabled></select></label>
     </div>
     <section id="rocketTheme" aria-label="Red rocket theme" hidden>
       <button id="rocketThemeToggle" type="button" aria-controls="rocketThemePlayer" aria-expanded="false">Play Little Einsteins theme</button>
@@ -370,50 +217,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>
     </summary>
     <section class="display-panel" aria-label="Navigation">
-
-<div id="atlasDock" hidden>
-  <div role="group" aria-labelledby="landmarkViewName" id="landmarkView" hidden>
-    <span id="landmarkViewName"></span>
-    <button id="castilloEnter" type="button" hidden>Fly inside · 3% size</button>
-    <button id="xib-enter" type="button" hidden>Enter Xibalba · Fae</button>
-    <button id="cenoteEnter" type="button" hidden>Visit inferred cenote</button>
-    <small id="cenoteNote" hidden>Illustrative chamber and water level. No connecting tunnel is assumed.</small>
-    <button id="islandScale" type="button" hidden>Visit observatory</button>
-    <button id="swimStart" type="button" hidden>Swim</button>
-    <button id="exitLandmark" type="button">Back to ship</button>
-  </div>
-  <div class="atlasSearch">
-    <input id="atlasQuery" type="search" placeholder="Find a destination…" aria-label="Find a destination" autocomplete="off">
-    <button type="button" id="atlasEarth">Earth</button>
-    <button type="button" id="atlasLayers" aria-expanded="false" aria-controls="atlasOptions">Layers</button>
-  </div>
-  <div class="coastLinks">
-    <select id="coastStops" aria-label="Explore coastlines" hidden><option value="">Coastlines</option></select>
-    <a id="coastFlight" hidden>Fly here ↗</a>
-  </div>
-  <div id="atlasPanel" hidden>
-    <strong id="atlasPrompt">Choose a destination</strong>
-
-    <div id="atlasHits"></div>
-  </div>
-  <div id="atlasOptions" hidden>
-    <label><input type="checkbox" id="layer-unesco" autocomplete="off"> UNESCO World Heritage</label>
-    <label><input type="checkbox" id="layer-satellite" checked> Orbiting satellites</label>
-    <label><input type="checkbox" id="layer-debris"> Other orbital objects</label>
-    <label><input type="checkbox" id="layer-star" checked> Named stars</label>
-    <label><input type="checkbox" id="layer-air"> Air traffic</label>
-    <label><input type="checkbox" id="layer-boat"> Boats</label>
-    <label><input type="checkbox" id="layer-train"> Trains</label>
-    <small>Satellite and traffic positions are simulated.</small>
-    <label><input type="checkbox" id="atlasSatellite" checked> Satellite</label>
-    <label><input type="checkbox" value="political"> Political · borders</label>
-    <label><input type="checkbox" value="transportation"> Transportation · rail</label>
-    <label><input type="checkbox" value="weather"> Weather · sampled cities</label>
-    <small>Natural Earth · NASA · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> <span id="atlasWeatherTime"></span></small>
-  </div>
-  <div id="atlasStatus" role="status"></div><div id="atlasWarning"></div>
-
-</div>
       <canvas id="miniMapCanvas" class="display-screen" width="512" height="248" aria-label="Navigation map"></canvas>
       <output id="miniMapCaption" class="readout">Earth</output>
       <p><output id="plottedCourse"></output></p>
@@ -593,39 +396,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><path d="M12 9v6m-3-3h6"/></svg>
     </summary>
     <section class="display-panel" aria-label="Warp travel">
- <div id="xib-flight" hidden>
-   <strong id="xib-route" aria-live="polite">Flying to Chichén Itzá</strong>
-   <select id="xib-site" aria-label="Fly to a Chichén Itzá landmark"></select>
-   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#a9dfda;font-size:11px">© OpenStreetMap contributors</a>
-   <button id="xib-hold">Hold</button><button id="xib-advance">Skip approach</button><button id="xib-ship">Ship</button>
- </div>
- <div id="xib-bar" hidden>
-   <div aria-live="polite"><small id="xib-step"></small> <strong id="xib-title"></strong><div id="xib-line"></div></div>
-   <button id="xib-back" hidden>Back</button><button id="xib-next">Descend</button>
-   <a href="./xibalba/art.html" target="_blank" rel="noopener">Art ↗</a><button id="xib-exit">Ship</button>
- </div>
-
-      <button id="xib-settings" type="button" aria-expanded="false">Show Warp settings</button>
-      <div id="meteorDimension" role="group" aria-label="Earth time and dimension" hidden>
-        <strong>Earth · Time and dimension</strong>
-        <button type="button" value="reality">Reality<small>Today</small></button>
-        <button type="button" value="past">Reality<small>9600 BCE</small></button>
-        <button type="button" value="fae">Fae<small>9600 BCE</small></button>
-        <div id="coastTimeline">
-          <button id="coastPlay" type="button">▶ Play</button>
-          <div id="coastTrack">
-            <div><output id="coastDate" for="coastYear"></output><span>Sea level <output id="coastLevel" for="coastYear"></output></span></div>
-            <input type="range" id="coastYear" aria-label="Coastline year" step="1">
-            <div class="coastBounds"><span>9600 BCE</span><span>Today</span></div>
-          </div>
-        </div>
-      </div>
-      <section id="warpClock" aria-label="Time horizon">
-        <label>Years ahead <input id="warpYears" type="number" min="0" max="1000000" value="0" step="1"></label>
-        <input id="warpHorizon" type="range" min="0" max="10000" value="0" aria-label="Exponential time horizon">
-        <div><button type="button" id="warpReset">0 · Reset</button><output id="warpDate"></output><small>1 million years</small></div>
-        <small>From the selected era · Exponential scale. Advances the civic scenario. Geography stays at the selected era.</small>
-      </section>
       <section id="warpDrive" aria-label="Space warp drive">
         <output id="warpStatus" class="readout"></output>
         <div class="row">
@@ -719,29 +489,21 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="touchDrive" type="button">Drive</button>
         <button id="touchWaterBrake" type="button" hidden>Stop</button>
         <button id="touchAction" type="button">Blastoff</button>
-        <button id="driveLaunch" type="button" hidden>Blastoff</button>
       </div>
     </div>
     <div id="touchSteeringPad" class="thumbstick-wrap" hidden><span id="touchSteeringLabel">Steer</span><div id="steeringStick" class="thumbstick"><i></i></div></div>
   </div>
-  <div id="swimPanel" hidden>
-    <div id="swimInfo">Great Meteor · Today · Drag to look
-      <output id="swimDepth"></output>
-      <small>NOAA terrain · Illustrative seabed detail</small>
-    </div>
-    <button id="swimExit">End swim</button>
-    <footer>
-      <div id="swimPad">
-        <button data-swim="forward" aria-label="Swim forward">↑</button>
-        <button data-swim="left" aria-label="Swim left">←</button>
-        <button data-swim="back" aria-label="Swim backward">↓</button>
-        <button data-swim="right" aria-label="Swim right">→</button>
-      </div>
-      <div id="swimHelp">WASD to swim · E up · Q down · Shift for speed</div>
-      <div id="swimLift"><button data-swim="up">Rise</button><button data-swim="down">Dive</button><button id="swimReset">Recenter</button></div>
-    </footer>
+  <div id="qin-bar" hidden style="position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);width:min(92%,490px);background:#081b2df2;color:#eef8ff;padding:12px;border-radius:14px;box-sizing:border-box;font:14px system-ui">
+    <div id="qin-step" style="color:#9deaff;font-size:11px"></div>
+    <strong id="qin-title"></strong><div id="qin-line" aria-live="polite"></div>
+    <button id="qin-back">Back</button> <button id="qin-next">Descend the stairs</button>
+    <button id="hudToggle">HUD on</button> <button id="qin-exit">Ship</button>
+    <a style="color:#9deaff" href="./heritage/qin/field-notes.html" target="_blank" rel="noopener">Site notes ↗</a>
   </div>
-
+  <div class="landmark-view" id="landmarkView" hidden>
+    <span id="landmarkViewName"></span>
+    <button id="exitLandmark" type="button">Back to ship</button>
+  </div>
   <div class="landmark-view" id="trenchWildlifeControls" hidden>
     <span id="trenchSpeciesName" aria-live="polite" hidden></span>
     <div>
@@ -759,113 +521,15 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <iframe id="pancreasRideFrame" title="Pirates of the Pancreas inside the Body Atlas"></iframe>
   </dialog>
   <div class="terrain-tour-title" id="terrainTourTitle" hidden></div>
-  <a id="chichenImagery" hidden href="./xibalba/art.html" target="_blank" rel="noopener">Sentinel-2 · EOX <span> / Esri, Maxar, Earthstar, GIS community</span></a>
   <div class="terrain-credit" id="terrainCredits" hidden>
-    <button type="button" popovertarget="terrainSources" aria-label="Terrain credits" title="Terrain credits">
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.5" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <div id="terrainSources" popover="auto">
-    <strong>Terrain credits</strong>
     <div id="trenchCredit" hidden><a href="https://www.ngdc.noaa.gov/ships/pressure_drop/PD19MT02_mb.html" target="_blank" rel="noopener">NOAA NCEI · 75 m multibeam bathymetry</a></div>
     <div id="reefCredit" hidden><a href="https://doi.org/10.25921/ds9v-ky35" target="_blank" rel="noopener">NOAA depths</a> · <a href="https://www.usgs.gov/media/images/coral-seafloor-west-coast-maui" target="_blank" rel="noopener">USGS reef texture</a> · Illustrated marine life</div>
     <div id="terrainDataCredit" hidden>
     <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen elevation</a>
     <a id="terrainImageryCredit" href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener" hidden> · Esri, Maxar, Earthstar, GIS community</a>
     </div>
-    </div>
   </div>
   <span id="objectMarker" class="object-marker" aria-hidden="true" hidden></span>
-
-<div id="skyLabels" hidden></div>
-<dialog id="polis" aria-label="Council of Castalia">
-  <form>
-    <header><strong>Castalia · Council of the six districts</strong><button type="button" data-close>Close</button></header>
-    <p>Can every household eat while the city makes time for learning? Set a charter for 12,000 residents. Open Warp to advance its seasons.</p>
-    <label>Teachers <input type="range" name="school" min="5" max="35" value="12"><output></output></label>
-    <label>Water crews <input type="range" name="works" min="5" max="30" value="12"><output></output></label>
-    <label>Granary capacity <input type="range" name="reserve" min="5" max="80" value="35"><output></output></label>
-    <label>Persistent drought <input type="checkbox" name="drought"></label>
-    <button type="reset">Restore charter</button>
-    <output id="polisReport" aria-live="polite"></output>
-    <p>One ration feeds one person for a year. The granary starts with 15% of annual needs and loses 4% each year. Surplus goes to exchange after the granary fills. These rules are imagined for Astrarium.</p>
-    <div id="polisPlaces"></div>
-    <small>Inspired by Plato’s Republic, Books II–IV and VII. Castalia gives everyone access to education and a choice of occupation.</small>
-  </form>
-</dialog>
-<form id="pilotBar" hidden aria-label="Nautilus commands">
-  <input id="pilotText" type="text" maxlength="140" autocomplete="off" aria-label="Flight command" placeholder="Try “show map”" enterkeyhint="send">
-  <button type="button" id="pilotMic" disabled aria-pressed="false" aria-label="Listen for a command">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg>
-  </button>
-  <button type="submit" aria-label="Send command">↑</button>
-  <output id="pilotReply" role="status"></output>
-</form>
-<section id="sceneDock" aria-label="Current scene" hidden>
- <div id="cityBar" hidden>
-   <select id="cityPlace" aria-label="Explore Atlantis">
-     <option value="-2">Island</option><option value="-1">City</option>
-   </select>
-   <button id="cityWalk" title="Drag to look. Use WASD or the arrows to walk.">Walk</button>
-   <button data-step="left" aria-label="Step left">←</button><button data-step="ahead" aria-label="Walk forward">↑</button>
-   <button data-step="reverse" aria-label="Walk backward">↓</button><button data-step="right" aria-label="Step right">→</button>
-   <button id="cityCouncil">Council</button>
-   <button id="cityDepth">Depth chart</button>
-   <button id="citySwim">Swim</button>
-   <button id="cityReturn">Ship</button>
- </div>
- <div id="sceneCopy"><small id="sceneState">Orbit</small><strong id="sceneTitle">Earth</strong><span id="sceneDescription">Explore Earth and the sky</span></div>
- <div class="cameraModes" role="group" aria-label="Camera">
-   <button type="button" data-lens="cockpit">Cockpit</button>
-   <button type="button" data-lens="follow">Follow</button>
-   <button type="button" data-lens="free">Free</button>
-  </div>
-  <nav aria-label="Explore Astrarium">
-  <button id="dockSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Explore</button>
-  <button id="dockEarth"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Earth</button>
-  <button id="dockLayers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>
- </nav>
-</section>
 </main>
-<script>
-if (new URLSearchParams(location.search).get('site') === 'monument') {
-  for (const file of ['dem.tif','aerial.jpg','woodland.png']) {
-    const link=document.createElement('link');
-    link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
-    link.href='./earth-landing/monument/'+file;
-    document.head.append(link);
-  }
-}
-</script>
-<script>
-(() => {
-  const drawer = document.getElementById('flightDrawer');
-  const handle = drawer.querySelector('summary');
-  let gesture = null, suppressClick = false;
-  handle.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    gesture = {id:event.pointerId, y:event.clientY};
-    suppressClick = false;
-    handle.setPointerCapture(event.pointerId);
-  });
-  handle.addEventListener('pointerup', event => {
-    if (!gesture || gesture.id !== event.pointerId) return;
-    const dy = event.clientY - gesture.y;
-    gesture = null;
-    if (Math.abs(dy) >= 24) {
-      suppressClick = true;
-      drawer.open = dy < 0;
-    }
-  });
-  handle.addEventListener('pointercancel', () => { gesture = null; });
-  handle.addEventListener('click', event => {
-    if (suppressClick) { event.preventDefault(); suppressClick = false; }
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && drawer.open) { drawer.open = false; handle.focus(); }
-  });
-})();
-</script>
-<script type="module" src="./saucer-world.js?v=pbr3"></script>
+<script type="module" src="./saucer-world.js?v=392"></script>
 </body></html>

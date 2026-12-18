@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Gettysburg · Military Battles · Atlas</title>
+<link rel="stylesheet" href="field.css">
+<header><a href="../">← Atlas</a><small>Military battles &nbsp; / &nbsp; 01</small><button disabled id="browseScenes" aria-haspopup="dialog" aria-controls="scenes"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg>Scenes</button><button class="ambience" aria-pressed="false" hidden>Sound off</button><a href="../saucer-world.html?course=earth&amp;destination=gettysburg">Nautilus ↗</a></header>
+<section>
+  <video id="liveFeed" hidden muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+  <canvas tabindex="0" aria-label="Gettysburg. Drag to rotate, scroll or pinch to zoom, use WASD to travel and arrows to look around."></canvas>
+  <div id="formationArrows" hidden aria-hidden="true"></div>
+  <aside><div id="rankKey"><span>Confederate</span><span>Union</span></div><button id="roadGap" hidden></button><select id="waveSection" aria-label="Surrounding ranks, from south to north" hidden></select><button id="followCrossing">Follow a wall crossing</button><button id="backToRoad" hidden>Back to road</button><small>Pennsylvania &nbsp; / &nbsp; American Civil War</small><h1>Gettysburg</h1><output id="position"></output><br><output id="layer"></output></aside>
+  <div id="trenchControls" hidden>
+    <button id="across">Face slope</button><button id="rise">Stand</button>
+    <label for="station">Along trench</label>
+    <input id="station" type="range" min="-5" max="5" value="-3.7" step=".05">
+  </div>
+  <div id="rankControls"><button id="backToRanks" hidden>↑ Formation map</button>
+    <button id="rankEye" hidden aria-pressed="false">Eye level</button><button id="march" hidden aria-pressed="false">March to ridge</button><button id="lineView" hidden aria-pressed="false">Union line</button></div>
+  <div id="storyLocator" hidden>
+    <button id="locateChapter" title="Toggle story map" aria-expanded="false" aria-controls="chapterMap">Story map</button>
+    <div id="chapterMap" role="group" aria-label="North-up Warren survey. Gold shows the camera direction. Teal marks the previous stop." hidden>
+      <svg viewBox="-3050 -3260 6540 6900" aria-hidden="true">
+        <image width="3840" height="4258" preserveAspectRatio="none"/>
+        <g id="chapterStops" fill="#fff5dc" stroke="#102129" stroke-width="46"></g>
+        <circle id="previousStop" r="165" fill="#102129" stroke="#91e8ed" stroke-width="74"/>
+        <g id="chapterEye" stroke="#11262c" stroke-width="52" stroke-linejoin="round">
+          <path d="M0 0 L-420 -720 Q0 -930 420 -720 Z" fill="#ffcc68" fill-opacity=".86"/>
+          <circle r="152" fill="#ffd27e"/>
+        </g>
+        <g fill="#fff5dc" stroke="#132630" stroke-width="84" paint-order="stroke" font-size="375" font-weight="600">
+          <text x="2320" y="-2700">N ↑</text>
+          <text x="2150" y="3100">1 km</text>
+          <path d="M2160 3260 v115 h1000 v-115" fill="none"/>
+          <path d="M2160 3260 v115 h1000 v-115" fill="none" stroke="#fff5dc" stroke-width="42"/>
+        </g>
+      </svg>
+      <div id="chapterLeg"></div>
+    </div>
+  </div>
+  <nav aria-label="View" id="views">
+    <button id="flight">Aerial</button><button id="view">Ground</button><button id="walk" title="Look around from eye level. Hold WASD or the travel buttons to walk.">Walk</button><button id="reset">Overview</button>
+  </nav>
+  <div id="wallMarkers" hidden>
+    <span><b>71st Pennsylvania</b></span><span><b>Armistead marker</b></span>
+  </div>
+  <div id="nearbyStops" role="group" aria-label="Travel to nearby battle sites" hidden></div>
+  <div id="landing" aria-hidden="true" hidden><span></span></div>
+  <span id="planScale" hidden></span>
+  <button id="splitEras" hidden aria-haspopup="dialog">Compare side by side</button>
+  <button id="return1863" hidden>Travel to July 1863 ↓</button>
+  <button id="tour" disabled aria-pressed="false">▶ Guided visit</button>
+  <select id="focus" aria-label="Explore models in the 1863 scene" disabled>
+    <option value="">Field details</option>
+  </select>
+  <button id="survey" hidden>View survey</button>
+  <progress id="progress" hidden max="1" aria-label="Guided visit progress"></progress>
+  <div id="cinema">
+    <div id="fullComparison" hidden>
+      <div id="fullDates" role="group" aria-label="Compare this location" hidden>
+        <button id="fullModern" aria-label="Show 2024 aerial photography">2024</button>
+        <button id="fullHistoric" aria-label="Show 1863 reconstruction">1863</button>
+      </div>
+      <button id="fullCompare" aria-expanded="false" aria-controls="fullDates">Compare</button>
+    </div>
+    <div id="subtitles"><span id="caption"></span><p id="narrative" hidden></p></div>
+    <button class="ambience" aria-pressed="false" hidden>Sound off</button>
+    <button id="cinemaPlay">Play</button><button id="restore">Exit</button>
+  </div>
+  <button id="mapOpen" aria-haspopup="dialog" aria-label="Open battlefield map" disabled><span id="compass" aria-hidden="true">N<br>↑</span>Map</button>
+  <div id="alignment" hidden>
+    <span id="alignHint" role="status"></span>
+    <span id="alignPoint" hidden>1</span>
+    <button id="cancelAlign">Cancel</button>
+  </div>
+  <div id="alignTools"><button id="alignView">Align</button><button id="undoView" hidden>Undo</button></div>
+  <button id="liveCamera" hidden aria-pressed="false">Live camera</button>
+  <span id="liveStatus" role="status" hidden></span>
+  <label id="liveControls" hidden>Live
+    <input id="liveMix" type="range" min="0" max="100" value="50" aria-label="Blend live camera with 1863 reconstruction">
+    <span>1863</span>
+  </label>
+  <button id="phoneLook" hidden aria-pressed="false" aria-describedby="phoneHint">Motion</button>
+  <span id="phoneHint" role="status" hidden></span>
+  <div id="travel"><button id="back" aria-label="Move backward">−</button><button id="forward" aria-label="Move forward">+</button></div>
+</section>
+<main>
+  <div class="controls">
+    <div id="route"><label for="place">Place</label><select id="place" disabled>
+      <option value="auto">Follow the dates</option>
+      <optgroup label="Stay at one location"></optgroup>
+    </select></div>
+    <nav id="dates" aria-label="Date"></nav>
+    <label for="era">Compare this location</label>
+    <div class="slider"><button id="plan" disabled aria-pressed="false" title="Compare the current point from directly above">North up</button><span>2024</span><input id="era" type="range" min="0" max="100" value="100" aria-label="Blend aerial imagery with historical interpretation"><span>1863</span></div>
+    <nav id="journey" aria-label="Three days at Gettysburg" hidden>
+      <button id="earlier" aria-label="Previous chapter">←</button>
+      <select id="chapters" aria-label="Story chapter"></select>
+      <button id="later" aria-label="Next chapter">→</button>
+      <div id="storyClock" hidden>
+        <input id="storyTime" aria-label="Three-day tour timeline" type="range" min="0" step="0.05" value="0">
+        <span id="storyCounter"></span>
+        <button id="exploreFrame">Explore here</button>
+      </div>
+    </nav>
+    <div id="motion" role="group" aria-label="Scene playback">
+      <button id="run" disabled>Play</button>
+      <input id="time" aria-label="Illustrative scene time in seconds" type="range" min="0" max="12" step="0.05" value="0" disabled>
+      <span id="counter">0:00 / 0:12</span>
+      <button id="nextScene" hidden></button>
+      <button id="backStory" hidden>Back to story</button>
+    </div>
+  </div>
+  <article aria-live="polite">
+    <small id="kind">Loading terrain</small>
+    <div class="chapter"><h2></h2><select id="moment" aria-label="Time of day in 1863" hidden></select></div><div class="stories"><p id="story">Reading the Gettysburg elevation survey…</p></div>
+  </article>
+</main>
+<footer><span>Drag to look around · Scroll or pinch to zoom · WASD to travel</span><button id="startStory" disabled title="Play 26 chapters in 5 minutes 12 seconds">Three days</button><button id="expand" disabled>Full view</button><button id="notes">Sources &amp; controls</button></footer>
+<dialog>
+  <form method="dialog"><button>Close</button></form>
+  <h2>Reading the landscape</h2>
+  <div id="viewEvidence" hidden>
+    <small id="evidencePlace"></small>
+    <h3 id="evidenceTopic"></h3>
+    <p id="evidenceRecord"></p>
+    <p><b id="evidenceLabel">Reconstruction limits</b><span id="evidenceLimit"></span></p>
+    <div id="evidenceLinks"></div>
+  </div>
+  <div id="offlineVisit" hidden>
+    <button id="saveVisit">Save Gettysburg offline</button>
+    <span id="visitStatus" role="status">About 42 MB · Includes the tour, maps and models. External sources need internet.</span>
+  </div>
+  <label class="flashChoice"><input type="checkbox" id="firingFlashes" autocomplete="off" checked> Show firing flashes</label>
+  <p>Brief flashes illuminate the field during the bombardment, at Little Round Top and in low-light scenes at Culp’s Hill. Turn them off to keep only the smoke and movement.</p>
+  <p><b>Sound.</b> Enable sound during playback for wind, nearby footsteps, the passing horse at Oak Ridge and artillery during the July 3 bombardment. Turn with headphones on to follow a gun by ear. Distance and intervening hills soften the sound. Smoke and sound locations and timing are illustrative. Pausing or returning to the aerial photograph silences the scene.</p>
+  <p data-evidence="modern"><b>Measured.</b> The modern surface uses the <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">USGS 3DEP</a> ⅓ arc-second grid and <a href="https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/NAIP2024/MapServer">2024 NAIP photography via PASDA</a>. Coordinates refer to the center of the view on the ground.</p>
+  <p><b>Documented.</b> Oak Ridge and Culp’s Hill use <a href="https://www.nps.gov/gett/planyourvisit/directions.htm">National Park Service visitor access coordinates</a>. Read the <a href="https://home.nps.gov/civilwar/search-battles-detail.htm?battleCode=pa002">battle account</a> for the chronology and the <a href="https://home.nps.gov/gett/learn/historyculture/culps-hill.htm">Culp’s Hill history</a> for accounts of the earthworks. The park also records <a href="https://www.nps.gov/gett/learn/historyculture/civilians-at-gettysburg.htm">Daniel Skelly’s experiences</a>.</p>
+  <p><b>North up.</b> Center the view on a landmark and choose North up. Drag or use WASD to pan. Pinch, scroll or use + and − to zoom. Compare side by side keeps both dates at the same scale. Choose Troop map to compare Bachelder’s postwar account for the selected day with the model. Ground looks toward the center. Walk starts at the center or on nearby clear ground if a building occupies that point.</p>
+  <p><b>Compare with the view in front of you.</b> In Walk with the 1863 layer fully visible, select Live camera on a supported phone. Stay in place. Drag to line up landmarks, pinch to match scale and fade between Live and 1863. For a closer match, choose Align. Tap two widely spaced, fixed features in 1863 and then the same two in Live, in the same order. Check the result with a third feature. Undo restores your previous alignment. Alignment is approximate. The rear camera preview stays on your device. Atlas does not record or upload it. Stop camera, opening a dialog or leaving Walk ends the preview.</p>
+  <p><b>Look around by turning your phone.</b> In Walk, aim the view by dragging. Hold the screen upright and select Motion. Turn or tilt in place. This follows changes from your starting direction and does not establish north. Stop motion or drag to return to touch. No camera or location access is needed.</p>
+  <p><b>At Gettysburg.</b> Open Map, choose a viewpoint and select Use my location. The device supplies one estimate. The teal circle represents reported accuracy. To aim, hold the phone flat and point the top of its screen toward the view. Choose Aim with compass or drag the arrow. Check the direction and choose a day and time. Travel here descends from the 2024 aerial. Walk here skips the descent. Device-based viewpoints omit camera coordinates from the address until you reload. This reconstruction is unsuitable for real-world navigation.</p>
+  <p><b>Save a viewpoint.</b> Choose a place, then drag or zoom. Pause or drag the scene slider to save the action too. Copy the address to reopen that angle, the current 2024–1863 blend and the paused scene. Select a date to compare the same spot. Choose Overview to reset the camera.</p>
+  <p><b>Walk.</b> Drag to look around from eye level. Hold W or S to walk forward or backward, A or D to sidestep, or hold the on-screen arrows. Buildings and the trunks in Ziegler’s Grove have exterior boundaries. You can pass through vegetation, fences and people. Choose another view to leave Walk.</p>
+  <p><b>March to Cemetery Ridge.</b> On July 3 choose Road crossing, then Road ranks. Select an amber dot and choose March to ridge. Other ranks opens a map of the surrounding soldiers. The six sections run from south to north. Select Front or Rear to see either wave. Union line lets you watch that group from behind the stone wall. Back to march keeps the same time. Formation map follows the same soldier and shows the remaining route. Use Group to compare the three approaches at the same time. Back to road restores the short crossing.</p>
+  <p><b>Follow a soldier.</b> At Cemetery Ridge on July 3, choose Late afternoon and Formation shift. Select an amber or blue dot, or focus the map and press Enter to follow the soldier nearest the center. Choose Eye level to see ahead from the selected soldier’s position. Drag to turn, pinch or scroll to zoom and choose Eye level again to return to the outside view. Play or scrub the 24-second sequence. The wall crossing begins at 12 seconds. Choose Formation map or press Escape to return. The modeled soldiers are anonymous.</p>
+  <p><b>3D models.</b> Open Scenes, then 3D models. Drag to rotate or focus the model and use the arrow keys. Use + and − to zoom. Select Trench and choose Side view to see the estimated ground level before digging. Select Soldier and choose Portrait to examine the uniform up close. Remove the wagon cover to inspect its cargo. Close both panels to return to your view or choose See in scene to visit the object on the field.</p>
+  <p><b>Three days.</b> Follow 26 scenes at seven locations in 5 minutes 12 seconds. Choose Explore here to pause and look around. Back to story restores the chapter and time you left. Compare the Brian farmhouse on July 1 and July 3 from the same viewpoint. Pause or resume using the button over the landscape. Choose a chapter below the slider or use the arrows to step through the story. Drag the timeline to pause anywhere in the tour. Copy the address to share that moment. Selecting a different date, view or place returns to free exploration.</p>
+  <p data-evidence="oak"><b>Oak Ridge wall.</b> On July 1 choose Afternoon and then Oak Ridge wall or Iverson’s approach. The <a href="https://history.army.mil/portals/143/Images/Publications/catalog/75-10.pdf#page=24">U.S. Army history</a> describes Baxter’s defense. The wall is an estimate west of the modern <a href="https://gettysburg.stonesentinels.com/union-monuments/massachusetts/12th-massachusetts/">12th Massachusetts</a> and <a href="https://gettysburg.stonesentinels.com/union-monuments/pennsylvania/pennsylvania-infantry/88th-pennsylvania/">88th Pennsylvania</a> monuments. Its length and the figures are illustrative.</p>
+  <p data-evidence="farm"><b>McClean farm.</b> At Oak Ridge choose McClean house or McClean barn. The <a href="https://irma.nps.gov/DataStore/Reference/Profile/2268139">National Park Service historical report</a> describes the house, later additions and red barn. <a href="https://gettysburg.stonesentinels.com/battlefield-farms/mclean-farm/">The tenant family</a> left during the fighting. The 2024 aerial guides placement. The exact 1863 footprints and appearance are uncertain.</p>
+  <p data-evidence="hill"><b>Culp’s Hill.</b> Choose Earthwork on July 2 in the afternoon or on July 3, then select 1863 photo. Choose East slope on the evening of July 2 or before sunrise and in the morning on July 3. The <a href="https://www.nps.gov/gett/learn/historyculture/culps-hill.htm">park’s account</a> describes the fighting on the upper hill. The model uses the observation tower parking area as a geographic reference. The <a href="https://www.battlefields.org/learn/maps/gettysburg-culps-hill-july-2-1863">July 2 battle map</a> describes Johnson’s advance. Choose Wooded slope to see part of the climb. The east-facing line, trench profile and sequence of shots are illustrative. The photograph shows the wooded hill, but its camera position is unknown.</p>
+  <p data-evidence="summit"><b>Little Round Top.</b> The view faces west near the <a href="https://gettysburg.stonesentinels.com/monuments-to-individuals/gouverneur-warren/">Warren monument</a>. Compare the <a href="https://www.nps.gov/planyourvisit/event-details.htm?id=F6C0D142-9FB9-8789-D82E5E17B5CF8B35">park’s account of the fighting</a> with the <a href="https://irma.nps.gov/DataStore/FileSource/Get/2288635?filename=GETT_Little+Round+Top_CLI+Update+Park+Report_2026.pdf.pdf#page=54">landscape inventory</a>. Choose Late afternoon on July 2, then Uphill advance to explore the <a href="https://www.battlefields.org/sites/default/files/atoms/files/jplp-articles.pdf#page=12">Texas advance and New York reinforcement</a>. Choose Lower slope to see scattered groups on the <a href="https://parkplanning.nps.gov/showFile.cfm?projectID=50904&amp;sfid=278513#page=14">cleared western hillside</a>. Rock shapes, group sizes, individual paths, the line of defenders and the July 3 wall are illustrative.</p>
+  <p data-evidence="road"><b>Emmitsburg Road.</b> At Cemetery Ridge on July 3, choose Emmitsburg Rd. Select Road crossing to watch soldiers pass through the gaps. The <a href="https://irma.nps.gov/DataStore/FileSource/Get/2188403?filename=Campbell_2004_TreatmentPhilosophy-The1863Landscape.pdf#page=71" target="_blank" rel="noopener">National Park Service landscape study</a> describes post-and-rail and plank fences that slowed the advance. The road follows the later Warren survey. Individual panels, damage and timing are estimates.</p>
+  <p data-evidence="copse"><b>Copse of Trees.</b> At Cemetery Ridge, choose Copse of Trees and select North up to compare the ground with the 2024 aerial. The <a href="https://www.nps.gov/places/high-water-mark-monument-and-copse-of-trees.htm">National Park Service</a> describes scrub and small trees over shallow granite in 1863. The aerial locates the patch. Individual plants, heights and visible rocks are estimates.</p>
+  <p data-evidence="angle"><b>The Angle.</b> On July 3, choose The Angle in Field details to see the corner. The Cemetery Ridge stop follows the surviving wall near the <a href="https://gettysburg.stonesentinels.com/union-monuments/pennsylvania/pennsylvania-infantry/71st-pennsylvania/">71st Pennsylvania monument</a>. The bend is traced approximately from 2024 imagery. The park describes <a href="https://www.nps.gov/places/the-angle.htm">the wall at the Angle</a> and <a href="https://www.nps.gov/places/high-water-mark-monument-and-copse-of-trees.htm">the Copse of Trees</a>. Individual stones, gaps and plants are illustrative.</p>
+  <p><b>Troop maps.</b> Open Map and select Troop map. Explore events changes the sheet with the date. Choose viewpoint hides the stops and lets you zoom. Blue marks Union positions and red marks Confederate positions. Each sheet combines several times of day. The <a href="https://www.loc.gov/item/lva0000067/">1876 Bachelder maps</a> are postwar reconstructions aligned approximately to the Warren survey. Credit to the Library of Congress, Geography and Map Division.</p>
+  <p data-evidence="west"><b>Seminary Ridge.</b> At Cemetery Ridge on July 3, choose Early afternoon, then Seminary Ridge or Gun line in Field details. The <a href="https://irma.nps.gov/DataStore/FileSource/Get/2257218?filename=GETT_CLR_Record_of_Treatment_v1_508.pdf#page=163" target="_blank" rel="noopener">National Park Service landscape report</a> describes the Confederate cannonade. The western battery illustrates the exchange from open ground near the <a href="https://gettysburg.stonesentinels.com/confederate-monuments/virginia/" target="_blank" rel="noopener">present Virginia monument</a>. Individual gun sites, equipment, crews and timing are estimates.</p>
+  <p data-evidence="team"><b>Horse team.</b> The <a href="https://www.nps.gov/gett/learn/historyculture/cushing-at-gettysburg.htm" target="_blank" rel="noopener">National Park Service account of Cushing’s battery</a> describes drivers fetching water for hitched horses on Cemetery Ridge. Choose Water carrier during the early afternoon to follow one illustrated journey. The six horses, drivers, harness, route and timing are estimates.</p>
+  <p data-evidence="limber"><b>Artillery limber.</b> The <a href="https://www.nps.gov/gett/learn/education/artillery-and-teamwork-student-program-pre-visit-lesson.htm" target="_blank" rel="noopener">Gettysburg National Military Park guide</a> explains the vehicle’s role. The <a href="https://npshistory.com/publications/battlefield/hwp/19th-century-artillery-manual-2018.pdf#page=10" target="_blank" rel="noopener">Park Service illustration</a> informs the chest and metal fittings. The model estimates dimensions, finish and placement.</p>
+  <p data-evidence="guns"><b>Artillery carriage.</b> Choose Early afternoon at Cemetery Ridge on July 3 and play the scene. The <a href="https://www.battlefields.org/learn/maps/gettysburg-artillery-placements-july-3-1863">American Battlefield Trust account</a> describes Union batteries returning fire. The model illustrates three shots. The figures show part of each crew. The scene omits reloading.</p>
+  <p data-evidence="line"><b>Union line.</b> Choose Cemetery Ridge on July 3, then Union line. The <a href="https://irma.nps.gov/DataStore/FileSource/Get/2188403?filename=Campbell_2004_TreatmentPhilosophy-The1863Landscape.pdf#page=13">National Park Service landscape study</a> describes the shelter offered by the ridge and stone walls. The groups, their strength, positions and reactions are illustrative.</p>
+  <p data-evidence="charge"><b>Formation shift.</b> At Cemetery Ridge on July 3 choose Late afternoon, then Formation shift. The <a href="https://www.battlefields.org/learn/maps/gettysburg-picketts-charge-july-3-1863">American Battlefield Trust map and account</a> describe Pickett’s leftward movement. Arrows show the headings of the modeled groups. Group sizes, angles and spacing are illustrative.</p>
+  <p data-evidence="colors"><b>Color bearer.</b> Choose Late afternoon at Cemetery Ridge on July 3, then Color bearer. The <a href="https://www.mnhs.org/mnopedia/search/index/thing/twenty-eighth-virginia-infantry-regimental-battle-flag">Minnesota Historical Society</a> documents the 28th Virginia Infantry flag and its capture by the 1st Minnesota. The modeled wool flag follows its dimensions and thirteen-star pattern. The figure, route and fabric motion are illustrative. The capture is outside the scene.</p>
+  <p data-evidence="guidon"><b>Union guidon.</b> Choose Union guidon at Cemetery Ridge on July 3. The <a href="https://museum.dmna.ny.gov/flags/infantry/125th-regiment-ny-volunteer-infantry/125th-regiment-ny-volunteer-infantry-guidon-civil">New York State Military Museum</a> records a silk marker carried at Gettysburg, measuring 29¾ by 40 inches with 34 painted gold stars. The model uses those dimensions and count. The layout, bearer, exact location and wind are illustrative.</p>
+  <p data-evidence="cross"><b>Beyond the wall.</b> At Cemetery Ridge on July 3 choose Late afternoon, then Beyond the wall. The <a href="https://www.nps.gov/places/the-angle.htm">park account</a> describes the withdrawal of men of the 71st Pennsylvania and the crossing led by Lewis Armistead. The labels use present-day monument coordinates from Stone Sentinels for the <a href="https://gettysburg.stonesentinels.com/union-monuments/pennsylvania/pennsylvania-infantry/71st-Pennsylvania/">71st Pennsylvania</a> and <a href="https://gettysburg.stonesentinels.com/monuments-to-individuals/lewis-armistead/">Armistead</a>. The labels give no individual route. Late afternoon ends at the approach. Choose Wall crossing and Over the wall to see eight anonymous figures cross an estimated stretch of stonework. The exact sequence, count on screen, paths and lighting are illustrative.</p>
+  <p><b>Field descent.</b> At Cemetery Ridge on July 3, choose Late afternoon and select Field descent in Field details. Play or scrub the 12-second descent to follow one anonymous figure. Drag to take control of the camera. Select another detail and return to restart the descent. The groups illustrate the scale of the advance. Their spacing, numbers and paths are estimates.</p>
+  <p data-evidence="canteen"><b>Canteen.</b> The <a href="https://americanhistory.si.edu/collections/object/nmah_310924" target="_blank" rel="noopener">Smithsonian’s Model 1858 canteen</a> informs the shape and fittings. The size, wear and location in the trench are illustrative.</p>
+  <p><b>Ridge panorama.</b> At Cemetery Ridge on July 3 choose Ridge panorama in Field details. The <a href="https://www.nps.gov/gett/learn/photosmultimedia/cemetery-ridge-virtual-tour.htm">park’s virtual tour</a> describes the bombardment. The static artillery silhouettes illustrate the scene. Their appearance, count and placement are estimates.</p>
+  <p><b>Time of day.</b> Select a time beside the place name at Oak Ridge and Town square on July 1, Little Round Top on July 2, Culp’s Hill on July 2–3, the Leister house on July 2–3, or Cemetery Ridge and Brian Farm on July 3. On July 3 the two farms and the ridge share one continuous scene and clock. The <a href="https://irma.nps.gov/DataStore/FileSource/Get/2295076?filename=GETT_First+Day-Union+First+Corps+Battlefield+CLI+2021_ParkReport_main_PROVISIONAL.pdf#page=38">first-day landscape inventory</a>, <a href="https://www.nps.gov/gett/learn/photosmultimedia/cemetery-ridge-virtual-tour.htm">Cemetery Ridge tour</a> and Culp’s Hill history supply the sequence. Lighting, weather, people and exact times are illustrative. Playback animates a short scene within each period.</p>
+  <p><b>Story map.</b> During Three days, select Story map to follow the camera on the Warren survey. Gold shows where the camera is looking. Teal marks the previous stop. Distances run straight between named stops and do not trace troop movements.</p>
+  <p data-evidence="overview"><b>Across the three days.</b> The park’s accounts describe <a href="https://www.nps.gov/gett/learn/historyculture/us-line.htm">Cemetery Ridge</a>, <a href="https://www.nps.gov/places/gettysburg-then-now-mcpherson.htm">medical care at McPherson Farm</a> and <a href="https://home.nps.gov/gett/learn/historyculture/culps-hill.htm">Culp’s Hill</a>. The Oak Ridge farm buildings are illustrative and do not depict McPherson Farm.</p>
+  <p data-evidence="residents"><b>Town residents.</b> On July 1, choose Late afternoon and Through town to see an illustration of the <a href="https://www.nps.gov/articles/choices-and-commitments-soldier-at-gettysburg.htm">withdrawal through Gettysburg</a>. The routes and numbers are estimates. The <a href="https://www.nps.gov/gett/learn/education/classrooms/upload/Slyder_Farm_Guide-508.pdf#page=20">park’s Slyder farm guide</a> includes Tillie Pierce’s account of carrying water outside town. The adult figures and their paths in the square are illustrative. The <a href="https://www.metmuseum.org/art/collection/search/155668">Met’s American dress, circa 1865</a> informs the silhouettes.</p>
+  <p data-evidence="town"><b>Town square.</b> The <a href="https://www.loc.gov/item/2004629149/">1858 Adams County map</a> shows the central streets and groups of buildings. Read the park’s <a href="https://www.nps.gov/gett/planyourvisit/david-wills-house.htm">Wills house account</a> and <a href="https://www.nps.gov/gett/learn/historyculture/civilians-at-gettysburg.htm">civilian accounts</a>. The <a href="https://www.gwwoinc.com/projects/david-wills-house-museum">restoration architects</a> date the exterior to about 1889. Building divisions, façades, people and street activity are illustrative.</p>
+  <p data-evidence="depot"><b>Railroad station.</b> At Town square choose Railroad station or Hospital platform. The <a href="https://www.gettysburgfoundation.org/exhibits-tours-events/historic-sites/gettysburg-lincoln-railroad-station">Gettysburg Foundation</a> describes the station’s hospital role. The 1858 map locates the depot lot. <a href="https://www.gettysburgdaily.com/940/">Photographs of the station model</a> guide the exterior. Colors, dimensions, platform and track alignment are estimates.</p>
+  <p data-evidence="brian"><b>Abraham Brian Farm.</b> Choose Brian farm on the map. Choose Ziegler’s Grove in Field details to walk among the trees behind the house. Tree positions and undergrowth are estimates. The <a href="https://www.nps.gov/places/abraham-brian-farm.htm">park’s farm history</a> and <a href="https://www.nps.gov/articles/000/african-americans-gettysburg.htm">account of Black residents’ experiences</a> explain why the family left. Choose <b>1863 photo</b> in Field details to compare the estimated exterior with the photograph taken after the battle.</p>
+  <p data-evidence="leister"><b>Leister house.</b> The <a href="https://www.nps.gov/places/gettysburg-then-now-leister.htm">National Park Service</a> describes the late July 2 council. Window lighting is illustrative. Choose Field details on July 2 or 3 to travel to the farmhouse. The model uses the <a href="https://www.nps.gov/planyourvisit/event-details.htm?id=25D3FADE-B803-DE1C-60E48A29166ED3BA">NPS location</a> and <a href="https://www.loc.gov/item/pa0014/">HABS PA-341</a>. Select Compare photo, Leister barn or Farmyard from Field details to explore the rest of the lot. The survey records a later state of the building.</p>
+  <p data-evidence="survey"><b>Historical map.</b> Zoom out in the 1863 view to see the <a href="https://www.loc.gov/item/99448794/">Army survey under G. K. Warren</a> from the 1870s, via <a href="https://commons.wikimedia.org/wiki/File:Battle_field_of_Gettysburg._LOC_99448794.jpg">Wikimedia Commons</a>. Three road junctions provide approximate alignment. The map postdates the battle and shows no troop positions.</p>
+  <p><b>Illustrative.</b> The 1863 scenes use modern elevations. Crowd sizes, positions, movement, atmospheric haze, clothing and field surfaces are illustrative. Woodland and parcel outlines follow selected areas of the Warren survey. Individual trees, crop colors, planting rows and road wear are estimates. The slider blends two views of one place. Intermediate blends do not represent particular years.</p>
+  <p>The <a href="https://www.nps.gov/gett/learn/education/a-nation-at-war-traveling-trunk-table-1-clothing.htm">park’s clothing guide</a> gives context for the wool coats, trousers and caps. Modern <a href="https://polyhaven.com/a/poly_wool_herringbone">wool</a> and <a href="https://polyhaven.com/a/brown_leather">leather</a> surface maps from Poly Haven (CC0) provide texture. Individual clothing combinations are interpretive.</p>
+  <p>Figures use adapted <a href="https://www.makehumancommunity.org/about/license.html">MakeHuman core assets</a> (CC0). Visual references include <a href="https://polyhaven.com/a/grass_ground">Grass Ground</a> and <a href="https://polyhaven.com/a/kloppenheim_05_puresky">Kloppenheim 05 (Pure Sky)</a> from Poly Haven (CC0). Clouds and their moving shadows are illustrative. Atlas computes the sun direction for each stop using representative hours. The lighting does not establish event times or weather.</p>
+  <p>Full view fills the available screen and shows a short caption. Choose Compare to pause the scene and blend the 2024 aerial photograph with the 1863 reconstruction. Press F to switch views, space to play or pause, and Escape to return. A guided visit continues when you switch views.</p>
+  <p>The 12-second scenes are short interpretations. Use Play or drag the time control to inspect a moment at field level. The guided visit follows three interpretive stops in chronological order. Pause to explore a stop. Any manual camera movement ends the guided visit.</p>
+  <p>Select Map to compare the Warren survey and 2024 aerial image. Select a marker to travel on the current date. Moving within 310 metres of a different stop loads its detailed scene. Terrain between stops is less detailed. The markers show visitor locations and the town square. The survey alignment is approximate.</p>
+  <p>Choose Follow the dates to travel to each day’s featured site. Choose a named place to compare all three dates without moving the camera. Choose Field details to see a figure or a landmark up close. Use the slider to stay in place. Drag or press the arrow keys to rotate, scroll or pinch to zoom, and move with WASD or the on-screen − and + buttons. Overview returns you to the selected stop.</p>
+</dialog>
+<dialog id="drawings" aria-label="Leister house architectural survey">
+  <form method="dialog"><button>Close</button></form>
+  <small>Historic American Buildings Survey · PA-341</small>
+  <h2>Lydia Leister House</h2>
+  <p>The main block measured 24 ft 10 in by 15 ft 7 in. Compare its two rooms, offset front entrance and west chimney with the reconstruction.</p>
+  <a href="./leister-elevations.jpg" target="_blank"><img loading="lazy" src="./leister-elevations.jpg" alt="Sheet 4. South and east elevations and transverse section"></a>
+  <a href="./leister-plan.jpg" target="_blank"><img loading="lazy" src="./leister-plan.jpg" alt="Sheet 3. First floor plan with bedroom, kitchen, stairs, porch and picket fence details"></a>
+  <a href="./leister-lot.jpg" target="_blank"><img loading="lazy" src="./leister-lot.jpg" alt="Sheet 1. Farmstead plan showing well, garden, outbuildings and Taneytown Road"></a>
+  <p><b>Farmyard.</b> Sheet 1 shows the barn west of the house and a stone wall beside Taneytown Road. The <a href="https://irma.nps.gov/DataStore/Reference/Profile/2268157">park’s barn report</a> documents the log stable and timber frame. The <a href="https://www.npshistory.com/publications/gett/hsr-leister-barn.pdf#page=113">architectural description</a> notes a lean-to in an 1863 photograph. The model estimates the height, doors, boards and approach path.</p>
+  <p>Open any sheet to enlarge. These drawings postdate the battle and show some rebuilt features. Colors, surrounding vegetation, fence extent and exact placement on the lot are estimates.</p>
+  <a href="https://www.loc.gov/item/pa0014/">Library of Congress survey</a> · <a href="https://home.nps.gov/media/video/view.htm?id=DDBCF2D9-E0D7-4C3D-B46C-0AA7FF7FCA2E">NPS house tour</a>
+</dialog>
+<dialog id="eraPair" aria-labelledby="eraTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>North up · <span id="pinCoordinates"></span></small>
+  <h2 id="eraTitle"></h2>
+  <div id="planSources" role="group" aria-label="Left image">
+    <button id="compareAerial" aria-pressed="true">2024 aerial</button>
+    <button id="compareTroops" aria-pressed="false">Troop map</button>
+  </div>
+  <div class="printFrame">
+    <img id="pastPlan" alt="Illustrated landscape in 1863">
+    <div class="printWindow"><img id="todayPlan" alt="2024 aerial photograph"></div>
+    <span class="divide"></span>
+    <input type="range" id="eraWipe" min="0" max="100" value="50" aria-label="Portion showing 2024 aerial imagery">
+  </div>
+  <div class="printButtons"><button data-percent="100">2024 aerial</button><button data-percent="50">Split view</button><button data-percent="0">1863 model</button></div>
+  <p id="planNote" role="status">Drag across the image or use the arrow keys. The left side shows 2024 aerial photography. The right side shows an interpretation of 1863. Historical building and vegetation positions are approximate.</p>
+</dialog>
+<dialog id="comparison" aria-labelledby="comparisonTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>Gettysburg · Leister farm</small>
+  <h2 id="comparisonTitle">From the photographer’s viewpoint</h2>
+  <div class="printFrame">
+    <img id="reconstruction" alt="The 3D farmhouse viewed from the southwest">
+    <div class="printWindow"><img src="./leister-print.jpg" alt="Historical print showing the house, porch, chimney and picket fence"></div>
+    <span class="divide"></span>
+    <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Portion showing the photograph">
+  </div>
+  <div class="printButtons"><button id="onlyPrint">Photograph</button><button id="both">Split view</button><button id="onlyModel">3D model</button></div>
+  <p>Drag across the roof to compare the ridge, chimney and porch. The viewing angle is estimated from the architecture. Trees, fences and other details can differ.</p>
+  <p>Negative by Timothy O’Sullivan, print by Alexander Gardner. The plate is labeled July 1863. Its bare branches leave the season uncertain.</p>
+  <a href="./leister-print.jpg" target="_blank">Full plate</a> · <a href="https://www.loc.gov/resource/ppmsca.12564/">Library of Congress record</a>
+</dialog>
+<dialog id="hillPlate" aria-labelledby="hillTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>Gettysburg · Culp’s Hill</small>
+  <h2 id="hillTitle">Earthworks in the woods</h2>
+  <div class="platePair">
+    <figure><img src="./culps-1863.jpg" alt="A large trunk beside logs and stones in a wooded clearing, with two seated people at right"><figcaption>1863 · Library of Congress</figcaption></figure>
+    <figure><img id="hillRender" alt="A view of the modeled hillside with the earthworks among the trees"><figcaption id="hillCaption"></figcaption></figure>
+  </div>
+  <p>Follow the line of logs behind the large tree on the left. Stones lie beneath the wood, and two people sit in the clearing on the right. Compare the spacing of the trunks and the uneven forest floor.</p>
+  <p>The photograph is dated to 1863. Its precise location and day are unknown. Atlas shows an illustrative scene near the summit. The viewpoints differ.</p>
+  <a href="./culps-1863.jpg" target="_blank">Full plate</a> · <a href="https://www.loc.gov/resource/cwpb.01643/">Library of Congress, Civil War photographs</a>
+</dialog>
+<dialog id="brianPlate" aria-labelledby="brianTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>Cemetery Ridge · Abraham Brian Farm</small>
+  <h2 id="brianTitle">The farmhouse after the battle</h2>
+  <div class="platePair">
+    <figure><img src="./brian-1863.jpg" alt="Photograph of the farmhouse through trees with two openings in its gable"><figcaption>1863 · Library of Congress</figcaption></figure>
+    <figure><img id="brianRender" alt="Reconstructed farmhouse with a covered entrance and a small outbuilding at left"><figcaption id="brianCaption">Atlas · Estimated exterior before damage</figcaption></figure>
+  </div>
+  <p>Compare the two loft openings, covered entrance and small roof at left. The outbuilding’s use is unknown. Its size and position, the trees, porch depth and camera angle are estimates.</p>
+  <p>The Library of Congress catalogs the house under the spelling Bryan. The photograph shows the aftermath. The July 3 view illustrates damage to the siding. Its extent and timing are unknown.</p>
+  <a href="./brian-1863.jpg" target="_blank">Full plate</a> · <a href="https://www.loc.gov/pictures/resource/cwpb.01860/">Library of Congress record</a>
+</dialog>
+<dialog id="battlefield" aria-labelledby="mapTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>Gettysburg · Pennsylvania</small>
+  <h2 id="mapTitle">Battlefield map</h2>
+  <div class="mapChoice" role="group" aria-label="Map background">
+    <button>Warren survey</button><button id="troopMap">Troop map</button><button>2024 aerial</button>
+  </div>
+  <div class="mapFrame" role="group" aria-label="Walking viewpoint" aria-describedby="mapHelp">
+    <svg aria-hidden="true"><image href="./warren.jpg" width="3840" height="4258" preserveAspectRatio="none"/><image href="./naip.webp" preserveAspectRatio="none"/></svg>
+    <span class="mapNorth">N ↑</span><span class="scaleBar">1 km</span>
+    <button id="stopLabels" aria-pressed="false" hidden>Stop names</button>
+    <button id="footprints" aria-pressed="false" hidden>1863 buildings</button>
+    <span class="walkPin" aria-hidden="true" hidden></span>
+    <span id="eventTarget" hidden aria-hidden="true"></span>
+    <span class="mapCenter" aria-hidden="true"></span>
+  </div>
+  <small class="mapSource" aria-live="polite"></small>
+  <div id="troopKey" hidden><span>Union</span><span>Confederate</span><span>Dotted arrows show movement</span></div>
+  <p class="mapStatus" aria-live="polite"></p>
+  <div id="eventPanel" hidden>
+    <nav id="eventDates" aria-label="Preview battle date">
+      <button>Jul 1</button><button>Jul 2</button><button>Jul 3</button>
+    </nav>
+    <div id="eventHeading"><strong id="eventPlace"></strong><select id="eventPeriod" aria-label="Preview time of day"></select></div>
+    <select id="eventView" hidden aria-label="Preview a scene on the map"></select>
+    <p id="eventTargetNote" hidden>Gold ring · Scene center on an approximate map.</p>
+    <p id="eventAccount" aria-live="polite"></p>
+    <button id="eventVisit">Visit scene</button>
+  </div>
+  <nav id="walkActions"><button id="mapEvents" aria-expanded="false" aria-controls="eventPanel">Explore events</button><button id="chooseWalk" aria-pressed="false">Choose viewpoint</button><button id="goWalk" hidden>Walk here</button><button id="mapWider" aria-label="Zoom out" hidden>−</button><button id="mapCloser" aria-label="Zoom in on viewpoint" hidden>+</button></nav>
+  <div id="walkDate" hidden>
+    <label for="walkMoment">Travel to 1863 <span id="walkPlace"></span></label>
+    <select id="walkMoment" aria-label="Walking date and time"></select>
+    <button id="descendHere">Travel here ↓</button>
+  </div>
+  <div id="fieldLocator" hidden>
+    <button id="locateMe" aria-describedby="fixStatus">Use my location</button>
+    <button id="aimCompass" aria-describedby="aimStatus">Aim with compass</button>
+    <span id="aimStatus" role="status"></span>
+    <span id="fixStatus" role="status"></span>
+  </div>
+  <p id="mapHelp"></p>
+</dialog>
+<dialog id="townPlan" aria-labelledby="planTitle">
+  <form method="dialog"><button>Close</button></form>
+  <small>Adams County · 1858</small>
+  <h2 id="planTitle">Gettysburg before the battle</h2>
+  <div class="lotControls">
+    <label><input type="checkbox" id="showLots" checked> Model footprints</label>
+    <button id="zoomLots" aria-pressed="false">Central blocks</button>
+  </div>
+  <div class="insetWindow">
+    <div class="insetSheet">
+      <img src="./hopkins-town.jpg" loading="lazy" alt="Detail of the 1858 Gettysburg inset with streets, public square, railway and businesses">
+      <svg viewBox="0 0 2400 1780" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <p>Blue outlines show the model’s buildings. Gold marks the Wills house site. Teal marks the railroad station. The map shows rows of adjoining buildings. Their divisions, depths and heights are estimates.</p>
+  <a href="./hopkins-town.jpg" target="_blank">Open image</a> · <a href="https://www.loc.gov/item/2004629149/">Library of Congress record</a>
+</dialog>
+<dialog id="scenes" aria-labelledby="scenesTitle">
+  <div class="sceneHead">
+    <form method="dialog"><button autofocus>Close</button></form>
+    <small>Gettysburg · July 1863</small>
+    <h2 id="scenesTitle">Explore the battle</h2>
+    <button id="modelsOpen" aria-haspopup="dialog">3D models ↗</button>
+    <nav aria-label="Filter scenes by date">
+      <button aria-pressed="true">All days</button><button aria-pressed="false">Jul 1</button><button aria-pressed="false">Jul 2</button><button aria-pressed="false">Jul 3</button>
+    </nav>
+    <div class="scenePlaces">
+      <select id="scenePlace" aria-label="Filter scenes by place"></select>
+      <output id="sceneCount" aria-live="polite"></output>
+    </div>
+  </div>
+  <div class="sceneGrid"></div>
+  <p>Each scene opens paused. Press Play to continue or Walk to explore. The reconstructions are illustrative.</p>
+</dialog>
+<dialog id="models" aria-labelledby="modelTitle">
+  <form method="dialog"><button autofocus>Close</button></form>
+  <small>Gettysburg · 3D models</small>
+  <h2 id="modelTitle"></h2>
+  <nav aria-label="Choose an object"><button data-kind="wagon">Wagon</button><button data-kind="horse">Horse</button><button data-kind="carriage">Artillery</button><button data-kind="limber">Limber</button><button data-kind="team">Team</button><button data-kind="rifle">Rifle</button><button data-kind="soldier">Soldier</button><button data-kind="trench">Trench</button><button data-kind="canteen">Canteen</button></nav>
+  <div id="studio">
+    <div id="gradeKey" hidden>Estimated ground before digging</div>
+  </div>
+  <label id="strideControl" hidden>Stride
+    <input id="strideTime" type="range" min="0" step="0.01" value="0" aria-label="Horse stride time in seconds">
+    <output id="strideReadout" for="strideTime">0.00 s</output>
+  </label>
+  <label id="recoilControl" hidden>Recoil
+    <input id="recoilTime" type="range" min="0" max="0.74" step="0.01" value="0" aria-label="Illustrative recoil time in seconds">
+    <output id="recoilReadout" for="recoilTime">0.00 s</output>
+  </label>
+  <div id="sectionFigure" role="group" aria-label="Soldier in the earthworks" hidden>
+    <button data-stance="empty">Empty</button>
+    <button data-stance="crouch">Crouching</button>
+    <button data-stance="stand">Standing</button>
+  </div>
+  <div id="modelActions">
+    <button id="modelOut" aria-label="Zoom out">−</button><button id="modelIn" aria-label="Zoom in">+</button>
+    <button id="modelReset">Reset</button><button id="bridle" hidden aria-pressed="false">Bridle</button><button id="sectionView" hidden>Side view</button><button id="stockDetail" aria-pressed="false" hidden>Stock detail</button><button id="rimDetail" aria-pressed="false" hidden>Barrel</button><button id="portrait" hidden aria-pressed="false">Portrait</button><button id="packDetail" hidden aria-pressed="false">Pack</button><button id="uncover" aria-pressed="false">Remove cover</button>
+  </div>
+  <p id="modelHelp">Drag or use arrow keys to rotate. Pinch or scroll to zoom.</p>
+  <p id="modelNote"></p>
+  <button id="inField">See in scene →</button>
+  <button id="copyModel" aria-live="polite">Copy link</button>
+  <input id="modelAddress" hidden readonly aria-label="Model link to copy">
+</dialog>
+<script type="module" src="./field.js"></script>
+</html>

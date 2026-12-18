@@ -1,6 +1,9 @@
 // Geographic coordinates and target height in metres. The assets are display models,
 // aligned to the simulated terrain rather than supplied as georeferenced surveys.
 export const landmarks = [
+  { id:'gettysburg', name:'Gettysburg · Military Battles', latitude:39.813, longitude:-77.23636,
+    height:1, atlasURL:'./battles/?arrival=nautilus', credit:'Gettysburg historical interpretation',
+    source:'./battles/' , aliases:['Battle of Gettysburg','Gettysberg'] },
   { id:'qin-estate', name:'Mount Li Estate · Qin mausoleum (Fae)', interior:true,
     latitude:34.3814166667, longitude:109.2536666667, height:12,
     credit:'Astrarium · fictional estate on mapped terrain', source:'./heritage/qin/field-notes.html',
