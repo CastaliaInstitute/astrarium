@@ -14,7 +14,7 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=313';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
-import { landmarks } from './saucer-landmark-catalog.js?v=392';
+import { landmarks } from './saucer-landmark-catalog.js?v=gettysburg1';
 import { createLandmarkScenery } from './saucer-landmarks.js?v=364';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=311';
@@ -24,7 +24,7 @@ import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-proje
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=294';
 import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=337';
-import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=392';
+import { galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=gettysburg1';
 import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=346';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
