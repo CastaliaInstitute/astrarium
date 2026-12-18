@@ -1561,21 +1561,32 @@ async function start() {
       return;
     }
     if (pass.distance < 0) {
-      // Integrate at the same cadence as the queued GLES poses on delayed UI frames.
-      if(!pass.held){
-        for(let left=dt;left>0 && pass.distance<0;left-=1/15)
-          pass.distance=Math.min(0,pass.distance+Math.min(left,1/15)*approachPath.rate(-pass.distance))
+      // The approach uses route seconds. Carry unused wall time into
+      // the passage, which uses metres, without resetting the GLES clock.
+      while(!pass.held && dt>0 && pass.distance<0){
+        const rate=approachPath.rate(-pass.distance);
+        const step=Math.min(dt,glVisible?1/60:1/15);
+        if(-pass.distance<=rate*step){
+          dt+=pass.distance/rate;
+          pass.distance=0;
+        }else{
+          pass.distance+=step*rate;
+          dt-=step;
+        }
       }
-    } else if (pass.section) {
-      if (!pass.held) pass.section = Math.max(0, pass.section - dt);
-      if (!pass.section && pass.distance === templeEnd) pass.distance = lakeStart;
-    } else if (!pass.held) {
-      const stop = pass.destination ? Infinity : pass.distance >= lakeStart ? passageLength : templeEnd;
-      if(glVisible && pass.distance<templeEnd){
-        // Integrate delayed native HUD ticks without slowing the route.
-        for(let left=dt;left>0 && pass.distance<templeEnd;left-=1/60)
-          pass.distance=Math.min(templeEnd,pass.distance+castilloSpeed(pass.distance)*Math.min(left,1/60));
-      }else pass.distance = Math.min(stop, pass.distance + castilloSpeed(pass.distance) * Math.min(0.08, dt));
+    }
+    if(pass.distance>=0){
+      if (pass.section) {
+        if (!pass.held) pass.section = Math.max(0, pass.section - dt);
+        if (!pass.section && pass.distance === templeEnd) pass.distance = lakeStart;
+      } else if (!pass.held) {
+        const stop = pass.destination ? Infinity : pass.distance >= lakeStart ? passageLength : templeEnd;
+        if(glVisible && pass.distance<templeEnd){
+          // Integrate delayed native HUD ticks without slowing the route.
+          for(let left=dt;left>0 && pass.distance<templeEnd;left-=1/60)
+            pass.distance=Math.min(templeEnd,pass.distance+castilloSpeed(pass.distance)*Math.min(left,1/60));
+        }else pass.distance = Math.min(stop, pass.distance + castilloSpeed(pass.distance) * Math.min(0.08, dt));
+      }
     }
     if (pass.section) {
       setFae("");

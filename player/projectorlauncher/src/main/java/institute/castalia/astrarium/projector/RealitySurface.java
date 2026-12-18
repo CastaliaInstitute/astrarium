@@ -57,6 +57,7 @@ final class RealitySurface extends GLSurfaceView {
         double time(long now){return offset+(held?0:(now-stamp)*1e-9);}
     }
     final class Bridge {
+        private double pendingDrift;
         @JavascriptInterface public boolean hud(String json){
             if(!nativeSupported() || json==null || json.length()>8192 || json.isEmpty() ||
                     packet==null || System.nanoTime()<interactUntil){revealControls();return false;}
@@ -73,8 +74,17 @@ final class RealitySurface extends GLSurfaceView {
             double offset=current.timeAt(remaining);
             Packet old=packet;
             // Keep the rendering clock continuous across delayed web callbacks.
-            if(old==null || old.poses!=null || old.held!=held ||
-                    Math.abs(old.time(System.nanoTime())-offset)>(held?.00001:.10)){
+            boolean reset=old==null || old.poses!=null || old.held!=held;
+            double drift=reset?0:offset-old.time(System.nanoTime());
+            // A delayed bridge callback can be followed by an on-time one.
+            // Require two same-direction samples for small running drift.
+            // Holds, route changes and large jumps apply on the first sample.
+            boolean adjust=reset || (held ? Math.abs(drift)>.00001 :
+                    Math.abs(drift)>.25 || (Math.abs(drift)>.10 && drift*pendingDrift>0));
+            pendingDrift=!adjust && Math.abs(drift)>.10?drift:0;
+            if(adjust){
+                if(probe!=null && old!=null && old.poses==null && !held && !old.held)
+                    Log.i("RealityGL","Clock correction seconds="+(offset-old.time(System.nanoTime())));
                 packet=new Packet(offset,held);
                 if(old==null||old.poses!=null)Log.i("RealityGL","Shared flight table active");
             }

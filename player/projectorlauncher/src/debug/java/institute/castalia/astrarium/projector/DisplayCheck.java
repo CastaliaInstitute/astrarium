@@ -30,9 +30,10 @@ public class DisplayCheck extends Instrumentation {
 
     private volatile String state;
     private boolean control,unrecorded,profile,swapTrials,hint,handoff;
-    private boolean flightWindow,buffers,temple;
+    private boolean flightWindow,buffers,temple,crossing;
     private DisplaySink sink;
     public void onCreate(Bundle args){
+        crossing=args!=null && "true".equals(args.getString("crossing"));
         temple=args!=null && "true".equals(args.getString("temple"));
         buffers=args!=null && "true".equals(args.getString("buffers"));
         swapTrials=args!=null && "true".equals(args.getString("swapTrials"));
@@ -168,7 +169,11 @@ public class DisplayCheck extends Instrumentation {
             // finish before timing the steady-state flight. Startup is logged.
             Thread.sleep(4000);
             if(!surface.nativeVisible())throw new IOException("Native HUD exited before timing");
-            if(temple){
+            if(crossing){
+                String selected=evaluate("(()=>{const m=document.getElementById('xib-site');const opt=new Option('Approach','176.95');m.add(opt);m.value=opt.value;m.onchange();opt.remove();return true})()");
+                if(!"true".equals(selected))throw new IOException("Approach unavailable");
+                result.putString("route","El Castillo from 1.05 seconds before entry");
+            }else if(temple){
                 String selected=evaluate("(()=>{const m=document.getElementById('xib-site');m.value='178';m.onchange();return m.value})()");
                 if(!"\"178\"".equals(selected))throw new IOException("Temple route unavailable "+selected);
                 result.putString("route","El Castillo passage");
