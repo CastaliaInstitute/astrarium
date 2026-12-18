@@ -1,17 +1,29 @@
 import { artKey, requested } from './mission-links.js?v=1';
 // Retain the existing form nodes and event handlers in both the drawer and kiosk.
-const panel=document.querySelector('#navigationDrawer>.display-panel')
+const navigationDrawer=document.getElementById('navigationDrawer')
+const flightDrawer=document.getElementById('flightDrawer')
+const panel=navigationDrawer.querySelector(':scope > .display-panel')
+const flightPanel=flightDrawer.querySelector(':scope > .display-panel')
 const make=(cls,tag='div')=>Object.assign(document.createElement(tag),{className:cls})
 const tabs=make('lcarsTabs','nav'),body=make('lcarsBody'),side=make('lcarsSide'),map=make('lcarsMap')
 tabs.setAttribute('aria-label','Navigation stations')
 const original=[...panel.children]
 const atlas=document.getElementById('atlasDock')
 const pages=new Map()
-const controls=make('lcarsControls')
+const settings=make('lcarsFlightSettings','details')
+const settingsHeading=make('','summary')
+settingsHeading.textContent='Flight settings'
+settings.append(settingsHeading)
+for(const node of [...flightPanel.children]){
+  if(!node.classList.contains('pilot-helm'))settings.append(node)
+}
+const missions=document.getElementById('missionControls')
+flightPanel.append(missions,settings)
+flightPanel.tabIndex=-1
 for(const node of original){
   if(node===atlas)side.append(node)
   else if(['miniMapCanvas','miniMapCaption','openOrbitHelm'].includes(node.id)||node.querySelector('#plottedCourse,#followCourse'))map.append(node)
-  else controls.append(node)
+  else if(node!==missions)settings.append(node)
 }
 const preview=make('stationScene','canvas')
 preview.id='stationScene'
@@ -21,7 +33,39 @@ preview.hidden=true
 map.prepend(preview)
 body.append(side,map)
 const art=make('artGrid')
-panel.append(tabs,body,controls,art)
+const tours=make('lcarsTours')
+tours.setAttribute('aria-label','Guided tours')
+panel.append(tabs,body,art,tours)
+const flyovers=document.getElementById('terrainTourChoice')
+const landmarks=document.getElementById('landmarkChoice')
+function showTours(){
+  const choices=[]
+  const add=(label,kind,select,option,start)=>{
+    if(!option)return
+    const button=make('tourChoice','button')
+    button.type='button'
+    const title=make('','span'),tag=make('','small')
+    title.textContent=label
+    tag.textContent=kind+' ↗'
+    button.append(title,tag)
+    button.onclick=()=>{
+      select.value=option.value
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+      if(start.disabled)return
+      for(const drawer of document.querySelectorAll('.ship-display[open]'))drawer.open=false
+      start.click()
+    }
+    choices.push(button)
+  }
+  add('Chichén Itzá · El Castillo to Xibalba','Guided tour',landmarks,
+      [...landmarks.options].find(o=>o.value==='xibalba'),document.getElementById('visitLandmark'))
+  for(const stop of flyovers.options)
+    add(stop.text,'Flyover',flyovers,stop,document.getElementById('terrainTourStart'))
+  tours.replaceChildren(...choices)
+  if(!choices.length)tours.textContent='Loading tours…'
+}
+const tourObserver=new MutationObserver(()=>{if(!tours.hidden)showTours()})
+for(const select of [flyovers,landmarks])tourObserver.observe(select,{childList:true})
 async function showArt(){
   if(art.childElementCount) return
   art.textContent='Loading paintings…'
@@ -77,18 +121,33 @@ function tab(name,action){
   tabs.append(b)
   pages.set(name,b)
 }
+function openFlightControls(){
+  for(const drawer of document.querySelectorAll('.ship-display[open]')){
+    if(drawer!==flightDrawer)drawer.open=false
+  }
+  flightDrawer.open=true
+  settings.open=false
+  missions.open=false
+  flightPanel.scrollTop=0
+  flightPanel.focus({preventScroll:true})
+}
 function activate(name){
-  const tools=name==='Controls'
-  controls.hidden=!tools
   art.hidden=name!=='Art'
-  body.hidden=tools || !art.hidden
+  tours.hidden=name!=='Tours'
+  body.hidden=!art.hidden || !tours.hidden
   for(const [key,b] of pages)b.setAttribute('aria-pressed',String(key===name))
 }
 tab('Find',()=>document.getElementById('dockSearch').click())
 tab('Earth',()=>document.getElementById('dockEarth').click())
+tab('Tours',showTours)
 tab('Art',showArt)
 tab('Layers',()=>document.getElementById('dockLayers').click())
-tab('Controls',()=>{})
+const flightButton=make('lcarsTab','button')
+flightButton.type='button'
+flightButton.textContent='Controls'
+flightButton.setAttribute('aria-controls',flightDrawer.id)
+flightButton.onclick=openFlightControls
+tabs.append(flightButton)
 const heading=make('lcarsHeading','strong')
 heading.textContent='LCARS  /  NAV'
 tabs.prepend(heading)
@@ -97,15 +156,13 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Earth'],['dockSear
  document.getElementById(id).addEventListener('click',()=>activate(name))
 }
 document.getElementById('navigationDrawer').addEventListener('toggle',e=>{
- if(controls.hidden && art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
+ if(tours.hidden && art.hidden && e.target.open && !document.getElementById('atlasPanel').hidden)activate('Find')
 })
 
 window.addEventListener('open-missions',()=>{
-  const drawer=document.getElementById('navigationDrawer')
-  drawer.open=true
-  activate('Controls')
-  document.getElementById('missionControls').open=true
-  requestAnimationFrame(()=>document.getElementById('missionControls').scrollIntoView({block:'nearest'}))
+  openFlightControls()
+  missions.open=true
+  requestAnimationFrame(()=>missions.scrollIntoView({block:'nearest'}))
 })
 if(requested.startsWith('art-') || new URLSearchParams(location.search).get('atlas')==='art'){
   document.getElementById('navigationDrawer').open=true
@@ -116,7 +173,7 @@ if(requested.startsWith('art-') || new URLSearchParams(location.search).get('atl
 function installNavigationScrolling(drawer) {
   if (!drawer) return;
   const innerLists = '#atlasHits, #atlasOptions';
-  const outerLists = '.lcarsSide, .artGrid, .lcarsControls, .lcarsMap';
+  const outerLists = '.lcarsSide, .lcarsTours, .artGrid, .lcarsControls, .lcarsMap';
   const lists = innerLists + ', ' + outerLists;
   const canScroll = node => node.clientHeight > 0
     && node.scrollHeight > node.clientHeight

@@ -31,6 +31,23 @@ import java.net.URI;
 import java.util.Collections;
 
 public final class ProjectorActivity extends Activity {
+    private static final int VOICE_REQUEST=22;
+    private PilotSpeech speech;
+    private KeyEvent centerDown;
+    private boolean longCenter;
+    private final Runnable centerVoice=()->{
+        if(centerDown!=null){longCenter=true;voiceCommand();}
+    };
+    private void voiceCommand(){
+        if(speech!=null){speech.cancel();return;}
+        if(!sameOrigin(Uri.parse(web.getUrl()==null?"":web.getUrl()),activePage))return;
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_REQUEST);
+            return;
+        }
+        speech=new PilotSpeech(this,web,()->speech=null);
+        speech.start();
+    }
     private static final int LOCATION_REQUEST = 21;
     private static final String PUBLIC_HOST = "https://astrarium.castalia.institute/lcars";
     private static final String OFFLINE_HOST = "appassets.androidplatform.net";
@@ -158,6 +175,26 @@ public final class ProjectorActivity extends Activity {
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
         if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
         int code=event.getKeyCode();
+        if(code==KeyEvent.KEYCODE_VOICE_ASSIST || code==KeyEvent.KEYCODE_ASSIST || code==KeyEvent.KEYCODE_SEARCH){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)voiceCommand();
+            return true;
+        }
+        if(code==KeyEvent.KEYCODE_DPAD_CENTER){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
+                centerDown=new KeyEvent(event);
+                longCenter=false;
+                handler.postDelayed(centerVoice,650);
+            }else if(event.getAction()==KeyEvent.ACTION_UP){
+                handler.removeCallbacks(centerVoice);
+                KeyEvent downEvent=centerDown;
+                centerDown=null;
+                if(!longCenter && !event.isCanceled() && downEvent!=null){
+                    super.dispatchKeyEvent(downEvent);
+                    super.dispatchKeyEvent(event);
+                }
+            }
+            return true;
+        }
         if(code==KeyEvent.KEYCODE_BACK || code==KeyEvent.KEYCODE_MENU){
             if(event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()){
                 if(code==KeyEvent.KEYCODE_MENU)showSettings();
@@ -185,6 +222,9 @@ public final class ProjectorActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        handler.removeCallbacks(centerVoice);
+        centerDown=null;
+        if(speech!=null)speech.cancel();
         if (surface!=null) surface.onPause();
         super.onPause();
     }
@@ -201,6 +241,11 @@ public final class ProjectorActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if(requestCode==VOICE_REQUEST){
+            if(results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)
+                android.widget.Toast.makeText(this,"Microphone ready. Press voice or hold OK to speak.",android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (requestCode == LOCATION_REQUEST && locationCallback != null) {
             boolean allowed = hasLocationPermission() && sameOrigin(Uri.parse(locationOrigin), activePage);
             locationCallback.invoke(locationOrigin, allowed, false);
@@ -220,8 +265,13 @@ public final class ProjectorActivity extends Activity {
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
             switch(key){
+                case "lcars-navigation.css?v=links1":
+                case "lcars-navigation.css?v=flight2":
+                    try{return new WebResourceResponse("text/css","UTF-8",context.getAssets().open("pwa/"+asset));}
+                    catch(IOException missing){return null;}
                 case "models/landmarks/el-castillo.glb?v=plaza1":
                 case "nautilus-atlas.js?v=links1":
+                case "lcars-navigation.js?v=flight2":
                 case "lcars-navigation.js?v=links1":
                 case "lcars-navigation.js?v=scroll1":
                 case "castillo-path.js?v=journey1":
@@ -411,6 +461,7 @@ public final class ProjectorActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if(speech!=null){speech.cancel();return;}
         // Keep the running WebView and its camera. Android Back dismisses
         // one layer, even when a painting covers an open navigation drawer.
         web.evaluateJavascript("""
@@ -421,7 +472,7 @@ public final class ProjectorActivity extends Activity {
                 if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
                 return;
               }
-              if(document.fullscreenElement){document.exitFullscreen();return;}
+              if(document.fullscreenElement)document.exitFullscreen();
               const art=find('#world.paintingFlight #paintingHelm button');
               if(art){
                 art.click();
@@ -431,14 +482,18 @@ public final class ProjectorActivity extends Activity {
                 if(item?.closest('.artGrid'))item.scrollIntoView({block:'nearest'});
                 return;
               }
-              if(find('#pilotBar.expanded')){find('#pilotToggle')?.click();return;}
               const focused=document.activeElement;
-              const drawer=focused?.closest('.ship-display[open]') || find('.ship-display[open]');
-              if(drawer){
-                drawer.open=false;
-                drawer.querySelector('summary')?.focus({preventScroll:true});
+              const drawers=[...document.querySelectorAll('.ship-display[open]')];
+              if(drawers.length){
+                const current=focused?.closest('.ship-display[open]') || drawers[0];
+                for(const drawer of drawers){
+                  drawer.classList.remove('expanded');
+                  drawer.open=false;
+                }
+                current.querySelector('summary')?.focus({preventScroll:true});
                 return;
               }
+              if(find('#pilotBar.expanded')){find('#pilotToggle')?.click();return;}
               const ship=find('#xib-flight:not([hidden]) #xib-ship');
               if(ship){ship.click();return;}
               (focused || document.body).dispatchEvent(new KeyboardEvent('keydown',

@@ -6,6 +6,11 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+    </queries>
     <application android:allowBackup="false" android:label="Astrarium Projector"
         android:icon="@drawable/projector_icon" android:banner="@drawable/projector_icon"
         android:theme="@android:style/Theme.Material.NoActionBar"

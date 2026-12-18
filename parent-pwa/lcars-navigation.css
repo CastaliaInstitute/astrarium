@@ -104,3 +104,35 @@
  #paintingHelm input{order:-1;flex-basis:90%}
  #world #paintingHelm button{padding:0 6px}
 }
+
+#world #flightDrawer:not(.expanded) > .display-panel {
+  --flight-width: min(560px, calc(100vw - 16px), calc(177.7778vh - 110px));
+  width: var(--flight-width);
+  height: calc(var(--flight-width) * 9 / 16);
+  max-height: none;
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 44px);
+}
+#world #flightDrawer.expanded[open] > .display-panel {
+  max-width: none;
+  max-height: none;
+}
+#world #flightDrawer > .display-panel > .pilot-helm {
+  position: static;
+  background: none;
+}
+#world #flightDrawer :is(#missionControls, .lcarsFlightSettings) > summary {
+  padding: 6px 0;
+}
+
+#world #navigationDrawer .lcarsTours:not([hidden]){
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));
+  gap:6px;min-height:0;overflow-y:auto;align-content:start;overscroll-behavior:contain
+}
+#world #navigationDrawer .tourChoice{
+  display:flex;align-items:center;justify-content:space-between;text-align:left;
+  gap:6px;padding:8px 10px;min-height:44px;height:auto;max-height:none;
+  border:0;border-left:6px solid #ada5ed;background:#25233f;color:#fff;white-space:normal
+}
+#world #navigationDrawer .tourChoice small{color:#ffd490;white-space:nowrap}
+#world #navigationDrawer .tourChoice:focus-visible{outline:2px solid #ffd490;outline-offset:-2px}
+#world #navigationDrawer:not(.expanded) .lcarsTab{min-width:0;padding:0 2px;font-size:clamp(9px,1.1vw,12px)}
