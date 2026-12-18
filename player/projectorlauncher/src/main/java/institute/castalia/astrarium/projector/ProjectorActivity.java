@@ -129,15 +129,23 @@ public final class ProjectorActivity extends Activity {
                       const drawer=document.getElementById('navigationDrawer');
                       if(!drawer || drawer.dataset.remoteBound)return;
                       drawer.dataset.remoteBound='1';
+                      let sent=false, pending=false;
                       function update(){
-                        const active=document.activeElement;
-                        NautilusNavigationKeys.enabled(drawer.open && drawer.getClientRects().length>0 &&
-                          !document.querySelector('dialog[open]') &&
-                          !active?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]'));
+                        pending=false;
+                        const enabled=drawer.open && !document.querySelector('dialog[open]') &&
+                          !document.activeElement?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]');
+                        if(enabled!==sent){
+                          sent=enabled;
+                          NautilusNavigationKeys.enabled(enabled);
+                        }
                       }
                       drawer.addEventListener('toggle',update);
                       document.addEventListener('focusin',update,true);
-                      document.addEventListener('focusout',()=>setTimeout(update,0),true);
+                      document.addEventListener('focusout',()=>{
+                        if(!drawer.open||pending)return;
+                        pending=true;
+                        queueMicrotask(()=>{if(pending)update()});
+                      },true);
                       update();
                     })()
                     """,null);

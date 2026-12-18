@@ -32,7 +32,7 @@ final class Flyover {
     private final int detailLoc;
     private float detailRatio;
     int detailLevel;
-    float structureHeight;
+    float structureHeight,entryAltitude;
     private SiteStructure.Mesh structure;
     void setStructure(SiteStructure model){
         if(structure!=null)structure.release();
@@ -337,10 +337,11 @@ final class Flyover {
         if(heritage && p.link==null){
             // Keep the target in sight over a ridge, even from downhill.
             if(p.speed>0){
-                target=Math.max(floor+.88f*orbitRadius,ahead+25);
+                float offset=p.y-entryAltitude;
+                target=Math.max(floor+.88f*orbitRadius+offset,Math.max(floor,ahead)+25);
                 float center=height(0,0);
                 target=Math.max(target,center+.36f*orbitRadius);
-                if(structureHeight>0)target=Math.max(target,center+.51f*structureHeight+.85f*orbitRadius);
+                if(structureHeight>0)target=Math.max(target,center+.51f*structureHeight+Math.max(.42f*orbitRadius,.85f*orbitRadius+offset));
                 for(int i=1;i<=4;i++){
                     float t=i*.2f;
                     float ridge=height(x*t,z*t);

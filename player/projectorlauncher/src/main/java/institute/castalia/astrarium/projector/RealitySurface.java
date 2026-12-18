@@ -29,7 +29,18 @@ final class RealitySurface extends GLSurfaceView {
     private volatile Flyover.Pose flight;
     private volatile String drawnRoute="";
     private volatile float flownAltitude,clearance;
+    // The SurfaceView retains the last buffer while the WebView handles
+    // a drawer. Stop submitting identical frames until we have a new pose.
+    private long holdStart;
+    private void resumeSurvey(){
+        if(holdStart==0)return;
+        long elapsed=System.nanoTime()-holdStart;
+        holdStart=0;
+        queueEvent(()->layer.excludeHold(elapsed));
+        setRenderMode(RENDERMODE_CONTINUOUSLY);
+    }
     private void endFlyover(){
+        holdStart=0;
         if(flight!=null){heritage.request("");flight=null;ready=false;drawnRoute="";}
     }
     private volatile FlightTrack track;
@@ -73,6 +84,13 @@ final class RealitySurface extends GLSurfaceView {
     }
     final class Bridge {
         private double pendingDrift;
+        @JavascriptInterface public void holdSurvey(){
+            Flyover.Pose pose=flight;
+            if(pose==null || holdStart!=0 || !heritage.has(pose.id()))return;
+            holdStart=System.nanoTime();
+            setRenderMode(RENDERMODE_WHEN_DIRTY);
+            requestRender();
+        }
         @JavascriptInterface public void approach(String key){heritage.approach(key);}
         @JavascriptInterface public boolean scienceCache(){return heritage.hasPlates();}
         @JavascriptInterface public int heritageCount(){return heritage.size();}
@@ -88,6 +106,7 @@ final class RealitySurface extends GLSurfaceView {
             heritage.request(key);
             flight=new Flyover.Pose(key,x,alt,z,heading,0,bank,facing,0,zoom,lens,System.nanoTime(),
                 new Flyover.Link(latitude,longitude,blend));
+            resumeSurvey();
         }
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
@@ -95,6 +114,7 @@ final class RealitySurface extends GLSurfaceView {
             if(flight==null){revealControls();packet=null;ready=false;}
             heritage.request(id);
             flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null);
+            resumeSurvey();
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
         }
@@ -903,6 +923,11 @@ final class RealitySurface extends GLSurfaceView {
                     Math.sqrt(Math.max(0,squared/32768.-mean*mean)),edges/32512.);
         }
         private long flightStart,flightBase,changeBase;
+        private void excludeHold(long nanos){
+            // Elapsed survey time and reported FPS only include active flight.
+            if(flightStart!=0)flightStart=Math.min(System.nanoTime(),flightStart+nanos);
+            due=0;report=System.nanoTime();draws=changed=0;
+        }
         private boolean sampled,inTransit;
         private Flyover flyover;
         private void renderFlight(Flyover.Pose pose){
@@ -914,6 +939,7 @@ final class RealitySurface extends GLSurfaceView {
             }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
             if(change){
                 flyover.orbitRadius=heritage.orbitRadius(pose.id());
+                flyover.entryAltitude=heritage.entryAltitude(pose.id());
                 flyover.structureHeight=heritage.modelHeight(pose.id());
                 Log.i("RealityGL","Native flyover "+pose.id());
                 ready=false;drawnRoute=pose.id();due=0;

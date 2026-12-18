@@ -3326,6 +3326,11 @@ async function start() {
     longitude = nextLon;
     courseDistance += distance;
     altitude += vertical * dt;
+    if(flyover?.heritage && !orbitAscent){
+      // The native relief, including below-sea-level terrain, owns clearance.
+      altitude=clamp(altitude,flyover.altitude-flyover.radius*.55,flyover.altitude+flyover.span*.35);
+      return;
+    }
     if (driving) {
       if (floor < 0) {
         if (floor < -minimumFloatingDepth) settleOnWater($("power").valueAsNumber);
@@ -3984,6 +3989,7 @@ async function start() {
       webMap.navigation={latitude:latitude/radians,longitude:longitude/radians,heading,
         earthTarget:r.stop,chart:"path"+flyover.id+r.stop.id,stamp:now};
       const km=(1-p)*r.distance/1000;
+      flightReadout("Approach held",km.toFixed(1)+" km to "+r.stop.name+" · Close to resume");
       atlas?.update("En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate});
       reality.instruments({phase:heritagePause?"Holding":"Flight",navigation:r.stop.name,speed:elapsed?6*u*(1-u)*r.distance/r.seconds:0,height:altitude,heading});
       $("latitude").value=(latitude/radians).toFixed(5);
@@ -4836,15 +4842,28 @@ async function start() {
       z:(flyover.latitude*radians-latitude)*earthRadius,
       heading:Math.atan2(forward.dot(eastAt(longitude)),-forward.dot(south))};
   }
+  function surveyHeld(){
+    // Keep steering live over a site. Other panels and a guided transfer
+    // hold the camera while a drawer has the remote.
+    return displays.some(d=>d.open && (d!==flightDrawer || leg));
+  }
+  function flightReadout(title,readings){
+    if(!flightDrawer.open)return;
+    if($("flightLayer").textContent!=="Earth")$("flightLayer").textContent="Earth";
+    if($("status").textContent!==title)$("status").textContent=title;
+    if($("instruments").textContent!==readings)$("instruments").textContent=readings;
+  }
   let heldDrawer=false;
   function nativeFlyover(now,dt){
     // Keep the native surface displaying the held pose while the remote
     // interacts with LCARS. Avoid resubmitting identical poses and HUD text.
-    const hold=flyover.heritage && !transit.active && displays.some(d=>d.open);
+    const hold=flyover.heritage && !transit.active && surveyHeld();
     if(hold && heldDrawer){heritageStart=now;return}
+    if(heldDrawer){heritageStart=now;dt=0}
+    if(hold)nextDisplay=0;
     heldDrawer=hold;
     if(flyover.heritage&&advanceHeritage(now))return;
-    const paused=transit.active || (flyover.heritage && (heritagePause||displays.some(d=>d.open)));
+    const paused=transit.active || (flyover.heritage && (heritagePause||hold));
     if(!paused){
       if(touchThrottle){
         $("power").valueAsNumber=clamp($("power").valueAsNumber+touchThrottle*65*dt,0,100);
@@ -4867,6 +4886,7 @@ async function start() {
       if(now>=nextDisplay){
         nextDisplay=now+125;
         updateTouchPilot();
+        flightReadout(paused?"Holding":"Earth flight",Math.round(+clearance)+" m above ground · "+Math.round(paused?0:speed*3.6)+" km/h");
         webMap.navigation={latitude:latitude/radians,longitude:longitude/radians,heading,
           earthTarget:flyover,chart:flyover.heritage?flyover.id:null,stamp:now};
         if(flyover.heritage){
@@ -4883,6 +4903,11 @@ async function start() {
   function runFrame(now) {
     if(nativeFlight)return;
     if (graphicsPaused) return;
+    if(heldDrawer && flyover?.heritage && !transit.active && surveyHeld()){
+      if(webMap.navigation)webMap.navigation.stamp=now;
+      last=heritageStart=now;
+      return;
+    }
     // Leave the UI compositor time for remote input on low-memory projectors.
     if(glLayer && !insideCastillo && !paintings.active && !isFlying && !driving &&
        (navigationDrawer.open || scienceDrawer.open) && now-last<180)return;
@@ -4928,7 +4953,9 @@ async function start() {
     }
     pollHotas();
     if(flyover && domain==="earth" && !insideCastillo && !bodyActive && !inspectedLandmark){
+      const wasHeld=heldDrawer;
       nativeFlyover(now,dt);
+      if(!wasHeld && heldDrawer)glLayer.holdSurvey();
       return;
     }
     if (realitySelected && hotas.rocker) cameraZoom = clamp(cameraZoom * Math.exp(hotas.rocker * dt), 0.85, 2.5);

@@ -136,6 +136,10 @@ final class HeritageTour {
     boolean hasPlates(){return plates;}
     int size(){return route.length();}
     String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
+    float entryAltitude(String key){
+        JSONObject site=properties.get(key);
+        return site==null?0:(float)site.optDouble("orbitAltitude",site.optDouble("altitude",0));
+    }
     float orbitRadius(String key){
         JSONObject site=properties.get(key);
         return site==null?0:(float)site.optDouble("orbitRadius",65);
