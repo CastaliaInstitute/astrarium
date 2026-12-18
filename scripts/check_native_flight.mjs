@@ -63,3 +63,21 @@ tick()
 assert.equal(webLoop,ctx.frame)
 assert.equal(timers.size,0)
 console.log('Native timer, touch, drawer, overlay and route exit passed')
+
+// Voice and programmatic exits have no preceding pointerdown.
+ctx.insideCastillo={distance:-70,destination:{},size:3,fov:68}
+native()
+const released=[]
+Object.assign(ctx,{
+  cenote:null,scanVolume:null,templeModel:null,setFae:()=>{},sizeLimit:()=>{},
+  canvas:{style:{}},camera:{updateProjectionMatrix:()=>{}},
+  passageLight:{},passageLamps:[],drawProjector:pass=>released.push(pass)
+})
+ctx.window.NautilusGL=ctx.glLayer
+const leave=source.slice(source.indexOf('  function leaveCastillo()'),source.indexOf('  enterCastillo.onclick ='))
+vm.runInNewContext(leave+'\nleaveCastillo();leaveCastillo()',ctx)
+assert.deepEqual(released,[null])
+assert.equal(timers.size,0)
+assert.equal(ctx.nativeFlight,false)
+assert.equal(webLoop,ctx.frame)
+console.log('Command exit releases native flight synchronously and only once')

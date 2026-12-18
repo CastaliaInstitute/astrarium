@@ -1452,6 +1452,12 @@ async function start() {
     passageLight.intensity = 0;
     for (const { light } of passageLamps) light.intensity = 0;
     insideCastillo = null;
+    // A command can exit without a pointer event. Release the HUD and
+    // native pose queue before the next Earth animation frame.
+    if(window.NautilusGL){
+      stopNativeHud();
+      drawProjector(null);
+    }
   }
   enterCastillo.onclick = () => {
     if ((inspectedLandmark == null ? void 0 : inspectedLandmark.id) !== "el-castillo") return;

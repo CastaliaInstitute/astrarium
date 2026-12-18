@@ -158,15 +158,38 @@ public class DisplayCheck extends Instrumentation {
         for(int i=0;i<80 && surface.nativeVisible()!=expected;i++)Thread.sleep(100);
         if(surface.nativeVisible()!=expected)throw new IOException("Expected native HUD "+expected);
     }
+    private long runStarted;
+    private void checkpoint(String phase,Bundle values){
+        // ADB can disappear during a run. Keep the last complete snapshot
+        // in app-private storage without adding I/O to the timed frame loop.
+        android.util.AtomicFile file=new android.util.AtomicFile(
+            new File(getTargetContext().getFilesDir(),"display-check.json"));
+        FileOutputStream out=null;
+        try{
+            org.json.JSONObject report=new org.json.JSONObject();
+            report.put("started_ms",runStarted);
+            report.put("phase",phase);
+            for(String key:values.keySet())report.put(key,values.get(key));
+            out=file.startWrite();
+            out.write(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            file.finishWrite(out);
+        }catch(Exception e){
+            if(out!=null)file.failWrite(out);
+            Log.w(TAG,"Could not save display check",e);
+        }
+    }
     public void onStart(){
         Bundle result=new Bundle();
         int status=0;
         try{
+            runStarted=System.currentTimeMillis();
+            checkpoint("launch",result);
             long launch=System.nanoTime();
             runOnMainSync(this::open);
             for(int i=0;i<45 && !ready;i++){Thread.sleep(2000);runOnMainSync(this::probe);}
             result.putDouble("startup_seconds",(System.nanoTime()-launch)*1e-9);
             if(!ready)throw new IOException("No active tour "+state);
+            checkpoint("ready",result);
             if(exitCheck){
                 long exitStart=System.nanoTime();
                 String released=evaluate("(()=>{const ready=!document.getElementById('world').dataset.loadingSite && !document.getElementById('visitLandmark').disabled;document.getElementById('xib-ship').click();return ready})()");
@@ -251,6 +274,7 @@ public class DisplayCheck extends Instrumentation {
                     " captured/s="+(frames.get()-start)/seconds+" error="+sample.error);
                 if(sample.error!=0)throw new IOException("GL error "+sample.error);
             }
+            checkpoint("motion",result);
             if(holdCheck){
                 String toggle="document.getElementById('xib-hold').click()";
                 evaluate(toggle);
@@ -290,6 +314,7 @@ public class DisplayCheck extends Instrumentation {
                 encoder.release();
             }
             collector.quitSafely();
+            checkpoint(status==-1?"passed":"failed",result);
             finish(status,result);
         }
     }
