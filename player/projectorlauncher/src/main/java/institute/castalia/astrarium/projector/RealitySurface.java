@@ -135,6 +135,7 @@ final class RealitySurface extends GLSurfaceView {
     private static ByteBuffer direct(int size){return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());}
     private static class Part {
         int kind, count, offset, farCount, farOffset;
+        int chamberMask=-1;
         float x,y,z,r;
     }
     private class Layer implements GLSurfaceView.Renderer {
@@ -551,6 +552,7 @@ final class RealitySurface extends GLSurfaceView {
             glUniform1i(glGetUniformLocation(indoor,"shadows"),shadows?1:0);
             // Narrow passage and sanctuary meshes before the large outer
             // shells. Depth testing keeps the same occlusion at the doorway.
+            loadChamberMasks();
             chambers.clear();
             for(Part p:parts)if(p.kind==2 || p.kind==13)chambers.add(p);
             chambers.sort((a,b)->Float.compare(a.r,b.r));
@@ -576,6 +578,24 @@ final class RealitySurface extends GLSurfaceView {
         // keeping the skirts, sharing all vertex storage with the near mesh.
         int farIndices(int kind,int v,int n){
             return kind==12 && v%22==0 && n==v/22*105 ? v/22*63 : 0;
+        }
+        // The mask is only valid for this exact camera table and mesh order.
+        // Split APKs or a changed survey can always use ordinary frustum culling.
+        void loadChamberMasks(){
+            try(java.util.zip.ZipFile apk=new java.util.zip.ZipFile(getContext().getPackageCodePath());
+                DataInputStream input=open("chambers.bin")){
+                for(String name:new String[]{"terrain.bin","flight.bin"}){
+                    java.util.zip.ZipEntry entry=apk.getEntry("assets/scene/"+name);
+                    if(entry==null || (int)entry.getCrc()!=leInt(input))return;
+                }
+                if(leInt(input)!=parts.size())return;
+                int[] masks=new int[parts.size()];
+                for(int i=0;i<masks.length;i++)masks[i]=leInt(input);
+                for(int i=0;i<masks.length;i++)parts.get(i).chamberMask=masks[i];
+                Log.i("RealityGL","Chamber visibility active");
+            }catch(IOException unavailable){
+                Log.w("RealityGL","Using frustum culling only",unavailable);
+            }
         }
         void loadSite()throws IOException{
             loadGroundLight();
@@ -749,7 +769,9 @@ final class RealitySurface extends GLSurfaceView {
                 glUniformMatrix4fv(indoorVP,1,false,vp,0);
                 glUniform3f(indoorEye,ex,ey,ez);
             }
+            int chamberBit=enclosed && width*9==height*16?1<<(int)along:0;
             for(Part p:enclosed?chambers:parts){
+                if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
                 if(insideShaft && p.kind!=10)continue;
                 float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==13?12:850);
