@@ -60,7 +60,7 @@ export async function loadGrounds(compact=false){
 
 // Approximate outer sites, in the expedition's survey frame. See Art & story.
 const eastPool=[2400,-28], westPool=[-2599,-28]
-function outerGrounds(scene,compact){
+export function outerGrounds(scene,compact){
   // Work in XY (east, north), then rotate the terrain into Three's XZ plane.
   const square=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]].map(p=>new T.Vector2(...p))
   const land=new T.Shape(square(8000,8000))
@@ -199,11 +199,13 @@ export function siteApproach(angle,entry){
     // A vertical tangent has no compass heading. Back out nose down and
     // turn gradually during the ascent rather than flipping at the bottom.
     const through=T.MathUtils.smoothstep(t,102,104.5)
-    const heading=holtun?T.MathUtils.lerp(2.04,1.04,T.MathUtils.smoothstep(t,131,132.7)):T.MathUtils.lerp(-1.69,.28,through)
+    const heading=holtun?T.MathUtils.lerp(-.91,-2.15,T.MathUtils.smoothstep(t,131,132.7)):T.MathUtils.lerp(-1.69,.28,through)
     let yaw=Math.atan2(-direction.z,direction.x)
     let pitch=Math.asin(T.MathUtils.clamp(direction.y,-1,1))
     if(shaft>0){
-      yaw=T.MathUtils.lerp(yaw,heading,shaft)
+      // Blend on the shortest arc before the horizontal tangent disappears.
+      const deltaYaw=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading))
+      yaw=heading+deltaYaw*(1-T.MathUtils.smoothstep(shaft,0,.70))
       pitch=T.MathUtils.lerp(pitch,-Math.PI/2,shaft)
       direction.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
     }
@@ -222,7 +224,9 @@ export function siteApproach(angle,entry){
     const target=pos.clone().add(entry.target.clone().sub(entry.pos).lerp(ahead,blend))
     if(shaft>0){
       const look=pos.clone().add(new T.Vector3(0,-1,0))
-      const above=pos.clone().add(new T.Vector3(.014,1.68,.084))
+      // Keep a small backward offset aligned to the same heading on both
+      // sides of vertical. A fixed world offset can roll the view by 180°.
+      const above=pos.clone().add(new T.Vector3(-.10*Math.cos(yaw),1.68,.10*Math.sin(yaw)))
       eye.lerp(above,shaft)
       target.lerp(look,shaft)
     }

@@ -2,7 +2,7 @@ import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
 import {createSection} from './xibalba/section.js?v=pbr3'
 import {weatherTemple} from './xibalba/surfaces.js?v=pbr3'
-import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=chase58'
+import {loadGrounds,siteApproach,arrivalSeconds} from './xibalba/grounds.js?v=gles60'
 import {createCenote} from './cenote.js?v=journey1';
 import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
@@ -157,7 +157,7 @@ async function start() {
     (navigator.maxTouchPoints>0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactGpu, logarithmicDepthBuffer: true });
   // The overlay stays at display resolution. Limit the expensive 3D pass only.
-  const sceneRatio=projectorGPU ? .5 : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
+  const sceneRatio=projectorGPU ? 1920/Math.max(1,canvas.clientWidth) : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
   renderer.setPixelRatio(sceneRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = !compactGpu;
@@ -1656,7 +1656,7 @@ async function start() {
   async function inspectLandmark(landmark,requestedProgress) {
     const chapter=route.get('landmark')==='xibalba'?route.get('stop'):null
     const initial={section:'section',oldest:'oldest',entrance:'oldest',jaguar:templeEnd-1.3,
-      chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:100-arrivalSeconds,cenote:lakeStart,dive:passageLength}
+      chac:templeEnd-4.2,holtun:128-arrivalSeconds,osario:97-arrivalSeconds,shaft:98-arrivalSeconds,cenote:lakeStart,dive:passageLength}
     const progress=requestedProgress ?? insideCastillo?.distance ?? (inspectedLandmark?.id==='el-castillo'?0:
       Object.hasOwn(initial,chapter)?initial[chapter]:-arrivalSeconds)
     route.delete('stop')
@@ -3765,7 +3765,10 @@ async function start() {
     const tour = bindTerrainTour();
     if (tour) startTerrainTour(tour);
     const landmark = bindLandmarkControls();
-    if (landmark) inspectLandmark(landmark);
+    if (landmark) {
+      if(window.NautilusGL && landmark.id==='xibalba') $('world').dataset.loadingSite='true'
+      inspectLandmark(landmark).finally(()=>delete $('world').dataset.loadingSite)
+    }
     const stopMissionMusic = bindMissions({ setCourse(target) { startTripCamera(); configureCourse(target); }, stopTheme });
     themeToggle.addEventListener('click', stopMissionMusic);
   }
@@ -4069,6 +4072,40 @@ async function start() {
         updateLandingGear(domain==='earth' && !isFlying && medium==='air');
       }}
   });
+  // The projector receives a rolling second of poses from the same camera
+  // spline. It cannot select a route or advance beyond the supplied poses.
+  const glLayer=window.NautilusGL
+  let glVisible=false,glSent=false
+  function drawProjector(pass) {
+    if(!glLayer)return false
+    const enabled=pass && pass.distance<0 && !pass.section && !pass.scan && !projectionMode
+    if(!enabled&&!glSent)return false
+    const batch=[]
+    if(enabled){
+      let remaining=-pass.distance
+      for(let k=0;k<16;k++){
+        const p=approachPath.pose(remaining)
+        const horizontal=Math.max(.004,Math.cos(p.pitch))
+        const dir=V(horizontal*Math.cos(p.yaw),Math.sin(p.pitch),-horizontal*Math.sin(p.yaw))
+        for(const v of [p.pos,p.eye,p.target,dir]){
+          v.applyAxisAngle(passageUp,northStair)
+          batch.push(v.x.toFixed(4),v.y.toFixed(4),v.z.toFixed(4))
+        }
+        batch.push((1-.74*p.shaft).toFixed(3))
+        if(!pass.held)remaining=Math.max(.001,remaining-approachPath.rate(remaining)/15)
+      }
+    }
+    glSent=!!enabled
+    const status=glLayer.submit(batch.join(','))
+    if(!!status!==glVisible){
+      glVisible=!!status
+      document.documentElement.style.background=glVisible?'transparent':''
+      canvas.style.opacity=glVisible?'0':''
+      sampleStart=drawn=0
+    }
+    if(status && renderStats.textContent!==status)renderStats.textContent=status
+    return glVisible||glSent
+  }
   const renderStats=document.createElement('span')
   renderStats.id='renderStats'
   renderStats.title='3D render resolution and frames per second'
@@ -4092,6 +4129,15 @@ async function start() {
   }
   renderer.setAnimationLoop(now => {
     if(graphicsPaused)return;
+    if(glLayer && !insideCastillo && $('world').dataset.loadingSite){last=now;return}
+    if(glVisible && insideCastillo?.distance<0 && !insideCastillo.section && now-last<250)return;
+    if(glVisible && insideCastillo?.distance<-.6 && !insideCastillo.section && !flightDrawer.open && !navigationDrawer.open && !scienceDrawer.open){
+      const step=clamp((now-last)/1000,0,1)
+      last=now
+      drawCastillo(step)
+      drawProjector(insideCastillo)
+      return
+    }
     if (bodyActive) dimension.control.hidden = true;
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
     if(compactGpu && driving && !bodyActive && now-last<30)return;
@@ -4394,7 +4440,10 @@ async function start() {
       setFae(present&&inspectedLandmark?.id==='atlantis'?'Atlantis':nearIsland?'Isla Nublar':'')
     }
     updateFae(now)
-    if(insideCastillo?.section&&drawSection){
+    const presented=drawProjector(insideCastillo)
+    if(presented){
+      // The HUD, controls and station displays still update below.
+    }else if(insideCastillo?.section&&drawSection){
       drawSection(renderer,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
     }else if(inspectedLandmark?.id==='qin-estate'&&qinEstate){
       reality.instruments({phase:qinEstate.index?'Fae':'Reality',navigation:'Mount Li Estate',speed:0,height:0,heading:cameraYaw});
@@ -4410,7 +4459,7 @@ async function start() {
       renderer.render(viewScene,displayCamera)
       viewScene.fog=previous
     }else renderer.render(viewScene, displayCamera);
-    recordFrame();
+    if(!presented)recordFrame();
     const faeView=insideCastillo?.destination?'':nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){
       lastFae=faeView;
