@@ -10,10 +10,11 @@ scene.updateMatrixWorld(true)
 const center=new T.Vector3(osarioX,0,osarioZ).add(scene.position)
 const path='player/projectorlauncher/src/main/assets/scene/terrain.bin'
 const data=fs.readFileSync(path), chunks=[]
-let replaced=false
+let replaced=false, packed=false
 for(let i=0,o=4;i<data.readUInt32LE(0);i++){
  const end=o+28+36*data.readUInt32LE(o+4)+4*data.readUInt32LE(o+8)
  const x=data.readFloatLE(o+12),z=data.readFloatLE(o+20),k=data.readInt32LE(o)
+ if(k===10)packed=true
  if(k===10 || k===2 && Math.hypot(center.x-x,center.z-z)<.1)replaced=true
  else chunks.push(data.subarray(o,end))
  o=end
@@ -39,8 +40,9 @@ h.writeInt32LE(10);h.writeInt32LE(verts.length/9,4);h.writeInt32LE(indices.lengt
 h.writeFloatLE(center.x,12);h.writeFloatLE(center.z,20);h.writeFloatLE(25,24)
 chunks.push(h,Buffer.from(new Float32Array(verts).buffer),Buffer.from(new Uint32Array(indices).buffer))
 const count=Buffer.alloc(4);count.writeInt32LE(chunks.length-2)
-fs.writeFileSync(path,Buffer.concat([count,...chunks]))
+if(packed)fs.writeFileSync(path,Buffer.concat([count,...chunks]))
 console.log('Osario',center.toArray(),indices.length/3)
+if(packed)process.exit(0)
 // Pack the same cut-out ground and uncapped pool walls used by Reality View.
 const {outerGrounds}=await import('../parent-pwa/xibalba/grounds.js')
 const outside=new T.Group()

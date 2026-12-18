@@ -146,7 +146,7 @@ final class RealitySurface extends GLSurfaceView {
               if(kind==10){
                 highp vec3 d=worldP-eye;
                 float light=.28+.82/(1.+.23*dot(d,d));
-                c*=mix(vec3(1.3,.98,.72)*light,vec3(1.),smoothstep(5.,10.,worldP.y));
+                c*=mix(vec3(1.07,1.05,1.06)*light,vec3(1.),smoothstep(5.,10.,worldP.y));
               }
               if(kind==7){
 
@@ -164,8 +164,10 @@ final class RealitySurface extends GLSurfaceView {
                 c=mix(vec3(.025,.19,.19),vec3(.11,.54,.50),wave);
                 c+=.08*texture(rock,uv.yx*.26).r;
               }
+              if(kind==10)c*=vec3(.88,.95,1.1);
               if(kind==5 || (kind==10 && worldP.y < -1.55))c*=texture(rock,uv*.6).rgb;
-              else if(kind==2 || kind==10)c*=texture(stone,uv).rgb;
+              else if(kind==10)c*=mix(texture(stone,uv).rgb,texture(rock,uv*1.73).rgb,.51);
+              else if(kind==2)c*=texture(stone,uv).rgb;
               if(shadows && kind!=7 && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));

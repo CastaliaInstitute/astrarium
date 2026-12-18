@@ -4577,9 +4577,10 @@ async function start() {
     if (atlas) {
       const underway = String(running || driving || isFlying || bodyActive || orbitAscent);
       if ($("world").dataset.underway !== underway) $("world").dataset.underway = underway;
-      $("sceneDock").hidden = $("atlasDock").hidden || !!insideCastillo || ["el-castillo", "xibalba", "qin-estate"].includes(inspectedLandmark == null ? void 0 : inspectedLandmark.id);
+      $("sceneDock").hidden = $("atlasDock").hidden;
       const state = nublarView ? "Island overview" : atlasTarget ? "Orbit" : domain === "space" ? running ? "Warp" : "Coasting" : driving ? "Driving" : isFlying ? "Flying" : medium === "surface" ? "Afloat" : "Parked";
-      atlas.update(state, !!atlasTarget && realitySelected && !$("sceneDock").hidden);
+      const tourSite = insideCastillo && (insideCastillo.destination || inspectedLandmark);
+      atlas.update(insideCastillo ? "Tour" : state, !!atlasTarget && realitySelected && !$("sceneDock").hidden, tourSite);
     }
     camera.updateMatrixWorld();
     const displayCamera = trenchExteriorCamera ?? camera;

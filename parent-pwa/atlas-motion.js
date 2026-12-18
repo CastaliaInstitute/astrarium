@@ -71,18 +71,18 @@ export function motion({globe,camera,add,home,select,normal,starDirection,battle
       item.latitude=Math.asin(p.y/p.length())/rad
       item.longitude=Math.atan2(p.x,p.z)/rad
     },
-    update(active,state,show){
+    update(active,state,show,site){
       const now=performance.now()
       if(now-last<80)return
       last=now
       const orbit=show&&active?.body===globe
       cloud(orbit,now)
       group.hidden=!orbit
-      const item=selected||active
+      const item=site||selected||active
       const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
       set('sceneTitle',item?.name||'Nautilus')
       set('sceneState',item?.dimension==='fae'?'FAE · '+state:state)
-      set('sceneDescription',item?.info||item?.kind||'Explore the sky and Earth')
+      set('sceneDescription',item?.info||item?.kind||(site?'Guided tour':'Explore the sky and Earth'))
       if(!orbit)return
       camera.updateMatrixWorld()
       eye.subVectors(camera.position,globe.position).divideScalar(globe.scale.x)
