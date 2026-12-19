@@ -1,3 +1,4 @@
+import {installPlanets} from './planets/tour.js?v=1';
 import {createMissionMusic} from './saucer-mission-music.js?v=305';
 import { transit } from './saucer-transit.js?v=1';
 import { restoreSculptures } from "./xibalba/sculptures.js?v=pbr3";
@@ -775,6 +776,35 @@ async function start() {
   sun.scale.setScalar(6957e5 / auMetres * solarRenderUnits);
   solarSystem.add(sun);
   const planetMaps = new THREE.TextureLoader();
+  const pendingMaps = new Map();
+  function loadPlanetMap(id) {
+    const entry = pendingMaps.get(id);
+    if (!entry) return;
+    pendingMaps.delete(id);
+    const { material, mapPath } = entry;
+    const loading = planetMaps.loadAsync("./sky/planets/" + mapPath).then(texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      material.color.setHex(16777215);
+      material.map = texture;
+      material.needsUpdate = true;
+    }).catch(() => {
+      // Keep the existing planet color and retry on explicit selection.
+      entry.failed = true;
+      pendingMaps.set(id, entry);
+    });
+    transit.track(loading);
+  }
+  function prepareNearbyPlanets() {
+    // Keep distant subpixel markers, and start decoding before the planet
+    // fills even a pixel. Atlas Earth uses a separate Blue Marble material.
+    for (const [id, entry] of pendingMaps) {
+      const { body, material } = entry;
+      if (entry.failed || body.material !== material) continue;
+      if (camera.position.distanceToSquared(body.position) < (body.scale.x * 4096) ** 2)
+        loadPlanetMap(id);
+    }
+  }
   const planetCenters = /* @__PURE__ */ new Map();
   const planetBodies = [sun];
   const planetMarkers = [];
@@ -800,15 +830,9 @@ async function start() {
   for (const planet of solarPlanets) {
     const material = new THREE.MeshStandardMaterial({ color: planet.color, roughness: 1 });
     const mapPath = planet.id === "jupiter" ? "jupiter-cassini.webp" : planet.id + ".jpg";
-    planetMaps.load("./sky/planets/" + mapPath, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      material.color.setHex(16777215);
-      material.map = texture;
-      material.needsUpdate = true;
-    }, void 0, () => {
-    });
     const body = new THREE.Mesh(solarGeometry, material);
+    pendingMaps.set(planet.id, {body, material, mapPath});
+    if (!window.NautilusGL) loadPlanetMap(planet.id);
     const center = orbitalPosition(planet);
     planetCenters.set(planet.id, center);
     body.position.copy(center).multiplyScalar(solarRenderUnits);
@@ -2164,6 +2188,7 @@ async function start() {
     if (target.type === "earth") {
       courseTarget = globePoint(target.latitude * radians, target.longitude * radians);
     } else if (target.type === "solar") {
+      loadPlanetMap(target.id);
       courseTarget = orbitalPosition(target);
       courseTarget.y += (target.radius + 2e5) / auMetres;
       courseTarget.multiplyScalar(auLightYears).add(sunPosition);
@@ -4260,10 +4285,19 @@ async function start() {
   if (!route.has("mission") && !route.has("atlas") && !startsInBody && !projectionMode && !route.has("landmark") && !route.has("tour") && !route.has("dive") && !hasLaunchSite && !drivewayStart && !isOceanStart && domain === "earth" && !isFlying && !driving) {
     useCurrentLocation();
   }
+  // During a native survey the full-resolution SurfaceView owns the
+  // picture. Release only the concealed WebGL color/depth allocation.
+  // Keep CSS dimensions, projection, input coordinates and the GL context.
+  let surveyBufferReleased=false;
+  function restoreWebBuffer(){
+    if(!surveyBufferReleased)return;
+    surveyBufferReleased=false;
+    resizeView();
+  }
   function resizeView() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    if(!surveyBufferReleased)renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -4514,6 +4548,7 @@ async function start() {
   canvas.addEventListener("webglcontextrestored", () => {
     clearTimeout(restoreTimer);
     renderer.setRenderTarget(null);
+    surveyBufferReleased=false;
     renderer.setPixelRatio(sceneRatio);
     resizeView();
     last = performance.now();
@@ -4568,6 +4603,7 @@ async function start() {
         url.searchParams.set("atlas", item.name === "Moon" ? "moon" : "earth");
         history.replaceState(history.state, "", url);
       }
+      if (item.kind === "Planet") loadPlanetMap(item.id);
       atlasTarget = item.body ? item : null;
       atlasNormal = null;
       atlas.orbitMode(item.name === "Earth" || !!item.point || Boolean(item.coast));
@@ -4878,6 +4914,7 @@ async function start() {
     canvas.style.opacity="";
   }
   function syncProjector(status){
+    if(!status)restoreWebBuffer();
     if (!!status !== glVisible) {
       glVisible = !!status;
       // Stopping the queue leaves the last GLES buffer in place. Reveal
@@ -5117,6 +5154,12 @@ async function start() {
       if(parked)parkedSurvey={since,site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
+      if(flyover.heritage && glVisible && !surveyBufferReleased && !transit.active &&
+         heritageElapsed>1500 && canvas.style.opacity==="0"){
+        surveyBufferReleased=true;
+        renderer.setSize(1,1,false);
+        renderer.clear();
+      }
       if(scoreLaunch===flyover){
         const site=scoreLaunch;
         scoreLaunch=null;
@@ -5146,9 +5189,32 @@ async function start() {
       }
     }
   }
+  const planetTour=installPlanets({renderer,camera,lenses,markLens,recordFrame,
+    vehicle:{ship,cabin,boarding,updateLandingGear,setCockpitHull,setUnderway,updateGimbals,
+      restoreFlight(){setUnderway(domain==='space'||isFlying||driving||medium==='surface')}},
+    enter(){
+      if(paintings.active)$('paintingHelm')?.querySelector('button')?.click()
+      for(const d of displays)d.open=false
+      endLandmarkInspection();reality.hide();stopTheme()
+      if(loopScore)toggleScore()
+      if(flyover?.heritage){leg=null;tripControls.style.display="none"}
+      flyover=null;heldDrawer=false;orbitActive=false;restoreWebBuffer()
+      if(glVisible||glSent){glLayer.submit('');glSent=false;syncProjector('')}
+    },
+    showNative(status){glSent=!!status;syncProjector(status)},
+    leave(){last=performance.now();nextDisplay=0;sync()}
+  })
+  if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
   function runFrame(now) {
+    if(planetTour.active){
+      last=now
+      planetTour.step(now)
+      return
+    }
     if(nativeFlight)return;
     if (graphicsPaused) return;
+    const terrainPass=flyover && domain==="earth" && !insideCastillo && !bodyActive && !inspectedLandmark;
+    if(surveyBufferReleased && (!terrainPass || paintings.active || transit.active))restoreWebBuffer();
     if(!paintings.active && heldDrawer && flyover?.heritage && !transit.active && surveyHeld()){
       if(webMap.navigation)webMap.navigation.stamp=now;
       last=heritageStart=now;
@@ -5198,7 +5264,7 @@ async function start() {
       return;
     }
     pollHotas();
-    if(flyover && domain==="earth" && !insideCastillo && !bodyActive && !inspectedLandmark){
+    if(terrainPass){
       const wasHeld=heldDrawer;
       nativeFlyover(now,dt);
       if(!wasHeld && heldDrawer)glLayer.holdSurvey();
@@ -5514,6 +5580,7 @@ async function start() {
       drawWebFlightFeed();
     }
     updateAtlas();
+    if (viewScene === solarSystem && pendingMaps.size) prepareNearbyPlanets();
     if (atlas) {
       const underway = String(running || driving || isFlying || bodyActive || orbitAscent);
       if ($("world").dataset.underway !== underway) $("world").dataset.underway = underway;

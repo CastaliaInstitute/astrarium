@@ -35,6 +35,7 @@ tasks.register('bundleProjectorPwa', Sync) {
     inputs.file(moonSource)
     from(rootProject.file('../parent-pwa')) {
         include 'saucer-world.html', 'astrolabe-mirrors.js', 'warp-horizon.js', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
+        include 'planets/**'
         include 'kanagawa.js','landscapes/terrain/oxbow.i16','nautilus-engine.js','niagara.js','niagara-flow.js','landscapes/terrain/9.i16','landscapes/images/9.jpg'
         include 'atlas-motion.js','orbit-cloud.js','painting-flight.js','painting-launch.js','painted-*.js','astrolabe-mirrors.css','lcars-navigation.js','lcars-navigation.css','models/landmarks/el-castillo.glb','castillo-path.js',
                 'xibalba/grounds.js','xibalba/osario.js','xibalba/scan.js','xibalba/section.js',

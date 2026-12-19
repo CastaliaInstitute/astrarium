@@ -353,6 +353,14 @@ public final class ProjectorActivity extends Activity {
             }
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
+            if(asset.matches("planets/[a-z]+[.](js|json|png|vert|frag|m4a|mid)")){
+                String mime=asset.endsWith(".js")?"text/javascript":asset.endsWith(".json")?"application/json":
+                    asset.endsWith(".png")?"image/png":asset.endsWith(".mid")?"audio/midi":
+                    asset.endsWith(".m4a")?"audio/mp4":"text/plain";
+                try{return new WebResourceResponse(mime,mime.startsWith("text/")?"UTF-8":null,
+                    context.getAssets().open("pwa/"+asset));}
+                catch(IOException unavailable){return null;}
+            }
             if(asset.matches("specimens/[A-Za-z0-9_.-]+[.]jpg")){
                 try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("scene/unesco/"+asset));}
                 catch(IOException absent){return null;}
@@ -428,6 +436,8 @@ public final class ProjectorActivity extends Activity {
                 case "painting-flight.js?v=falls8":
                 case "painting-flight.js?v=bridge7":
                 case "painting-flight.js?v=dream1":
+                case "lcars-navigation.js?v=planets1":
+                case "astrolabe-mirrors.js?v=planets1":
                 case "lcars-navigation.js?v=focus4":
                 case "lcars-navigation.js?v=select3":
                 case "lcars-navigation.js?v=flight2":

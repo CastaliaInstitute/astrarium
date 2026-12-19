@@ -1,3 +1,4 @@
+import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
@@ -4245,7 +4246,24 @@ async function start() {
     drawn=0
     sampleStart=stamp
   }
+  const planetTour=installPlanets({renderer,camera,lenses,markLens,recordFrame,
+    vehicle:{ship,cabin,boarding,updateLandingGear,setCockpitHull,setUnderway,updateGimbals,
+      restoreFlight(){setUnderway(domain==='space'||isFlying||driving||medium==='surface')}},
+    enter(){
+      if(paintings.active)$('paintingHelm')?.querySelector('button')?.click()
+      for(const d of displays)d.open=false
+      endLandmarkInspection();reality.hide();stopTheme()
+    },
+    showNative(status){glSent=glVisible=!!status;canvas.style.opacity=status?"0":"";document.documentElement.style.background=status?"transparent":""},
+    leave(){last=performance.now();nextDisplay=0;sync()}
+  })
+  if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
   renderer.setAnimationLoop(now => {
+    if(planetTour.active){
+      last=now
+      planetTour.step(now)
+      return
+    }
     if(graphicsPaused)return;
     if(glLayer && !insideCastillo && $('world').dataset.loadingSite){last=now;return}
     if(glVisible && insideCastillo?.distance<0 && !insideCastillo.section && now-last<250)return;

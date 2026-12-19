@@ -1,0 +1,174 @@
+import {order,titles,makeFlight} from './flight.js'
+import {webPass} from './render.js'
+const $=id=>document.getElementById(id)
+const url=name=>new URL(name,import.meta.url).href
+const read=async name=>{
+  const response=await fetch(url(name))
+  if(!response.ok)throw Error(name+' unavailable')
+  return response
+}
+export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,leave,showNative,recordFrame}){
+  const gl=window.NautilusGL
+  const world=$('world'),dock=$('sceneDock')
+  let active=false,epoch=0,index=0,playing=false,lens='follow',previous,flight,suite,pass,audio,blob,loaded=false
+  let yaw=0,pitch=0,drag=null,lastHud=0,prior=null,held=false
+  const controls=document.createElement('div')
+  controls.id='planetControls'
+  controls.hidden=true
+  controls.innerHTML='<button type="button" data-act="play">Pause</button><button type="button" data-act="speed">1×</button><button type="button" data-act="sound">Music on</button><a download title="Download orchestral MIDI">MIDI</a><button type="button" aria-label="End planet tour" data-act="exit">×</button>'
+  const style=document.createElement('style')
+  style.textContent=`
+  #planetControls:not([hidden]){display:flex;position:absolute;bottom:max(104px,15vh);left:50%;transform:translateX(-50%);background:#061424dc;border-radius:25px;border:1px solid #9ce1ee4a;z-index:6;gap:2px;padding:3px;white-space:nowrap}
+  #planetControls button,#planetControls a{background:transparent;border:none;font:600 clamp(11px,1.3vw,15px) system-ui;color:#cce7ef;padding:8px 11px;border-radius:22px;text-decoration:none;cursor:pointer}
+  #planetControls [data-act=play]{background:#ffbb77;color:#111726}
+  #planetControls button:hover,#planetControls a:hover,#planetControls :focus{outline:2px solid #77ffe0}
+  #world.planetTour #sceneDock nav,#world.planetTour #heritageControls,#world.planetTour #realityHud{display:none!important}
+  #world.planetTour:has(.ship-display[open]) #planetControls{visibility:hidden}
+  @media(max-height:540px){#planetControls:not([hidden]){bottom:77px}}
+  `
+  document.head.append(style);world.append(controls)
+  const control=k=>controls.querySelector('[data-act="'+k+'"]')
+  let rate=1,muted=false
+  function updatePlay(){
+    control('play').textContent=playing?'Pause':'Play'
+    if(!playing||!loaded||held){audio?.pause();return}
+    const seq=epoch
+    audio.playbackRate=rate
+    audio.play().catch(e=>{
+      if(seq!==epoch||e.name==='AbortError')return
+      playing=false;control('play').textContent='Play'
+      $('sceneDescription').textContent='Press Play to begin the orchestral flight'
+    })
+  }
+  control('exit').onclick=()=>stop()
+  control('speed').onclick=()=>{rate=rate===1?1.5:rate===1.5?2:1;control('speed').textContent=rate+'×';updatePlay()}
+  control('sound').onclick=()=>{muted=!muted;if(audio)audio.muted=muted;control('sound').textContent=muted?'Music off':'Music on'}
+  for(const button of lenses)button.addEventListener('click',e=>{
+    if(!active)return
+    e.stopImmediatePropagation()
+    lens=button.dataset.lens;markLens(lens);yaw=pitch=0
+  },true)
+  const view=renderer.domElement
+  view.addEventListener('pointerdown',e=>{
+    if(!active||lens!=='free')return
+    e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]
+  },true)
+  view.addEventListener('pointermove',e=>{
+    if(!active||!drag||lens!=='free')return
+    e.stopImmediatePropagation()
+    yaw-=(e.clientX-drag[0])*.005
+    pitch=Math.min(1.35,Math.max(-1.35,pitch-(e.clientY-drag[1])*.005))
+    drag=[e.clientX,e.clientY]
+  },true)
+  for(const ev of ['pointerup','pointercancel'])view.addEventListener(ev,()=>drag=null,true)
+  function releaseAudio(){
+    if(audio){audio.onended=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null}
+    if(blob)URL.revokeObjectURL(blob)
+    blob=null
+  }
+  function stop(){
+    if(!active)return
+    epoch++;active=playing=loaded=false;drag=null
+    releaseAudio();pass?.dispose();pass=null
+    if(gl?.planetFrame){gl.planetFrame('');showNative('')}
+    world.classList.remove('planetTour');delete world.planetFlight
+    controls.hidden=true;markLens(previous);leave()
+  }
+  function error(e){
+    console.error('Planet tour',e)
+    playing=false;loaded=false;control('play').textContent='Retry'
+    $('sceneDescription').textContent='Unable to load '+order[index+1]+'. Press Retry.'
+  }
+  async function movement(n,seq){
+    if(seq!==epoch)return
+    if(n===7){playing=false;control('play').textContent='Replay';$('sceneState').textContent='Suite complete';return}
+    index=n;loaded=false;releaseAudio();lastHud=0
+    const id=order[n+1]
+    $('sceneState').textContent='Holst · '+(n+1)+' / 7'
+    $('sceneTitle').textContent=id[0].toUpperCase()+id.slice(1)
+    $('sceneDescription').textContent='Preparing '+titles[n+1]
+    const a=new Audio();audio=a;a.muted=muted;a.preload='auto'
+    controls.querySelector('a').href=url(id+'.mid')
+    const [bytes]=await Promise.all([read(id+'.m4a').then(r=>r.blob()),pass?.prepare(n+1)])
+    if(epoch!==seq)return
+    blob=URL.createObjectURL(bytes);a.src=blob
+    a.onended=()=>movement(n+1,seq).catch(e=>{if(seq===epoch)error(e)})
+    a.onerror=()=>{if(seq===epoch&&a===audio)error(new Error('Audio decode'))}
+    loaded=true;updatePlay()
+  }
+  control('play').onclick=()=>{
+    if(['Retry','Replay'].includes(control('play').textContent)){start();return}
+    playing=!playing;updatePlay()
+  }
+  async function start(){
+    if(active)stop()
+    const seq=++epoch
+    for(const d of document.querySelectorAll('.ship-display[open]'))d.open=false
+    previous=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow'
+    active=playing=true;held=false;lens='follow';prior=null;yaw=pitch=0
+    enter();markLens(lens);world.classList.add('planetTour')
+    dock.hidden=controls.hidden=false
+    $('sceneTitle').textContent='The Planets';$('sceneState').textContent='Orchestral flight'
+    $('sceneDescription').textContent='Loading the Martian elevation model'
+    control('play').textContent='Pause'
+    try{
+      const [mars,score]=await Promise.all(['mars.json','suite.json'].map(name=>read(name).then(r=>r.json())))
+      if(seq!==epoch)return
+      suite=score;flight=makeFlight(mars,suite)
+      if(!gl?.planetFrame){
+        const p=await webPass(renderer,camera,{...vehicle,lens:()=>lens})
+        if(seq!==epoch){p.dispose();return}
+        pass=p
+      }
+      await movement(0,seq)
+    }catch(e){if(epoch===seq)error(e)}
+  }
+  function step(now){
+    if(!loaded)return
+    const wait=document.hidden||!!document.querySelector('.ship-display[open]')
+    if(wait!==held){held=wait;controls.hidden=held;updatePlay()}
+    const seconds=audio.currentTime
+    if(held||prior===seconds+'-'+lens+'-'+yaw+'-'+pitch)return
+    prior=seconds+'-'+lens+'-'+yaw+'-'+pitch
+    const state=flight(index,seconds,camera.aspect,lens,yaw,pitch)
+    if(pass){
+      pass.draw(state.packet,0);recordFrame()
+    }else{
+      const status=gl.planetFrame([...state.packet,lens==='follow'?1:0].join(','))
+      if(status==='fallback'){
+        gl.planetFrame('')
+        loaded=false
+        audio.pause()
+        const seq=epoch
+        webPass(renderer,camera,{...vehicle,lens:()=>lens}).then(async p=>{
+          if(seq!==epoch){p.dispose();return}
+          pass=p;await p.prepare(index+1)
+          if(seq===epoch){showNative('');loaded=true;prior=null;updatePlay()}
+        }).catch(error)
+        return
+      }
+      if(status)showNative(status)
+    }
+    if(now-lastHud<180)return
+    lastHud=now
+    const bar=suite[index].bars.findIndex(t=>t>seconds)
+    const km=Math.round(state.km)
+    const location=km>5000?Math.round(km/1000).toLocaleString()+'k km':(km>0?'+':'')+km+' km'
+    $('sceneState').textContent='Holst · '+(index+1)+'/7 · '+(bar>0?'Bar '+bar:'Coda')
+    $('sceneTitle').textContent=state.body.name+' · '+titles[index+1]
+    $('sceneDescription').textContent=state.label+' · '+location+(index===0?' datum':'')
+    world.planetFlight={u:state.u,v:state.v,name:state.body.name,label:state.label,fraction:seconds/state.duration,location,bar,source:url('../sky/planets/'+(index===3?'jupiter-cassini.webp':order[index+1]+'.jpg'))}
+  }
+  document.addEventListener('visibilitychange',()=>{if(active){held=document.hidden||!!document.querySelector('.ship-display[open]');controls.hidden=held;updatePlay()}})
+  document.addEventListener('planet-tour',start)
+  document.addEventListener('heritage-tour',stop,true)
+  document.addEventListener('click',e=>{
+    if(active&&e.target.closest('.tourChoice,.artGrid button,#atlasHits button,#dockEarth,#atlasEarth,#dockSearch,#dockLayers'))stop()
+  },true)
+  window.addEventListener('keydown',e=>{
+    if(!active||document.querySelector('.ship-display[open]'))return
+    if(e.key==='Escape'){e.preventDefault();stop()}
+    if(e.code==='Space'&&e.target===document.body){e.preventDefault();control('play').click()}
+  },true)
+  return {get active(){return active},step,stop}
+}

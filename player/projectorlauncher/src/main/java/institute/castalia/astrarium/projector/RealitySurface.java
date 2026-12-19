@@ -90,8 +90,37 @@ final class RealitySurface extends GLSurfaceView {
     }
     private final OrbitPass.Catalog skyData=new OrbitPass.Catalog();
     private volatile OrbitPass.Frame orbitFrame;
+    private volatile float[] planetPose;
+    private volatile boolean planetFailed;
     private volatile boolean orbitFailed;
     final class Bridge {
+        @JavascriptInterface public String planetFrame(String csv){
+            if(csv==null || csv.length()>2048 || !nativeSupported())return "fallback";
+            if(csv.isEmpty()){
+                planetPose=null;ready=false;drawnRoute="";
+                setRenderMode(RENDERMODE_WHEN_DIRTY);
+                queueEvent(()->{if(layer.planetPass!=null){layer.planetPass.dispose();layer.planetPass=null;}});
+                return "";
+            }
+            if(planetFailed)return "fallback";
+            String[] fields=csv.split(",");
+            if(fields.length!=56)return "fallback";
+            float[] next=new float[56];
+            try{
+                for(int i=0;i<56;i++){
+                    next[i]=Float.parseFloat(fields[i]);
+                    if(!Float.isFinite(next[i]))return "fallback";
+                }
+            }catch(NumberFormatException bad){return "fallback";}
+            if(next[53]<1||next[53]>7||next[54]<0||next[54]>2)return "fallback";
+            if(planetPose==null){
+                endFlyover();orbitFrame=null;packet=null;ready=false;drawnRoute="";revealControls();
+                setRenderMode(RENDERMODE_WHEN_DIRTY);
+            }
+            planetPose=next;
+            requestRender();
+            return ready && drawnRoute.equals("planets")?stats:"";
+        }
         @JavascriptInterface public boolean orbitData(int slot,int offset,int size,String bytes){
             return skyData.append(slot,offset,size,bytes);
         }
@@ -692,7 +721,7 @@ final class RealitySurface extends GLSurfaceView {
             if(track==null)try(DataInputStream input=open("flight.bin")){
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
-            orbitPass=null;
+            planetPass=null;orbitPass=null;
             sceneLoaded=false;
             sampleBuffer=0;sampleFence=0;flyover=stagedFlyover=null;shipVao=0;caveProgram=0;drawnRoute="";
             ready=false;
@@ -1338,6 +1367,23 @@ final class RealitySurface extends GLSurfaceView {
             }
             recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
         }
+        private PlanetPass planetPass;
+        private void renderPlanet(float[] pose){
+            try{
+                if(planetPass==null){
+                    planetPass=new PlanetPass(getContext().getAssets());
+                    if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
+                    if(shipVao==0)loadShip();
+                }
+                long now=pace();
+                planetPass.draw(pose);
+                if(pose[55]>0)(flyover!=null?flyover:stagedFlyover).drawPlanetShip(width,height,shipVao,shipCount,shipIndexType);
+                glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+                recordFrame(now,pose[52],pose[53],pose[54]);drawnRoute="planets";
+            }catch(IOException|RuntimeException e){
+                Log.w("RealityGL","Planet pass failed",e);planetFailed=true;planetPose=null;
+            }
+        }
         private OrbitPass orbitPass;
         private void renderOrbit(OrbitPass.Frame frame){
             try{
@@ -1364,6 +1410,8 @@ final class RealitySurface extends GLSurfaceView {
         @Override public void onDrawFrame(GL10 gl){
 
             if(sampleFence!=0)collectRelief();
+            float[] planet=planetPose;
+            if(planet!=null && width>0 && height>0){renderPlanet(planet);return;}
             if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
             if(width==0 || height==0)return;

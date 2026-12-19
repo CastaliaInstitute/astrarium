@@ -39,7 +39,7 @@ final class OrbitPass {
         out vec4 result;
         void main(){result=color;}
         """;
-    private static int program(String vertex,String fragment){
+    static int program(String vertex,String fragment){
         int p=glCreateProgram();
         for(int type:new int[]{GL_VERTEX_SHADER,GL_FRAGMENT_SHADER}){
             int shader=glCreateShader(type);

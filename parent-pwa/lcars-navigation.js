@@ -209,6 +209,11 @@ function showTours(){
     if(position>0 && position<count)start(position,'Resume UNESCO · '+(position+1)+' / '+count)
     start(0,'UNESCO · All '+count.toLocaleString()+' properties')
   }
+  const planets=make('tourChoice','button')
+  planets.type='button';planets.dataset.tour='planets'
+  planets.innerHTML='<span>The Planets · Gustav Holst</span><small>Orchestral flight ↗</small>'
+  planets.onclick=()=>document.dispatchEvent(new Event('planet-tour'))
+  choices.unshift(planets)
   tours.replaceChildren(...choices)
   if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'

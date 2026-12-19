@@ -369,6 +369,22 @@ final class Flyover {
         u-=(int)u;v-=(int)v;
         return (1-v)*((1-u)*terrain[index]+u*terrain[index+1])+v*((1-u)*terrain[index+N]+u*terrain[index+N+1]);
     }
+    void drawPlanetShip(int width,int height,int hull,int elements,int type){
+        Matrix.perspectiveM(projection,0,58,(float)width/height,.3f,200);
+        Matrix.setLookAtM(view,0,0,0,0,0,-.17f,-1,0,1,0);
+        Matrix.multiplyMM(vp,0,projection,0,view,0);
+        Matrix.setIdentityM(model,0);
+        Matrix.translateM(model,0,0,-13,-40);
+        Matrix.rotateM(model,0,90,0,1,0);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glUseProgram(program);
+        glUniformMatrix4fv(vpLoc,1,false,vp,0);
+        glUniformMatrix4fv(modelLoc,1,false,model,0);
+        glUniform1i(kindLoc,2);
+        glBindVertexArray(hull);
+        glDrawElements(GL_TRIANGLES,elements,type,0);
+        glBindVertexArray(0);
+    }
     private float altitude;
     float clearance,drawX,drawZ,orbitRadius;
     // Camera relative to the current vehicle in local east, north, up.
