@@ -13,6 +13,15 @@ android {
         versionCode 22
         versionName '1.0.21'
     }
+    // In-place upgrade for locally provisioned projectors. Keep the normal
+    // release signing policy untouched and WebView debugging disabled.
+    buildTypes {
+        localOptimized {
+            initWith release
+            signingConfig signingConfigs.debug
+            debuggable false
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

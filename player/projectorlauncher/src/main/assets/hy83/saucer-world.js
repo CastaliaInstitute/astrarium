@@ -158,9 +158,9 @@ async function start() {
   const canvas = $("view");
   const projectorGPU = /HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent) || route.has("hy320");
   const compactGpu = projectorGPU || matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-  // Let the projector submit frames without waiting for the WebView compositor.
+  // Keep the WebGL canvas synchronized with the projector WebView compositor.
   const context = window.NautilusGL ? canvas.getContext("webgl2", {
-    alpha:true, antialias:!compactGpu, desynchronized:true, powerPreference:"high-performance"
+    alpha:true, antialias:!compactGpu, desynchronized:false, powerPreference:"high-performance"
   }) : null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !compactGpu, logarithmicDepthBuffer: true });
   const sceneRatio = projectorGPU ? 1920 / Math.max(1, canvas.clientWidth) : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);

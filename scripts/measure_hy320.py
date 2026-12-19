@@ -40,6 +40,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device',default='192.168.86.76:5555')
     parser.add_argument('--seconds',type=int,default=30,choices=range(5,61),metavar='5..60')
+    parser.add_argument('--layer',choices=('gles','window'),default='gles',
+                        help='Use window for the WebView Earth orbit or gles for native flight')
     args=parser.parse_args()
     def device(cmd):
         return subprocess.check_output(['adb','-s',args.device,'shell',cmd],text=True,timeout=8)
@@ -48,9 +50,13 @@ def main():
                    for line in device('dumpsys activity activities').splitlines())
     if not foreground():
         raise SystemExit('Reality View is not foreground. Display left unchanged.')
-    candidates=[s for s in device('dumpsys SurfaceFlinger --list').splitlines()
-                if (s.startswith('SurfaceView - '+PACKAGE+'/') and 'Activity#' in s)
-                or (s.startswith('SurfaceView['+PACKAGE+'/') and '](BLAST)#' in s)]
+    layers=device('dumpsys SurfaceFlinger --list').splitlines()
+    if args.layer=='window':
+        candidates=[s for s in layers if s.startswith(PACKAGE+'/'+PACKAGE+'.ProjectorActivity#')]
+    else:
+        candidates=[s for s in layers
+                    if (s.startswith('SurfaceView - '+PACKAGE+'/') and 'Activity#' in s)
+                    or (s.startswith('SurfaceView['+PACKAGE+'/') and '](BLAST)#' in s)]
     if len(candidates)!=1:
         raise SystemExit('No unique Reality View surface')
     import shlex
