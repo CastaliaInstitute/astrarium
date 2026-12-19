@@ -1,7 +1,7 @@
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
 import { createPaintingLaunch } from './painting-launch.js?v=helm10';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=falls8';
+import { makeLandscape,studies } from './painted-terrain.js?v=colorado11';
 import { createVillage } from './painted-village.js?v=helm10';
 import * as THREE from './vendor/three.module.js';
 
@@ -118,6 +118,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   function leaveOriginal(){
     if(!world.artFlight?.art.isConnected)return;
+    originalFit.disconnect();
     world.artFlight.art.remove();
     canvas.style.visibility='';
   }
@@ -156,12 +157,31 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     if(opener){document.getElementById('navigationDrawer').open=true;opener.focus({preventScroll:true});}
   }
   back.onclick=close;
+  const originalFit=new ResizeObserver(()=>{
+    const art=world.artFlight?.art;
+    if(!art?.isConnected)return;
+    const bounds=world.getBoundingClientRect();
+    const dock=world.querySelector('#sceneDock').getBoundingClientRect();
+    const dial=world.querySelector('.astrolabeMirror[data-station=flight]')?.getBoundingClientRect();
+    const safeHeight=dock.height?dock.top-bounds.top-8:bounds.height;
+    const side=dial?.width?dial.right-bounds.left+8:0;
+    const top=dial?.height?dial.bottom-bounds.top+8:0;
+    // Choose the larger unobstructed rectangle, beside or below the dials.
+    const ratio=art.naturalWidth/art.naturalHeight;
+    const below=Math.min(bounds.width,(safeHeight-top)*ratio);
+    const beside=Math.min(bounds.width-2*side,safeHeight*ratio);
+    art.style.padding=below>beside
+      ? top+'px 0 '+(bounds.height-safeHeight)+'px'
+      : '0 '+side+'px '+(bounds.height-safeHeight)+'px';
+  });
   reset.onclick=()=>{
     home();
     controls.open=false;
     const image=world.artFlight.art;
-    image.style.cssText='display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080b10;pointer-events:none';
+    image.style.cssText='display:block!important;box-sizing:border-box;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080b10;pointer-events:none';
     canvas.after(image);
+    originalFit.observe(world);
+    originalFit.observe(world.querySelector('#sceneDock'));
     canvas.style.visibility='hidden';
   };
   play.onclick=()=>{
