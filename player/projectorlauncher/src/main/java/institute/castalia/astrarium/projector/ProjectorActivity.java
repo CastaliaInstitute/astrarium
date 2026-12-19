@@ -341,6 +341,7 @@ public final class ProjectorActivity extends Activity {
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
                 case "painting-flight.js?v=dream1":
+                case "lcars-navigation.js?v=focus4":
                 case "lcars-navigation.js?v=select3":
                 case "lcars-navigation.js?v=flight2":
                 case "lcars-navigation.js?v=links1":
