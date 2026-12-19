@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'atlas-shell-print14';
+const SHELL_CACHE = 'atlas-shell-colorado11';
 const OBSERVATION_CACHE = 'atlas-observation-v1';
 const TERRAIN_CACHE = 'atlas-earth-terrain-v1';
 const LANDMARK_CACHE = 'atlas-landmarks-v1';
