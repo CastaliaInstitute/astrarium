@@ -54,6 +54,7 @@ export function orbitCloud(globe,home,add){
           elements.setXYZW(i,row[6],row[7],row[8],row[9])
         }
         geo.setAttribute('elements',elements)
+        points.userData.orbitClock=clock
         points.material.onBeforeCompile=shader=>{
           shader.uniforms.orbitTime=clock
           shader.vertexShader='attribute vec4 elements; uniform float orbitTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`

@@ -190,3 +190,13 @@
 #world.paintingFlight #flightDrawer #paintingHelm input{grid-column:1/-1;width:100%;margin:0;order:-1}
 #world.paintingFlight #flightDrawer #paintingHelm button{width:100%;padding:0 4px;height:clamp(34px,6vh,56px)}
 #world.paintingFlight #flightDrawer #paintingHelm [hidden]{display:none!important}
+
+/* Keep remote controls readable throughout the projector drawer slide. */
+@media (prefers-reduced-motion: no-preference) {
+  #world.projectorScreen .ship-display[open] > .display-panel {
+    animation: projector-panel-in 80ms ease-out;
+  }
+}
+@keyframes projector-panel-in {
+  from { transform: translateX(calc(var(--slide) * .12)); }
+}

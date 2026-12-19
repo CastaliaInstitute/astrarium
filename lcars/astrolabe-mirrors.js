@@ -274,6 +274,37 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   ctx.strokeStyle='#426077'
   ctx.lineWidth=2
   ctx.stroke(dialMarks)
+  const tour=get('world').planetFlight
+  if(tour&&!manualPage&&!board){
+    if(station==='navigation'){
+      if(ctx.planetMap?.src!==tour.source){
+        ctx.planetMap=new Image()
+        ctx.planetMap.src=tour.source
+      }
+      const map=ctx.planetMap
+      if(map.naturalWidth){
+        ctx.save();ctx.beginPath();ctx.arc(233,233,231,0,Math.PI*2);ctx.clip()
+        const h=466/Math.max(.02,2*Math.min(tour.v,1-tour.v)),w=2*h
+        for(let wrap=-1;wrap<=1;wrap++)ctx.drawImage(map,233+w*(wrap-tour.u),233-h*tour.v,w,h)
+        ctx.restore()
+      }
+      text(tour.name,92,31,'white')
+      text('▲',248,42,'#7cffff')
+    }else if(station==='flight'){
+      text('FLIGHT',90,27,'#ffd298')
+      text(tour.location,230,44)
+      text('Planetary datum',286,23,'#82efdc')
+    }else if(station==='science'){
+      text('SCIENCE',90,27,'#ffd298')
+      text(tour.name,212,45)
+      text(tour.label.split(' · ').pop(),280,21,'#82efdc')
+    }else{
+      text('HOLST',90,27,'#ffd298')
+      text(Math.round(tour.fraction*100)+'%',220,50)
+      text('Bar '+Math.max(1,tour.bar),278,26,'#82efdc')
+    }
+    return
+  }
   const art=get('world').artFlight
   if(art&&!manualPage&&!board&&station!=='warp'){
     if(station==='navigation'){

@@ -209,6 +209,11 @@ function showTours(){
     if(position>0 && position<count)start(position,'Resume UNESCO · '+(position+1)+' / '+count)
     start(0,'UNESCO · All '+count.toLocaleString()+' properties')
   }
+  const planets=make('tourChoice','button')
+  planets.type='button';planets.dataset.tour='planets'
+  planets.innerHTML='<span>The Planets · Gustav Holst</span><small>Orchestral flight ↗</small>'
+  planets.onclick=()=>document.dispatchEvent(new Event('planet-tour'))
+  choices.unshift(planets)
   tours.replaceChildren(...choices)
   if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'
@@ -306,6 +311,9 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Orbit'],['dockSear
 }
 navigationDrawer.addEventListener('toggle',()=>{
   if(!navigationDrawer.open)return
+  // A running survey advances while this drawer is closed. Refresh the
+  // Resume target before the next selection, keeping the current tab.
+  if(!tours.hidden && window.NautilusGL)showTours()
   if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden
       && pages.get('Find').getAttribute('aria-pressed')!=='true')activate('Find')
 })
