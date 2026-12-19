@@ -215,6 +215,8 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     previous=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow'
     active=playing=true;held=false;lens='follow';prior=null;yaw=pitch=0
     enter();markLens(lens);world.classList.add('planetTour')
+    // Let Science release the previous site's gallery and decoded exhibits.
+    $("scienceReadout").site=null
     dock.hidden=controls.hidden=false
     $('sceneTitle').textContent='The Planets';$('sceneState').textContent='Orchestral flight'
     $('sceneDescription').textContent='Loading the Martian elevation model'
