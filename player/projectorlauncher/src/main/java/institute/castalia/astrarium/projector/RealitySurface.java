@@ -602,7 +602,7 @@ final class RealitySurface extends GLSurfaceView {
                 if(uniforms[i]!=null)glUniform1i(loc(uniforms[i]),i);
             }
             Log.i("RealityGL","ASTC textures "+compressed+"/"+textures.length);
-            try {loadSite();if(shipVao==0)loadShip();initDaylight();}catch(IOException e){throw new IllegalStateException(e);}
+            try {loadSite();if(shipVao==0)loadShip();initDaylight();prepareCenote();}catch(IOException e){throw new IllegalStateException(e);}
             glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);
             sunlight();
             glViewport(0,0,width,height);
@@ -924,19 +924,20 @@ final class RealitySurface extends GLSurfaceView {
             caveVP=glGetUniformLocation(caveProgram,"vp");
             caveAlpha=glGetUniformLocation(caveProgram,"strength");
             glGenVertexArrays(4,caveArrays,0);glGenBuffers(4,ids,0);
-            byte[] chunk=new byte[65536];
-            ByteBuffer block=direct(chunk.length);
-            try(DataInputStream in=open("cenote.bin")){
+            // Map the uncompressed APK asset once per GL context. Upload each
+            // batch directly before the flight starts, outside the scan handoff.
+            try(android.content.res.AssetFileDescriptor asset=getContext().getAssets().openFd("scene/cenote.bin");
+                FileInputStream stream=new FileInputStream(asset.getFileDescriptor())){
+                ByteBuffer data=stream.getChannel().map(java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                    asset.getStartOffset(),asset.getLength()).order(ByteOrder.LITTLE_ENDIAN);
                 for(int i=0;i<4;i++){
-                    caveCount[i]=leInt(in);
+                    if(data.remaining()<4)throw new IOException("Missing cenote batch");
+                    caveCount[i]=data.getInt();
+                    if(caveCount[i]<0 || caveCount[i]>data.remaining()/16)throw new IOException("Invalid cenote batch");
                     glBindVertexArray(caveArrays[i]);glBindBuffer(GL_ARRAY_BUFFER,ids[i]);
                     int size=caveCount[i]*16;
-                    glBufferData(GL_ARRAY_BUFFER,size,null,GL_STATIC_DRAW);
-                    for(int off=0;off<size;off+=chunk.length){
-                        int n=Math.min(chunk.length,size-off);
-                        in.readFully(chunk,0,n);block.clear();block.put(chunk,0,n);block.flip();
-                        glBufferSubData(GL_ARRAY_BUFFER,off,n,block);
-                    }
+                    glBufferData(GL_ARRAY_BUFFER,size,data,GL_STATIC_DRAW);
+                    data.position(data.position()+size);
                     // Short segments bound the tile coverage of diagonal scan lines.
                     // Each instance reads one pair of the original colored endpoints.
                     if(i==3){
@@ -953,10 +954,10 @@ final class RealitySurface extends GLSurfaceView {
                     glVertexAttribPointer(1,3,GL_UNSIGNED_BYTE,true,16,12);glEnableVertexAttribArray(1);
                 }
             }
+            glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
             Log.i("RealityGL","Native cenote and scan ready");
         }
         void drawCenote(float distance,float x,float y,float z){
-            if(caveProgram==0)try{prepareCenote();}catch(IOException e){throw new IllegalStateException(e);}
             glUseProgram(caveProgram);
             glUniformMatrix4fv(caveVP,1,false,vp,0);
             glUniform3f(caveEye,x,y,z);
