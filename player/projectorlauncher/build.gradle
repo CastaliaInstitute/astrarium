@@ -5,7 +5,7 @@ plugins {
 android {
     namespace 'institute.castalia.astrarium.projector'
     compileSdk 34
-    androidResources { noCompress += ["terrain.bin","terrain.idx","cenote.bin"] }
+    androidResources { noCompress += ["terrain.bin","terrain.idx","cenote.bin","flight.bin"] }
     defaultConfig {
         applicationId 'institute.castalia.astrarium.projector'
         minSdk 24

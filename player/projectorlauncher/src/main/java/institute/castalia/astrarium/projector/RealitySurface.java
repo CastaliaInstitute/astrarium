@@ -642,7 +642,7 @@ final class RealitySurface extends GLSurfaceView {
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
             sceneLoaded=false;
-            sampleBuffer=0;sampleFence=0;flyover=null;shipVao=0;caveProgram=0;drawnRoute="";
+            sampleBuffer=0;sampleFence=0;flyover=stagedFlyover=null;shipVao=0;caveProgram=0;drawnRoute="";
             ready=false;
         }
         private boolean sceneLoaded;
@@ -1193,6 +1193,15 @@ final class RealitySurface extends GLSurfaceView {
         }
         private boolean sampled,inTransit;
         private volatile Flyover flyover;
+        // The WebView is still loading when the first empty GL frame arrives.
+        // Keep the staged renderer private until it has a real route to draw.
+        private Flyover stagedFlyover;
+        private Flyover prepareFlyover(){
+            long begin=System.nanoTime();
+            Flyover renderer=new Flyover();
+            Log.i("RealityGL","Flyover programs and grid ready in "+((System.nanoTime()-begin)/1_000_000)+" ms");
+            return renderer;
+        }
         private void renderFlight(){
             long now=pace();
             final boolean cold=flyover==null;
@@ -1210,7 +1219,10 @@ final class RealitySurface extends GLSurfaceView {
             }
             boolean change=!pose.id().equals(drawnRoute);
             try{
-                if(flyover==null)flyover=new Flyover();
+                if(cold){
+                    flyover=stagedFlyover!=null?stagedFlyover:prepareFlyover();
+                    stagedFlyover=null;
+                }
                 if(shipVao==0)loadShip();
                 flyover.load(getContext().getAssets(),pose.id(),heritage);
             }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
@@ -1267,7 +1279,12 @@ final class RealitySurface extends GLSurfaceView {
             if(sampleFence!=0)collectRelief();
             if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
-            if(batch==null || width==0 || height==0)return;
+            if(width==0 || height==0)return;
+            if(batch==null){
+                if(!sceneLoaded && flyover==null && stagedFlyover==null && gl!=null)
+                    stagedFlyover=prepareFlyover();
+                return;
+            }
             if(!sceneLoaded)loadScene();
             if(!drawnRoute.equals("site"))ready=false;
             FrameProbe test=probe;
