@@ -236,6 +236,7 @@ final class RealitySurface extends GLSurfaceView {
         ArrayList<Part> parts=new ArrayList<>();
         final ArrayList<Part> chambers=new ArrayList<>();
         Part osario;
+        boolean matchedTrack;
         int indoor, indoorVP, indoorEye, indoorKind;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
@@ -753,6 +754,7 @@ final class RealitySurface extends GLSurfaceView {
         // The mask is only valid for this exact camera table and mesh order.
         // Split APKs or a changed survey can always use ordinary frustum culling.
         void loadChamberMasks(){
+            matchedTrack=false;
             try(java.util.zip.ZipFile apk=new java.util.zip.ZipFile(getContext().getPackageCodePath());
                 DataInputStream input=open("chambers.bin")){
                 for(String name:new String[]{"terrain.bin","flight.bin"}){
@@ -763,6 +765,7 @@ final class RealitySurface extends GLSurfaceView {
                 int[] masks=new int[parts.size()];
                 for(int i=0;i<masks.length;i++)masks[i]=leInt(input);
                 for(int i=0;i<masks.length;i++)parts.get(i).chamberMask=masks[i];
+                matchedTrack=true;
                 Log.i("RealityGL","Chamber visibility active");
             }catch(IOException unavailable){
                 Log.w("RealityGL","Using frustum culling only",unavailable);
@@ -1144,6 +1147,13 @@ final class RealitySurface extends GLSurfaceView {
             boolean enclosed=along>0 && along<27 && ey>0 && ey<20 &&
                 (Math.abs(across)<.9f || (along>22 && across>0 && across<6.6f)) &&
                 (batch.poses==null ? batch.time(poseTime)>track.timeAt(0) : !isAttachedToWindow());
+            // On the packed 16:9 route the stair and entrance already cover
+            // the frame before crossing the lintel. The chamber bitset itself
+            // only covers the original interior, so retain all entrance blocks.
+            boolean approach=matchedTrack && batch.poses==null && width*9==height*16 &&
+                batch.time(poseTime)>=track.timeAt(0) && along>=27 && along<80;
+            boolean doorway=approach && along<33 && across>5 && across<6.6f && ey>0 && ey<4;
+            enclosed|=doorway;
             Matrix.perspectiveM(proj,0,68,(float)width/height,ey>20?1f:.035f,enclosed?36:5000);
             float fx=tx-ex,fy=ty-ey,fz=tz-ez;
             float fl=(float)Math.sqrt(fx*fx+fy*fy+fz*fz);
@@ -1186,12 +1196,20 @@ final class RealitySurface extends GLSurfaceView {
             boundTerrain=0;
             Matrix.setIdentityM(model,0);
             glUniformMatrix4fv(uModel,1,false,model,0);
-            if(enclosed){
+            if(enclosed || approach){
                 glUseProgram(indoor);
                 glUniformMatrix4fv(indoorVP,1,false,vp,0);
                 glUniform3f(indoorEye,ex,ey,ez);
             }
-            int chamberBit=enclosed && width*9==height*16?1<<(int)along:0;
+            if(approach && !doorway){
+                // Establish foreground depth before drawing the plaza.
+                glEnable(GL_CULL_FACE);
+                glUniform1i(indoorKind,2);
+                for(Part p:chambers)if(p.masonry && visible(p))drawTerrain(p,false);
+                glDisable(GL_CULL_FACE);
+                glUseProgram(program);
+            }
+            int chamberBit=enclosed && !doorway && width*9==height*16?1<<(int)along:0;
             // Let depth rejection cover the plaza under the pyramid before
             // submitting the ground, forest and distant site geometry.
             boolean overhead=!enclosed && osario!=null && fy<-.78f &&
@@ -1215,6 +1233,7 @@ final class RealitySurface extends GLSurfaceView {
             }
             boolean culling=false;
             for(Part p:enclosed?chambers:parts){
+                if(approach && !doorway && p.masonry)continue;
                 if(overhead && p==osario)continue;
                 if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
