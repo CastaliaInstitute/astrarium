@@ -139,6 +139,8 @@ public final class ProjectorActivity extends Activity {
                         const drawer=document.getElementById('navigationDrawer');
                         if(drawer?.open && drawer.getClientRects().length){
                           const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
+                          // WebView must receive the physical key to authorize the score.
+                          if(item?.dataset.tour==="planets")return false;
                           if(item && item.getClientRects().length)item.click();
                           else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
                           return 'navigation';
