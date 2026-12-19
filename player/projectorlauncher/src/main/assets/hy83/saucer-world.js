@@ -4957,7 +4957,7 @@ async function start() {
   }
   let orbitStamp=0,parkedSurvey=null;
   document.addEventListener("visibilitychange",()=>{
-    orbitStamp=0;
+    orbitStamp=0;parkedSurvey=null;
     if(flyover?.heritage)heritageStart=last=performance.now();
   });
   function nativeFlyover(now,dt){
@@ -5002,16 +5002,31 @@ async function start() {
     // Android pose submission on every WebView tick. Camera changes and
     // leaving a drawer still reach the native renderer immediately.
     const parked=paused && flyover.heritage && !transit.active && !hold;
-    if(parked && !wasSurveyHeld && parkedSurvey?.site===flyover && now<nextDisplay &&
+    const unchanged=parked && !wasSurveyHeld && parkedSurvey?.site===flyover &&
        lens===parkedSurvey.lens && cameraYaw===parkedSurvey.yaw &&
-       cameraPitch===parkedSurvey.pitch && cameraZoom===parkedSurvey.zoom)return;
+       cameraPitch===parkedSurvey.pitch && cameraZoom===parkedSurvey.zoom;
+    // At tour completion the terrain and survey capture have settled. Keep
+    // the last native buffer until camera input or a new trip resumes it.
+    // Earlier pauses still poll for arriving terrain and structures.
+    if(unchanged && heritageIndex===propertyCount-1 && heritageElapsed>=12000 &&
+       stamp-parkedSurvey.since>=500){
+      if(!parkedSurvey.held){
+        glLayer.holdSurvey();
+        parkedSurvey.held=true;
+        renderStats.textContent=renderStats.textContent.split(" · ")[0]+" · Held";
+      }
+      if(webMap.navigation)webMap.navigation.stamp=now;
+      return;
+    }
+    if(unchanged && now<nextDisplay)return;
+    const since=unchanged?parkedSurvey.since:stamp;
     parkedSurvey=null;
     const state=guided
       ? glLayer.terrainCurve(flyover.id,x,altitude,z,heading,speed,bank,cameraYaw,cameraPitch,cameraZoom,lens,turnRate)
       : glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,cameraYaw,cameraPitch,cameraZoom,lens);
     glSent=true;
     if(state){
-      if(parked)parkedSurvey={site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
+      if(parked)parkedSurvey={since,site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
       if(flyover.heritage && transit.active){
