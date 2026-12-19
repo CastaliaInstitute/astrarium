@@ -19,7 +19,7 @@ final class Flyover {
     }
     record Link(float latitude,float longitude,float blend) {}
     record Pose(String id,float x,float y,float z,float heading,float speed,float bank,
-                float yaw,float pitch,float zoom,int lens,long stamp,Link link) {}
+                float yaw,float pitch,float zoom,int lens,long stamp,Link link,boolean guided) {}
     private static final int N=257;
     private final int program,vao,texture,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16];
@@ -380,9 +380,17 @@ final class Flyover {
         }
     }
     float draw(Pose p,int w,int h,int shipVao,int shipCount,int shipIndexType,long now,boolean reset){
-        float delta=Math.max(0,Math.min(.25f,(now-p.stamp)*1e-9f));
-        float dx=(float)Math.sin(p.heading),dz=-(float)Math.cos(p.heading);
-        float x=p.x+dx*delta*p.speed,z=p.z+dz*delta*p.speed;
+        // Match the guided clockwise turn between WebView updates. Integrate
+        // the arc from the supplied pose, never from the previous prediction.
+        boolean orbit=p.guided && orbitRadius>0 && p.speed>0;
+        float delta=Math.max(0,Math.min(orbit?2f:.25f,(now-p.stamp)*1e-9f));
+        float turn=orbit?Math.min(.30f,p.speed/orbitRadius)*delta:0;
+        float heading=p.heading+turn;
+        float dx=(float)Math.sin(heading),dz=-(float)Math.cos(heading);
+        float distanceTravelled=delta*p.speed;
+        if(turn>0)distanceTravelled*=2*(float)Math.sin(turn*.5f)/turn;
+        float x=p.x+(float)Math.sin(p.heading+.5f*turn)*distanceTravelled;
+        float z=p.z-(float)Math.cos(p.heading+.5f*turn)*distanceTravelled;
         drawX=x;drawZ=z;
         float floor=height(x,z),ahead=height(x+dx*p.speed*2,z+dz*p.speed*2);
         float target=Math.max(p.y,Math.max(floor,ahead)+(island?8:heritage?24:110));
@@ -406,7 +414,7 @@ final class Flyover {
         float blend=p.link==null?0:p.link.blend;
         if(p.link!=null)altitude=p.y;
         clearance=altitude-floor;
-        float yaw=p.heading+p.yaw+(heritage?1.31f-(structureHeight>0?.24f:.10f)*(1-blend):island&&p.lens==0?.57f:0),s=(float)Math.sin(yaw),c=(float)Math.cos(yaw);
+        float yaw=heading+p.yaw+(heritage?1.31f-(structureHeight>0?.24f:.10f)*(1-blend):island&&p.lens==0?.57f:0),s=(float)Math.sin(yaw),c=(float)Math.cos(yaw);
         boolean cockpit=p.lens==1;
         float distance=cockpit?0:(p.lens==2?(island?310:160):13)*p.zoom;
         float tilt=Math.max(-1.1f,Math.min(1.42f,(heritage?.85f:cockpit?.12f:island?.58f:.36f)+p.pitch));
@@ -464,7 +472,7 @@ final class Flyover {
         if(p.link==null)glDrawArrays(GL_TRIANGLES,0,3);else glDisable(GL_BLEND);
         if(!cockpit){
             Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x-ex,altitude-ey,z-ez);
-            Matrix.rotateM(model,0,90-p.heading*57.29578f,0,1,0);
+            Matrix.rotateM(model,0,90-heading*57.29578f,0,1,0);
             Matrix.rotateM(model,0,p.bank*57.29578f,1,0,0);
             glUniformMatrix4fv(modelLoc,1,false,model,0);glUniform1i(kindLoc,2);
             glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,shipIndexType,0);

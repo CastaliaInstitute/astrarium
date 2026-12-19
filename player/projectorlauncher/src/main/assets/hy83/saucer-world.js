@@ -3959,7 +3959,7 @@ async function start() {
     enterStop(i,stop,false);
   }
   function enterStop(i,stop,landing){
-    leg=null;prepared=-1;lastHeight=0;
+    leg=null;prepared=-1;lastHeight=0;orbitStamp=0;
     circling=false;circleButton.textContent="Circle";
     heritageIndex=i;
     heritageStart=heritageElapsed=0;heritagePause=false;
@@ -4081,7 +4081,9 @@ async function start() {
     }
   }
   function startTerrainTour(stop) {
-    if (transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
+    // Native UNESCO already waits for terrain before its first draw. A
+    // second web readiness hold would publish zero speed until the next UI tick.
+    if (!(nativeTerrain && stop.heritage) && transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
     startTripCamera();
     domain = "earth";
     atlasTarget=atlasNormal=null;
@@ -4917,6 +4919,7 @@ async function start() {
       tripControls.style.display=displays.some(d=>d.open)?"none":"flex";
       if(heldDrawer || !surveyHeld())return;
       heldDrawer=true;
+      orbitStamp=0;
       nextDisplay=0;
       if(leg)leg.scale=null;
       glLayer.holdSurvey();
@@ -4931,6 +4934,7 @@ async function start() {
     `;
     document.head.append(style);
   }
+  let orbitStamp=0;
   function nativeFlyover(now,dt){
     // After the first native buffer is ready, the launch animation owns
     // the display. Leave that buffer intact until the overlay has cleared.
@@ -4943,8 +4947,17 @@ async function start() {
     if(heldDrawer){heritageStart=now;dt=0}
     if(hold)nextDisplay=0;
     heldDrawer=hold;
-    if(flyover.heritage&&advanceHeritage(now))return;
+    if(flyover.heritage&&advanceHeritage(now)){orbitStamp=0;return}
     const paused=transit.active || (flyover.heritage && (heritagePause||hold));
+    // Integrate the same elapsed interval as the native camera only during
+    // an unsteered survey orbit. Never catch up through a drawer or pause.
+    const guided=flyover.heritage && !paused && !heldDrawer && !document.hidden &&
+      typeof glLayer.terrainOrbit==="function" && !following && !orbitAscent &&
+      !demand("right","left") && !demand("up","down") && !touchThrottle &&
+      Number($("time").value)===1 && Math.abs(speed-flyover.speed)<.01;
+    const stamp=performance.now();
+    if(guided && orbitStamp)dt=clamp((stamp-orbitStamp)/1000,0,2);
+    orbitStamp=guided?stamp:0;
     if(!paused){
       if(touchThrottle){
         $("power").valueAsNumber=clamp($("power").valueAsNumber+touchThrottle*65*dt,0,100);
@@ -4958,7 +4971,7 @@ async function start() {
       }
     }
     const {x,z,heading}=nativePosition();
-    const state=glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,
+    const state=glLayer[guided?"terrainOrbit":"terrain"](flyover.id,x,altitude,z,heading,paused?0:speed,bank,
       cameraYaw,cameraPitch,cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
     glSent=true;
     if(state){

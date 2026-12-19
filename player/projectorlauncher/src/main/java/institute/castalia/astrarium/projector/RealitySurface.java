@@ -129,12 +129,20 @@ final class RealitySurface extends GLSurfaceView {
         }
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
+            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,false);
+        }
+        @JavascriptInterface public String terrainOrbit(String id,float x,float y,float z,float heading,float speed,
+                float bank,float yaw,float pitch,float zoom,int lens){
+            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,true);
+        }
+        private String submitTerrain(String id,float x,float y,float z,float heading,float speed,
+                float bank,float yaw,float pitch,float zoom,int lens,boolean guided){
             if((!Flyover.supported(id)&&!heritage.has(id))||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
             heritage.request(id);
             if(flight==null){
                 revealControls();packet=null;ready=false;
             }
-            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null);
+            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null,guided && heritage.has(id));
             leg=null;resumeSurvey();
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
@@ -1217,7 +1225,7 @@ final class RealitySurface extends GLSurfaceView {
                 SurveyLeg.Fix q=path.sample(now);
                 pose=new Flyover.Pose(q.key(),(float)q.x(),(float)q.altitude(),(float)q.z(),(float)q.heading(),0,
                     (float)q.bank(),(float)q.yaw(),0,q.zoom(),q.lens(),now,
-                    new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()));
+                    new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()),false);
             }
             boolean change=!pose.id().equals(drawnRoute);
             try{

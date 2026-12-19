@@ -94,10 +94,23 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
     urls.aerial ? fetchRaster(urls.aerial, signal).then(aerialImage).catch(() => null) : null,
     urls.cover ? fetchRaster(urls.cover, signal).then(blob => createImageBitmap(blob)).catch(() => null) : null
   ]);
-  const image = await (await globalThis.GeoTIFF.fromArrayBuffer(await demBlob.arrayBuffer())).getImage();
+  // AbortController stops fetch, but a finished response may still have a
+  // bitmap decode in progress when a different flight takes over.
+  function checkRequest() {
+    if (!signal?.aborted) return;
+    aerial?.close();
+    cover?.close();
+    throw new DOMException('Landing terrain superseded', 'AbortError');
+  }
+  checkRequest();
+  const bytes = await demBlob.arrayBuffer();
+  checkRequest();
+  const image = await (await globalThis.GeoTIFF.fromArrayBuffer(bytes)).getImage();
+  checkRequest();
   const [west, south, east, north] = image.getBoundingBox();
   const width = image.getWidth(), height = image.getHeight();
   const samples = (await image.readRasters())[0];
+  checkRequest();
   if (![west, south, east, north].every(Number.isFinite) ||
       !(west < site.longitude && site.longitude < east && south < site.latitude && site.latitude < north) ||
       width < 2 || height < 2) throw new Error('Terrain grid does not cover the selected coordinates.');
