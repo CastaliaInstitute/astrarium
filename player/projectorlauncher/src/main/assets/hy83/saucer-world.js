@@ -160,7 +160,7 @@ async function start() {
   const compactGpu = projectorGPU || matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   // Let the projector submit frames without waiting for the WebView compositor.
   const context = window.NautilusGL ? canvas.getContext("webgl2", {
-    alpha:true, desynchronized:true, powerPreference:"high-performance"
+    alpha:true, antialias:!compactGpu, desynchronized:true, powerPreference:"high-performance"
   }) : null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !compactGpu, logarithmicDepthBuffer: true });
   const sceneRatio = projectorGPU ? 1920 / Math.max(1, canvas.clientWidth) : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
@@ -4039,9 +4039,11 @@ async function start() {
   function advanceHeritage(now){
     const blocked=transit.active||displays.some(d=>d.open)||document.hidden;
     tripControls.style.display=blocked?"none":"flex";
-    circleButton.disabled=!!leg;
-    prevButton.disabled=!!leg||heritageIndex===0;
-    nextButton.disabled=!!leg||heritageIndex===propertyCount-1;
+    // Chrome 83 invalidates button styles even on repeated disabled writes.
+    const prevDisabled=!!leg||heritageIndex===0,nextDisabled=!!leg||heritageIndex===propertyCount-1;
+    if(circleButton.disabled!==!!leg)circleButton.disabled=!!leg;
+    if(prevButton.disabled!==prevDisabled)prevButton.disabled=prevDisabled;
+    if(nextButton.disabled!==nextDisabled)nextButton.disabled=nextDisabled;
     const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
     if(leg){heritageStart=now;return flyLeg(now,blocked||heritagePause)}
     const before=heritageElapsed;
@@ -4867,6 +4869,23 @@ async function start() {
     if($("instruments").textContent!==readings)$("instruments").textContent=readings;
   }
   let heldDrawer=false,coveredSurvey=null;
+  if(glLayer){
+    // Release the GPU before the first drawer paint, even when the next
+    // flight tick is throttled. Closing resumes through the usual pose update.
+    const panels=new MutationObserver(()=>{
+      if(!flyover?.heritage || transit.active || document.hidden)return;
+      tripControls.style.display=displays.some(d=>d.open)?"none":"flex";
+      if(heldDrawer || !surveyHeld())return;
+      heldDrawer=true;
+      nextDisplay=0;
+      if(leg)leg.scale=null;
+      glLayer.holdSurvey();
+    });
+    for(const drawer of displays)panels.observe(drawer,{attributeFilter:["open"]});
+    const style=document.createElement("style");
+    style.textContent=".ship-display[open]>.display-panel{animation-duration:95ms!important}";
+    document.head.append(style);
+  }
   function nativeFlyover(now,dt){
     // After the first native buffer is ready, the launch animation owns
     // the display. Leave that buffer intact until the overlay has cleared.

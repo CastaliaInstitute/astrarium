@@ -94,8 +94,9 @@ final class RealitySurface extends GLSurfaceView {
             Flyover.Pose pose=flight;
             if(pose==null || holdStart!=0 || !heritage.has(pose.id()))return;
             holdStart=System.nanoTime();
+            SurveyLeg path=leg;
+            if(path!=null)path.pause(holdStart);
             setRenderMode(RENDERMODE_WHEN_DIRTY);
-            requestRender();
         }
         @JavascriptInterface public void stageNext(String current,String next){heritage.stageNext(current,next);}
         @JavascriptInterface public void approach(String key){heritage.approach(key);}
