@@ -255,6 +255,38 @@ if(window.NautilusGL)for(const station of ['warp','science']){
 window.addEventListener('keydown',event=>{
   if(arrows.includes(event.key)||event.key==='Enter'||event.key===' ')pendingFocus?.apply()
 },true)
+// On Android vertical arrows adjust focused range inputs indefinitely.
+// Traverse the form in reading order, including the size dial's shadow DOM.
+// Horizontal arrows still adjust values and move between adjacent buttons.
+const warpDrawer=document.getElementById('warpDrawer')
+window.addEventListener('keydown',event=>{
+  if(!warpDrawer?.open || !isProjector())return
+  const key=arrowFrom(event)
+  if(!key || !warpDrawer.getClientRects().length)return
+  const active=document.activeElement
+  if(active?.closest('.ship-display[open]') && !warpDrawer.contains(active))return
+  const current=active?.shadowRoot?.activeElement || active
+  const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+  if(horizontal && current?.matches('input,select,textarea,[role=slider]'))return
+  const controls=[]
+  for(const node of warpDrawer.querySelectorAll('button,input,select,a[href],#warpSize')){
+    if(!isVisible(node))continue
+    if(node.shadowRoot){
+      for(const child of node.shadowRoot.querySelectorAll('[role=slider],button')){
+        if(isVisible(child))controls.push(child)
+      }
+    }else controls.push(node)
+  }
+  if(!controls.length)return
+  const index=controls.indexOf(current)
+  let next
+  if(index<0)next=controls[0]
+  else if(horizontal)next=controlInDirection(current,controls,key)
+  else next=controls[(index+(key==='ArrowDown'?1:-1)+controls.length)%controls.length]
+  event.preventDefault()
+  event.stopPropagation()
+  if(next)focusControl(next)
+},true)
 window.addEventListener('keydown',event=>{
   if(!isProjector() || !flightDrawer.open || !isVisible(flightPanel))return
   const key=arrowFrom(event)

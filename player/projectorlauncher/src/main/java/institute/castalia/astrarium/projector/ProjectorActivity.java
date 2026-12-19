@@ -384,6 +384,7 @@ public final class ProjectorActivity extends Activity {
                 case "painted-projection.js?v=10":
                 case "saucer-terrain.js?v=roof10":
                 case "nautilus-engine.js?null":
+                case "warp-horizon.js?null":
                 case "niagara-flow.js?v=9":
                 case "niagara.js?v=9":
                 case "painting-launch.js?v=water9":
