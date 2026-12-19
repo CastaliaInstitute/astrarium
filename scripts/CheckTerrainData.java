@@ -32,6 +32,35 @@ public class CheckTerrainData {
         check(indices.remaining()==n*size);
         for(int i:order)for(int j=0;j<size;j++)packed.put(indices.get(i*size+j));
     }
+    // The stair is approached from the north, toward decreasing local Z.
+    // Sort within each mesh so its visibility mask and material stay valid.
+    record Position(float x,float y,float z){}
+    record Edge(Position from,Position to){}
+    static void packStairs(TerrainData.Mesh m, ByteBuffer indices,int bytes,ByteBuffer packed){
+        var edges=new java.util.HashMap<Edge,Integer>();
+        ByteBuffer points=m.points.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int n=m.count/3;
+        Integer[] order=new Integer[n];
+        float[] along=new float[n];
+        Position[] p=new Position[3];
+        for(int i=0;i<n;i++){
+            order[i]=i;
+            along[i]=Float.NEGATIVE_INFINITY;
+            for(int j=0;j<3;j++){
+                int k=m.indices.get(3*i+j)*TerrainData.STRIDE;
+                float x=points.getFloat(k),y=points.getFloat(k+4),z=points.getFloat(k+8);
+                p[j]=new Position(x+0f,y+0f,z+0f);
+                along[i]=Math.max(along[i],.406737f*x-.913545f*z);
+            }
+            for(int j=0;j<3;j++)
+                edges.merge(new Edge(p[j],p[(j+1)%3]),1,Integer::sum);
+        }
+        edges.forEach((e,c)->check(c.equals(edges.get(new Edge(e.to(),e.from())))));
+        java.util.Arrays.sort(order,(a,b)->Float.compare(along[b],along[a]));
+        int size=bytes*3;
+        check(indices.remaining()==n*size);
+        for(int i:order)for(int j=0;j<size;j++)packed.put(indices.get(i*size+j));
+    }
     public static void main(String[] args)throws Exception{
         // Force both sides of the 16-bit restart boundary.
         for(int vertices:new int[]{65535,65536}){
@@ -63,6 +92,7 @@ public class CheckTerrainData {
                 for(int j=0;j<v*TerrainData.STRIDE;j++)check(m.points.get(j)==source.get());
                 m.fill(out,bytes);
                 if(kind==10)packOsario(m,out,bytes,packed);
+                else if(m.castleMasonry())packStairs(m,out,bytes,packed);
                 else packed.put(out.duplicate());
                 java.util.function.IntSupplier read=()->m.groupBase+(bytes==2?Short.toUnsignedInt(out.getShort()):out.getInt());
                 for(int i=0;i<n;i++){

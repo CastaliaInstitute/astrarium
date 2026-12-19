@@ -14,6 +14,11 @@ final class TerrainData {
         float x,y,z,r;
         ByteBuffer points;
         IntBuffer indices;
+        // Restrict culling to the surveyed pyramid and stair masonry.
+        // Leave the approach floor and two-sided sculptures alone.
+        boolean castleMasonry(){
+            return kind==2 && y>-.1f && Math.abs(x)<15 && Math.abs(z)<32;
+        }
 
         private void put(ByteBuffer out,int bytes,int absolute){
             int index=absolute-groupBase;

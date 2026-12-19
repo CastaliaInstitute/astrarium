@@ -228,6 +228,7 @@ final class RealitySurface extends GLSurfaceView {
     private static ByteBuffer direct(int size){return ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());}
     private static class Part {
         int array, kind, count, offset, farCount, farOffset;
+        boolean masonry;
         int chamberMask=-1;
         float x,y,z,r;
     }
@@ -806,6 +807,7 @@ final class RealitySurface extends GLSurfaceView {
                 }
                 Part p=new Part();
                 p.array=va[0];
+                p.masonry=m.castleMasonry();
                 p.kind=m.kind;p.count=m.count;p.x=m.x;p.y=m.y;p.z=m.z;p.r=m.r;
                 p.offset=m.indexBase*bytes;
                 p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
@@ -1186,6 +1188,7 @@ final class RealitySurface extends GLSurfaceView {
                 glDrawElements(GL_TRIANGLES,osario.count-blocks,terrainType,osario.offset+blocks*indexBytes);
                 glUseProgram(program);
             }
+            boolean culling=false;
             for(Part p:enclosed?chambers:parts){
                 if(overhead && p==osario)continue;
                 if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
@@ -1193,8 +1196,13 @@ final class RealitySurface extends GLSurfaceView {
                 if(insideShaft && p.kind!=10)continue;
                 float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==13?12:850);
                 if(ax*ax+az*az>limit*limit||!visible(p))continue;
+                if(culling!=p.masonry){
+                    culling=p.masonry;
+                    if(culling)glEnable(GL_CULL_FACE);else glDisable(GL_CULL_FACE);
+                }
                 glUniform1i(enclosed?indoorKind:uKind,p.kind);drawTerrain(p,false);
             }
+            if(culling)glDisable(GL_CULL_FACE);
             if(test!=null)test.mark(2);
             if(!insideShaft && !enclosed){
                 glUseProgram(forestProgram);
