@@ -3896,8 +3896,21 @@ async function start() {
     const button=document.createElement("button");
     button.textContent=label;button.title=title;button.setAttribute("aria-label",title);
     button.style.cssText="background:transparent;color:#c6ebff;padding:5px 11px;border:0;font-size:14px;border-radius:14px";
+    if(["‹","›","×"].includes(label))button.className="symbol";
     button.onclick=act;tripControls.append(button);return button;
   };
+  // Reserve room for Resume and Continue so the next target stays under
+  // the air mouse. Keep all three symbol buttons as tall as they are wide.
+  const tourStyle=document.createElement("style");
+  tourStyle.textContent=`
+    #world #heritageControls{width:min(450px,96vw);box-sizing:border-box}
+    #world #heritageControls button{min-width:0;padding:0!important;flex:1 1 58px;white-space:nowrap;height:40px;font-size:min(14px,3vw)!important}
+    #world #heritageControls button:nth-child(3),#world #heritageControls button:nth-child(4){flex-basis:80px}
+    #world #heritageControls button.symbol{flex:0 1 42px;font:600 min(25px,5vw)/1 sans-serif!important}
+    #world #heritageControls button:disabled{opacity:.42}
+    #world #heritageControls button:focus{outline:2px solid #ffbd76;outline-offset:-2px}
+  `;
+  document.head.append(tourStyle);
   let musicPlayer,loopScore=false;
   const score={name:"Bach · Prelude in C · BWV 846",midi:true,url:"./demo/music/bach-prelude.mid"};
   function toggleScore(){
