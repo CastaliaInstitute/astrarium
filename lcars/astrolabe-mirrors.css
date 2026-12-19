@@ -67,3 +67,14 @@
 #crewDials button:is(:hover,:focus-visible){border-color:#82efdc}
 #crewDials canvas{width:clamp(44px,8vw,84px);height:auto;border-radius:50%}
 .astrolabeMirror span:empty{display:none!important}
+#world.cockpitDials>.astrolabeMirror[data-station]{
+  --face:clamp(44px,min(13vw,19vh),166px);
+  top:auto;bottom:calc(var(--instrument-base,90px) + env(safe-area-inset-bottom));
+  border-radius:50%;box-shadow:0 0 0 4px #061522cc,0 0 0 5px #7ac7d677;
+}
+#world.cockpitDials>.astrolabeMirror[data-station=warp]{left:calc(var(--display-left) + var(--face) + 28px)}
+#world.cockpitDials>.astrolabeMirror[data-station=science]{right:calc(var(--display-right) + var(--face) + 28px)}
+#world.cockpitDials>.astrolabeMirror span{display:none}
+@media(max-width:840px){
+  #world.cockpitDials>#heritageControls{bottom:calc(var(--instrument-base,90px) + min(13vw,19vh) + 16px + env(safe-area-inset-bottom))!important}
+}

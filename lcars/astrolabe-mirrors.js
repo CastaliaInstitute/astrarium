@@ -499,3 +499,16 @@ for(const [station,details] of Object.entries(stations)){
   if(window.NautilusGL)setTimeout(()=>setInterval(refresh,1000),Object.keys(stations).indexOf(station)*250)
   else setInterval(refresh,500)
 }
+
+// Move the same live instruments into the cockpit. Keep the center clear
+// for the route controls and measure the dock when its content wraps.
+const cockpitLens=document.querySelector('#sceneDock [data-lens="cockpit"]')
+if(cockpitLens){
+  const world=get('world'),dock=get('sceneDock')
+  const syncLens=()=>world.classList.toggle('cockpitDials',cockpitLens.getAttribute('aria-pressed')==='true')
+  new MutationObserver(syncLens).observe(cockpitLens,{attributeFilter:['aria-pressed']})
+  new ResizeObserver(()=>{
+    if(dock.offsetHeight)world.style.setProperty('--instrument-base',(dock.offsetHeight+16)+'px')
+  }).observe(dock)
+  syncLens()
+}
