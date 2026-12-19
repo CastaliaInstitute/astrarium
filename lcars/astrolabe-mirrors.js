@@ -474,7 +474,7 @@ for(const [station,details] of Object.entries(stations)){
       mirror.title=destination?'Hold to warp to '+destination:route?'Warp · Open Xibalba controls':'Warp · Drag around the rim to scrub time, tap to open'
       mirror.setAttribute('aria-label',destination?mirror.title:route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
     }
-    mirror.lastElementChild.textContent=exhibit?'Site collection':station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||'Nautilus preview'
+    mirror.lastElementChild.textContent=exhibit?'Site collection':station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||''
     copy()
   }
   openBoard.set(station,(id,page)=>{
