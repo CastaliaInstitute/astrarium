@@ -66,3 +66,4 @@
 #crewDials button{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:42px;background:#112b41;border:1px solid #426077;color:#eaf4ff;font-size:12px;max-width:100%}
 #crewDials button:is(:hover,:focus-visible){border-color:#82efdc}
 #crewDials canvas{width:clamp(44px,8vw,84px);height:auto;border-radius:50%}
+.astrolabeMirror span:empty{display:none!important}

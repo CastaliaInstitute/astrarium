@@ -335,6 +335,7 @@ public final class ProjectorActivity extends Activity {
                 case "astrolabe-mirrors.js?v=journey1":
                 case "astrolabe-mirrors.js?v=course2":
                 case "astrolabe-mirrors.js?v=disc3":
+                case "astrolabe-mirrors.js?v=hud5":
                 case "astrolabe-mirrors.js?v=focus4":
                 case "astrolabe-mirrors.js?v=exhibits1":
                 case "saucer-science.js?v=1":

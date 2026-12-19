@@ -4,7 +4,7 @@
   display:flex;align-items:center;pointer-events:none;box-sizing:border-box;
   width:max-content;min-height:48px;
   max-width:calc(100% - var(--display-left) - var(--display-right) - 2 * var(--handle-width) - 10px);
-  background:rgba(6,21,33,.91);color:#f3faff;border:1px solid #b4e4ff42;
+  background:rgba(6,21,33,.54);text-shadow:0 1px 3px #000;color:#f3faff;border:1px solid #b4e4ff42;
   border-radius:12px;padding:6px 0;box-shadow:0 6px 22px #00152833;
   font:500 14px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
@@ -51,12 +51,12 @@
 #world #realityHud .headingTape {
   position:absolute;top:100%;left:50%;transform:translateX(-50%);
   display:block;width:min(100%,400px);height:auto;border-radius:0 0 14px 14px;
-  background:linear-gradient(90deg,#061521b3,#061521ed 25% 75%,#061521b3);
+  background:linear-gradient(90deg,#06152155,#06152191 25% 75%,#06152155);
 }
 #realityHud .flightData:not([hidden]) {
   position:fixed;display:flex;align-items:center;justify-content:center;gap:12px;
   left:50%;transform:translateX(-50%);padding:4px 16px;border-radius:40px;
-  background:#061521e6;border:1px solid #b4e4ff42;
+  background:#0615218a;border:1px solid #b4e4ff42;
 }
 #realityHud .flightData span {min-width:82px;text-align:center}
 #realityHud .flightData strong {font-size:15px}
