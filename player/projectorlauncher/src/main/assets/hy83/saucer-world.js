@@ -4044,7 +4044,11 @@ async function start() {
     nextButton.disabled=!!leg||heritageIndex===propertyCount-1;
     const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
     if(leg){heritageStart=now;return flyLeg(now,blocked||heritagePause)}
+    const before=heritageElapsed;
     heritageElapsed+=elapsed;
+    if(before<7000 && heritageElapsed>=7000 && !circling && prepared===heritageIndex+1){
+      glLayer.stageNext(flyover.id,readStop(prepared).id);
+    }
     if(heritageElapsed>900&&prepared<0&&heritageIndex+1<propertyCount){
       prepared=heritageIndex+1;prepareRoute(readStop(prepared));
     }
@@ -4862,8 +4866,12 @@ async function start() {
     if($("status").textContent!==title)$("status").textContent=title;
     if($("instruments").textContent!==readings)$("instruments").textContent=readings;
   }
-  let heldDrawer=false;
+  let heldDrawer=false,coveredSurvey=null;
   function nativeFlyover(now,dt){
+    // After the first native buffer is ready, the launch animation owns
+    // the display. Leave that buffer intact until the overlay has cleared.
+    if(coveredSurvey===flyover && transit.active){heritageStart=now;return}
+    coveredSurvey=null;
     // Keep the native surface displaying the held pose while the remote
     // interacts with LCARS. Avoid resubmitting identical poses and HUD text.
     const hold=flyover.heritage && !transit.active && surveyHeld();
@@ -4892,6 +4900,11 @@ async function start() {
     if(state){
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
+      if(flyover.heritage && transit.active){
+        coveredSurvey=flyover;
+        glLayer.holdSurvey();
+        return;
+      }
       if(now>=nextDisplay){
         nextDisplay=now+125;
         updateTouchPilot();

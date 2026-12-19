@@ -24,7 +24,7 @@ final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
     private volatile Packet packet;
     private final HeritageTour heritage=new HeritageTour(getContext().getAssets());
-    private final java.util.concurrent.ExecutorService analysis=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ExecutorService analysis=HeritageTour.background("AtlasAnalysis");
     @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();analysis.shutdown();}
     private volatile Flyover.Pose flight;
     private volatile SurveyLeg leg;
@@ -97,6 +97,7 @@ final class RealitySurface extends GLSurfaceView {
             setRenderMode(RENDERMODE_WHEN_DIRTY);
             requestRender();
         }
+        @JavascriptInterface public void stageNext(String current,String next){heritage.stageNext(current,next);}
         @JavascriptInterface public void approach(String key){heritage.approach(key);}
         @JavascriptInterface public boolean scienceCache(){return heritage.hasPlates();}
         @JavascriptInterface public int heritageCount(){return heritage.size();}
@@ -109,6 +110,7 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public void beginLeg(String from,String to,double lat,double lon,
                 double start,double finishLat,double finish,double heading,double bank,double yaw){
             if(!heritage.has(from)||!heritage.has(to)||!Double.isFinite(lat+lon+start+finishLat+finish+heading+bank+yaw))return;
+            heritage.request(to);
             leg=new SurveyLeg(heritage.patch(from),heritage.patch(to),lat,lon,start,finishLat,finish,heading,bank,yaw,System.nanoTime());
         }
         @JavascriptInterface public String legState(double rate,float zoom,int lens){
@@ -948,7 +950,6 @@ final class RealitySurface extends GLSurfaceView {
             SurveyLeg path=leg;
             if(path!=null){
                 SurveyLeg.Fix q=path.sample(now);
-                if(!q.key().equals(drawnRoute))heritage.request(q.key());
                 pose=new Flyover.Pose(q.key(),(float)q.x(),(float)q.altitude(),(float)q.z(),(float)q.heading(),0,
                     (float)q.bank(),(float)q.yaw(),0,q.zoom(),q.lens(),now,
                     new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()));
@@ -957,9 +958,10 @@ final class RealitySurface extends GLSurfaceView {
             try{
                 if(flyover==null)flyover=new Flyover();
                 if(shipVao==0)loadShip();
-                flyover.load(getContext().getAssets(),pose.id());
+                flyover.load(getContext().getAssets(),pose.id(),heritage);
             }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
             if(change){
+                Log.i("RealityGL","Patch upload "+pose.id()+" "+((System.nanoTime()-now)/1_000_000)+" ms");
                 flyover.orbitRadius=heritage.orbitRadius(pose.id());
                 flyover.entryAltitude=heritage.entryAltitude(pose.id());
                 flyover.structureHeight=heritage.modelHeight(pose.id());
@@ -968,23 +970,27 @@ final class RealitySurface extends GLSurfaceView {
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
             }
             HeritageTour.MapPhoto map=heritage.takeMap();
-            if(map!=null){flyover.setMap(map);map.bitmap().recycle();}
+            if(map!=null){flyover.setMap(map);heritage.release(map.bitmap());}
             if(inTransit && pose.link()==null){
                 Log.i("RealityGL","Arrived "+pose.id());
                 flightStart=System.nanoTime();flightBase=renderedFrames;changeBase=movingFrames;sampled=false;
             }
             inTransit=pose.link()!=null;
-            SiteStructure model=heritage.takeStructure(pose.id());
-            if(model!=null){
-                flyover.setStructure(model);
-                Log.i("RealityGL","3D structure "+pose.id());
-            }
-            HeritageTour.Detail detail=heritage.takeDetail(pose.id());
-            if(detail!=null){flyover.setDetail(detail);detail.bitmap().recycle();}
-            HeritageTour.Photo photo=heritage.take();
-            if(photo!=null){
-                if(photo.id().equals(pose.id()))flyover.replace(photo.bitmap());
-                photo.bitmap().recycle();
+            // During cruise the local terrain is invisible. Stage at most
+            // one more high-bandwidth upload per frame after switching patches.
+            if(!change){
+                SiteStructure model=heritage.takeStructure(pose.id());
+                if(model!=null){
+                    flyover.setStructure(model);
+                    Log.i("RealityGL","3D structure "+pose.id());
+                }else{
+                    HeritageTour.Detail detail=heritage.takeDetail(pose.id());
+                    if(detail!=null){flyover.setDetail(detail);heritage.release(detail.bitmap());}
+                    else{
+                        HeritageTour.Photo photo=heritage.takePhoto(pose.id());
+                        if(photo!=null){flyover.replace(photo.bitmap());heritage.release(photo.bitmap());}
+                    }
+                }
             }
             if(cold){
                 long initialized=System.nanoTime();

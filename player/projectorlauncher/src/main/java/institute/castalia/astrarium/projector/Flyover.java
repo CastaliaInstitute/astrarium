@@ -23,7 +23,7 @@ final class Flyover {
     private static final int N=257;
     private final int program,vao,texture,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16];
-    private final float[] terrain=new float[N*N];
+    private float[] terrain;
     private int count,localCount;
     private float span;
     private String region;
@@ -204,26 +204,26 @@ final class Flyover {
         glGenVertexArrays(1,ids,0);vao=ids[0];glBindVertexArray(vao);
         glGenBuffers(2,ids,0);buffer=ids[0];glBindBuffer(GL_ARRAY_BUFFER,buffer);
         glVertexAttribPointer(0,3,GL_FLOAT,false,12,0);glEnableVertexAttribArray(0);
-        IntBuffer ix=IntBuffer.allocate((N-1)*(2*N+2)*2);
+        int[] ix=new int[(N-1)*(2*N+2)*2];int at=0;
         for(int j=0;j<N-1;j++){
-            if(j!=0)ix.put(j*N);
-            for(int i=0;i<N;i++)ix.put(j*N+i).put((j+1)*N+i);
-            if(j!=N-2)ix.put((j+2)*N-1);
+            if(j!=0)ix[at++]=j*N;
+            for(int i=0;i<N;i++){ix[at++]=j*N+i;ix[at++]=(j+1)*N+i;}
+            if(j!=N-2)ix[at++]=(j+2)*N-1;
         }
-        count=ix.position();
+        count=at;
         // Sample the complete source grid around the landmark. Thin only
         // the peripheral strips, sharing rows and columns across LOD edges.
         int[] axis=new int[N];int size=0;
         for(int i=0;i<N;i++)if(Math.abs(i-128)<=44 || i%4==0)axis[size++]=i;
         for(int j=0;j<size-1;j++){
             int a=axis[j]*N,b=axis[j+1]*N;
-            if(j!=0)ix.put(a);
-            for(int i=0;i<size;i++)ix.put(a+axis[i]).put(b+axis[i]);
-            if(j!=size-2)ix.put(b+N-1);
+            if(j!=0)ix[at++]=a;
+            for(int i=0;i<size;i++){ix[at++]=a+axis[i];ix[at++]=b+axis[i];}
+            if(j!=size-2)ix[at++]=b+N-1;
         }
-        localCount=ix.position()-count;ix.flip();
-        IntBuffer packed=ByteBuffer.allocateDirect(ix.remaining()*4).order(ByteOrder.nativeOrder()).asIntBuffer();
-        packed.put(ix.array(),0,ix.remaining()).flip();
+        localCount=at-count;
+        IntBuffer packed=ByteBuffer.allocateDirect(at*4).order(ByteOrder.nativeOrder()).asIntBuffer();
+        packed.put(ix,0,at).flip();
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,packed.remaining()*4,packed,GL_STATIC_DRAW);
         glBindVertexArray(0);glGenTextures(1,ids,0);texture=ids[0];
     }
@@ -253,10 +253,42 @@ final class Flyover {
         }
         mapX=photo.centerX();mapY=photo.centerY();mapScale=photo.scale();
     }
-    private final float[] vertices=new float[N*N*3];
-    private final byte[] elevations=new byte[N*N*2];
+    // One pending terrain can be built on the approach worker. The GL
+    // thread takes ownership once and returns the scratch arrays on upload.
+    static final class Terrain {
+        final float[] vertices=new float[N*N*3], heights=new float[N*N];
+        final byte[] elevations=new byte[N*N*2];
+        String id;
+        int span;
+        Bitmap fallback;
+        void clear(){
+            if(fallback!=null){fallback.recycle();fallback=null;}
+        }
+        void prepare(AssetManager assets,String key)throws IOException{
+            clear();
+            String path=key.startsWith("unesco-")?"scene/unesco/"+key.substring(7):"scene/flyovers/"+key;
+            try(DataInputStream input=new DataInputStream(assets.open(path+".dem"))){
+                span=input.readInt();
+                input.readFully(elevations);
+            }
+            float divisor=key.equals("isla-nublar")?32f:2f;
+            for(int j=0,k=0;j<N;j++)for(int i=0;i<N;i++,k++){
+                float h=((elevations[2*k]<<8)|(elevations[2*k+1]&255))/divisor;
+                heights[k]=h;
+                vertices[3*k]=span*(i/256f-.5f);
+                vertices[3*k+1]=h;
+                vertices[3*k+2]=span*(j/256f-.5f);
+            }
+            try(InputStream in=assets.open(path+".jpg")){
+                fallback=BitmapFactory.decodeStream(in);
+                if(fallback==null)throw new IOException(path);
+            }
+            id=key;
+        }
+    }
+    private Terrain active;
     private final FloatBuffer mesh=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
-    void load(AssetManager assets,String id)throws IOException{
+    void load(AssetManager assets,String id,HeritageTour tour)throws IOException{
         if(id.equals(region))return;
         heritage=id.startsWith("unesco-");
         if(heritage&&globe==0)try(InputStream in=assets.open("pwa/sky/planets/earth-blue-marble.jpg")){
@@ -265,29 +297,24 @@ final class Flyover {
         }
         if(structure!=null){structure.release();structure=null;}
         photo=false;detailRatio=0;detailLevel=0;
-        String path=heritage?"scene/unesco/"+id.substring(7):"scene/flyovers/"+id;
         island=id.equals("isla-nublar");
-        try(DataInputStream input=new DataInputStream(assets.open(path+".dem"))){
-            span=input.readInt();
-            input.readFully(elevations);
+        Terrain next=tour.takeTerrain(id);
+        boolean prepared=next!=null;
+        if(!prepared){
+            next=new Terrain();
+            next.prepare(assets,id);
         }
-        float divisor=island?32f:2f;
-        for(int j=0,k=0;j<N;j++)for(int i=0;i<N;i++,k++){
-            float h=((elevations[2*k]<<8)|(elevations[2*k+1]&255))/divisor;
-            terrain[k]=h;
-            vertices[3*k]=span*(i/256f-.5f);
-            vertices[3*k+1]=h;
-            vertices[3*k+2]=span*(j/256f-.5f);
-        }
-        mesh.clear();mesh.put(vertices);mesh.flip();
+        if(active!=null)tour.releaseTerrain(active);
+        active=next;terrain=active.heights;span=active.span;
+        mesh.clear();mesh.put(active.vertices);mesh.flip();
         glBindBuffer(GL_ARRAY_BUFFER,buffer);glBufferData(GL_ARRAY_BUFFER,N*N*12,mesh,GL_STATIC_DRAW);
-        // Keep the site's texture bindings intact when changing routes.
         glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_2D,texture);
-        try(InputStream in=assets.open(path+".jpg")){
-            Bitmap b=BitmapFactory.decodeStream(in);
-            if(b==null)throw new IOException(path);
-            GLUtils.texImage2D(GL_TEXTURE_2D,0,b,0);b.recycle();
-        }
+        HeritageTour.Photo wide=tour.takePhoto(id);
+        Bitmap image=wide==null?active.fallback:wide.bitmap();
+        GLUtils.texImage2D(GL_TEXTURE_2D,0,image,0);
+        if(wide!=null){tour.release(image);photo=true;}
+        active.clear();
+        android.util.Log.i("RealityGL","Terrain "+id+" prepared="+prepared+" imagery="+photo);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         glGenerateMipmap(GL_TEXTURE_2D);

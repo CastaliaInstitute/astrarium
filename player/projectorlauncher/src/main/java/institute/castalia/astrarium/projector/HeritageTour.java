@@ -8,6 +8,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.*;
 
 /** Device-local route and live World Imagery for the current view only. */
@@ -26,12 +27,45 @@ final class HeritageTour {
         JSONObject site=properties.get(key);
         return site==null?0:(float)site.optDouble("modelHeight",0);
     }
-    private final ExecutorService network=Executors.newSingleThreadExecutor();
+    static ExecutorService background(String name){
+        return Executors.newSingleThreadExecutor(task->new Thread(()->{
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            task.run();
+        },name));
+    }
+    private final ExecutorService network=background("AtlasOverview");
     private volatile String requested="";
-    private volatile Photo pending;
-    private final ExecutorService closeWorker=Executors.newSingleThreadExecutor();
+    private final AtomicReference<Photo> pending=new AtomicReference<>();
+    private final AtomicReference<Flyover.Terrain> terrain=new AtomicReference<>();
+    private final AtomicReference<Flyover.Terrain> spare=new AtomicReference<>();
+    Flyover.Terrain takeTerrain(String id){
+        Flyover.Terrain item=terrain.get();
+        return item!=null && id.equals(item.id) && terrain.compareAndSet(item,null)?item:null;
+    }
+    void releaseTerrain(Flyover.Terrain item){
+        item.clear();
+        spare.compareAndSet(null,item);
+    }
+    private void prepareTerrain(String key){
+        Flyover.Terrain next=spare.getAndSet(null);
+        if(next==null)next=new Flyover.Terrain();
+        try{
+            next.prepare(assets,key);
+            if(!key.equals(focus)){releaseTerrain(next);return;}
+            Flyover.Terrain old=terrain.getAndSet(next);
+            if(old!=null)releaseTerrain(old);
+        }catch(IOException failed){
+            releaseTerrain(next);
+            Log.w("RealityGL","Terrain prefetch unavailable for "+key,failed);
+        }
+    }
+    private final ExecutorService closeWorker=background("AtlasDetail");
     private final java.util.concurrent.atomic.AtomicReference<Detail> detail=new java.util.concurrent.atomic.AtomicReference<>();
-    private volatile String focus="";
+    private volatile String focus="",loadedDetail="";
+    void stageNext(String current,String next){
+        // Never cancel a close-up that is still loading for the visible site.
+        if(current.equals(loadedDetail) && current.equals(focus))approach(next);
+    }
     record Detail(String key,Bitmap bitmap,float width,int level) {}
     Detail takeDetail(String key){
         Detail d=detail.get();
@@ -44,6 +78,8 @@ final class HeritageTour {
         if(site==null || key.equals(focus) || closeWorker.isShutdown())return;
         focus=key;
         closeWorker.execute(()->{
+            if(!key.equals(focus))return;
+            prepareTerrain(key);
             if(!key.equals(focus))return;
             if(site.has("modelHeight"))try{
                 SiteStructure model=SiteStructure.read(assets,key);
@@ -59,9 +95,10 @@ final class HeritageTour {
                         .put("zoom",z-1).put("span",width);
                     Bitmap b=imagery("close"+key,area);
                     if(b==null)continue;
-                    if(!key.equals(focus)){b.recycle();return;}
+                    if(!key.equals(focus)){release(b);return;}
                     Detail old=detail.getAndSet(new Detail(key,b,(float)width,z));
-                    if(old!=null)old.bitmap.recycle();
+                    if(old!=null)release(old.bitmap);
+                    loadedDetail=key;
                     Log.i("RealityGL","Detail "+key+" z"+z+" "+b.getWidth()+"px over "+Math.round(width)+"m");
                     return;
                 }catch(Exception unavailable){Log.i("RealityGL","No close tile "+key+" z"+z);}
@@ -76,22 +113,35 @@ final class HeritageTour {
         Chart c=key.startsWith("path")?routeChart:siteChart;
         return c!=null && c.key.equals(key)?c.data:"";
     }
-    private static Chart thumbnail(String key,Bitmap bitmap,JSONObject item)throws JSONException{
-        Bitmap small=Bitmap.createScaledBitmap(bitmap,384,384,true);
-        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+    // Workers own their individual decoded tiles. Return a finished atlas
+    // only after GLUtils has copied its pixels. Retain at most one per size.
+    private final AtomicReference<Bitmap> closePixels=new AtomicReference<>(),widePixels=new AtomicReference<>();
+    private final ThreadLocal<BitmapFactory.Options> decode=ThreadLocal.withInitial(()->{
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inMutable=true;
+        opts.inTempStorage=new byte[16384];
+        return opts;
+    });
+    void release(Bitmap b){
+        if(network.isShutdown() || !(b.getWidth()==1024?closePixels:widePixels).compareAndSet(null,b))b.recycle();
+    }
+    // The chart is encoded by the single overview worker only.
+    private Bitmap small;
+    private final ByteArrayOutputStream bytes=new ByteArrayOutputStream(65536);
+    private Chart thumbnail(String key,Bitmap bitmap,JSONObject item)throws JSONException{
+        if(small==null)small=Bitmap.createBitmap(384,384,Bitmap.Config.ARGB_8888);
+        new Canvas(small).drawBitmap(bitmap,null,new Rect(0,0,384,384),new Paint(Paint.FILTER_BITMAP_FLAG));
+        bytes.reset();
         small.compress(Bitmap.CompressFormat.JPEG,82,bytes);
-        if(small!=bitmap)small.recycle();
         return new Chart(key,item.getDouble("latitude")+"|"+item.getDouble("longitude")+"|"+
             item.getDouble("span")+"|"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP));
     }
     record Photo(String id,Bitmap bitmap) {}
     record MapPhoto(Bitmap bitmap,float centerX,float centerY,float scale) {}
-    private volatile MapPhoto corridor;
+    private final AtomicReference<MapPhoto> corridor=new AtomicReference<>();
     private volatile String mapKey="";
     MapPhoto takeMap(){
-        MapPhoto result=corridor;
-        if(result!=null)corridor=null;
-        return result;
+        return corridor.getAndSet(null);
     }
     void prepare(String from,String to,double lat,double lon,double metres){
         String key="path"+from+to;
@@ -109,8 +159,9 @@ final class HeritageTour {
                 if(b!=null && key.equals(mapKey)){
                     float y=(float)(.5-Math.log(Math.tan(Math.PI/4+rad/2))/(2*Math.PI));
                     routeChart=thumbnail(key,b,bounds);
-                    corridor=new MapPhoto(b,(float)(lon/360+.5),y,(float)(width/span));
-                }
+                    MapPhoto old=corridor.getAndSet(new MapPhoto(b,(float)(lon/360+.5),y,(float)(width/span)));
+                    if(old!=null)release(old.bitmap);
+                }else if(b!=null)release(b);
             }catch(Exception ex){Log.i("RealityGL","Using global Earth texture for leg");}
         });
     }
@@ -151,10 +202,9 @@ final class HeritageTour {
     }
     boolean has(String key){return properties.containsKey(key);}
     void close(){requested=focus=mapKey="";network.shutdownNow();closeWorker.shutdownNow();}
-    Photo take(){
-        Photo pic=pending;
-        if(pic!=null)pending=null;
-        return pic;
+    Photo takePhoto(String key){
+        Photo pic=pending.get();
+        return pic!=null && key.equals(pic.id) && pending.compareAndSet(pic,null)?pic:null;
     }
     void request(String key){
         if(key.isEmpty())focus="";
@@ -168,8 +218,9 @@ final class HeritageTour {
                 Bitmap b=imagery(key,item);
                 if(b!=null && key.equals(requested)){
                     siteChart=thumbnail(key,b,item);
-                    pending=new Photo(key,b);
-                }
+                    Photo old=pending.getAndSet(new Photo(key,b));
+                    if(old!=null)release(old.bitmap);
+                }else if(b!=null)release(b);
             }catch(Exception unavailable){Log.i("RealityGL","Relief only "+key+" "+unavailable.getClass().getSimpleName());}
         });
     }
@@ -182,7 +233,10 @@ final class HeritageTour {
         double left=x-span/2,top=y-span/2;
         boolean close=key.startsWith("close");
         int size=close?1024:512;
-        Bitmap map=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        Bitmap map=(close?closePixels:widePixels).getAndSet(null);
+        if(map==null)map=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        else map.eraseColor(Color.TRANSPARENT);
+        BitmapFactory.Options options=decode.get();
         boolean complete=false;
         try{
             Canvas canvas=new Canvas(map);
@@ -196,14 +250,20 @@ final class HeritageTour {
                 c.setReadTimeout(3000);c.setConnectTimeout(3000);c.setUseCaches(false);
                 try(InputStream stream=c.getInputStream()){
                     if(c.getContentLength()==2521)return null;
-                    Bitmap tile=BitmapFactory.decodeStream(stream);
-                    if(tile==null)return null;
+                    Bitmap tile;
+                    try{tile=BitmapFactory.decodeStream(stream,null,options);}
+                    catch(IllegalArgumentException incompatible){
+                        options.inBitmap=null;
+                        return null;
+                    }
+                    if(tile==null || tile.getWidth()!=256 || tile.getHeight()!=256)return null;
+                    options.inBitmap=tile;
                     float u=(float)(i-left)*scale,v=(float)(j-top)*scale;
-                    canvas.drawBitmap(tile,null,new RectF(u,v,u+scale,v+scale),paint);tile.recycle();
+                    canvas.drawBitmap(tile,null,new RectF(u,v,u+scale,v+scale),paint);
                 }finally{c.disconnect();}
             }
             complete=true;
             return map;
-        }finally{if(!complete)map.recycle();}
+        }finally{if(!complete)release(map);}
     }
 }
