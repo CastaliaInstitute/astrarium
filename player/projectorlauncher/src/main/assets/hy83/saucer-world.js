@@ -122,10 +122,10 @@ async function start() {
   function openDisplay(display2) {
     if (projectionMode) return;
     if (compactDisplays.matches) {
-      for (const other of displays) if (other !== display2) other.open = false;
+      for (const other of displays) if (other !== display2 && other.open) other.open = false;
     }
     lastDisplay = display2;
-    display2.open = true;
+    if (!display2.open) display2.open = true;
   }
   document.documentElement.classList.toggle("projected-flight", projectionMode);
   if (!projectionMode) {
@@ -4919,7 +4919,9 @@ async function start() {
     // hold the camera while a drawer has the remote.
     return displays.some(d=>d.open && (d!==flightDrawer || leg));
   }
+  let pendingReadout;
   function flightReadout(title,readings){
+    pendingReadout={site:flyover,path:leg,title,readings};
     if(!flightDrawer.open)return;
     if($("flightLayer").textContent!=="Earth")$("flightLayer").textContent="Earth";
     if($("status").textContent!==title)$("status").textContent=title;
@@ -4931,6 +4933,10 @@ async function start() {
     // flight tick is throttled. Closing resumes through the usual pose update.
     const panels=new MutationObserver(()=>{
       if(!flyover?.heritage || transit.active || document.hidden)return;
+      // Fill the helm in the opening style pass instead of rebuilding the
+      // layout on the next instrument tick. Never reuse a previous stop.
+      if(flightDrawer.open && pendingReadout?.site===flyover && pendingReadout.path===leg)
+        flightReadout(pendingReadout.title,pendingReadout.readings);
       tripControls.style.display=displays.some(d=>d.open)?"none":"flex";
       if(heldDrawer || !surveyHeld())return;
       heldDrawer=true;
