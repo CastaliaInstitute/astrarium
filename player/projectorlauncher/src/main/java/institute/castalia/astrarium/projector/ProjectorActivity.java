@@ -608,11 +608,12 @@ public final class ProjectorActivity extends Activity {
               const drawers=[...document.querySelectorAll('.ship-display[open]')];
               if(drawers.length){
                 const current=focused?.closest('.ship-display[open]') || drawers[0];
+                const dial=document.querySelector('.astrolabeMirror[aria-controls="'+current.id+'"]');
+                (dial || current.querySelector('summary'))?.focus({preventScroll:true});
                 for(const drawer of drawers){
                   drawer.classList.remove('expanded');
                   drawer.open=false;
                 }
-                current.querySelector('summary')?.focus({preventScroll:true});
                 return;
               }
               if(find('#pilotBar.expanded')){find('#pilotToggle')?.click();return;}

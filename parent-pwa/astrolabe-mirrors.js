@@ -13,6 +13,20 @@ window.addEventListener('astrolabe-state',e=>{boards=e.detail;seen=Date.now()})
 const get = id => document.getElementById(id)
 const size = 466
 
+// Keep periodic canvas uploads out of the first drawer paint. Defer each
+// scheduled update at most once, even during rapid remote input.
+let drawerChanged=-Infinity
+if(window.NautilusGL){
+  const observer=new MutationObserver(()=>{drawerChanged=performance.now()})
+  for(const drawer of document.querySelectorAll('.ship-display'))
+    observer.observe(drawer,{attributeFilter:['open']})
+}
+function refreshWhenQuiet(refresh){
+  const wait=150-(performance.now()-drawerChanged)
+  if(wait>0)setTimeout(refresh,wait)
+  else refresh()
+}
+
 const openBoard=new Map()
 const images=new Map()
 function picture(path){
@@ -225,6 +239,25 @@ function drawNavigation(ctx,state){
   return true
 }
 
+// All mirrors share the same 466 px dial, including the crew cards.
+const dialMarks=new Path2D()
+dialMarks.arc(233,233,222,0,Math.PI*2)
+for(let i=0;i<60;i++){
+  const angle=i*Math.PI/30,x=Math.sin(angle),y=-Math.cos(angle)
+  const inner=219-(i%5?5:14)
+  dialMarks.moveTo(233+219*x,233+219*y)
+  dialMarks.lineTo(233+inner*x,233+inner*y)
+}
+
+function instrumentText(field){
+  if(!field)return ''
+  // Read the label and value without asking WebView to lay out the HUD.
+  return Array.from(field.childNodes,node=>{
+    const value=node.textContent.trim()
+    return node.nodeName==='SMALL'?value.toUpperCase():value
+  }).filter(Boolean).join(' ')
+}
+
 function preview(ctx,station,[title,source,readout],board,manualPage) {
   const page=manualPage||board?.page||title
   const choices=board?.choices??Array.from(photos.keys())
@@ -240,16 +273,7 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   ctx.fillRect(0,0,size,size)
   ctx.strokeStyle='#426077'
   ctx.lineWidth=2
-  ctx.beginPath()
-  ctx.arc(233,233,222,0,Math.PI*2)
-  ctx.stroke()
-  for(let i=0;i<60;i++){
-    const angle=i*Math.PI/30
-    const tick=i%5?5:14
-    ctx.beginPath()
-    for(const r of [219,219-tick])ctx.lineTo(233+r*Math.sin(angle),233-r*Math.cos(angle))
-    ctx.stroke()
-  }
+  ctx.stroke(dialMarks)
   const art=get('world').artFlight
   if(art&&!manualPage&&!board&&station!=='warp'){
     if(station==='navigation'){
@@ -341,9 +365,9 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     ctx.stroke()
     text('THROTTLE  '+Math.round(get('power').value)+'%',145,21,'#82efdc')
     const fields=document.querySelectorAll('#realityHud>div')
-    text(fields[0]?.innerText.replace(/\s+/g,' ')||get('flightLayer').textContent,218,55)
-    text(fields[1]?.innerText.replace(/\s+/g,' ')||'Standby',268,25,'#82efdc')
-    text(fields[2]?.innerText.replace(/\s+/g,' ')||'',307,23,'#82efdc')
+    text(instrumentText(fields[0])||get('flightLayer').textContent,218,55)
+    text(instrumentText(fields[1])||'Standby',268,25,'#82efdc')
+    text(instrumentText(fields[2])||'',307,23,'#82efdc')
   }else if(feed&&!feed.hidden){
     const label=station==='flight'?get('flightLayer'):get('atlasStatus')
     text((label?.textContent||title).split(' · ')[0].slice(0,26),240,28)
@@ -468,13 +492,14 @@ for(const [station,details] of Object.entries(stations)){
     if(!drawer.open && (tools.contains(document.activeElement)||document.activeElement===summary))mirror.focus({preventScroll:true})
   }
   mirror.onclick=()=>{
+    if(drawer.open && window.NautilusGL)mirror.focus({preventScroll:true})
     drawer.open=!drawer.open
     // LCARS assigns projector focus once the panel contents are ready.
     if(drawer.open && !window.NautilusGL)close.focus({preventScroll:true})
   }
   close.onclick=()=>{
-    drawer.open=false
     mirror.focus({preventScroll:true})
+    drawer.open=false
   }
   if(station==='flight'){
     drawer.addEventListener('toggle',event=>{
@@ -589,7 +614,7 @@ for(const [station,details] of Object.entries(stations)){
   if(!window.NautilusGL)drawer.addEventListener('toggle',refresh)
   refresh()
   // Spread canvas uploads across the second on low-memory projectors.
-  if(window.NautilusGL)setTimeout(()=>setInterval(refresh,1000),Object.keys(stations).indexOf(station)*250)
+  if(window.NautilusGL)setTimeout(()=>setInterval(()=>refreshWhenQuiet(refresh),1000),Object.keys(stations).indexOf(station)*250)
   else setInterval(refresh,500)
 }
 
