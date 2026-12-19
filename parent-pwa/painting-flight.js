@@ -1,7 +1,7 @@
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=terrain1';
 import { createPaintingLaunch } from './painting-launch.js?v=bridge7';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=bridge7';
+import { makeLandscape,studies } from './painted-terrain.js?v=falls8';
 import { createVillage } from './painted-village.js?v=bridge7';
 import * as THREE from './vendor/three.module.js';
 
@@ -311,7 +311,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     current.expand(lift);
     original.visible=t<.12;
     original.material.opacity=1-smoothstep(t,0,.12);
-    const z=travel*Math.min(3.6,-center.z*.57);
+    const z=current.falls?travel*5.2:travel*Math.min(3.6,-center.z*.57);
     const fit=Math.max(1,ratio/camera.aspect),fill=Math.min(1,ratio/camera.aspect);
     const half=lerp(fit,fill*.79,smoothstep(t,0,.54));
     camera.fov=2*Math.atan(half)*180/Math.PI;
@@ -321,6 +321,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     const dx=clamp((x*.68+sway)*edgeX+aim[0]*ratio*travel,-edgeX,edgeX);
     const dy=clamp(y*.68*edgeY+aim[1]*travel,-edgeY,edgeY);
     camera.position.set(dx*1.52,dy*1.52,-z);
+    if(current.falls){
+      camera.position.y+=1.7*travel;
+      camera.rotation.x=-.29*travel;
+    }
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=dx*.74/(half*camera.aspect);
     camera.projectionMatrix.elements[9]=dy*.74/half;
