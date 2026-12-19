@@ -217,33 +217,41 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Orbit'],['dockSear
 navigationDrawer.addEventListener('toggle',()=>{
   if(!navigationDrawer.open)return
   if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden)activate('Find')
-  if(isProjector() && !navigationDrawer.contains(document.activeElement)){
-    focusControl(tabs.querySelector('[aria-pressed="true"]'))
-  }
 })
 
 const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')]
-// Let the WebView lay out the newly opened panel before reading control
-// bounds. An immediate remote key still needs a focus target synchronously.
-let pendingFocus=0
-function focusFlight(ticket){
-  if(!ticket || ticket!==pendingFocus)return
-  pendingFocus=0
-  if(flightDrawer.open && !flightPanel.contains(document.activeElement)){
-    focusControl(flightControls().find(isVisible))
-  }
+// Let the projector lay out a newly opened drawer before reading its bounds.
+// Only the most recent opener may claim focus. A remote key can flush the
+// pending request immediately, before the directional handlers run.
+let pendingFocus=null
+function bindDrawerFocus(drawer,scope,target){
+  if(!drawer)return
+  drawer.addEventListener('toggle',()=>{
+    if(pendingFocus?.drawer===drawer)pendingFocus=null
+    if(!drawer.open || !isProjector())return
+    pendingFocus=null
+    const previous=document.activeElement
+    if(scope.contains(previous))return
+    const request={drawer,apply(){
+      if(pendingFocus!==request)return
+      pendingFocus=null
+      if(!drawer.open || document.querySelector('dialog[open]'))return
+      const current=document.activeElement
+      if(scope.contains(current) || (current!==previous && current!==document.body))return
+      focusControl(target())
+    }}
+    pendingFocus=request
+    requestAnimationFrame(()=>setTimeout(request.apply,0))
+  })
 }
-let focusSequence=0
-flightDrawer.addEventListener('toggle',()=>{
-  pendingFocus=0
-  if(!flightDrawer.open || !isProjector() || flightPanel.contains(document.activeElement))return
-  const ticket=pendingFocus=++focusSequence
-  requestAnimationFrame(()=>setTimeout(()=>focusFlight(ticket),0))
-})
+bindDrawerFocus(flightDrawer,flightPanel,()=>flightControls().find(isVisible))
+bindDrawerFocus(navigationDrawer,navigationDrawer,()=>tabs.querySelector('[aria-pressed="true"]'))
+if(window.NautilusGL)for(const station of ['warp','science']){
+  const drawer=document.getElementById(station+'Drawer')
+  bindDrawerFocus(drawer,drawer,()=>drawer.querySelector('[data-drawer-close]'))
+}
 window.addEventListener('keydown',event=>{
-  if(pendingFocus && (arrows.includes(event.key)||event.key==='Enter'||event.key===' ')){
-    focusFlight(pendingFocus)
-  }
+  if(arrows.includes(event.key)||event.key==='Enter'||event.key===' ')pendingFocus?.apply()
 },true)
 window.addEventListener('keydown',event=>{
   if(!isProjector() || !flightDrawer.open || !isVisible(flightPanel))return

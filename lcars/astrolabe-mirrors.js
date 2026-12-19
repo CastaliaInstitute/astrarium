@@ -418,6 +418,7 @@ for(const [station,details] of Object.entries(stations)){
   const close=document.createElement('button')
   close.type='button'
   close.textContent='×'
+  close.dataset.drawerClose=station
   close.title='Close '+label
   close.setAttribute('aria-label',close.title)
   const full=document.createElement('button')
@@ -474,11 +475,6 @@ for(const [station,details] of Object.entries(stations)){
   close.onclick=()=>{
     drawer.open=false
     mirror.focus({preventScroll:true})
-  }
-  if(window.NautilusGL && (station==='science'||station==='warp')){
-    drawer.addEventListener('toggle',()=>{
-      if(drawer.open && !drawer.contains(document.activeElement))close.focus({preventScroll:true})
-    })
   }
   if(station==='flight'){
     drawer.addEventListener('toggle',event=>{
