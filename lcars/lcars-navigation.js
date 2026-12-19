@@ -85,6 +85,19 @@ function controlInDirection(current,controls,key){
 // Keep those keys on the visible HUD. Hardware keyboard arrows still steer.
 if(window.NautilusGL)window.addEventListener('keydown',event=>{
   if(event.code || !isProjector())return
+  // A short D-pad Select on the unfocused viewer opens the destination
+  // drawer. Leave focused buttons, scene inspection and dialogs in charge.
+  if(event.key==='Enter' && !event.defaultPrevented && !event.repeat &&
+     !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+     document.activeElement===document.body &&
+     !document.querySelector('dialog[open],.ship-display[open],#pilotBar.expanded')){
+    const navigation=document.querySelector('#world>.astrolabeMirror[data-station="navigation"]')
+    if(isVisible(navigation)){
+      event.preventDefault()
+      navigation.click()
+    }
+    return
+  }
   const key=arrowFrom(event)
   if(!key || document.querySelector('.ship-display[open],#pilotBar.expanded'))return
   const world=document.getElementById('world')
