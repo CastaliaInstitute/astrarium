@@ -6,8 +6,8 @@
     "date": "c. 1830–1832",
     "key": "art-the-great-wave-off-kanagawa",
     "name": "mars",
-    "bar": 151,
-    "start": 368.8523
+    "bar": 110,
+    "start": 268.0326
   },
   {
     "id": 18,
@@ -16,8 +16,8 @@
     "date": "c. 1830–1832",
     "key": "art-the-lake-at-hakone",
     "name": "venus",
-    "bar": 58,
-    "start": 206.2674
+    "bar": 17,
+    "start": 66.0482
   },
   {
     "id": 6,
@@ -26,8 +26,8 @@
     "date": "c. 1830–1832",
     "key": "art-fine-wind-clear-morning",
     "name": "jupiter",
-    "bar": 191,
-    "start": 211.1239
+    "bar": 149,
+    "start": 166.3699
   },
   {
     "id": 19,
@@ -35,9 +35,9 @@
     "artist": "Utagawa Hiroshige",
     "date": "c. 1833–1834",
     "key": "art-sudden-shower-at-shono",
-    "name": "mercury",
-    "bar": 84,
-    "start": 65.9022
+    "name": "mars",
+    "bar": 26,
+    "start": 61.4754
   },
   {
     "id": 23,
@@ -45,9 +45,9 @@
     "artist": "Utagawa Hiroshige",
     "date": "1857",
     "key": "art-sudden-shower-over-shin-ohashi-bridge",
-    "name": "uranus",
-    "bar": 45,
-    "start": 66.3832
+    "name": "mercury",
+    "bar": 84,
+    "start": 65.9022
   },
   {
     "id": 22,
@@ -56,8 +56,8 @@
     "date": "1833–1834",
     "key": "art-sunshower-at-nihonbashi",
     "name": "mercury",
-    "bar": 196,
-    "start": 161.5017
+    "bar": 148,
+    "start": 120.7592
   },
   {
     "id": 0,
@@ -75,9 +75,9 @@
     "artist": "Huang Gongwang",
     "date": "1347–1350",
     "key": "art-dwelling-in-the-fuchun-mountains",
-    "name": "neptune",
-    "bar": 1,
-    "start": 0
+    "name": "venus",
+    "bar": 37,
+    "start": 144.2044
   },
   {
     "id": 4,
@@ -86,8 +86,8 @@
     "date": "1751",
     "key": "art-clearing-after-rain-on-mount-inwang",
     "name": "saturn",
-    "bar": 1,
-    "start": 0
+    "bar": 22,
+    "start": 78.75
   },
   {
     "id": 2,
@@ -95,9 +95,9 @@
     "artist": "El Greco",
     "date": "c. 1596–1600",
     "key": "art-view-of-toledo",
-    "name": "mars",
-    "bar": 26,
-    "start": 61.4754
+    "name": "saturn",
+    "bar": 64,
+    "start": 219.7578
   },
   {
     "id": 3,
@@ -105,9 +105,9 @@
     "artist": "Johannes Vermeer",
     "date": "c. 1660–1661",
     "key": "art-view-of-delft",
-    "name": "venus",
-    "bar": 1,
-    "start": 0
+    "name": "jupiter",
+    "bar": 166,
+    "start": 186.5338
   },
   {
     "id": 20,
@@ -116,8 +116,8 @@
     "date": "c. 1835",
     "key": "art-venice-from-the-porch-of-madonna-della-salute",
     "name": "mercury",
-    "bar": 148,
-    "start": 120.7592
+    "bar": 196,
+    "start": 161.5017
   },
   {
     "id": 10,
@@ -126,8 +126,8 @@
     "date": "1872",
     "key": "art-impression-sunrise",
     "name": "venus",
-    "bar": 17,
-    "start": 66.0482
+    "bar": 1,
+    "start": 0
   },
   {
     "id": 5,
@@ -135,9 +135,9 @@
     "artist": "John Constable",
     "date": "1821",
     "key": "art-the-hay-wain",
-    "name": "jupiter",
-    "bar": 166,
-    "start": 186.5338
+    "name": "venus",
+    "bar": 58,
+    "start": 206.2674
   },
   {
     "id": 12,
@@ -145,9 +145,9 @@
     "artist": "Arthur Streeton",
     "date": "1889",
     "key": "art-golden-summer-eaglemont",
-    "name": "jupiter",
-    "bar": 95,
-    "start": 93.436
+    "name": "venus",
+    "bar": 81,
+    "start": 281.0784
   },
   {
     "id": 21,
@@ -156,8 +156,8 @@
     "date": "c. 1825–1830",
     "key": "art-two-men-contemplating-the-moon",
     "name": "neptune",
-    "bar": 40,
-    "start": 190.2586
+    "bar": 1,
+    "start": 0
   },
   {
     "id": 7,
@@ -165,9 +165,9 @@
     "artist": "Thomas Cole",
     "date": "1836",
     "key": "art-the-oxbow",
-    "name": "venus",
-    "bar": 37,
-    "start": 144.2044
+    "name": "jupiter",
+    "bar": 191,
+    "start": 211.1239
   },
   {
     "id": 17,
@@ -176,8 +176,8 @@
     "date": "1862",
     "key": "art-a-gorge-in-the-mountains",
     "name": "saturn",
-    "bar": 22,
-    "start": 78.75
+    "bar": 1,
+    "start": 0
   },
   {
     "id": 9,
@@ -186,8 +186,8 @@
     "date": "1857",
     "key": "art-niagara",
     "name": "mars",
-    "bar": 91,
-    "start": 221.3114
+    "bar": 151,
+    "start": 368.8523
   },
   {
     "id": 8,
@@ -196,8 +196,8 @@
     "date": "1859",
     "key": "art-the-heart-of-the-andes",
     "name": "jupiter",
-    "bar": 149,
-    "start": 166.3699
+    "bar": 211,
+    "start": 248.4245
   },
   {
     "id": 16,
@@ -206,8 +206,8 @@
     "date": "1863",
     "key": "art-the-rocky-mountains-landers-peak",
     "name": "jupiter",
-    "bar": 211,
-    "start": 248.4245
+    "bar": 229,
+    "start": 284.4245
   },
   {
     "id": 24,
@@ -226,8 +226,8 @@
     "date": "1866",
     "key": "art-merced-river-yosemite-valley",
     "name": "venus",
-    "bar": 81,
-    "start": 281.0784
+    "bar": 98,
+    "start": 354.272
   },
   {
     "id": 26,
@@ -236,8 +236,8 @@
     "date": "1885",
     "key": "art-view-of-yosemite-valley",
     "name": "jupiter",
-    "bar": 260,
-    "start": 321.1103
+    "bar": 248,
+    "start": 308.6965
   },
   {
     "id": 27,
@@ -245,9 +245,9 @@
     "artist": "Albert Bierstadt",
     "date": "c. 1889",
     "key": "art-canadian-rockies-lake-louise",
-    "name": "neptune",
-    "bar": 24,
-    "start": 109.1363
+    "name": "venus",
+    "bar": 109,
+    "start": 393.2972
   },
   {
     "id": 28,
@@ -256,8 +256,8 @@
     "date": "1893–1901",
     "key": "art-grand-canyon-of-the-yellowstone",
     "name": "mars",
-    "bar": 110,
-    "start": 268.0326
+    "bar": 91,
+    "start": 221.3114
   },
   {
     "id": 29,
@@ -275,9 +275,9 @@
     "artist": "John Frederick Kensett",
     "date": "1870",
     "key": "art-mountains-in-colorado",
-    "name": "venus",
-    "bar": 109,
-    "start": 393.2972
+    "name": "jupiter",
+    "bar": 333,
+    "start": 395.8006
   },
   {
     "id": 30,
@@ -285,9 +285,9 @@
     "artist": "Thomas Moran",
     "date": "1888",
     "key": "art-holy-cross-colorado-etching",
-    "name": "saturn",
-    "bar": 122,
-    "start": 412.6133
+    "name": "jupiter",
+    "bar": 260,
+    "start": 321.1103
   },
   {
     "id": 32,
@@ -295,9 +295,9 @@
     "artist": "William Henry Jackson",
     "date": "1898",
     "key": "art-colorado-grays-and-torreys-peaks",
-    "name": "jupiter",
-    "bar": 333,
-    "start": 395.8006
+    "name": "venus",
+    "bar": 123,
+    "start": 445.2013
   },
   {
     "id": 33,
@@ -305,9 +305,9 @@
     "artist": "William Henry Holmes",
     "date": "1923",
     "key": "art-mountain-gorge-colorado",
-    "name": "uranus",
-    "bar": 166,
-    "start": 229.0317
+    "name": "neptune",
+    "bar": 65,
+    "start": 319.3953
   },
   {
     "id": 11,
@@ -316,7 +316,7 @@
     "date": "1889",
     "key": "art-the-starry-night",
     "name": "neptune",
-    "bar": 65,
-    "start": 319.3953
+    "bar": 40,
+    "start": 190.2586
   }
 ]

@@ -53,12 +53,12 @@ export const studies={
    21:{size:[340,275],ridge:[38,30,20,22,42,40,32,20,15],aim:[118,158]},
   22:{size:[340,231],ridge:[99,94,90,92,96,88,93,91,85],aim:[184,148],water:157},
   23:{size:[238,340],ridge:[124,120,125,131,137,143,149],aim:[122,235],water:175},
-  24:{size:[261,340],ridge:[0,0,8,18,10,0,0],aim:[161,204],water:198,falls:true},
+  24:{size:[261,340],ridge:[0,0,8,18,10,0,0],aim:[161,161]},
   25:{size:[340,245],ridge:[20,35,86,108,54,92,114,104,88],aim:[174,153],water:157},
   26:{size:[340,227],ridge:[8,25,93,84,60,72,26,38,12],aim:[188,150],water:168},
   27:{size:[340,235],ridge:[8,33,14,55,44,75,93,54,24],aim:[177,147],water:153},
   28:{size:[340,194],ridge:[45,36,39,49,53,37,31,39,42],aim:[174,108]},
-  29:{size:[235,340],ridge:[77,68,56,48,43,49,59,65,60],aim:[123,215],water:220},
+  29:{size:[235,340],ridge:[77,68,56,48,43,49,59,65,60],aim:[123,215]},
   30:{size:[237,340],ridge:[77,69,59,47,45,50,60,69,78],aim:[125,201]},
   31:{size:[340,229],ridge:[87,79,71,75,62,69,79,77,84],aim:[182,149]},
   32:{size:[340,127],ridge:[40,29,14,24,36,29,12,23,33],aim:[182,83],water:93},
@@ -123,6 +123,42 @@ export function makeLandscape(art,height,id) {
     return d;
   }
   const parts=[];
+  // The watercolor's river and cataract occupy a small, diagonal channel.
+  // Keep the original pigment everywhere outside this feathered UV mask.
+  const waterTime={value:0}, waterMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const waterEpoch=performance.now();
+  function animateHolyCross(material) {
+    if(id!==29) return;
+    material.customProgramCacheKey=()=> 'holy-cross-water-v1';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.waterTime=waterTime;
+      shader.fragmentShader='uniform float waterTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p=vMapUv;
+        vec2 q=vec2(p.x,1.-p.y);
+        float fall=smoothstep(.635,.88,q.y);
+        float mid=mix(.525,.86,fall);
+        float width=mix(.036,.15,fall);
+        float cataract=(1.-smoothstep(width*.70,width,abs(q.x-mid)))
+          *smoothstep(.625,.65,q.y)*(1.-smoothstep(.86,.925,q.y));
+        float river=(1.-smoothstep(.11,.16,abs(q.x-.49)))
+          *smoothstep(.598,.614,q.y)*(1.-smoothstep(.635,.655,q.y));
+        float wet=max(cataract,river);
+        float t=waterTime;
+        float a=sin(85.*q.y-27.*t+13.*sin(47.*(q.x-mid)));
+        float b=sin(151.*q.y-39.*t+24.*sin(77.*(q.x-mid)));
+        float r=sin(175.*q.y+12.*q.x-9.*t);
+        float motion=step(.0001,t);
+        vec2 offset=vec2(.0018*a,.0032*(.7*a+.3*b));
+        offset=mix(offset,vec2(.001,.0018)*r,river);
+        vec4 pigment=texture2D(map,p+wet*motion*offset);
+        pigment.rgb*=1.+wet*motion*.045*mix(.7*a+.3*b,r,river);
+        diffuseColor*=pigment;
+      `);
+    };
+  }
+  function updateHolyCrossWater(){
+    if(id===29) waterTime.value=waterMotion.matches?0:(performance.now()-waterEpoch)*.001;
+  }
   const details=[],indices=[];
   // Facade relief is batched so windows and cornices cost a single draw call.
   function panel(points) {
@@ -132,6 +168,7 @@ export function makeLandscape(art,height,id) {
   }
   function add(name,geometry,color,shade=1) {
     const painted=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
+    animateHolyCross(painted);
     painted.color.setScalar(shade);
     const clay=new THREE.MeshStandardMaterial({color,flatShading:true,roughness:1,side:THREE.DoubleSide,toneMapped:false});
     const pos=geometry.attributes.position;
@@ -142,6 +179,7 @@ export function makeLandscape(art,height,id) {
     }
     geometry.morphAttributes.position=[flat];
     const mesh=new THREE.Mesh(geometry,painted);
+    if(id===29) mesh.onBeforeRender=updateHolyCrossWater;
     mesh.name=name;
     mesh.userData={painted,clay};
     scene.add(mesh);
@@ -395,6 +433,8 @@ export function makeLandscape(art,height,id) {
   }
   const original=new THREE.Mesh(new THREE.PlaneGeometry(10*ratio,10),
     new THREE.MeshBasicMaterial({map:texture,toneMapped:false,transparent:true,depthTest:false}));
+  animateHolyCross(original.material);
+  if(id===29) original.onBeforeRender=updateHolyCrossWater;
   original.position.z=-5;
   original.renderOrder=20;
   scene.add(original);

@@ -11,7 +11,7 @@ export const pigmentWeight=`
     vec2 edge=min(coord,1.-coord);
     float travel=length(cameraPosition-origin)/printRange;
     float parallax=1.-smoothstep(.0,1.,travel);
-    return parallax*step(0.,clip.w)*smoothstep(.0,.045+.24*travel,min(edge.x,edge.y))
+    return parallax*step(0.,clip.w)*smoothstep(.0,.018+.085*travel,min(edge.x,edge.y))
       *smoothstep(.64,.999,facing)*smoothstep(.22,.89,scale)
       *(1.-smoothstep(1.2,2.6,scale));
   }

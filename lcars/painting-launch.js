@@ -83,7 +83,12 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     goal.y-=range*.16
     delta.subVectors(goal,point)
     const error=delta.length()
-    const onCourse=delta.normalize().dot(heading)
+    // Close to a waypoint, hold its tangent instead of chasing the
+    // shrinking position error through a U-turn.
+    delta.normalize()
+    const along=Math.max(0,delta.dot(look))
+    delta.lerp(look,1-THREE.MathUtils.smoothstep(error*along,0,range*.85)).normalize()
+    const onCourse=delta.dot(heading)
     const steering=manual||Math.abs(turn)+Math.abs(pitch)>.01
     const rudder=steering?turn:clamp(steer.crossVectors(heading,delta).y*2,-1,1)
     const elevator=steering?pitch:clamp((delta.y-heading.y)*2,-1,1)
@@ -95,7 +100,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     const limit=steering?1.05:.54
     heading.applyAxisAngle(side,clamp(angle+vector.y*dt*1.15,-limit,limit)-angle).normalize()
     bank=lerp(bank,-vector.x*.42,1-Math.exp(-5*dt))
-    const cruise=steering?reach*.85:clamp(error*1.9,0,reach*2.5)*clamp(.5+.5*onCourse,.1,1)
+    const cruise=steering?reach*.85:clamp(error*along*1.25,0,reach*2.5)*clamp(.5+.5*onCourse,.1,1)
     velocity+=((throttle*cruise)-velocity)*(1-Math.exp(-dt*(throttle?2.3:6)))
     delta.copy(point)
     point.addScaledVector(heading,velocity*dt)
@@ -125,7 +130,9 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
       cabin.position.copy(camera.position).sub(eyePoint.multiplyScalar(cabin.scale.x).applyQuaternion(cabin.quaternion))
     }else{
       const distance=range/Math.min(1,camera.aspect)
-      eye.copy(point).addScaledVector(heading,-distance).addScaledVector(up,distance*.32)
+      eye.copy(point).addScaledVector(heading,-distance)
+        .addScaledVector(up,distance*(scene.userData.chaseLift??.32))
+        .addScaledVector(side,distance*(scene.userData.chaseSide||0))
       if(constrain)constrain(eye,.12,point)
       camera.position.copy(eye)
       camera.lookAt(aim.copy(point).addScaledVector(heading,distance*.85).addScaledVector(up,distance*.05))
