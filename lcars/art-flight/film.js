@@ -21,6 +21,7 @@ export function installFilm(bar, pause, resume, running) {
   <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg"></video>
   <footer><span></span><a download>MIDI cue</a><a download>Movement</a><a href="./art-flight/art-cues.zip" download>All 32 cues</a></footer>`;
   document.body.append(dialog);
+  const chapterSeconds = 16;
   const video = dialog.querySelector('video');
   const menu = dialog.querySelector('select');
   const [cue, movement] = dialog.querySelectorAll('a');
@@ -34,9 +35,9 @@ export function installFilm(bar, pause, resume, running) {
     cue.download = item.key+'.mid';
     movement.href = './planets/'+item.name+'.mid';
   }
-  menu.onchange = () => { video.currentTime = menu.selectedIndex * 8; show(menu.selectedIndex); };
+  menu.onchange = () => { video.currentTime = menu.selectedIndex * chapterSeconds; show(menu.selectedIndex); };
   video.ontimeupdate = () => {
-    if(items) show(Math.min(items.length-1, Math.floor(video.currentTime/8)));
+    if(items) show(Math.min(items.length-1, Math.floor(video.currentTime/chapterSeconds)));
   };
   dialog.querySelector('button').onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -49,7 +50,7 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=oblique16';
     if(items) return;
     try {
       items = await fetch('./art-flight/items.json').then(r=>r.json());
