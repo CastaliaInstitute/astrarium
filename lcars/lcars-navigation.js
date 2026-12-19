@@ -81,6 +81,55 @@ function controlInDirection(current,controls,key){
   }
   return next
 }
+// Android TV WebView sends D-pad arrows without a physical keyboard code.
+// Keep those keys on the visible HUD. Hardware keyboard arrows still steer.
+if(window.NautilusGL)window.addEventListener('keydown',event=>{
+  if(event.code || !isProjector())return
+  const key=arrowFrom(event)
+  if(!key || document.querySelector('.ship-display[open],#pilotBar.expanded'))return
+  const world=document.getElementById('world')
+  if(world.classList.contains('cockpitDials'))return
+  const current=document.activeElement
+  const initial=current===document.body || current===document.getElementById('view')
+  const dial=current.closest('#world>.astrolabeMirror')
+  const row=current.closest('#heritageControls,#sceneDock')
+  if(!initial && !dial && !row)return
+  const station=name=>world.querySelector(':scope > .astrolabeMirror[data-station="'+name+'"]')
+  const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+  const right=key==='ArrowRight'
+  const down=key==='ArrowDown'
+  const buttons=id=>Array.from(world.querySelectorAll('#'+id+' button')).filter(isVisible)
+  let next
+  if(initial){
+    next=down?(buttons('heritageControls')[0] || buttons('sceneDock')[0]):station(right?'navigation':'flight')
+  }else if(dial){
+    const name=dial.dataset.station
+    const top=name==='flight'||name==='navigation'
+    const port=name==='flight'||name==='warp'
+    if(horizontal)next=station(top?(right?'navigation':'flight'):(right?'science':'warp'))
+    else if(!down)next=station(port?'flight':'navigation')
+    else if(top)next=station(port?'warp':'science')
+    else{
+      const dock=buttons('sceneDock')
+      next=dock[port?0:dock.length-1]
+    }
+  }else{
+    const tour=row.id==='heritageControls'
+    const peers=buttons(row.id)
+    const index=peers.indexOf(current)
+    if(index<0)return
+    if(horizontal)next=peers[index+(right?1:-1)] || station(right?'science':'warp')
+    else if(down && tour)next=controlInDirection(current,buttons('sceneDock'),key)
+    else if(!down){
+      if(!tour)next=controlInDirection(current,buttons('heritageControls'),key)
+      if(!next)next=station(index<peers.length/2?'flight':'navigation')
+    }
+  }
+  if(!isVisible(next))return
+  event.preventDefault()
+  if(next!==current)next.focus({preventScroll:true})
+},true)
+
 const settings=make('lcarsFlightSettings','details')
 const settingsHeading=make('','summary')
 settingsHeading.textContent='Flight settings'
