@@ -318,7 +318,11 @@ public final class ProjectorActivity extends Activity {
                 catch(IOException absent){return null;}
             }
             switch(key){
+                case "landscapes/terrain/9.i16?null":
+                    try{return new WebResourceResponse("application/octet-stream",null,context.getAssets().open("pwa/"+asset));}
+                    catch(IOException missing){return null;}
                 case "sky/planets/earth-blue-marble.jpg?null":
+                case "landscapes/images/9.jpg?null":
                 case "lunar/half-moon.jpg?null":
                     try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
@@ -352,6 +356,10 @@ public final class ProjectorActivity extends Activity {
                 case "painted-terrain.js?v=falls8":
                 case "painted-terrain.js?v=bridge7":
                 case "saucer-terrain.js?v=439":
+                case "niagara-flow.js?v=9":
+                case "niagara.js?v=9":
+                case "painting-launch.js?v=water9":
+                case "painting-flight.js?v=water9":
                 case "painting-flight.js?v=falls8":
                 case "painting-flight.js?v=bridge7":
                 case "painting-flight.js?v=dream1":
@@ -383,7 +391,7 @@ public final class ProjectorActivity extends Activity {
                 } catch (IOException ignored) { return null; }
             }
             // Never pin a future hosted entry point to this build's camera code.
-            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v"))) return null;
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v")) && !"water9".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
                 try {
                     String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;
