@@ -529,7 +529,7 @@ export function createVillage(art,id,study,panorama) {
         ${id===3?`
         // A distant floor fragment and the sky above it must sample the
         // same ray. Keep the waterfront at its traced depth across gaps.
-        float farBank=smoothstep(12.,17.,-originalRay.z);
+        float farBank=smoothstep(11.,14.,-originalRay.z);
         if(ray.z<-.001){
           vec3 bankPoint=cameraPosition+ray*((-12.5-cameraPosition.z)/ray.z);
           registration=mix(originalRay,bankPoint,farBank);
@@ -547,6 +547,12 @@ export function createVillage(art,id,study,panorama) {
         // Match the complete source at the lens, including its outer pixels.
         float travel=length(cameraPosition-paintEye);
         float valid=step(0.,initial.w)*step(0.,edge);
+        // Keep distant roofs and the sky opaque at the same depth.
+        // Otherwise procedural trees show through the clouds on approach.
+        float front=smoothstep(.03,.26,-normalize(ray).z);
+        float coverage=valid*smoothstep(0.,.025,edge)*front;
+        float facing=dot(normalize(ray),normalize(registration-paintEye));
+        blend=coverage*smoothstep(.38,.87,facing)*(1.-smoothstep(8.,12.,travel));
         blend=mix(valid,blend,smoothstep(.01,1.8,travel));
         if(isSky||distanceFade>0.){
           vec2 clouds=vec2(.5+.45*sin(atan(ray.x,-ray.z)),.54+.43*max(0.,normalize(ray).y));
@@ -575,7 +581,7 @@ export function createVillage(art,id,study,panorama) {
     if(id===3){
       // Cross the Kolk, stopping short of the quay and its towers.
       const u=smoothstep(t,0,1);
-      camera.position.set(focus.x*.6*u,eye+.22*u,-baseDepth*.52*u);
+      camera.position.set(focus.x*.6*u,eye+.10*u,-baseDepth*.40*u);
       camera.lookAt(camera.position.x+focus.x*.18*u,camera.position.y,camera.position.z-6);
       camera.far=240;
       return;
