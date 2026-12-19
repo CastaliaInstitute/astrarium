@@ -29,9 +29,20 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   document.head.append(style);world.append(controls)
   const control=k=>controls.querySelector('[data-act="'+k+'"]')
   let rate=1,muted=false
+  let nextBatch=0,lastView='',opening=false
+  const frames=new Float32Array(8*56)
+  const bytes=new Uint8Array(frames.buffer)
   function updatePlay(){
+    nextBatch=0;prior=null
     control('play').textContent=playing?'Pause':'Play'
-    if(!playing||!loaded||held){audio?.pause();return}
+    if(!playing||!loaded||held){
+      audio?.pause()
+      if((loaded||opening) && !pass && gl?.planetSequence){
+        const pose=flight(index,flightTime(performance.now()),camera.aspect,lens,yaw,pitch)
+        gl.planetFrame([...pose.packet,lens==='follow'?1:0].join(','))
+      }
+      return
+    }
     const seq=epoch
     audio.playbackRate=rate
     audio.play().catch(e=>{
@@ -80,6 +91,9 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     }
     // The AAC render has a release tail after the final bar. Stretch
     // only the last part of the outbound leg, keeping all bar cues fixed.
+    return releaseTime(time)
+  }
+  function releaseTime(time){
     const bars=suite[index].bars,end=bars[bars.length-1]
     const start=end-8
     return time>start && Number.isFinite(audio.duration) && audio.duration>end
@@ -136,7 +150,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   }
   function stop(){
     if(!active)return
-    epoch++;active=playing=loaded=false;drag=null
+    epoch++;active=playing=loaded=opening=false;drag=null
     releaseAudio();pass?.dispose();pass=null
     if(gl?.planetFrame){gl.planetFrame('');showNative('')}
     world.classList.remove('planetTour');delete world.planetFlight
@@ -144,7 +158,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   }
   function error(e){
     console.error('Planet tour',e)
-    playing=false;loaded=false;control('play').textContent='Retry'
+    playing=false;loaded=opening=false;control('play').textContent='Retry'
     $('sceneDescription').textContent='Unable to load '+order[index+1]+'. Press Retry.'
   }
   // Start the native shader and chart upload alongside audio transfer.
@@ -157,11 +171,16 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     while(seq===epoch && performance.now()<deadline && !gl.planetReady(n+1)){
       await new Promise(resolve=>setTimeout(resolve,32))
     }
+    if(seq===epoch && gl.planetSequence && gl.planetReady(n+1)){
+      opening=true
+      coast={at:performance.now(),lead:0}
+      nextBatch=0
+    }
   }
   async function movement(n,seq){
     if(seq!==epoch)return
     if(n===7){playing=false;control('play').textContent='Replay';$('sceneState').textContent='Suite complete';return}
-    index=n;loaded=false;lastHud=0;prior=null
+    index=n;loaded=opening=false;lastHud=0;prior=null;coast=null
     const id=order[n+1]
     delete world.planetFlight
     for(const key of charts.keys())if(key!==id)dropChart(key)
@@ -181,7 +200,8 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(previousBlob)URL.revokeObjectURL(previousBlob)
     a.onended=()=>movement(n+1,seq).catch(e=>{if(seq===epoch)error(e)})
     a.onerror=()=>{if(seq===epoch&&a===audio)error(new Error('Audio decode'))}
-    coast=n>0?{at:performance.now(),lead:0}:null
+    if(n>0)coast={at:performance.now(),lead:0}
+    opening=false
     loaded=true;updatePlay()
   }
   control('play').onclick=()=>{
@@ -212,9 +232,12 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     }catch(e){if(epoch===seq)error(e)}
   }
   function step(now){
-    if(!loaded)return
+    if(!loaded&&!opening)return
     const wait=document.hidden||!!document.querySelector('.ship-display[open]')
     if(wait!==held){held=wait;controls.hidden=held;updatePlay()}
+    const viewKey=lens+'-'+yaw+'-'+pitch+'-'+camera.aspect
+    const batch=!pass && gl?.planetSequence && playing && !held
+    if(batch && viewKey===lastView && now<nextBatch)return
     const seconds=flightTime(now)
     if(!held && seconds>5 && audio.duration-seconds<45)preloadNext()
     if(held||prior===seconds+'-'+lens+'-'+yaw+'-'+pitch)return
@@ -223,7 +246,21 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(pass){
       pass.draw(state.packet,0);recordFrame()
     }else{
-      const status=gl.planetFrame([...state.packet,lens==='follow'?1:0].join(','))
+      let status
+      if(batch){
+        const current=audio.currentTime
+        const slope=coast && current>0 ? 1-coast.lead/4 : 1
+        for(let j=0;j<8;j++){
+          const dt=j*rate/30
+          const t=coast ? seconds+slope*dt : releaseTime(current+dt)
+          const pose=j===0?state:flight(index,t,camera.aspect,lens,yaw,pitch)
+          frames.set(pose.packet,j*56)
+          frames[j*56+55]=lens==='follow'?1:0
+        }
+        status=gl.planetSequence(btoa(String.fromCharCode(...bytes)))
+        nextBatch=now+115
+        lastView=viewKey
+      }else status=gl.planetFrame([...state.packet,lens==='follow'?1:0].join(','))
       if(status==='fallback'){
         gl.planetFrame('')
         loaded=false

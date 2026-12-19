@@ -90,13 +90,23 @@ final class RealitySurface extends GLSurfaceView {
     }
     private final OrbitPass.Catalog skyData=new OrbitPass.Catalog();
     private volatile OrbitPass.Frame orbitFrame;
-    private volatile float[] planetPose;
+    private volatile PlanetFrames planetPose;
     private volatile boolean planetFailed;
     private volatile int drawnPlanet;
     private volatile boolean orbitFailed;
     final class Bridge {
         @JavascriptInterface public boolean planetReady(int body){
             return planetFailed || (ready && drawnPlanet==body && "planets".equals(drawnRoute));
+        }
+        @JavascriptInterface public String planetSequence(String encoded){
+            if(encoded==null || encoded.length()>2400 || planetFailed || !nativeSupported())return "fallback";
+            try{
+                byte[] raw=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
+                float[] frames=new float[PlanetFrames.WIDTH*PlanetFrames.COUNT];
+                if(raw.length!=frames.length*4)return "fallback";
+                ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(frames);
+                return submitPlanet(new PlanetFrames(frames,System.nanoTime()));
+            }catch(IllegalArgumentException bad){return "fallback";}
         }
         @JavascriptInterface public String planetFrame(String csv){
             if(csv==null || csv.length()>2048 || !nativeSupported())return "fallback";
@@ -116,7 +126,10 @@ final class RealitySurface extends GLSurfaceView {
                     if(!Float.isFinite(next[i]))return "fallback";
                 }
             }catch(NumberFormatException bad){return "fallback";}
-            if(next[53]<1||next[53]>7||next[54]<0||next[54]>2)return "fallback";
+            try{return submitPlanet(new PlanetFrames(next,System.nanoTime()));}
+            catch(IllegalArgumentException bad){return "fallback";}
+        }
+        private String submitPlanet(PlanetFrames next){
             if(planetPose==null){
                 endFlyover();orbitFrame=null;packet=null;ready=false;drawnRoute="";revealControls();
                 setRenderMode(RENDERMODE_WHEN_DIRTY);
@@ -1379,7 +1392,8 @@ final class RealitySurface extends GLSurfaceView {
             }
         }
         private PlanetPass planetPass;
-        private void renderPlanet(float[] pose){
+        private final float[] planetSample=new float[PlanetFrames.WIDTH];
+        private void renderPlanet(){
             try{
                 if(planetPass==null){
                     planetPass=new PlanetPass(getContext().getAssets());
@@ -1387,12 +1401,17 @@ final class RealitySurface extends GLSurfaceView {
                     if(shipVao==0)loadShip();
                 }
                 long now=pace();
+                PlanetFrames active=planetPose;
+                if(active==null)return;
+                float[] pose=planetSample;
+                boolean more=active.sample(now,pose);
                 planetPass.draw(pose);
                 if(pose[55]>0)(flyover!=null?flyover:stagedFlyover).drawPlanetShip(width,height,shipVao,shipCount,shipIndexType);
                 glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
                 presentGuidedFrame(now);
                 drawnPlanet=(int)pose[53];
                 recordFrame(now,pose[52],pose[53],pose[54]);drawnRoute="planets";
+                if(more && active==planetPose)requestRender();
             }catch(IOException|RuntimeException e){
                 Log.w("RealityGL","Planet pass failed",e);planetFailed=true;planetPose=null;
             }
@@ -1419,8 +1438,7 @@ final class RealitySurface extends GLSurfaceView {
         @Override public void onDrawFrame(GL10 gl){
 
             if(sampleFence!=0)collectRelief();
-            float[] planet=planetPose;
-            if(planet!=null && width>0 && height>0){renderPlanet(planet);return;}
+            if(planetPose!=null && width>0 && height>0){renderPlanet();return;}
             if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
             if(width==0 || height==0)return;
