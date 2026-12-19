@@ -43,7 +43,8 @@ tasks.register('bundleProjectorPwa', Sync) {
     }
     from(rootProject.file('../parent-pwa/nautilus-atlas.js')) {
         into 'pwa'
-        filter { line -> line.replace('markers(globe,sites,0x61ffca,2)', 'markers(globe,sites,0x61ffca,2).visible=false')
+        filter { line -> line.replace('./dinosaurs/collections.json', './dinosaurs/collections.json?navigation=1')
+                             .replace('markers(globe,sites,0x61ffca,2)', '/* Fossils are search-only on the projector. */')
                              .replace('Fossils in mint · Simulated satellite orbits','Simulated satellite orbits') }
     }
     into layout.buildDirectory.dir('offlineAssets')
@@ -87,6 +88,16 @@ tasks.named('preBuild').configure { dependsOn 'stageDisplayCheck' }
 
 // Generate directly from the same path and camera the PWA uses.
 def cameraAssets=layout.buildDirectory.dir('cameraAssets')
+tasks.register('packFossilDestinations', Exec) {
+    workingDir rootProject.file('..')
+    inputs.files(rootProject.files('../scripts/pack_fossils.mjs','../parent-pwa/dinosaurs/collections.json'))
+    def index=cameraAssets.get().file('pwa/dinosaurs/navigation.json').asFile
+    outputs.file(index)
+    doFirst { index.parentFile.mkdirs() }
+    commandLine 'node','scripts/pack_fossils.mjs',index.absolutePath
+}
+tasks.named('preBuild').configure { dependsOn 'packFossilDestinations' }
+
 tasks.register('sampleRealityFlight', Exec) {
     workingDir rootProject.file('..')
     inputs.files(rootProject.files('../scripts/pack_flight.mjs','../parent-pwa/xibalba/grounds.js',

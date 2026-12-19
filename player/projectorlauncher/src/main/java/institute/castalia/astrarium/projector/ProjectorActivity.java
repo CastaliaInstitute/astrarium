@@ -325,6 +325,9 @@ public final class ProjectorActivity extends Activity {
                 catch(IOException absent){return null;}
             }
             switch(key){
+                case "dinosaurs/collections.json?navigation=1":
+                    try{return new WebResourceResponse("application/json","UTF-8",context.getAssets().open("pwa/dinosaurs/navigation.json"));}
+                    catch(IOException missing){return null;}
                 case "landscapes/terrain/oxbow.i16?null":
                 case "landscapes/terrain/9.i16?null":
                     try{return new WebResourceResponse("application/octet-stream",null,context.getAssets().open("pwa/"+asset));}
