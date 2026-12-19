@@ -13,7 +13,7 @@ final class PlanetPass {
     private static final String[] MAPS={"earth","mars","venus","mercury","jupiter-cassini","saturn","uranus","neptune"};
     private final AssetManager assets;
     private final int program;
-    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[3];
+    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[4];
     private int body=-1,area=-1;
     private final int clip,axes,rays,eye,light,radius,angle,air,bounds,heights,clock,planet,pass;
     private String read(String path)throws IOException{
@@ -50,7 +50,7 @@ final class PlanetPass {
         }
         mesh(2,ring);
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
-        glGenTextures(3,textures,0);
+        glGenTextures(4,textures,0);
         // A single repeatable luminance tile avoids hashing every sky pixel.
         glUniform1i(loc("stars"),2);
         glActiveTexture(GL_TEXTURE2);
@@ -77,52 +77,106 @@ final class PlanetPass {
         glBufferData(GL_ARRAY_BUFFER,vertices.length*4,data,GL_STATIC_DRAW);
         glVertexAttribPointer(0,3,GL_FLOAT,false,0,0);glEnableVertexAttribArray(0);
     }
-    private void map(int slot,String path)throws IOException{
-        glActiveTexture(GL_TEXTURE0+slot);glBindTexture(GL_TEXTURE_2D,textures[slot]);
+    private Bitmap decode(String path)throws IOException{
         try(InputStream stream=assets.open("pwa/"+path)){
             Bitmap bitmap=BitmapFactory.decodeStream(stream);
             if(bitmap==null)throw new IOException(path);
-            if(slot==1){
-                // Pack elevation and hillshade into the two GPU channels.
-                int w=bitmap.getWidth(),h=bitmap.getHeight();
-                ByteBuffer samples=ByteBuffer.allocateDirect(w*h*2);
-                int[] row=new int[w];
-                for(int y=0;y<h;y++){
-                    bitmap.getPixels(row,0,w,0,y,w,1);
-                    for(int pixel:row)samples.put((byte)(pixel >> 16)).put((byte)(pixel >> 8));
-                }
-                samples.flip();glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,w,h,0,GL_RG,GL_UNSIGNED_BYTE,samples);
-            }else GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0);
-            bitmap.recycle();
+            return bitmap;
         }
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,slot==1?GL_CLAMP_TO_EDGE:GL_REPEAT);
+    }
+    private void chart(String path)throws IOException{
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,textures[0]);
+        Bitmap bitmap=decode(path);
+        try{GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0);}finally{bitmap.recycle();}
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,slot==0?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
-        if(slot==0)glGenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+
+    private static final class Relief {
+        final int w,h;
+        final ByteBuffer rg;
+        int row;
+        Relief(Bitmap b)throws IOException{
+            w=b.getWidth();h=b.getHeight();
+            rg=ByteBuffer.allocateDirect(w*h*2);
+            int[] line=new int[w];
+            for(int y=0;y<h;y++){
+                if(Thread.interrupted())throw new InterruptedIOException();
+                b.getPixels(line,0,w,0,y,w,1);
+                for(int pixel:line)rg.put((byte)(pixel>>16)).put((byte)(pixel>>8));
+            }
+            rg.flip();
+        }
+    }
+    private java.util.concurrent.FutureTask<Relief> pending;
+    private int staged;
+    private void prepare(int zone){
+        staged=zone;
+        pending=new java.util.concurrent.FutureTask<>(()->{
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            Bitmap b=decode("planets/"+(zone==1?"canyon":"olympus")+".png");
+            try{return new Relief(b);}finally{b.recycle();}
+        });
+        new Thread(pending,"Mars DEM").start();
+    }
+    // Keep sampling the current region until the camera crosses Tharsis.
+    // Upload the next one into a separate texture before it is needed.
+    private void terrain(int zone,float seconds)throws IOException{
+        glActiveTexture(GL_TEXTURE1);
+        if(area<0){
+            glBindTexture(GL_TEXTURE_2D,textures[1]);
+            glTexImage2D(GL_TEXTURE_2D,0,GL_R8,1,1,0,GL_RED,GL_UNSIGNED_BYTE,null);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+            area=0;
+        }
+        if(body==1 && pending==null && area<2 && (area==0 || seconds>110))prepare(area+1);
+        if(pending!=null && (pending.isDone() || zone==staged)){
+            Relief data;
+            try{data=pending.get();}
+            catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
+            catch(java.util.concurrent.ExecutionException e){throw new IOException(e.getCause());}
+            if(data.row<data.h){
+                glBindTexture(GL_TEXTURE_2D,textures[3]);
+                if(data.row==0){
+                    glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,data.w,data.h,0,GL_RG,GL_UNSIGNED_BYTE,null);
+                    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+                    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+                    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+                }
+                int rows=Math.min(zone==staged?data.h:64,data.h-data.row);
+                data.rg.position(data.row*data.w*2);
+                glTexSubImage2D(GL_TEXTURE_2D,0,0,data.row,data.w,rows,GL_RG,GL_UNSIGNED_BYTE,data.rg);
+                data.row+=rows;
+                if(data.row==data.h)android.util.Log.i("RealityGL","DEM ready "+staged+" at "+seconds);
+            }
+            if(zone==staged){
+                int old=textures[1];textures[1]=textures[3];textures[3]=old;
+                area=zone;pending=null;
+                glBindTexture(GL_TEXTURE_2D,old);
+                glTexImage2D(GL_TEXTURE_2D,0,GL_R8,1,1,0,GL_RED,GL_UNSIGNED_BYTE,null);
+            }
+        }
+        glBindTexture(GL_TEXTURE_2D,textures[1]);
     }
     void draw(float[] a)throws IOException{
         int target=(int)a[53],zone=(int)a[54];
         if(body!=target){
-            map(0,"sky/planets/"+MAPS[target]+(target==4?".webp":".jpg"));
+            chart("sky/planets/"+MAPS[target]+(target==4?".webp":".jpg"));
             body=target;
             android.util.Log.i("RealityGL","Planet "+MAPS[target]);
         }
-        if(area!=zone){
-            if(zone!=0)map(1,"planets/"+(zone==1?"canyon":"olympus")+".png");
-            else{
-                glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,textures[1]);
-                glTexImage2D(GL_TEXTURE_2D,0,GL_R8,1,1,0,GL_RED,GL_UNSIGNED_BYTE,null);
-                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-            }
-            area=zone;
-        }
+        // The first 12 seconds are beyond the visible relief range, even at 2x.
+        terrain(zone==1 && a[52]<12 ? 0 : zone,a[52]);
         glActiveTexture(GL_TEXTURE0);glUseProgram(program);
         glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glDepthMask(true);glClear(GL_DEPTH_BUFFER_BIT);
         glUniformMatrix4fv(clip,1,false,a,0);
         glUniformMatrix3fv(axes,1,false,a,16);glUniformMatrix3fv(rays,1,false,a,25);
         glUniform3fv(eye,1,a,34);glUniform3fv(light,1,a,37);
         glUniform1f(radius,a[40]);glUniform1f(angle,a[41]);glUniform4fv(air,1,a,42);
-        glUniform4fv(bounds,1,a,46);glUniform2fv(heights,1,a,50);
+        glUniform4fv(bounds,1,a,46);
+        if(area==zone)glUniform2fv(heights,1,a,50);
+        else glUniform2f(heights,0,0);
         glUniform1f(clock,a[52]);glUniform1i(planet,body);
         glDepthMask(true);glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);paint(1);
         glDepthMask(false);paint(0);glDepthMask(true);
@@ -136,7 +190,8 @@ final class PlanetPass {
         glDrawArrays(GL_TRIANGLE_STRIP,0,counts[part]);
     }
     void dispose(){
-        glDeleteProgram(program);glDeleteTextures(3,textures,0);
+        if(pending!=null)pending.cancel(true);
+        glDeleteProgram(program);glDeleteTextures(4,textures,0);
         glDeleteBuffers(3,buffers,0);glDeleteVertexArrays(3,vao,0);
     }
 }
