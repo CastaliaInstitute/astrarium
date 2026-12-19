@@ -102,7 +102,8 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   function prepareDial(i){
     const id=order[i+1]
     if(charts.has(id))return
-    const source=url('../sky/planets/'+(id==='jupiter'?'jupiter-cassini.webp':id+'.jpg'))
+    // The full Cassini texture belongs to the 3D scene. A full WebP decode blocks Chrome 83.
+    const source=url('../sky/planets/'+id+'.jpg')
     const entry={source,map:null}
     charts.set(id,entry)
     const image=new Image()
