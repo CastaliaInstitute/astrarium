@@ -130,7 +130,7 @@ final class PlanetPass {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
             area=0;
         }
-        if(body==1 && pending==null && area<2 && (area==0 || seconds>110))prepare(area+1);
+        if(body==1 && pending==null && area<2 && (area==0 ? seconds>3 : seconds>110))prepare(area+1);
         if(pending!=null && (pending.isDone() || zone==staged)){
             Relief data;
             try{data=pending.get();}

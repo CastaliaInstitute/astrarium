@@ -92,12 +92,16 @@ final class RealitySurface extends GLSurfaceView {
     private volatile OrbitPass.Frame orbitFrame;
     private volatile float[] planetPose;
     private volatile boolean planetFailed;
+    private volatile int drawnPlanet;
     private volatile boolean orbitFailed;
     final class Bridge {
+        @JavascriptInterface public boolean planetReady(int body){
+            return planetFailed || (ready && drawnPlanet==body && "planets".equals(drawnRoute));
+        }
         @JavascriptInterface public String planetFrame(String csv){
             if(csv==null || csv.length()>2048 || !nativeSupported())return "fallback";
             if(csv.isEmpty()){
-                planetPose=null;ready=false;drawnRoute="";
+                planetPose=null;drawnPlanet=0;ready=false;drawnRoute="";
                 setRenderMode(RENDERMODE_WHEN_DIRTY);
                 queueEvent(()->{if(layer.planetPass!=null){layer.planetPass.dispose();layer.planetPass=null;}});
                 return "";
@@ -1367,6 +1371,13 @@ final class RealitySurface extends GLSurfaceView {
             }
             recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
         }
+        private void presentGuidedFrame(long now){
+            if(presentTimed && now>=interactUntil && due>System.nanoTime()){
+                presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
+                    android.opengl.EGL14.eglGetCurrentDisplay(),
+                    android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
+            }
+        }
         private PlanetPass planetPass;
         private void renderPlanet(float[] pose){
             try{
@@ -1379,6 +1390,8 @@ final class RealitySurface extends GLSurfaceView {
                 planetPass.draw(pose);
                 if(pose[55]>0)(flyover!=null?flyover:stagedFlyover).drawPlanetShip(width,height,shipVao,shipCount,shipIndexType);
                 glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
+                presentGuidedFrame(now);
+                drawnPlanet=(int)pose[53];
                 recordFrame(now,pose[52],pose[53],pose[54]);drawnRoute="planets";
             }catch(IOException|RuntimeException e){
                 Log.w("RealityGL","Planet pass failed",e);planetFailed=true;planetPose=null;
@@ -1396,11 +1409,7 @@ final class RealitySurface extends GLSurfaceView {
                 long now=pace();
                 float time=frame.seconds()+(now-frame.stamp())*2.5e-8f;
                 orbitPass.draw(frame,time);
-                if(presentTimed && now>=interactUntil && due>System.nanoTime()){
-                    presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
-                        android.opengl.EGL14.eglGetCurrentDisplay(),
-                        android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
-                }
+                presentGuidedFrame(now);
                 recordFrame(now,time,frame.matrices()[0],frame.matrices()[1]);
                 drawnRoute="orbit";
             }catch(IOException|RuntimeException e){
