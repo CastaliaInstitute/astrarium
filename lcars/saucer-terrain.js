@@ -3,7 +3,20 @@ import * as THREE from './vendor/three.module.js';
 import './vendor/geotiff.js';
 
 export const defaultSite = { latitude: 40.3356, longitude: -105.585 };
+// Model axes are east and south in metres. Preserve the DEM origin.
+const barn = roofs[2];
 export const monumentDriveway = {
+  parking(lat, lon, metresPerDegree) {
+    const east = metresPerDegree * Math.cos(this.latitude * Math.PI / 180);
+    if (Math.hypot((lat-this.latitude)*metresPerDegree,(lon-this.longitude)*east)>3) return null;
+    return {latitude:this.latitude-barn.z/metresPerDegree, longitude:this.longitude+barn.x/east};
+  },
+  support(x,z,ground) {
+    const dx=x-barn.x, dz=z-barn.z, c=Math.cos(barn.angle), s=Math.sin(barn.angle);
+    if(Math.abs(c*dx-s*dz)>barn.w/2 || Math.abs(s*dx+c*dz)>barn.d/2)return ground(x,z);
+    // The vent is 1.83 m above the eaves with a 0.95 m tall cap.
+    return ground(barn.x,barn.z)+barn.h+1.83+.95/2;
+  },
   latitude: 39.124146, longitude: -104.880685, bearing: 37,
   terrain: { dem: './earth-landing/monument/dem.tif', aerial: './earth-landing/monument/aerial.jpg',
     cover: './earth-landing/monument/woodland.png', woodland: true,
