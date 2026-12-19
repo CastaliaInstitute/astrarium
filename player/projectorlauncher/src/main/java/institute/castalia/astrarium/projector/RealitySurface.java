@@ -1396,6 +1396,8 @@ final class RealitySurface extends GLSurfaceView {
         private void renderPlanet(){
             try{
                 if(planetPass==null){
+                    if(flyover!=null)flyover.releaseGlobe();
+                    if(stagedFlyover!=null)stagedFlyover.releaseGlobe();
                     planetPass=new PlanetPass(getContext().getAssets());
                     if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
                     if(shipVao==0)loadShip();
@@ -1419,9 +1421,9 @@ final class RealitySurface extends GLSurfaceView {
         private OrbitPass orbitPass;
         private void renderOrbit(OrbitPass.Frame frame){
             try{
+                if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
+                (flyover!=null?flyover:stagedFlyover).prepareGlobe(getContext().getAssets());
                 if(orbitPass==null){
-                    if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
-                    (flyover!=null?flyover:stagedFlyover).prepareGlobe(getContext().getAssets());
                     orbitPass=new OrbitPass(skyData);
                     Log.i("RealityGL","Earth orbit ready");
                 }

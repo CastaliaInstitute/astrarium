@@ -319,6 +319,13 @@ final class Flyover {
             id=key;
         }
     }
+    // Unit 14 holds the Earth chart used by both orbit and UNESCO transfers.
+    // Delete all mip levels during the long off-world tour.
+    void releaseGlobe(){
+        if(globe==0)return;
+        glDeleteTextures(1,new int[]{globe},0);
+        globe=0;
+    }
     void prepareGlobe(AssetManager assets)throws IOException{
         if(globe==0)try(InputStream in=assets.open("pwa/sky/planets/earth-blue-marble.jpg")){
             long begin=System.nanoTime();
@@ -329,7 +336,10 @@ final class Flyover {
     }
     private Terrain active;
     void load(AssetManager assets,String id,HeritageTour tour)throws IOException{
-        if(id.equals(region))return;
+        if(id.equals(region)){
+            if(heritage)prepareGlobe(assets);
+            return;
+        }
         heritage=id.startsWith("unesco-");
         if(heritage)prepareGlobe(assets);
         if(structure!=null){structure.release();structure=null;}
