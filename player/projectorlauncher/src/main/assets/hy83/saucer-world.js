@@ -5080,7 +5080,7 @@ async function start() {
     `;
     document.head.append(style);
   }
-  let orbitStamp=0,parkedSurvey=null;
+  let orbitStamp=0,parkedSurvey=null,lastCurve=null;
   document.addEventListener("visibilitychange",()=>{
     orbitStamp=0;parkedSurvey=null;
     if(flyover?.heritage)heritageStart=last=performance.now();
@@ -5098,7 +5098,7 @@ async function start() {
     if(heldDrawer){heritageStart=now;dt=0}
     if(hold)nextDisplay=0;
     heldDrawer=hold;
-    if(flyover.heritage&&advanceHeritage(now)){orbitStamp=0;return}
+    if(flyover.heritage&&advanceHeritage(now)){orbitStamp=0;lastCurve=null;return}
     const paused=transit.active || (flyover.heritage && (heritagePause||hold));
     // Integrate the same elapsed interval as the native camera only during
     // an unsteered survey orbit. Never catch up through a drawer or pause.
@@ -5121,8 +5121,18 @@ async function start() {
         remaining-=step;
       }
     }
-    const {x,z,heading}=nativePosition();
     const lens=realitySelected?2:cameraView==="cockpit"?1:0;
+    // Flyover.draw integrates the signed turn on each GL frame. Keep JS
+    // simulation live, but cross the synchronous bridge only at instrument
+    // updates or on a change to the curve, controls, site or camera.
+    if(guided && !wasSurveyHeld && glVisible && lastCurve?.site===flyover &&
+       now<nextDisplay && stamp-lastCurve.at<125 && lastCurve.lens===lens &&
+       lastCurve.yaw===cameraYaw && lastCurve.pitch===cameraPitch &&
+       lastCurve.zoom===cameraZoom && Math.abs(lastCurve.rate-turnRate)<.002 &&
+       Math.abs(lastCurve.speed-speed)<.01 && Math.abs(lastCurve.bank-bank)<.005 &&
+       Math.abs(lastCurve.y-altitude)<.03)return;
+    lastCurve=null;
+    const {x,z,heading}=nativePosition();
     // A paused survey needs the instrument poll, but not a synchronous
     // Android pose submission on every WebView tick. Camera changes and
     // leaving a drawer still reach the native renderer immediately.
@@ -5151,6 +5161,8 @@ async function start() {
       : glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,cameraYaw,cameraPitch,cameraZoom,lens);
     glSent=true;
     if(state){
+      if(guided)lastCurve={at:stamp,site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,
+        zoom:cameraZoom,rate:turnRate,speed,bank,y:altitude};
       if(parked)parkedSurvey={since,site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);

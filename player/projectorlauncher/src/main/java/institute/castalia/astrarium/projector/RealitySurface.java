@@ -56,6 +56,7 @@ final class RealitySurface extends GLSurfaceView {
     boolean nativeVisible(){return front;}
     String renderStats(){return stats;}
     private volatile long movingFrames, renderedFrames;
+    private volatile int curveSubmissions;
     long renderCount(){return renderedFrames;}
     private void refreshHeld(){
         Packet current=packet;
@@ -214,6 +215,7 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public String terrainCurve(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens,float turnRate){
             if(!Float.isFinite(turnRate))return "";
+            curveSubmissions++;
             return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,true,
                     Math.max(-.30f,Math.min(.30f,turnRate)));
         }
@@ -1659,6 +1661,7 @@ final class RealitySurface extends GLSurfaceView {
             due=(due==0 || late>=FRAME_NS)?now+FRAME_NS:Math.max(now+FRAME_NS/2,due+FRAME_NS);
             return now;
         }
+        private int previousSubmissions;
         private void recordFrame(long now,float ex,float ey,float ez){
             draws++;renderedFrames++;
             if(ex!=oldX||ey!=oldY||ez!=oldZ){changed++;movingFrames++;oldX=ex;oldY=ey;oldZ=ez;}
@@ -1667,7 +1670,9 @@ final class RealitySurface extends GLSurfaceView {
             if(now-report>=1_000_000_000L){
                 float fps=draws*1e9f/(now-report);
                 stats=String.format(Locale.US,"%d×%d · %.1f FPS",width,height,fps);
-                Log.i("RealityGL",stats+" draws="+draws+" changed="+changed);
+                int submitted=curveSubmissions;
+                Log.i("RealityGL",stats+" draws="+draws+" changed="+changed+" curves="+(submitted-previousSubmissions));
+                previousSubmissions=submitted;
                 report=now;draws=changed=0;
             }
         }
