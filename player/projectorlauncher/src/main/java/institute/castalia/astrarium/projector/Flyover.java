@@ -256,7 +256,8 @@ final class Flyover {
     // One pending terrain can be built on the approach worker. The GL
     // thread takes ownership once and returns the scratch arrays on upload.
     static final class Terrain {
-        final float[] vertices=new float[N*N*3], heights=new float[N*N];
+        final FloatBuffer mesh=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        final float[] row=new float[N*3], heights=new float[N*N];
         final byte[] elevations=new byte[N*N*2];
         String id;
         int span;
@@ -272,13 +273,19 @@ final class Flyover {
                 input.readFully(elevations);
             }
             float divisor=key.equals("isla-nublar")?32f:2f;
-            for(int j=0,k=0;j<N;j++)for(int i=0;i<N;i++,k++){
-                float h=((elevations[2*k]<<8)|(elevations[2*k+1]&255))/divisor;
-                heights[k]=h;
-                vertices[3*k]=span*(i/256f-.5f);
-                vertices[3*k+1]=h;
-                vertices[3*k+2]=span*(j/256f-.5f);
+            mesh.clear();
+            for(int j=0,k=0;j<N;j++){
+                float z=span*(j/256f-.5f);
+                for(int i=0;i<N;i++,k++){
+                    float h=((elevations[2*k]<<8)|(elevations[2*k+1]&255))/divisor;
+                    heights[k]=h;
+                    row[3*i]=span*(i/256f-.5f);
+                    row[3*i+1]=h;
+                    row[3*i+2]=z;
+                }
+                mesh.put(row);
             }
+            mesh.flip();
             try(InputStream in=assets.open(path+".jpg")){
                 fallback=BitmapFactory.decodeStream(in);
                 if(fallback==null)throw new IOException(path);
@@ -287,7 +294,6 @@ final class Flyover {
         }
     }
     private Terrain active;
-    private final FloatBuffer mesh=ByteBuffer.allocateDirect(N*N*12).order(ByteOrder.nativeOrder()).asFloatBuffer();
     void load(AssetManager assets,String id,HeritageTour tour)throws IOException{
         if(id.equals(region))return;
         heritage=id.startsWith("unesco-");
@@ -306,8 +312,7 @@ final class Flyover {
         }
         if(active!=null)tour.releaseTerrain(active);
         active=next;terrain=active.heights;span=active.span;
-        mesh.clear();mesh.put(active.vertices);mesh.flip();
-        glBindBuffer(GL_ARRAY_BUFFER,buffer);glBufferData(GL_ARRAY_BUFFER,N*N*12,mesh,GL_STATIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER,buffer);glBufferData(GL_ARRAY_BUFFER,N*N*12,active.mesh,GL_STATIC_DRAW);
         glActiveTexture(GL_TEXTURE15);glBindTexture(GL_TEXTURE_2D,texture);
         HeritageTour.Photo wide=tour.takePhoto(id);
         Bitmap image=wide==null?active.fallback:wide.bitmap();

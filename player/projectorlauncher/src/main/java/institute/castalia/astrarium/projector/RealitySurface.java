@@ -1193,10 +1193,15 @@ final class RealitySurface extends GLSurfaceView {
         }
         private boolean sampled,inTransit;
         private volatile Flyover flyover;
-        private void renderFlight(Flyover.Pose pose){
+        private void renderFlight(){
             long now=pace();
             final boolean cold=flyover==null;
+            // terrain() publishes the destination pose before clearing leg.
+            // Read the volatile fields in reverse order after pacing so an
+            // arrival during the wait cannot pair a stale origin with no leg.
             SurveyLeg path=leg;
+            Flyover.Pose pose=flight;
+            if(pose==null)return;
             if(path!=null){
                 SurveyLeg.Fix q=path.sample(now);
                 pose=new Flyover.Pose(q.key(),(float)q.x(),(float)q.altitude(),(float)q.z(),(float)q.heading(),0,
@@ -1260,8 +1265,7 @@ final class RealitySurface extends GLSurfaceView {
         @Override public void onDrawFrame(GL10 gl){
 
             if(sampleFence!=0)collectRelief();
-            Flyover.Pose routePose=flight;
-            if(routePose!=null && width>0 && height>0){renderFlight(routePose);return;}
+            if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
             if(batch==null || width==0 || height==0)return;
             if(!sceneLoaded)loadScene();

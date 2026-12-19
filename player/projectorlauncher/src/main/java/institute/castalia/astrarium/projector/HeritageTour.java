@@ -46,12 +46,23 @@ final class HeritageTour {
         item.clear();
         spare.compareAndSet(null,item);
     }
+    // A slow imagery request must not block local DEM preparation. The
+    // single worker owns its scratch terrain until publication.
+    private final ExecutorService terrainWorker=background("AtlasTerrain");
+    private volatile String terrainTarget="";
+    private void stageTerrain(String key){
+        if(key.equals(terrainTarget) || !has(key) || terrainWorker.isShutdown())return;
+        terrainTarget=key;
+        terrainWorker.execute(()->{
+            if(key.equals(terrainTarget))prepareTerrain(key);
+        });
+    }
     private void prepareTerrain(String key){
         Flyover.Terrain next=spare.getAndSet(null);
         if(next==null)next=new Flyover.Terrain();
         try{
             next.prepare(assets,key);
-            if(!key.equals(focus)){releaseTerrain(next);return;}
+            if(!key.equals(terrainTarget)){releaseTerrain(next);return;}
             Flyover.Terrain old=terrain.getAndSet(next);
             if(old!=null)releaseTerrain(old);
         }catch(IOException failed){
@@ -63,6 +74,7 @@ final class HeritageTour {
     private final java.util.concurrent.atomic.AtomicReference<Detail> detail=new java.util.concurrent.atomic.AtomicReference<>();
     private volatile String focus="",loadedDetail="";
     void stageNext(String current,String next){
+        stageTerrain(next);
         // Never cancel a close-up that is still loading for the visible site.
         if(current.equals(loadedDetail) && current.equals(focus))approach(next);
     }
@@ -76,10 +88,9 @@ final class HeritageTour {
     void approach(String key){
         JSONObject site=properties.get(key);
         if(site==null || key.equals(focus) || closeWorker.isShutdown())return;
+        stageTerrain(key);
         focus=key;
         closeWorker.execute(()->{
-            if(!key.equals(focus))return;
-            prepareTerrain(key);
             if(!key.equals(focus))return;
             if(site.has("modelHeight"))try{
                 SiteStructure model=SiteStructure.read(assets,key);
@@ -201,13 +212,13 @@ final class HeritageTour {
         return site==null?0:(float)site.optDouble("orbitRadius",65);
     }
     boolean has(String key){return properties.containsKey(key);}
-    void close(){requested=focus=mapKey="";network.shutdownNow();closeWorker.shutdownNow();}
+    void close(){requested=focus=mapKey=terrainTarget="";terrainWorker.shutdownNow();network.shutdownNow();closeWorker.shutdownNow();}
     Photo takePhoto(String key){
         Photo pic=pending.get();
         return pic!=null && key.equals(pic.id) && pending.compareAndSet(pic,null)?pic:null;
     }
     void request(String key){
-        if(key.isEmpty())focus="";
+        if(key.isEmpty())focus=terrainTarget="";
         if(key.equals(requested))return;
         requested=key;
         JSONObject item=properties.get(key);
