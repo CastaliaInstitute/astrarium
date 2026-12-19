@@ -880,7 +880,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   function sync(){
     const parent=dock.hidden?world:dock.querySelector('nav')
     if(toggle.parentNode!==parent)parent.append(toggle)
-    toggle.hidden=bar.hidden||!!world.querySelector('.ship-display[open]')
+    const hidden=bar.hidden||!!world.querySelector('.ship-display[open]')
+    if(toggle.hidden!==hidden)toggle.hidden=hidden
     if(toggle.hidden)expand(false)
   }
   toggle.onclick=()=>expand(!bar.classList.contains('expanded'))
@@ -896,7 +897,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   })
   const observer=new MutationObserver(sync)
   for(const el of [dock,bar])observer.observe(el,{attributes:true,attributeFilter:['hidden']})
-  world.addEventListener('toggle',sync,true)
+  // Batch the command button with the drawer's first style pass. The
+  // asynchronous toggle event can arrive after the panel has painted.
+  for(const drawer of world.querySelectorAll('.ship-display'))
+    observer.observe(drawer,{attributeFilter:['open']})
   sync()
 })()
 </script>

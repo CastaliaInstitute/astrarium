@@ -507,7 +507,8 @@ for(const [station,details] of Object.entries(stations)){
         deviceCards(Date.now()-seen<5500?boards:[])
     },true)
   }
-  drawer.addEventListener('toggle',syncDrawer)
+  // Publish the accessible state before the first drawer paint.
+  new MutationObserver(syncDrawer).observe(drawer,{attributeFilter:['open']})
   syncDrawer()
 
   function copy(){
