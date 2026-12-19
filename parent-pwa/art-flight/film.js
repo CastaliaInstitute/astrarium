@@ -50,10 +50,10 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=oblique16';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=volume3';
     if(items) return;
     try {
-      items = await fetch('./art-flight/items.json').then(r=>r.json());
+      items = await fetch('./art-flight/items.json?v=volume3').then(r=>r.json());
       items.forEach((x,i)=>menu.add(new Option((i+1)+' · '+x.title,i)));
       show(0);
     } catch { label.textContent='Chapter list unavailable'; }

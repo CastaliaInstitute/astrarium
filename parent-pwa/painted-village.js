@@ -1,4 +1,4 @@
-import {pigmentWeight} from './painted-projection.js?v=10';
+import {pigmentWeight} from './painted-projection.js?v=11';
 import * as THREE from './vendor/three.module.js';
 
 const {lerp,clamp,smoothstep}=THREE.MathUtils;
@@ -162,7 +162,7 @@ export function createVillage(art,id,study,panorama) {
   floorMap.repeat.set(16,16);
   const groundMaterials=new Set();
   function ground(map,width,length,y,z) {
-    const floor=mesh(new THREE.PlaneGeometry(width,length),mat(map));
+    const floor=mesh(new THREE.PlaneGeometry(width,length,id===5&&y>0?480:1),mat(map));
     groundMaterials.add(floor.material);
     floor.rotation.x=-Math.PI/2;floor.position.set(0,y,z);
     return floor;
@@ -274,13 +274,13 @@ export function createVillage(art,id,study,panorama) {
     } else {
       const delta=group.position.clone().sub(focus); delta.y=0;
       const min=extent?extent*1.26+Math.max(width,depth)*.5:0;
-      if(id!==3 && delta.length()<min) group.position.copy(delta.normalize().multiplyScalar(min)).add(focus).setY(0);
+      if(id!==3 && id!==11 && id!==2 && delta.length()<min) group.position.copy(delta.normalize().multiplyScalar(min)).add(focus).setY(0);
       obstacles.push(group);
     }
   }
   const reach=Math.max(extent*(id===11?1.36:id===3||id===5||id===10?2.26:1.95),1.7);
   for(const group of obstacles) {
-    if(id===3)continue;
+    if(id===3||id===11||id===2)continue;
     const delta=group.position.clone().sub(focus); delta.y=0;
     if(delta.length()<reach*1.47) {
       group.position.copy(delta.normalize().multiplyScalar(reach*1.47)).add(focus).setY(0);
@@ -301,7 +301,16 @@ export function createVillage(art,id,study,panorama) {
   if(study.water) {
     const water=texture(wash([45,study.water+5,265,Math.min(h,study.water+35)]));
     water.repeat.set(11,1.6);
-    river=ground(water,160,channel,.018,bank+channel/2).material;
+    const course=ground(water,160,channel,.018,bank+channel/2);
+    river=course.material;
+    if(id===5){
+      const vertices=course.geometry.attributes.position;
+      for(let i=0;i<vertices.count;i++){
+        const x=vertices.getX(i),y=vertices.getY(i);
+        vertices.setY(i,y*(1+.14*Math.cos(x*1.5))-
+          Math.sin(x*.52)*smoothstep(Math.abs(x),3,10)*2.3+.08*Math.sin(x*4));
+      }
+    }
     if(id===3||id===10){
       const quay=mesh(box,trim);
       quay.scale.set(110,.23,.19);quay.position.set(0,.04,bank);
@@ -350,7 +359,41 @@ export function createVillage(art,id,study,panorama) {
     tree.updateMatrix();
     foliage.setMatrixAt(trees++,tree.matrix);
   }
-  for(let j=0;j<240;j++) {
+  // Constable's riverbank has a few broad, branching trees. Register
+  // their trunks and crowns to the painted bank before adding distant trees.
+  if(id===5){
+    const branchGeo=new THREE.CylinderGeometry(.42,1,1,7);
+    const bark=mat(plain,.66);
+    const up=new THREE.Vector3(0,1,0);
+    function branch(a,b,r){
+      const stem=mesh(branchGeo,bark);
+      stem.position.copy(a).lerp(b,.5);
+      const axis=b.clone().sub(a);
+      stem.scale.set(r,axis.length(),r);
+      stem.quaternion.setFromUnitVectors(up,axis.normalize());
+    }
+    for(const [u,v,wide,tall] of [[69,157,34,83],[104,154,49,119],
+      [134,158,42,107],[163,158,25,84],[207,151,29,64],[233,150,15,39]]){
+      const d=clamp(eye*focal/(v-horizon),baseDepth*.66,baseDepth*1.75);
+      const unit=d/focal, cx=(u-w/2)*unit, z=-d;
+      const height=tall*unit, radius=wide*unit*.5;
+      const base=new THREE.Vector3(cx,0,z);
+      const fork=new THREE.Vector3(cx+radius*.12,height*.48,z);
+      branch(base,fork,radius*.13);
+      for(let k=0;k<11;k++){
+        const a=k*2.39996, spread=radius*(.42+.53*rnd());
+        const tip=new THREE.Vector3(cx+Math.cos(a)*spread,
+          height*(.62+.35*rnd()),z+Math.sin(a)*spread*.63);
+        branch(fork,tip,radius*(.038+.025*rnd()));
+        for(let q=0;q<3;q++){
+          tuft(tip.x+(rnd()-.5)*radius*.35,tip.y+(rnd()-.5)*height*.10,
+            tip.z+(rnd()-.5)*radius*.4,radius*(.23+.19*rnd()),
+            height*(.09+.075*rnd()),radius*(.22+.18*rnd()));
+        }
+      }
+    }
+  }
+  for(let j=0;j<(id===5?24:240);j++) {
     const angle=j*2.4,radius=reach*(1.36+5.9*rnd());
     const x=focus.x+Math.sin(angle)*radius,z=focus.z+Math.cos(angle)*radius;
     if(study.water&&z>bank-.14&&z<bank+channel+.24)continue;
@@ -366,6 +409,15 @@ export function createVillage(art,id,study,panorama) {
         a*(.48+rnd()*.43),size*(.23+rnd()*.37),a*.68);
     }
     tuft(x,.21*size,z,a*.32,.4*size,a*.3);
+  }
+  if(id===5){
+    for(let k=0;k<150;k++){
+      const x=-6-rnd()*18,side=k%2===0?1:-1;
+      const z=bank+channel/2+Math.sin(x*.52)*smoothstep(Math.abs(x),3,10)*2.3;
+      const r=.12+rnd()*.34;
+      tuft(x,r*.5,z+side*(channel*.54+rnd()*.6),r*1.45,r,r);
+      if(k%4===0)tuft(x,r*2.7,z+side*(channel*.74+rnd()*1.8),r*1.7,r*3.5,r*1.9);
+    }
   }
   foliage.count=trees;shadows.count=shadowCount;
   // Let the illustrated skyline replace the old opaque, leaf-textured ridge.
@@ -410,11 +462,79 @@ export function createVillage(art,id,study,panorama) {
     const cypress=mesh(tree,mat(source));
     cypress.name='Saint-Rémy foreground cypress';
   }
+  // Invert the painted lens for small structures and figures. Each solid
+  // has its own contact point and joins the same swept collision test.
+  function foreground(name,x,base,depth=eye*focal/(base-horizon)){
+    const unit=depth/focal, group=new THREE.Group();
+    group.name=name;
+    group.position.set((x-w/2)*unit,eye-(base-horizon)*unit,-depth);
+    group.scale.setScalar(unit);
+    root.add(group);
+    buildings.push(group);
+    return (geometry,m,x,y,z,sx,sy,sz)=>{
+      const obj=mesh(geometry,m,group);
+      obj.position.set(x,y,z);
+      obj.scale.set(sx,sy,sz);
+      return obj;
+    };
+  }
+  const round=new THREE.SphereGeometry(1,12,8);
+  geometries.add(round);
+  function person(add,x,y,size){
+    add(round,trim,x,y+size*.88,0,size*.10,size*.12,size*.10);
+    add(round,side,x,y+size*.50,0,size*.16,size*.37,size*.13);
+    for(const k of [-1,1])add(box,trim,x+k*size*.06,y+size*.14,0,size*.065,size*.28,size*.09);
+  }
+  if(id===0){
+    for(const [x,y] of [[27,177],[36,173],[49,169],[186,173],[199,181],[223,160],[231,164],[246,157],[265,168],[282,163]]){
+      person(foreground('Procession',x,y),0,0,Math.max(9,(y-horizon)*.12));
+    }
+  }
+  if(id===2){
+    // The arch spans the ravine between the two towers.
+    const add=foreground('Alcántara bridge',105,202);
+    const arch=new THREE.Shape();
+    arch.moveTo(-25,0);arch.lineTo(-25,9);arch.lineTo(25,9);arch.lineTo(25,0);
+    arch.lineTo(20,0);arch.quadraticCurveTo(0,13,-20,0);arch.closePath();
+    add(new THREE.ExtrudeGeometry(arch,{depth:5,bevelEnabled:false}),plain,0,0,-2.5,1,1,1);
+    add(box,trim,0,10,0,51,2,6);
+  }
+  if(id===4){
+    for(const [x,y,height] of [[206,170,33],[223,172,23],[254,149,30],[290,178,39],[304,170,29]]){
+      const add=foreground('Inwang pine',x,y);
+      add(box,trim,0,height/2,0,1,height,1);
+      for(let j=0;j<4;j++)add(round,side,Math.sin(j*4)*4,height*(.57+.14*j),0,8-j,3.5,4);
+    }
+  }
+  if(id===5){
+    const add=foreground('Hay wain',218,204);
+    add(box,side,0,14,0,34,8,13);
+    const wheel=new THREE.TorusGeometry(8,1,6,24);
+    for(const x of [-12,13]){
+      add(wheel,trim,x,8,7,1,1,1);
+      for(let k=0;k<5;k++)add(box,trim,x,8,7,.65,15,.7).rotation.z=k*Math.PI/5;
+    }
+    person(add,-8,19,11);
+    for(const z of [-3,4]){
+      add(round,trim,-31,13,z,13,5,3);
+      add(round,trim,-43,17,z,4,5,2.8);
+      for(const x of [-39,-24])add(box,trim,x,6,z,2,12,2);
+    }
+  }
+  if(id===10){
+    for(const [x,y,size] of [[162,194,1],[100,170,.66]]){
+      const add=foreground('Harbor skiff',x,y);
+      add(round,trim,0,4*size,0,16*size,4.2*size,4*size);
+      person(add,-4*size,6*size,10*size);
+      person(add,1*size,6*size,7*size);
+    }
+  }
   const opening=new THREE.Matrix4(),origin=V(), flow={value:0};
-  // Register Delft against the lens used to construct the waterfront.
+  // Register each town against the lens used to construct the waterfront.
   // Keep the paint fixed to its facades even when the chase camera turns.
-  if(id===3){
+  {
     scene.userData.levelEntry=true;
+    if(id!==3)scene.userData.chaseLift=.19;
     const lens=new THREE.PerspectiveCamera(2*Math.atan(h/(2*focal))*180/Math.PI,w/h,.015,240);
     lens.position.set(0,eye,0);
     lens.updateMatrixWorld();
@@ -438,7 +558,7 @@ export function createVillage(art,id,study,panorama) {
       shader.uniforms.horizonHeight={value:horizonHeight};
       shader.uniforms.skySlope={value:swirl ? .96 : .82};
       shader.uniforms.artSource={value:source};
-      shader.uniforms.printRange={value:id===3?baseDepth*2.4:reach*.97};
+      shader.uniforms.printRange={value:baseDepth*2.4};
       shader.uniforms.opening={value:opening};shader.uniforms.paintEye={value:origin};
       shader.uniforms.lens={value:new THREE.Vector4(focal/w,focal/h,horizon/h,eye)};
       shader.vertexShader='varying vec3 originalRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -517,6 +637,11 @@ export function createVillage(art,id,study,panorama) {
         }
         vec4 painted=texture2D(map,vMapUv+wobble);
         painted.rgb*=1.+stroke*.135+fiber*.18;
+        if(movingWater){
+          vec3 reflection=skyPaint(normalize(vec3(originalRay.x-cameraPosition.x,abs(originalRay.y-cameraPosition.y),originalRay.z-cameraPosition.z)));
+          float glint=.28+.15*sin(82.*vMapUv.y+flow+stroke*3.);
+          painted.rgb=mix(painted.rgb,reflection,glint);
+        }
         diffuseColor*=painted;
       `).replace('#include <colorspace_fragment>',`
         vec3 ray=originalRay-cameraPosition;
@@ -526,6 +651,16 @@ export function createVillage(art,id,study,panorama) {
           gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,isSky?1.:distanceFade);
         }
         vec3 registration=originalRay;
+        ${id===0||id===2||id===11?`
+        // Keep the skyline ink continuous across the seams between
+        // individual gables, their rear walls and the far landscape.
+        if(ray.z<-.001){
+          float facade=${baseDepth.toFixed(5)};
+          float surfaceDepth=-originalRay.z;
+          float farDepth=min(surfaceDepth,facade*1.18);
+          float registeredDepth=mix(surfaceDepth,farDepth,smoothstep(.6,1.2,surfaceDepth/facade));
+          registration=cameraPosition+ray*((-registeredDepth-cameraPosition.z)/ray.z);
+        }`:''}
         ${id===3?`
         // A distant floor fragment and the sky above it must sample the
         // same ray. Keep the waterfront at its traced depth across gaps.
@@ -543,6 +678,8 @@ export function createVillage(art,id,study,panorama) {
         }
         vec3 original=texture2D(artSource,uv).rgb;
         float blend=pigmentWeight(registration,paintEye,initial,uv);
+        blend=max(blend,step(.0,initial.w)*smoothstep(.0,.065,edge)*
+          (1.-smoothstep(.18,.53,length(cameraPosition-paintEye)/printRange)));
         ${id===3?`
         // Match the complete source at the lens, including its outer pixels.
         float travel=length(cameraPosition-paintEye);
@@ -558,6 +695,9 @@ export function createVillage(art,id,study,panorama) {
           vec2 clouds=vec2(.5+.45*sin(atan(ray.x,-ray.z)),.54+.43*max(0.,normalize(ray).y));
           gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(artSource,clouds).rgb,isSky?1.:distanceFade);
         }`:''}
+        float flightDistance=length(cameraPosition-paintEye)/(printRange/2.4);
+        blend*=1.-smoothstep(.02,.23,flightDistance);
+        blend*=smoothstep(.0,.008+.17*smoothstep(.0,.13,flightDistance),edge);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
       `).replace('#include <fog_fragment>',`
@@ -567,54 +707,33 @@ export function createVillage(art,id,study,panorama) {
       `);
     };
   }
+  const nearBank=id===5||id===10;
+  const elevated=id===0||id===2;
   const start=V(0,eye,0);
   const ratio=art.width/art.height;
   const offset=1-2*horizon/h;
   const rendererSize=new THREE.Vector2();
-  function draw(camera,t,x,y,renderer) {
+  function draw(camera,t,_x,_y,renderer) {
     flow.value=reduced.matches?0:(performance.now()-epoch)*.001;
     renderer.getSize(rendererSize);
     const previous=renderer.getClearColor(new THREE.Color()), alpha=renderer.getClearAlpha();
     renderer.setClearColor(0x080a11);
     renderer.clear();
     renderer.setClearColor(previous,alpha);
-    if(id===3){
-      // Cross the Kolk, stopping short of the quay and its towers.
-      const u=smoothstep(t,0,1);
-      camera.position.set(focus.x*.6*u,eye+.10*u,-baseDepth*.40*u);
-      camera.lookAt(camera.position.x+focus.x*.18*u,camera.position.y,camera.position.z-6);
-      camera.far=240;
-      return;
-    }
-    const approach=smoothstep(t,0,.56), turn=smoothstep(t,.43,.92);
-    const yaw=turn*3.66+x*approach;
-    const radius=reach/Math.min(1,Math.sqrt(camera.aspect));
-    const dest=V(Math.sin(yaw)*radius,extent*((swirl?.08:.28)+y*.36),Math.cos(yaw)*radius).add(focus);
-    camera.position.copy(start).lerp(dest,approach);
-    const target=V(0,eye,-baseDepth).lerp(focus,approach);
-    target.y+=approach*extent*(swirl?.245:.135);
-    // The chase camera climbs just before the ship crosses the roofline.
-    const over=smoothstep(t,.79,1);
-    camera.position.lerp(focus,.51*over);
-    camera.position.y+=extent*1.22*over;
-    target.y+=extent*.95*over;
-    camera.lookAt(target);
-    const fit=Math.max(1,ratio/camera.aspect);
-    const half=lerp(fit*h/(2*focal),swirl ? .64 : .56,approach);
-    camera.fov=2*Math.atan(half)*180/Math.PI;
-    camera.far=240;
-    camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[9]=-offset/fit*(1-approach);
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    scene.fog.density=.009;
-    if(t<.29) {
-      const enter=smoothstep(t,.05,.29);
-      const cw=rendererSize.x,ch=rendererSize.y;
-      const ww=lerp(Math.min(cw,ch*ratio),cw,enter),hh=lerp(Math.min(ch,cw/ratio),ch,enter);
-      renderer.setScissor((cw-ww)/2,(ch-hh)/2,ww,hh);
-      renderer.setScissorTest(true);
-    }
-
+    // Climb above the eaves before the crossing, banking past the
+    // main landmark and looking down the far side of its roof.
+    const u=smoothstep(t,0,1)
+    const rise=smoothstep(u,.01,.58)
+    if(elevated)scene.userData.chaseLift=.19+.63*smoothstep(t,.18,.44)
+    const arc=Math.sin(Math.PI*u)
+    const lateral=(focus.x>0?-1:1)*Math.min(baseDepth*.21,2.8)
+    const z=id===5?(bank+1.45)*smoothstep(u,0,.67):-(baseDepth+Math.max(2,extent*.5))*u
+    const x=id===5?-4.8*u*u:focus.x*u+lateral*arc
+    const y=lerp(eye,id===5?2.0:cruiseHeight,rise)
+    camera.position.set(x,y,z)
+    if(id===5)camera.lookAt(x-3.6*u,y-.25,z-4+3.9*u)
+    else camera.lookAt(x+.18*(focus.x-x)*rise,y-.82*rise,z-4)
+    camera.far=240
   }
   function dispose(){
     for(const set of [maps,materials,geometries])for(const item of set)item.dispose();
@@ -627,6 +746,10 @@ export function createVillage(art,id,study,panorama) {
     for(const part of group.children)if(part.material!==shade)box.expandByObject(part);
     return box;
   });
+  const flightReach=clamp(baseDepth*.14,1.3,2.6)
+  const cruiseHeight=bounds.reduce((y,b)=>b.min.z<0&&b.max.z>focus.z-4&&
+    b.min.x<Math.max(0,focus.x)+3&&b.max.x>Math.min(0,focus.x)-3?
+    Math.max(y,b.max.y+flightReach*.74):y,eye+.65)
   const ray=new THREE.Ray(),expanded=new THREE.Box3(),hit=V();
   function constrain(end,radius,from){
     end.y=Math.max(end.y,radius+.08);
@@ -646,22 +769,26 @@ export function createVillage(art,id,study,panorama) {
   }
   const level=new THREE.Quaternion();
   function beforeRender(camera,t,renderer,manual){
-    if(id!==3||manual)return;
-    const u=smoothstep(t,0,.36);
+    if(manual)return;
+    const u=smoothstep(t,0,.42);
     const fit=Math.max(1,ratio/camera.aspect);
     camera.position.lerp(start,1-u);
     camera.quaternion.slerp(level,1-u);
-    camera.fov=lerp(2*Math.atan(fit*h/(2*focal))*180/Math.PI,58,u);
+    const reveal=smoothstep(t,.27,.52);
+    const endHalf=.56;
+    const half=lerp(fit*h/(2*focal),Math.max(.43,endHalf),u);
+    camera.fov=2*Math.atan(half)*180/Math.PI;
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9]=-offset/fit*(1-u);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.rotateX(id===5?.045*reveal:elevated?-.31*smoothstep(t,.17,.39):-.115*smoothstep(t,.32,.76))
     camera.updateMatrixWorld(true);
-    if(u<1){
+    if(reveal<1){
       const cw=rendererSize.x,ch=rendererSize.y;
-      const ww=lerp(Math.min(cw,ch*ratio),cw,u),hh=lerp(Math.min(ch,cw/ratio),ch,u);
-      renderer.setScissor((cw-ww)/2,(ch-hh)/2,ww,hh);
+      const ww=Math.min(cw,ch*ratio*h/(2*focal*half)),hh=Math.min(ch,ch*h/(2*focal*half));
+      renderer.setScissor((cw-ww)*(1-reveal)/2,(ch-hh)*(1-reveal)/2,lerp(ww,cw,reveal),lerp(hh,ch,reveal));
       renderer.setScissorTest(true);
     }
   }
-  return {draw,scene,dispose,focus,reach,opening,origin,fixedPrint:id===3,beforeRender,constrain};
+  return {draw,scene,dispose,focus,reach:flightReach,opening,origin,fixedPrint:true,beforeRender,constrain};
 }

@@ -1,10 +1,11 @@
-import {installFilm} from './art-flight/film.js?v=oblique16';
-import {installArtScore} from './painted-score.js?v=art32';
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
-import { createPaintingLaunch } from './painting-launch.js?v=crest15';
+import {installFilm} from './art-flight/film.js?v=volume3';
+import {installArtScore} from './painted-score.js?v=volume3';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=volume3';
+import { createPaintingLaunch } from './painting-launch.js?v=volume3';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=colorado11';
-import { createVillage } from './painted-village.js?v=crest15';
+import { makeLandscape,studies } from './painted-terrain.js?v=volume3';
+import {createImmersivePrint} from './painted-immersive.js?v=volume3';
+import { createVillage } from './painted-village.js?v=volume3';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -85,6 +86,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   let openFilm=new URLSearchParams(location.search).has("artFilm");
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
   let inspecting=false, azimuth=0, elevation=0;
+  const frameSize=new THREE.Vector2();
+  const level=new THREE.Quaternion();
   const guide=new THREE.PerspectiveCamera(58,1,.015,240);
   let throttle=.65,manual=false;
   function roam(enabled) {
@@ -132,8 +135,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     leaveOriginal();
     launch.restore();
     if(world.artFlight)world.artFlight.reference=null;
-    launch.reset();manual=false;elapsed=0;preview=true;
     score.reset();
+    launch.reset();manual=false;elapsed=0;preview=true;
     inspect(false);
     if(current){label.textContent=current.caption;if(current.world){current.world.registered=false;current.world.reset?.();}}
     held.clear();
@@ -147,8 +150,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     held.clear();
     actions.clear();
     drag=null;
-    launch.close();
     score.close();
+    launch.close();
     current?.world?.dispose();
     current?.dispose?.();
     current=null;
@@ -224,14 +227,15 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const path='./landscapes/'+work.image;
       const id=Number(work.image.split('/').pop().split('.')[0]);
       score.select(id);
+      const immersive=id===10||(id>=19&&id<=23);
       const village=studies[id].buildings;
       const mountain=hasMountain(id);
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===15 ? import('./kanagawa.js?v=crest15') : id===9 ? import("./niagara.js?v=helm10").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        immersive ? null : id===15 ? import('./kanagawa.js?v=volume3') : id===9 ? import("./niagara.js?v=volume3").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
-          if(id===7)throw error;
+          if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
           return image(path.replace('/images/','/depth/').replace('.jpg','.png'));
         }) : village ? image('./landscapes/horizons/'+id+'.webp').catch(()=>null)
@@ -239,7 +243,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ]);
       if (saved!==session) return;
       world.artFlight={art,work,progress:0};
-      current=id===15 ? {world:environment.kanagawa(art)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
+      current=immersive ? {world:createImmersivePrint(art,id)} : id===15 ? {world:environment.kanagawa(art)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
         ? {world:createMountain(art,id,environment)}
         : village ? {world:createVillage(art,id,studies[id],environment)}
         : makeLandscape(art,environment,id);
@@ -324,8 +328,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       t=elapsed/duration;
       if(t>=1)pause();
     }
-    guide.aspect=camera.aspect;
     score.step(t);
+    guide.aspect=camera.aspect;
     const env=current.world;
     if(env){
       env.draw(guide,t,0,0,renderer);
@@ -334,11 +338,41 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       current.original.visible=false;
       current.expand(1);
       const travel=smoothstep(t,0,1);
-      guide.position.set(0,0,4.2-5.3*travel);
-      guide.lookAt(current.center);
+      // Relief vertices were back-projected from z=0 with a 90° lens.
+      // Stay in front of the nearest bank and steer toward the traced subject.
+      guide.position.set(0,0,-1.35*travel);
+      guide.lookAt(current.center.x*.28*travel,current.center.y*.34*travel,-7);
     }
     const scene=env?.scene||current.scene;
     launch.fly(scene,guide,env?.reach||1.65,dt,drive,turn,climb,manual,env?.constrain);
+    if((!env || env.print) && !manual && !inspecting && vehicle.lens()==='follow'){
+      const u=smoothstep(t,0,.55);
+      const ratio=env?.ratio||current.ratio;
+      const fit=Math.max(1,ratio/camera.aspect);
+      camera.position.multiplyScalar(u);
+      camera.quaternion.slerp(level,1-u);
+      const half=lerp(fit,env?.print?Math.max(.89,fit*.90):clamp(.85*ratio/camera.aspect,.69,.80),u);
+      camera.fov=2*Math.atan(half)*180/Math.PI;
+      // Keep portrait margins straight as the foreground comes closer.
+      renderer.getSize(frameSize);
+      const w=frameSize.x*Math.min(1,ratio/(half*camera.aspect));
+      const h=frameSize.y*Math.min(1,1/half);
+      renderer.setScissorTest(false);
+      renderer.clear();
+      renderer.setScissor((frameSize.x-w)/2,(frameSize.y-h)/2,w,h);
+      renderer.setScissorTest(true);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    }
+    // Arc the chase boom around the moving hull at the waterfalls.
+    if(env?.cascade && !manual && !inspecting && vehicle.lens()==='follow'){
+      const arc=Math.sin(Math.PI*smoothstep(t,0,1)*.92);
+      const pivot=vehicle.ship.position;
+      const rotation=new THREE.Quaternion().setFromAxisAngle(camera.up,env.cascade*arc);
+      camera.position.sub(pivot).applyQuaternion(rotation).add(pivot);
+      camera.quaternion.premultiply(rotation);
+      camera.updateMatrixWorld(true);
+    }
     env?.beforeRender?.(camera,t,renderer,manual||vehicle.lens()!=='follow');
     if(env?.origin&&!env.fixedPrint&&env.opening&&!env.registered){
       env.origin.copy(camera.position);
