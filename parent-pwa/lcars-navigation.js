@@ -223,11 +223,28 @@ navigationDrawer.addEventListener('toggle',()=>{
 })
 
 const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')]
-flightDrawer.addEventListener('toggle',()=>{
-  if(flightDrawer.open && isProjector() && !flightPanel.contains(document.activeElement)){
+// Let the WebView lay out the newly opened panel before reading control
+// bounds. An immediate remote key still needs a focus target synchronously.
+let pendingFocus=0
+function focusFlight(ticket){
+  if(!ticket || ticket!==pendingFocus)return
+  pendingFocus=0
+  if(flightDrawer.open && !flightPanel.contains(document.activeElement)){
     focusControl(flightControls().find(isVisible))
   }
+}
+let focusSequence=0
+flightDrawer.addEventListener('toggle',()=>{
+  pendingFocus=0
+  if(!flightDrawer.open || !isProjector() || flightPanel.contains(document.activeElement))return
+  const ticket=pendingFocus=++focusSequence
+  requestAnimationFrame(()=>setTimeout(()=>focusFlight(ticket),0))
 })
+window.addEventListener('keydown',event=>{
+  if(pendingFocus && (arrows.includes(event.key)||event.key==='Enter'||event.key===' ')){
+    focusFlight(pendingFocus)
+  }
+},true)
 window.addEventListener('keydown',event=>{
   if(!isProjector() || !flightDrawer.open || !isVisible(flightPanel))return
   const key=arrowFrom(event)
