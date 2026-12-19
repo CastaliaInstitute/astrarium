@@ -196,6 +196,36 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     if(!initializing && !item.battleURL) remember(placeKey(item))
     return arrival
   }
+  const resultLimit=32
+  // Preserve catalog order for ties. Compute each rank once and sort
+  // only distinct match offsets, not every satellite or fossil record.
+  function rankedMatches(q){
+    const kind=q==='unesco'?'UNESCO':/^dinosaurs?$/.test(q)?'Dinosaur':null
+    const ranks=new Map()
+    for(const item of entries){
+      if(kind && item.kind!==kind)continue
+      const rank=item.key.indexOf(q)
+      if(!kind && rank<0)continue
+      let group=ranks.get(rank)
+      if(!group)ranks.set(rank,group=[])
+      if(group.length<resultLimit)group.push(item)
+      if(group.length===resultLimit && rank===(kind?-1:0))break
+    }
+    const hits=[]
+    for(const rank of [...ranks.keys()].sort((a,b)=>a-b)){
+      hits.push(...ranks.get(rank).slice(0,resultLimit-hits.length))
+      if(hits.length===resultLimit)break
+    }
+    return hits
+  }
+  let suggestions=[],suggestionCount=-1
+  function defaultMatches(){
+    if(suggestionCount!==entries.length){
+      suggestionCount=entries.length
+      suggestions=[nublar,lunar,gettysburg,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]
+    }
+    return suggestions
+  }
   let shownQuery=null,shownCount=-1
   function search(){
     const q=clean(query.value.trim()).replace(/\bgettysberg\b/g,'gettysburg')
@@ -203,22 +233,22 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     if(q===shownQuery && shownCount===entries.length && results.childNodes.length)return
     shownQuery=q
     shownCount=entries.length
-    const hits=!q?[nublar,lunar,gettysburg,summit,island,...['tyrannosaurus rex','machu picchu','apollo 11','sirius','jupiter'].map(term=>entries.find(x=>x.key.includes(term))).filter(Boolean)]:
-      entries.filter(x=>q==='unesco'?x.kind==='UNESCO':/^dinosaurs?$/.test(q)?x.kind==='Dinosaur':x.key.includes(q))
-        .sort((a,b)=>a.key.indexOf(q)-b.key.indexOf(q))
+    const hits=q?rankedMatches(q):defaultMatches()
+    // Scroll before editing the DOM so the browser can batch the new rows.
+    results.scrollTop=0
     $('atlasPrompt').textContent=q?'Search results':'Choose a destination'
     results.classList.toggle('suggestions',!q)
-    results.replaceChildren()
-    for(const item of hits.slice(0,32)){
+    const rows=document.createDocumentFragment()
+    for(const item of hits){
       const button=document.createElement('button')
       const fullName=item.kind+' · '+item.name
       button.title=fullName
       button.textContent=item===nublar?'FAE · Isla Nublar':q?fullName:item.name.split(' · ')[0].replace('Historic Sanctuary of ','').replace(' station','')
       button.onclick=()=>select(item)
-      results.append(button)
+      rows.append(button)
     }
-    if(!hits.length) results.textContent='No matches yet'
-    results.scrollTop=0
+    if(!hits.length)rows.append('No matches yet')
+    results.replaceChildren(rows)
   }
   function showSearch(){
     showLayers(false)
