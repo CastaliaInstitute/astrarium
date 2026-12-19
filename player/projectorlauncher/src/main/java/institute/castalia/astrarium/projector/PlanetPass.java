@@ -13,7 +13,7 @@ final class PlanetPass {
     private static final String[] MAPS={"earth","mars","venus","mercury","jupiter-cassini","saturn","uranus","neptune"};
     private final AssetManager assets;
     private final int program;
-    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[4];
+    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[5];
     private int body=-1,area=-1;
     private final int clip,axes,rays,eye,light,radius,angle,air,bounds,heights,clock,planet,pass;
     private String read(String path)throws IOException{
@@ -50,7 +50,7 @@ final class PlanetPass {
         }
         mesh(2,ring);
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
-        glGenTextures(4,textures,0);
+        glGenTextures(5,textures,0);
         // A single repeatable luminance tile avoids hashing every sky pixel.
         glUniform1i(loc("stars"),2);
         glActiveTexture(GL_TEXTURE2);
@@ -84,13 +84,41 @@ final class PlanetPass {
             return bitmap;
         }
     }
-    private void chart(String path)throws IOException{
-        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,textures[0]);
-        Bitmap bitmap=decode(path);
+    private int chartReady=-1;
+    private java.util.concurrent.FutureTask<Bitmap> chartTask;
+    private String chartPath(int target){
+        return "sky/planets/"+MAPS[target]+(target==4?".webp":".jpg");
+    }
+    private void uploadChart(int texture,Bitmap bitmap){
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture);
         try{GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0);}finally{bitmap.recycle();}
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
         glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    private void stageChart(float seconds){
+        if(body+1>=MAPS.length || seconds<30 || chartReady!=-1)return;
+        if(chartTask==null){
+            String path=chartPath(body+1);
+            chartTask=new java.util.concurrent.FutureTask<>(()->{
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                return decode(path);
+            });
+            new Thread(chartTask,"Planet map").start();
+        }else if(chartTask.isDone()){
+            try{
+                uploadChart(textures[4],chartTask.get());
+                chartReady=body+1;
+                android.util.Log.i("RealityGL","Staged "+MAPS[chartReady]);
+            }catch(InterruptedException e){Thread.currentThread().interrupt();}
+            catch(java.util.concurrent.ExecutionException e){
+                chartReady=-2; // Retry synchronously only if this planet is visited.
+                android.util.Log.w("RealityGL","Chart prefetch failed",e.getCause());
+            }finally{
+                chartTask=null;
+                glBindTexture(GL_TEXTURE_2D,textures[0]);
+            }
+        }
     }
 
     private static final class Relief {
@@ -162,10 +190,16 @@ final class PlanetPass {
     void draw(float[] a)throws IOException{
         int target=(int)a[53],zone=(int)a[54];
         if(body!=target){
-            chart("sky/planets/"+MAPS[target]+(target==4?".webp":".jpg"));
+            if(chartTask!=null){chartTask.cancel(true);chartTask=null;}
+            if(chartReady==target){
+                int old=textures[0];textures[0]=textures[4];textures[4]=old;
+                glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,textures[0]);
+            }else uploadChart(textures[0],decode(chartPath(target)));
+            chartReady=-1;
             body=target;
             android.util.Log.i("RealityGL","Planet "+MAPS[target]);
         }
+        stageChart(a[52]);
         // The first 12 seconds are beyond the visible relief range, even at 2x.
         terrain(zone==1 && a[52]<12 ? 0 : zone,a[52]);
         glActiveTexture(GL_TEXTURE0);glUseProgram(program);
@@ -190,8 +224,9 @@ final class PlanetPass {
         glDrawArrays(GL_TRIANGLE_STRIP,0,counts[part]);
     }
     void dispose(){
+        if(chartTask!=null)chartTask.cancel(true);
         if(pending!=null)pending.cancel(true);
-        glDeleteProgram(program);glDeleteTextures(4,textures,0);
+        glDeleteProgram(program);glDeleteTextures(5,textures,0);
         glDeleteBuffers(3,buffers,0);glDeleteVertexArrays(3,vao,0);
     }
 }

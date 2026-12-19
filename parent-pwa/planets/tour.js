@@ -61,7 +61,44 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     drag=[e.clientX,e.clientY]
   },true)
   for(const ev of ['pointerup','pointercancel'])view.addEventListener(ev,()=>drag=null,true)
+  // Only keep one movement ahead. Retain the same user-activated player.
+  let queued=null,coast=null
+  // Carry the approach through the decoder change. Once the media clock
+  // advances, absorb any lead gradually before the first surface cue.
+  function flightTime(now){
+    const time=audio.currentTime
+    if(coast && (!playing||held))return time+coast.lead*Math.max(0,1-time/4)
+    if(coast){
+      const dt=Math.max(0,Math.min(100,now-coast.at))*.001*rate
+      coast.at=now
+      if(time===0){
+        coast.lead=Math.min(1,coast.lead+dt)
+        return coast.lead
+      }
+      if(time<4)return time+coast.lead*(1-time/4)
+      coast=null
+    }
+    // The AAC render has a release tail after the final bar. Stretch
+    // only the last part of the outbound leg, keeping all bar cues fixed.
+    const bars=suite[index].bars,end=bars[bars.length-1]
+    const start=end-8
+    return time>start && Number.isFinite(audio.duration) && audio.duration>end
+      ?start+8*(time-start)/(audio.duration-start):time
+  }
+  function fetchScore(id,signal){
+    return fetch(url(id+'.m4a'),{signal}).then(response=>{
+      if(!response.ok)throw Error(id+' unavailable')
+      return response.blob()
+    })
+  }
+  function preloadNext(){
+    if(queued||index>=suite.length-1)return
+    const id=order[index+2],controller=new AbortController()
+    queued={id,controller,bytes:fetchScore(id,controller.signal).catch(()=>null)}
+    pass?.prefetch?.(index+2)
+  }
   function releaseAudio(){
+    queued?.controller.abort();queued=null
     if(audio){audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null}
     if(blob)URL.revokeObjectURL(blob)
     blob=null
@@ -82,7 +119,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   // Start the native shader and chart upload alongside audio transfer.
   // Keep the musical clock at zero until the matching planet has drawn.
   async function prepareNative(n,seq){
-    if(pass||!gl?.planetReady||!gl?.planetFrame)return
+    if(n>0||pass||!gl?.planetReady||!gl?.planetFrame)return
     const pose=flight(n,0,camera.aspect,lens,yaw,pitch)
     if(gl.planetFrame([...pose.packet,lens==='follow'?1:0].join(','))==='fallback')return
     const deadline=performance.now()+3000
@@ -100,13 +137,17 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     $('sceneDescription').textContent='Preparing '+titles[n+1]
     const a=audio||new Audio();audio=a;a.muted=muted;a.preload='auto'
     controls.querySelector('a').href=url(id+'.mid')
-    const [bytes]=await Promise.all([read(id+'.m4a').then(r=>r.blob()),pass?.prepare(n+1),prepareNative(n,seq)])
+    const cached=queued?.id===id?queued.bytes:null
+    queued=null
+    const score=cached?cached.then(data=>data||(seq===epoch?fetchScore(id):null)):fetchScore(id)
+    const [bytes]=await Promise.all([score,pass?.prepare(n+1),prepareNative(n,seq)])
     if(epoch!==seq)return
     const previousBlob=blob
     blob=URL.createObjectURL(bytes);a.src=blob
     if(previousBlob)URL.revokeObjectURL(previousBlob)
     a.onended=()=>movement(n+1,seq).catch(e=>{if(seq===epoch)error(e)})
     a.onerror=()=>{if(seq===epoch&&a===audio)error(new Error('Audio decode'))}
+    coast=n>0?{at:performance.now(),lead:0}:null
     loaded=true;updatePlay()
   }
   control('play').onclick=()=>{
@@ -140,7 +181,8 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(!loaded)return
     const wait=document.hidden||!!document.querySelector('.ship-display[open]')
     if(wait!==held){held=wait;controls.hidden=held;updatePlay()}
-    const seconds=audio.currentTime
+    const seconds=flightTime(now)
+    if(!held && seconds>5 && audio.duration-seconds<45)preloadNext()
     if(held||prior===seconds+'-'+lens+'-'+yaw+'-'+pitch)return
     prior=seconds+'-'+lens+'-'+yaw+'-'+pitch
     const state=flight(index,seconds,camera.aspect,lens,yaw,pitch)
@@ -164,7 +206,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     }
     if(now-lastHud<180)return
     lastHud=now
-    const bar=suite[index].bars.findIndex(t=>t>seconds)
+    const bar=suite[index].bars.findIndex(t=>t>audio.currentTime)
     const km=Math.round(state.km)
     const location=km>5000?Math.round(km/1000).toLocaleString()+'k km':(km>0?'+':'')+km+' km'
     $('sceneState').textContent='Holst · '+(index+1)+'/7 · '+(bar>0?'Bar '+bar:'Coda')

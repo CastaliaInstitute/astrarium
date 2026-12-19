@@ -29,6 +29,7 @@ export async function webPass(renderer,camera,vehicle){
   add(1,grid);add(2,new T.RingGeometry(1.2,2.33,192,2).rotateX(Math.PI/2))
   let active=0,disposed=false
   const textures=new Map()
+  const chartPath=i=>'../sky/planets/'+(i===4?'jupiter-cassini.webp':order[i]+'.jpg')
   function texture(path,wrap){
     if(!textures.has(path))textures.set(path,new T.TextureLoader().loadAsync(url(path)).then(map=>{
       if(disposed){map.dispose();return map}
@@ -41,13 +42,20 @@ export async function webPass(renderer,camera,vehicle){
   }
   const near=camera.near,far=camera.far,fov=camera.fov
   return {
+    async prefetch(i){
+      const path=chartPath(i)
+      try{
+        const map=await texture(path,true)
+        if(!disposed)renderer.initTexture(map)
+      }catch(e){textures.delete(path)}
+    },
     async prepare(i){
-      const path='../sky/planets/'+(i===4?'jupiter-cassini.webp':order[i]+'.jpg')
+      const path=chartPath(i)
       const chart=await texture(path,true)
       if(i===1)await Promise.all(['canyon.png','olympus.png'].map(p=>texture(p,false)))
       if(disposed)return
       for(const [key,value] of textures)if(key!==path && (i!==1||!key.endsWith('.png'))){
-        value.then(t=>t.dispose());textures.delete(key)
+        value.then(t=>t.dispose(),()=>{});textures.delete(key)
       }
       uniforms.chart.value=chart
       this.maps=i===1?[chart,await texture('canyon.png'),await texture('olympus.png')]:[chart]
@@ -66,7 +74,7 @@ export async function webPass(renderer,camera,vehicle){
     dispose(){
       disposed=true;launch.close()
       for(const mesh of meshes){mesh.geometry.dispose();mesh.material.dispose()}
-      for(const value of textures.values())value.then(t=>t.dispose())
+      for(const value of textures.values())value.then(t=>t.dispose(),()=>{})
       camera.near=near;camera.far=far;camera.fov=fov;camera.updateProjectionMatrix()
     }
   }
