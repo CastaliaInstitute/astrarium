@@ -9,7 +9,7 @@ import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=helm10';
+import { installPaintingFlight } from './painting-flight.js?v=andes11';
 import {islandWeather} from './atlantis-weather.js'
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'

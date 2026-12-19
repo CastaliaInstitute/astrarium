@@ -358,11 +358,13 @@ public final class ProjectorActivity extends Activity {
                 case "painted-terrain.js?v=falls8":
                 case "painted-terrain.js?v=bridge7":
                 case "saucer-terrain.js?v=439":
+                case "painting-flight.js?v=andes11":
                 case "painting-flight.js?v=helm10":
                 case "painting-launch.js?v=helm10":
                 case "astrolabe-mirrors.js?v=helm10":
                 case "niagara.js?v=helm10":
                 case "painted-village.js?v=helm10":
+                case "painted-mountains.js?v=andes11":
                 case "painted-mountains.js?v=helm10":
                 case "models/aluminum-saucer.js?v=helm10":
                 case "kanagawa.js?v=10":
@@ -404,7 +406,7 @@ public final class ProjectorActivity extends Activity {
                 } catch (IOException ignored) { return null; }
             }
             // Never pin a future hosted entry point to this build's camera code.
-            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v")) && !"water9".equals(url.getQueryParameter("v")) && !"helm10".equals(url.getQueryParameter("v"))) return null;
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v")) && !"water9".equals(url.getQueryParameter("v")) && !"helm10".equals(url.getQueryParameter("v")) && !"andes11".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
                 try {
                     String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;

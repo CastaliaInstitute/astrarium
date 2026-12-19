@@ -56,6 +56,8 @@ export function createMountain(art,id,{samples,sky}) {
     return map;
   };
   const source=texture(art), horizon=sky?texture(sky):source;
+  const falls=id===8?andesCascade(scene,position,source):null;
+  if(falls)geometry.computeVertexNormals();
   const start=new THREE.Vector3(0,peak?height*.43:height*1.25,13);
   const focus=new THREE.Vector3(0,peak?height*.58:height*.23,0);
   const original=new THREE.PerspectiveCamera(48,ratio,.025,160);
@@ -216,6 +218,15 @@ export function createMountain(art,id,{samples,sky}) {
     pos.y=clamp(pos.y,ground(pos.x,pos.z)+margin,13);
   }
   function draw(camera,t,x,y,renderer){
+    if(falls){
+      falls.step();
+      const u=.12*t+.88*smoothstep(t,.14,1);
+      camera.position.set(-.28+2.75*Math.sin(Math.PI*u),3.42-.68*Math.sin(2*Math.PI*u)+3.45*u,13-13.6*u);
+      constrain(camera.position,.46);
+      camera.lookAt(.66,1.91+3.6*u,7.6-12*u);
+      camera.far=160;camera.fov=58;camera.updateProjectionMatrix();
+      return;
+    }
     // One complete turn, then bank in over the rim, still looking at the summit.
     if(id===7){
       // Approach from Mount Holyoke, descend along the river bend and
@@ -254,8 +265,84 @@ export function createMountain(art,id,{samples,sky}) {
   }
   function dispose(){
     for(const obj of [surface,shell]){obj.geometry.dispose();obj.material.dispose();}
+    falls?.dispose();
     source.dispose();
     if(sky)horizon.dispose();
   }
   return {scene,focus,reach,draw,dispose,constrain,opening:projection,origin:paintEye};
+}
+
+// Church combined several landscapes. Fit a local channel to the painted
+// foreground without treating the cascade as a measured Chimborazo feature.
+function andesCascade(scene,position,source){
+  const cx=.88,lip=9.38,top=1.96,base=1.31
+  const center=z=>cx+.17*Math.sin((z-lip)*3.6)
+  for(let k=0;k<position.count;k++){
+    const x=position.getX(k),z=position.getZ(k)
+    if(z<7.35||z>14)continue
+    const width=.18+.16*smoothstep(z,lip-.36,lip)+.48*smoothstep(z,lip,lip+.8)
+    const mask=(1-smoothstep(Math.abs(x-center(z)),width,width+.38))*smoothstep(z,7.35,7.86)*(1-smoothstep(z,13,14))
+    const floor=z<lip-.12?top-.045+(lip-z)*.065:base-.09
+    position.setY(k,lerp(position.getY(k),floor,mask))
+  }
+  const parts=[],time={value:0},motion=matchMedia('(prefers-reduced-motion: reduce)')
+  function section(kind,point){
+    const geo=new THREE.PlaneGeometry(1,1,54,48),p=geo.attributes.position
+    for(let i=0;i<p.count;i++)p.setXYZ(i,...point(i%55/54,Math.floor(i/55)/48))
+    const mat=new THREE.ShaderMaterial({
+      transparent:true,side:THREE.DoubleSide,uniforms:{clock:time,painting:{value:source}},
+      vertexShader:`varying vec2 st;
+        void main(){st=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform float clock;uniform sampler2D painting;varying vec2 st;
+        void main(){
+          float u=st.x,v=st.y;
+          float grain=fract(sin(floor(u*134.)*31.71)*4357.);
+          float streak=sin(v*28.-clock*8.+grain*7.);
+          float curl=sin(36.*u+v*76.-clock*3.)*.006;
+          ${kind===1?`
+            vec3 col=texture2D(painting,vec2(.575+u*.075,.24-.094*v*v+.002*streak)).rgb;
+            float foam=.18+.28*grain+.14*streak+.42*smoothstep(.48,1.,v);
+            col=mix(col,vec3(.97,.96,.87),foam);
+          `:`
+            vec3 col=texture2D(painting,vec2(.55+.112*u,.134-.092*v+curl)).rgb;
+            float froth=${kind===2?'1.-smoothstep(0.,.5,v+.045*streak)':'smoothstep(.62,1.,v)'};
+            col=mix(vec3(.026,.056,.044),col,.10+.04*sin(49.*v+grain+clock*1.8));
+            col=mix(col,vec3(.91,.94,.86),.56*froth+.064*grain);
+          `}
+          float fade=smoothstep(0.,.11,min(u,1.-u)+curl*2.);
+          ${kind===1?'fade*=smoothstep(.0,.23,grain+.16*sin(u*31.)+.08*streak+.26*v);':''}
+          gl_FragColor=vec4(col,fade);
+          #include <colorspace_fragment>
+        }`
+    })
+    const piece=new THREE.Mesh(geo,mat)
+    scene.add(piece);parts.push(piece)
+  }
+  section(0,(u,v)=>{
+    const z=lerp(7.88,lip,v)
+    return [center(z)+(u-.5)*(.33+.37*smoothstep(v,.54,1)),top+(lip-z)*.065,z]
+  })
+  section(1,(u,v)=>[cx+(u-.5)*(.72+.06*v),lerp(top,base,v*v),lip+.16*v])
+  section(2,(u,v)=>{
+    const z=lerp(lip+.12,13.95,v)
+    return [center(z)+(u-.5)*(.94+.85*smoothstep(v,0,.18)),base,z]
+  })
+  const spray=new THREE.BufferGeometry(),p=new THREE.BufferAttribute(new Float32Array(420*3),3)
+  spray.setAttribute('position',p)
+  const mist=new THREE.Points(spray,new THREE.PointsMaterial({color:0xfff9df,size:.018,transparent:true,opacity:.48,depthWrite:false}))
+  scene.add(mist);parts.push(mist)
+  mist.frustumCulled=false
+  let last=performance.now()
+  function step(){
+    const now=performance.now()
+    if(!motion.matches)time.value+=Math.min(.12,(now-last)*.001)
+    last=now
+    for(let i=0;i<p.count;i++){
+      const t=(i*.618+time.value*.91)%1
+      p.setXYZ(i,cx+.37*Math.sin(i*58)+.08*t*Math.sin(i*127),
+        base+.78*t*(1-t)*(.65+.35*Math.cos(i)),lip+.14+.26*t)
+    }
+    p.needsUpdate=true
+  }
+  return {step,dispose(){for(const o of parts){o.dispose?.();o.geometry.dispose();o.material.dispose()}}}
 }
