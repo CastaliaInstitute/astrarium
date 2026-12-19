@@ -143,10 +143,12 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
   })
   catalog('./dinosaurs/collections.json','Fossils',data=>{
     const sites=[]
-    for(const c of data.collections){
+    // The projector packages ordered taxa and classification once. The
+    // hosted catalog remains a fallback with full PBDB occurrences.
+    for(const c of data.navigation??data.collections){
       if(!Number.isFinite(c.lat)||!Number.isFinite(c.lon))continue
-      const taxa=[...new Set(c.occurrences.map(o=>o.taxon))]
-      const dinosaur=c.occurrences.some(o=>o.group==='dinosaur')
+      const taxa=c.taxa??[...new Set(c.occurrences.map(o=>o.taxon))]
+      const dinosaur=c.dinosaur??c.occurrences.some(o=>o.group==='dinosaur')
       const genus=taxa[0].split(' ')[0].toLowerCase()
       const model=genus==='tyrannosaurus'?'tyrannosaurus-rex':
         ['stegosaurus','diplodocus','velociraptor','spinosaurus','plesiosaurus','ichthyosaurus','mosasaurus'].includes(genus)?genus:null
