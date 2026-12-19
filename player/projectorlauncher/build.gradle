@@ -209,7 +209,7 @@ if (project.hasProperty('heritageReliefDir')) {
     def relief = file(project.property('heritageReliefDir'))
     def heritageAssets = layout.buildDirectory.dir('heritageAssets')
     tasks.register('stageHeritage', Sync) {
-        inputs.property('closeOrbitVersion',1)
+        inputs.property('closeOrbitVersion',2)
         from(relief) { include '*.dem','*.jpg','*.structure','route.json','specimens/*.jpg' }
         into heritageAssets.map { it.dir('scene/unesco') }
         doLast {
@@ -230,7 +230,17 @@ if (project.hasProperty('heritageReliefDir')) {
                 site.orbitAltitude = Math.max(entry + radius*0.88d,center + radius*0.36d)
                 if(site.modelHeight)site.orbitAltitude = Math.max(site.orbitAltitude,center + site.modelHeight*0.51d + radius*0.85d)
             }
+            // Keep each row independently decodable on low-memory projectors.
             new File(destinationDir,'route.json').text=groovy.json.JsonOutput.toJson(sites)
+            new File(destinationDir,'route.bin').withDataOutputStream { out ->
+                out.writeInt(sites.size())
+                sites.each { site ->
+                    byte[] row=groovy.json.JsonOutput.toJson(site).getBytes('UTF-8')
+                    out.writeUTF('unesco-'+site.id)
+                    out.writeInt(row.length)
+                    out.write(row)
+                }
+            }
         }
     }
     android.sourceSets.main.assets.srcDir(heritageAssets)

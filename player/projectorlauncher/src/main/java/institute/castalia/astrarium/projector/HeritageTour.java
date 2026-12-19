@@ -13,8 +13,24 @@ import org.json.*;
 
 /** Device-local route and live World Imagery for the current view only. */
 final class HeritageTour {
-    private final Map<String,JSONObject> properties=new HashMap<>();
-    private final JSONArray route;
+    private final Map<String,byte[]> properties=new HashMap<>();
+    private final List<String> route=new ArrayList<>();
+    private final android.util.LruCache<String,JSONObject> decoded=new android.util.LruCache<>(8);
+    private JSONObject siteFor(String key){
+        if(key==null)return null;
+        JSONObject cached=decoded.get(key);
+        if(cached!=null)return cached;
+        byte[] bytes=properties.get(key);
+        if(bytes==null)return null;
+        try{
+            JSONObject item=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+            decoded.put(key,item);
+            return item;
+        }catch(JSONException bad){
+            Log.w("RealityGL","Invalid site "+key,bad);
+            return null;
+        }
+    }
     private final AssetManager assets;
     private volatile SiteStructure structure;
     SiteStructure takeStructure(String id){
@@ -24,7 +40,7 @@ final class HeritageTour {
         return value;
     }
     float modelHeight(String key){
-        JSONObject site=properties.get(key);
+        JSONObject site=siteFor(key);
         return site==null?0:(float)site.optDouble("modelHeight",0);
     }
     static ExecutorService background(String name){
@@ -59,8 +75,7 @@ final class HeritageTour {
         return key.equals(terrainTarget) && job!=null && !job.isDone() && System.nanoTime()-terrainStart<2_000_000_000L;
     }
     void prepareStop(int index){
-        JSONObject item=route.optJSONObject(index);
-        if(item!=null)stageTerrain("unesco-"+item.optString("id"));
+        if(index>=0 && index<route.size())stageTerrain(route.get(index));
     }
     private void stageTerrain(String key){
         if(key.equals(terrainTarget) || !has(key) || terrainWorker.isShutdown())return;
@@ -102,7 +117,7 @@ final class HeritageTour {
     // Download only the active approach. A smaller, denser texture is
     // registered to the same local origin as the terrain and wide imagery.
     void approach(String key){
-        JSONObject site=properties.get(key);
+        JSONObject site=siteFor(key);
         if(site==null || key.equals(focus) || closeWorker.isShutdown())return;
         stageTerrain(key);
         focus=key;
@@ -194,37 +209,42 @@ final class HeritageTour {
     }
     HeritageTour(AssetManager assets){
         this.assets=assets;
-        JSONArray parsed=new JSONArray();
-        try(InputStream in=assets.open("scene/unesco/route.json")){
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] block=new byte[16384];int n;
-            while((n=in.read(block))!=-1)out.write(block,0,n);
-            parsed=new JSONArray(out.toString(StandardCharsets.UTF_8.name()));
-            for(int i=0;i<parsed.length();i++){
-                JSONObject site=parsed.getJSONObject(i);
-                properties.put("unesco-"+site.getString("id"),site);
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(
+                assets.open("scene/unesco/route.bin",AssetManager.ACCESS_STREAMING)))){
+            int count=in.readInt();
+            if(count<1||count>100000)throw new IOException("Invalid site count");
+            for(int i=0;i<count;i++){
+                String key=in.readUTF();
+                int size=in.readInt();
+                if(size<=0||size>1048576||properties.containsKey(key))throw new IOException("Invalid site record");
+                byte[] data=new byte[size];
+                in.readFully(data);
+                properties.put(key,data);
+                route.add(key);
             }
         }catch(FileNotFoundException absent){Log.i("RealityGL","No optional UNESCO pack");}
-        catch(IOException|JSONException e){Log.w("RealityGL","Invalid route",e);parsed=new JSONArray();properties.clear();}
-        route=parsed;
+        catch(IOException e){Log.w("RealityGL","Invalid route",e);route.clear();properties.clear();}
         try{plates=assets.list("scene/unesco/specimens").length>0;}
         catch(IOException missing){plates=false;}
     }
     private boolean plates;
     boolean hasPlates(){return plates;}
-    int size(){return route.length();}
-    String row(int index){JSONObject item=route.optJSONObject(index);return item==null?"":item.toString();}
+    int size(){return route.size();}
+    String row(int index){
+        if(index<0||index>=route.size())return "";
+        return new String(properties.get(route.get(index)),StandardCharsets.UTF_8);
+    }
     SurveyLeg.Patch patch(String key){
-        JSONObject site=properties.get(key);
+        JSONObject site=siteFor(key);
         return new SurveyLeg.Patch(key,Math.toRadians(site.optDouble("latitude")),
             Math.toRadians(site.optDouble("longitude")),site.optDouble("span"));
     }
     float entryAltitude(String key){
-        JSONObject site=properties.get(key);
+        JSONObject site=siteFor(key);
         return site==null?0:(float)site.optDouble("orbitAltitude",site.optDouble("altitude",0));
     }
     float orbitRadius(String key){
-        JSONObject site=properties.get(key);
+        JSONObject site=siteFor(key);
         return site==null?0:(float)site.optDouble("orbitRadius",65);
     }
     boolean has(String key){return properties.containsKey(key);}
@@ -237,7 +257,7 @@ final class HeritageTour {
         if(key.isEmpty())focus=terrainTarget="";
         if(key.equals(requested))return;
         requested=key;
-        JSONObject item=properties.get(key);
+        JSONObject item=siteFor(key);
         if(item==null||network.isShutdown())return;
         network.execute(()->{
             if(!key.equals(requested))return;
