@@ -20,10 +20,37 @@ function isVisible(node){
     ? node.parentElement.parentElement : node.parentElement
   return !parent?.closest('details:not([open])') && !!(node.offsetWidth || node.offsetHeight)
 }
+// Let the D-pad cross editable fields without starting an Android IME
+// session. Select or a direct tap enters editing with a fresh focus event.
+const remoteFields=new Set()
+if(window.NautilusGL){
+  for(const field of [searchQuery,document.getElementById('warpYears')]){
+    if(!field || field.readOnly)continue
+    remoteFields.add(field)
+    field.addEventListener('blur',()=>{field.readOnly=false})
+    const edit=()=>{
+      if(!field.readOnly)return
+      field.blur()
+      field.focus({preventScroll:true})
+    }
+    field.addEventListener('click',edit)
+    field.addEventListener('keydown',event=>{
+      if(!field.readOnly)return
+      if(event.key==='Enter'){
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        edit()
+      }else if(event.key.length===1 && !event.ctrlKey && !event.metaKey){
+        field.readOnly=false
+      }
+    },true)
+  }
+}
 const focusControl=node=>{
   if(!isVisible(node))return
   // Scroll with the current layout before focus styling invalidates it.
   node.scrollIntoView({block:'nearest',inline:'nearest'})
+  if(remoteFields.has(node) && node!==document.activeElement)node.readOnly=true
   node.focus({preventScroll:true})
 }
 const arrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
