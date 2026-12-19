@@ -4,14 +4,7 @@ const paintings={
   2:'view-of-toledo',3:'view-of-delft',4:'clearing-after-rain-on-mount-inwang',
   5:'the-hay-wain',6:'fine-wind-clear-morning',7:'the-oxbow',
   8:'the-heart-of-the-andes',9:'niagara',10:'impression-sunrise',
-  11:'the-starry-night',12:'golden-summer-eaglemont',15:'the-great-wave-off-kanagawa',
-  16:'the-rocky-mountains-landers-peak',17:'a-gorge-in-the-mountains',
-  18:'the-lake-at-hakone',19:'sudden-shower-at-shono',
-  20:'venice-from-the-porch-of-madonna-della-salute',21:'two-men-contemplating-the-moon',
-  22:'sunshower-at-nihonbashi',23:'sudden-shower-over-shin-ohashi-bridge',
-  24:'nevada-falls-yosemite',25:'merced-river-yosemite-valley',
-  26:'view-of-yosemite-valley',27:'canadian-rockies-lake-louise',
-  28:'grand-canyon-of-the-yellowstone'
+  11:'the-starry-night',12:'golden-summer-eaglemont',15:'the-great-wave-off-kanagawa'
 };
 const params=new URLSearchParams(location.search);
 export const requested=params.has('projection')?'':params.get('mission')||'';

@@ -1,7 +1,7 @@
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
 import { createPaintingLaunch } from './painting-launch.js?v=helm10';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=colorado11';
+import { makeLandscape,studies } from './painted-terrain.js?v=falls8';
 import { createVillage } from './painted-village.js?v=helm10';
 import * as THREE from './vendor/three.module.js';
 
