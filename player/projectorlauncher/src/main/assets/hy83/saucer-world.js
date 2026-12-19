@@ -10,7 +10,7 @@ import { dreamWarp } from "./dream-warp.js?v=dream1";
 import { castilloPose, castilloSpeed, templeEnd, lakeStart, length as passageLength } from "./castillo-path.js?v=journey1";
 import { flight, hullFactor, createNautilus, hullLengthScale, hullMetresPerUnit as standardMetres, wheelClearance } from "./nautilus-engine.js";
 import { installSizeDial } from "./warp-size.js";
-import { installPaintingFlight } from "./painting-flight.js?v=water9";
+import { installPaintingFlight } from "./painting-flight.js?v=helm10";
 import { islandWeather } from "./atlantis-weather.js";
 import { cityWalk } from "./atlantis-walk.js";
 import { installHorizon } from "./warp-horizon.js";
@@ -50,7 +50,7 @@ import { watchStationCommands } from "./saucer-crew.js?v=285";
 import { bindSaucerPaint } from "./saucer-paint.js?v=444";
 import { createHotas } from "./saucer-hotas.js";
 import { earthDestinations, galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from "./saucer-destinations.js?v=445";
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from "./saucer-terrain.js?v=439";
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from "./saucer-terrain.js?v=roof10";
 import {
   earthRadius,
   atmosphereHeight,
@@ -2742,6 +2742,12 @@ async function start() {
   $("parkNearby").onclick = () => parkNear(latitude / radians, longitude / radians);
   async function parkNear(lat, lon) {
     if (domain !== "earth" || isFlying || driving) return;
+    const roof=monumentDriveway.parking(lat,lon,earthRadius*radians);
+    if(roof){
+      await activateEarth(roof.latitude,roof.longitude,180);
+      $('locationStatus').textContent='Parked above the barn roof';
+      return;
+    }
     cancelLocationRequest();
     const revision = launchSiteRevision;
     const request = new AbortController();
@@ -2780,8 +2786,9 @@ async function start() {
         if (revision === launchSiteRevision) message.textContent = "";
         return;
       }
-      activateEarth(coords.latitude, coords.longitude);
-      parkNear(coords.latitude, coords.longitude);
+      if(!monumentDriveway.parking(coords.latitude,coords.longitude,earthRadius*radians))
+        activateEarth(coords.latitude,coords.longitude);
+      parkNear(coords.latitude,coords.longitude);
     }, () => {
       if (revision === launchSiteRevision) {
         message.textContent = "Location unavailable. The selected launch site is still active.";
@@ -3293,7 +3300,7 @@ async function start() {
     if (orbitAscent && !underwater) pitchInput = 1;
     const levelSurface = driving || floating;
     if (!driving) {
-      const vector = updateGimbals(dt, turn, floating ? 0 : pitchInput);
+      const vector = updateGimbals(dt, turn, floating ? 0 : pitchInput, underwater||floating?0:power);
       turn = vector.x;
       if (pitchInput) pitchInput = vector.y;
     }
@@ -3431,7 +3438,8 @@ async function start() {
   function cameraFloor(x, z) {
     if ((detail == null ? void 0 : detail.group.visible) && x > detailBounds.x && x < detailBounds.z && z > detailBounds.y && z < detailBounds.w) {
       const origin = detail.group.position;
-      return origin.y + detail.ground(x - origin.x, z - origin.z);
+      return origin.y + (detail.woodland ? monumentDriveway.support(x-origin.x,z-origin.z,detail.ground)
+        : detail.ground(x-origin.x,z-origin.z));
     }
     const eastward = x / earthRadius, southward = z / earthRadius;
     surveyNormal.copy(anchor).multiplyScalar(Math.sqrt(Math.max(0, 1 - eastward ** 2 - southward ** 2))).addScaledVector(east, eastward).addScaledVector(south, southward);
@@ -4658,7 +4666,7 @@ async function start() {
     demand,
     actions,
     vehicle: {
-      cabin,lens:()=>artLens,
+      cabin,updateGimbals,lens:()=>artLens,
       enterArt(work){
         previousLens=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow';
         artLens='follow';markLens(artLens);artProgress=-1;

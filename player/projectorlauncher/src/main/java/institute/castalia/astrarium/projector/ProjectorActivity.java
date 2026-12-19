@@ -318,6 +318,7 @@ public final class ProjectorActivity extends Activity {
                 catch(IOException absent){return null;}
             }
             switch(key){
+                case "landscapes/terrain/oxbow.i16?null":
                 case "landscapes/terrain/9.i16?null":
                     try{return new WebResourceResponse("application/octet-stream",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
@@ -326,6 +327,7 @@ public final class ProjectorActivity extends Activity {
                 case "lunar/half-moon.jpg?null":
                     try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
+                case "lcars-navigation.css?v=helm10":
                 case "lcars-navigation.css?v=bridge7":
                 case "astrolabe-mirrors.css?v=bridge7":
                 case "lcars-navigation.css?v=links1":
@@ -356,6 +358,17 @@ public final class ProjectorActivity extends Activity {
                 case "painted-terrain.js?v=falls8":
                 case "painted-terrain.js?v=bridge7":
                 case "saucer-terrain.js?v=439":
+                case "painting-flight.js?v=helm10":
+                case "painting-launch.js?v=helm10":
+                case "astrolabe-mirrors.js?v=helm10":
+                case "niagara.js?v=helm10":
+                case "painted-village.js?v=helm10":
+                case "painted-mountains.js?v=helm10":
+                case "models/aluminum-saucer.js?v=helm10":
+                case "kanagawa.js?v=10":
+                case "painted-projection.js?v=10":
+                case "saucer-terrain.js?v=roof10":
+                case "nautilus-engine.js?null":
                 case "niagara-flow.js?v=9":
                 case "niagara.js?v=9":
                 case "painting-launch.js?v=water9":
@@ -391,7 +404,7 @@ public final class ProjectorActivity extends Activity {
                 } catch (IOException ignored) { return null; }
             }
             // Never pin a future hosted entry point to this build's camera code.
-            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v")) && !"water9".equals(url.getQueryParameter("v"))) return null;
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v")) && !"falls8".equals(url.getQueryParameter("v")) && !"water9".equals(url.getQueryParameter("v")) && !"helm10".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
                 try {
                     String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;

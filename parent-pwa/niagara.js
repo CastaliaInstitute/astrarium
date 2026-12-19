@@ -1,3 +1,4 @@
+import {registerPaint} from './painted-projection.js?v=10'
 import * as T from './vendor/three.module.js'
 import {channels} from './niagara-flow.js?v=9'
 
@@ -156,12 +157,7 @@ export function createNiagara(art,{dem}){
     channel.needsUpdate=sheet.needsUpdate=drops.needsUpdate=true
   }
   update()
-  // Preserve Church’s painted composition at the start and on Original.
-  // Fade to the georeferenced surface before crossing the rim.
-  const opening=mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
-    map:ink,transparent:true,depthWrite:false,toneMapped:false
-  }))
-  opening.renderOrder=10
+  const projection=registerPaint(scene,ink,1.45)
   let last=performance.now()
   function draw(camera,t,x,y){
     const now=performance.now()
@@ -174,19 +170,10 @@ export function createNiagara(art,{dem}){
     camera.position.set(sin(a)*1.85,1.63+.57*sin(t*PI*2)+y, .38+2.35*t)
     camera.lookAt(focus.x+.85*sin(a),.58+.22*y,focus.z+.85)
     camera.fov=58;camera.near=.018;camera.far=100;camera.updateProjectionMatrix()
-    opening.visible=t<.18
-    if(opening.visible){
-      const distance=1.4,ratio=art.width/art.height
-      const height=2*distance*Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect/ratio)
-      opening.position.set(0,0,-distance).applyQuaternion(camera.quaternion).add(camera.position)
-      opening.quaternion.copy(camera.quaternion)
-      opening.scale.set(height*ratio,height,1)
-      opening.material.opacity=1-T.MathUtils.smoothstep(t,0,.18)
-    }
   }
   function dispose(){
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
     ink.dispose();noise.dispose()
   }
-  return {scene,focus,reach:1.8,draw,dispose}
+  return {scene,focus,reach:1.8,draw,dispose,...projection}
 }

@@ -727,7 +727,15 @@ export function createNautilus({ animateBoarding = false, boardingAccess = anima
   const stretch = new THREE.Matrix4().makeScale(hullLengthScale, 1, 1);
   const unstretch = stretch.clone().invert();
   // Positive commands turn the nose left and up. Aft thrust tilts oppositely.
-  function updateGimbals(dt, left = 0, up = 0) {
+  const exhausts=[];
+  let burn=0;
+  function updateGimbals(dt, left = 0, up = 0, thrust=0) {
+    burn=THREE.MathUtils.damp(burn,THREE.MathUtils.clamp(thrust,0,1),10,dt);
+    for(const jet of exhausts){
+      jet.visible=burn>.005;
+      jet.scale.set(.18+1.02*burn,.68+.32*burn,.68+.32*burn);
+      jet.material.opacity=.18+.45*burn;
+    }
     const limit = Math.max(1, Math.hypot(left, up));
     vector.x = THREE.MathUtils.damp(vector.x, left / limit, 9, dt);
     vector.y = THREE.MathUtils.damp(vector.y, up / limit, 9, dt);
@@ -780,6 +788,19 @@ export function createNautilus({ animateBoarding = false, boardingAccess = anima
     const fin = podPart(sphere, copper, [-.22, .54, 0], [.17, .57, .12]);
     fin.rotation.z = .40;
     motorParts.push({ pod, mount, casing, fin });
+    // Aft is local -X. The nozzle and both plume layers inherit the
+    // compensated pod pivot so longitudinal hull scaling cannot bend them.
+    const nozzle=new THREE.CylinderGeometry(.245,.31,.22,24,1,true);
+    nozzle.rotateZ(Math.PI/2);
+    podPart(nozzle,darkIron,[-.62,0,0]);
+    podPart(new THREE.TorusGeometry(.244,.026,8,24),brass,[-.73,0,0]).rotation.y=Math.PI/2;
+    for(const [radius,length,color] of [[.214,1.23,0x37bcff],[.144,.73,0xfff5cd]]){
+      const geo=new THREE.ConeGeometry(radius,length,20,1,true);
+      geo.rotateZ(Math.PI/2);geo.translate(-length/2,0,0);
+      const plume=podPart(geo,new THREE.MeshBasicMaterial({color,transparent:true,
+        depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),[-.735,0,0]);
+      plume.name='Vectored exhaust';plume.visible=false;exhausts.push(plume);
+    }
     podPart(sphere, belly, [.505, 0, 0], [.135, .301, .301]);
     podPart(intakeRim, brass, [.596, 0, 0]).rotation.y = Math.PI / 2;
     podPart(sphere, turbine, [.585, 0, 0], [.058, .247, .247]).name = 'Turbine';
@@ -868,6 +889,7 @@ export function createNautilus({ animateBoarding = false, boardingAccess = anima
       lamp.emissive.setHex(paint.lampGlow ?? 0xffa334);
     },
     setUnderway(underway) {
+      if(!underway){burn=0;for(const jet of exhausts)jet.visible=false;}
       turbine.emissiveIntensity = underway ? 1.7 : .2;
       boarding.setDeployed(!underway);
     }

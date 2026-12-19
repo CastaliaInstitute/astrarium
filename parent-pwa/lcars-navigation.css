@@ -76,7 +76,7 @@
 #world.paintingFlight > :not(#view):not(#paintingHelm):not(#flightRecovery):not(#sceneDock):not(.astrolabeMirror):not(.cockpitMonitor):not(.ship-display):not(#renderStats){display:none!important}
 #world.paintingFlight #sceneDock:not([hidden]){display:flex!important}
 #world.paintingFlight #sceneDock nav:not(.cameraModes){display:none}
-#world.paintingFlight #paintingHelm output{display:none}
+#world.paintingFlight #paintingHelm output{display:block;max-width:100%;grid-column:1/-1;white-space:normal}
 #world.paintingFlight #paintingHelm{top:6px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:74vw;border-radius:15px;height:auto;padding:5px;background:#061725bf}
 #world.paintingFlight #view{height:100%!important}
 #world.paintingFlight #view{position:absolute;inset:0;width:100%;height:calc(100% - 58px);cursor:grab}
@@ -180,3 +180,13 @@
 #world.paintingFlight #paintingHelm{top:6px;bottom:auto;left:50%;right:auto;width:max-content;max-width:74vw;height:auto;background:#061725bf;z-index:4}
 #world.paintingFlight #paintingHelm input{min-width:0}
 #world.paintingFlight #paintingHelm button{min-width:0;font-size:13px;padding:0 9px}
+
+#world.paintingFlight #flightDrawer .display-panel > :not(#paintingHelm){display:none!important}
+#world.paintingFlight #flightDrawer #paintingHelm{
+ position:static;transform:none;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ align-content:center;gap:10px;order:-2;box-sizing:border-box;width:100%;max-width:none;
+ min-height:100%;padding:8px;background:transparent
+}
+#world.paintingFlight #flightDrawer #paintingHelm input{grid-column:1/-1;width:100%;margin:0;order:-1}
+#world.paintingFlight #flightDrawer #paintingHelm button{width:100%;padding:0 4px;height:clamp(34px,6vh,56px)}
+#world.paintingFlight #flightDrawer #paintingHelm [hidden]{display:none!important}
