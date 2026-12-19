@@ -1,3 +1,5 @@
+import {installFilm} from './art-flight/film.js';
+import {installArtScore} from './painted-score.js?v=art32';
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
 import { createPaintingLaunch } from './painting-launch.js?v=crest15';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
@@ -78,6 +80,9 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   label.before(credit);
   const share=copyButton(()=>key);
   label.before(share);
+  const score=installArtScore(bar);
+  const film=installFilm(bar,pause,()=>{if(saved&&!auto)play.click()},()=>auto);
+  let openFilm=new URLSearchParams(location.search).has("artFilm");
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
   let inspecting=false, azimuth=0, elevation=0;
   const guide=new THREE.PerspectiveCamera(58,1,.015,240);
@@ -112,6 +117,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   };
   const held=new Set();
   function pause() {
+    score.pause();
     auto=false;
     power=0;
     play.textContent=inspecting && current?.world?'Forward':'Fly in';
@@ -127,6 +133,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     launch.restore();
     if(world.artFlight)world.artFlight.reference=null;
     launch.reset();manual=false;elapsed=0;preview=true;
+    score.reset();
     inspect(false);
     if(current){label.textContent=current.caption;if(current.world){current.world.registered=false;current.world.reset?.();}}
     held.clear();
@@ -141,6 +148,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     actions.clear();
     drag=null;
     launch.close();
+    score.close();
     current?.world?.dispose();
     current?.dispose?.();
     current=null;
@@ -191,6 +199,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     if (t>=1 && !inspecting) home();
     preview=false;
     auto=true;
+    score.play();
     play.textContent='Pause';
   };
   slider.oninput=()=>{throttle=slider.valueAsNumber/1000;if(!auto&&throttle)play.click()};
@@ -214,6 +223,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     try {
       const path='./landscapes/'+work.image;
       const id=Number(work.image.split('/').pop().split('.')[0]);
+      score.select(id);
       const village=studies[id].buildings;
       const mountain=hasMountain(id);
       credit.hidden=!mountain && id!==9;
@@ -243,6 +253,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       label.textContent=current.caption=work.title+'  ·  W/S or scroll to fly  ·  Drag to steer';
       model.textContent=current.world?'Roam':'Model';
       play.click();
+      if(openFilm){openFilm=false;film.open();}
       document.getElementById('world').dispatchEvent(new Event('paint-monitors'));
     } catch(error) {
       if(saved===session){label.textContent='Painting unavailable. Return to Art to retry.';controls.open=true;}
@@ -267,7 +278,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   window.addEventListener('blur',()=>{held.clear();power=0;});
   canvas.addEventListener('wheel',e=>{
 
-    if (!current) return;
+    if (!current || film.active) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     throttle=clamp(throttle+e.deltaY*.001,0,1);
@@ -291,7 +302,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   window.dispatchEvent(new Event('painting-ready'));
   return {get active(){return Boolean(saved)}, step(dt){
-    if (!current) return;
+    if (!current || film.active) return;
     world.artFlight.progress=t;
     vehicle.progress(t,auto);
     const input=hotas.poll(true);
@@ -314,6 +325,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       if(t>=1)pause();
     }
     guide.aspect=camera.aspect;
+    score.step(t);
     const env=current.world;
     if(env){
       env.draw(guide,t,0,0,renderer);
