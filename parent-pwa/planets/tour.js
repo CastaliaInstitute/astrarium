@@ -22,7 +22,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   #planetControls button,#planetControls a{background:transparent;border:none;font:600 clamp(11px,1.3vw,15px) system-ui;color:#cce7ef;padding:8px 11px;border-radius:22px;text-decoration:none;cursor:pointer}
   #planetControls [data-act=play]{background:#ffbb77;color:#111726}
   #planetControls button:hover,#planetControls a:hover,#planetControls :focus{outline:2px solid #77ffe0}
-  #world.planetTour #sceneDock nav,#world.planetTour #heritageControls,#world.planetTour #realityHud{display:none!important}
+  #world.planetTour #skyLabels,#world.planetTour #sceneDock nav,#world.planetTour #heritageControls,#world.planetTour #realityHud{display:none!important}
   #world.planetTour:has(.ship-display[open]) #planetControls{visibility:hidden}
   @media(max-height:540px){#planetControls:not([hidden]){bottom:77px}}
   `
@@ -218,6 +218,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     // Let Science release the previous site's gallery and decoded exhibits.
     $("scienceReadout").site=null
     dock.hidden=controls.hidden=false
+    syncHold()
     $('sceneTitle').textContent='The Planets';$('sceneState').textContent='Orchestral flight'
     $('sceneDescription').textContent='Loading the Martian elevation model'
     control('play').textContent='Pause'
@@ -235,8 +236,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   }
   function step(now){
     if(!loaded&&!opening)return
-    const wait=document.hidden||!!document.querySelector('.ship-display[open]')
-    if(wait!==held){held=wait;controls.hidden=held;updatePlay()}
+    if(held)return
     const viewKey=lens+'-'+yaw+'-'+pitch+'-'+camera.aspect
     const batch=!pass && gl?.planetSequence && playing && !held
     if(batch && viewKey===lastView && now<nextBatch)return
@@ -287,7 +287,19 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     $('sceneDescription').textContent=state.label+' · '+location+(index===0?' datum':'')
     world.planetFlight={u:state.u,v:state.v,name:state.body.name,label:state.label,fraction:seconds/state.duration,location,bar,chart:charts.get(order[index+1]),source:charts.get(order[index+1])?.source}
   }
-  document.addEventListener('visibilitychange',()=>{if(active){held=document.hidden||!!document.querySelector('.ship-display[open]');controls.hidden=held;updatePlay()}})
+  // Apply drawer state at the DOM change, without walking the HUD every frame.
+  function syncHold(){
+    if(!active)return
+    const wait=document.hidden||!!world.querySelector('.ship-display[open]')
+    if(wait===held)return
+    held=wait
+    controls.hidden=held
+    updatePlay()
+  }
+  const drawerState=new MutationObserver(syncHold)
+  for(const drawer of world.querySelectorAll('.ship-display'))
+    drawerState.observe(drawer,{attributeFilter:['open']})
+  document.addEventListener('visibilitychange',syncHold)
   document.addEventListener('planet-tour',start)
   document.addEventListener('heritage-tour',stop,true)
   document.addEventListener('click',e=>{
