@@ -129,20 +129,28 @@ final class RealitySurface extends GLSurfaceView {
         }
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
-            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,false);
+            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,false,0);
         }
         @JavascriptInterface public String terrainOrbit(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
-            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,true);
+            // Older cached clients only send the nominal clockwise orbit.
+            float rate=Math.min(.30f,speed/Math.max(1,heritage.orbitRadius(id)));
+            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,true,rate);
+        }
+        @JavascriptInterface public String terrainCurve(String id,float x,float y,float z,float heading,float speed,
+                float bank,float yaw,float pitch,float zoom,int lens,float turnRate){
+            if(!Float.isFinite(turnRate))return "";
+            return submitTerrain(id,x,y,z,heading,speed,bank,yaw,pitch,zoom,lens,true,
+                    Math.max(-.30f,Math.min(.30f,turnRate)));
         }
         private String submitTerrain(String id,float x,float y,float z,float heading,float speed,
-                float bank,float yaw,float pitch,float zoom,int lens,boolean guided){
+                float bank,float yaw,float pitch,float zoom,int lens,boolean guided,float rate){
             if((!Flyover.supported(id)&&!heritage.has(id))||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
             heritage.request(id);
             if(flight==null){
                 revealControls();packet=null;ready=false;
             }
-            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null,guided && heritage.has(id));
+            flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null,guided && heritage.has(id),rate);
             leg=null;resumeSurvey();
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
@@ -1225,7 +1233,7 @@ final class RealitySurface extends GLSurfaceView {
                 SurveyLeg.Fix q=path.sample(now);
                 pose=new Flyover.Pose(q.key(),(float)q.x(),(float)q.altitude(),(float)q.z(),(float)q.heading(),0,
                     (float)q.bank(),(float)q.yaw(),0,q.zoom(),q.lens(),now,
-                    new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()),false);
+                    new Flyover.Link((float)q.lat(),(float)q.lon(),(float)q.blend()),false,0);
             }
             boolean change=!pose.id().equals(drawnRoute);
             try{

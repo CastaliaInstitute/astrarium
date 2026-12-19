@@ -19,7 +19,7 @@ final class Flyover {
     }
     record Link(float latitude,float longitude,float blend) {}
     record Pose(String id,float x,float y,float z,float heading,float speed,float bank,
-                float yaw,float pitch,float zoom,int lens,long stamp,Link link,boolean guided) {}
+                float yaw,float pitch,float zoom,int lens,long stamp,Link link,boolean guided,float turnRate) {}
     private static final int N=257;
     private final int program,vao,texture,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16];
@@ -379,16 +379,29 @@ final class Flyover {
             return java.util.Arrays.toString(chartView);
         }
     }
+    private long lastOrbitFrame;
+    private float lastOrbitHeading;
     float draw(Pose p,int w,int h,int shipVao,int shipCount,int shipIndexType,long now,boolean reset){
-        // Match the guided clockwise turn between WebView updates. Integrate
+        // Match the signed steering rate between WebView updates. Integrate
         // the arc from the supplied pose, never from the previous prediction.
         boolean orbit=p.guided && orbitRadius>0 && p.speed>0;
         float delta=Math.max(0,Math.min(orbit?2f:.25f,(now-p.stamp)*1e-9f));
-        float turn=orbit?Math.min(.30f,p.speed/orbitRadius)*delta:0;
+        float turn=orbit?p.turnRate*delta:0;
         float heading=p.heading+turn;
+        // When a delayed update corrects the predicted arc, keep the hull
+        // and chase camera within the controller's 0.30 rad/s turning limit.
+        // Never carry the correction into manual flight, holds or other sites.
+        if(orbit && !reset && lastOrbitFrame!=0){
+            float limit=.30f*Math.max(0,now-lastOrbitFrame)*1e-9f;
+            float error=heading-lastOrbitHeading;
+            float shortest=(float)Math.atan2(Math.sin(error),Math.cos(error));
+            heading=lastOrbitHeading+Math.max(-limit,Math.min(limit,shortest));
+        }
+        lastOrbitFrame=orbit?now:0;
+        lastOrbitHeading=heading;
         float dx=(float)Math.sin(heading),dz=-(float)Math.cos(heading);
         float distanceTravelled=delta*p.speed;
-        if(turn>0)distanceTravelled*=2*(float)Math.sin(turn*.5f)/turn;
+        if(turn!=0)distanceTravelled*=2*(float)Math.sin(turn*.5f)/turn;
         float x=p.x+(float)Math.sin(p.heading+.5f*turn)*distanceTravelled;
         float z=p.z-(float)Math.cos(p.heading+.5f*turn)*distanceTravelled;
         drawX=x;drawZ=z;

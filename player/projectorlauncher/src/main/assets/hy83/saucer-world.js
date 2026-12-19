@@ -4025,6 +4025,7 @@ async function start() {
   });
   const prevButton=heritageButton("‹","Previous property",()=>propertyAt(heritageIndex-1));
   const pauseButton=heritageButton("Pause","Pause or resume",()=>{
+    orbitStamp=0;
     heritagePause=!heritagePause;
     pauseButton.textContent=heritagePause?"Resume":"Pause";
     heritageStart=performance.now();
@@ -4935,6 +4936,10 @@ async function start() {
     document.head.append(style);
   }
   let orbitStamp=0;
+  document.addEventListener("visibilitychange",()=>{
+    orbitStamp=0;
+    if(flyover?.heritage)heritageStart=last=performance.now();
+  });
   function nativeFlyover(now,dt){
     // After the first native buffer is ready, the launch animation owns
     // the display. Leave that buffer intact until the overlay has cleared.
@@ -4952,7 +4957,7 @@ async function start() {
     // Integrate the same elapsed interval as the native camera only during
     // an unsteered survey orbit. Never catch up through a drawer or pause.
     const guided=flyover.heritage && !paused && !heldDrawer && !document.hidden &&
-      typeof glLayer.terrainOrbit==="function" && !following && !orbitAscent &&
+      typeof glLayer.terrainCurve==="function" && !following && !orbitAscent &&
       !demand("right","left") && !demand("up","down") && !touchThrottle &&
       Number($("time").value)===1 && Math.abs(speed-flyover.speed)<.01;
     const stamp=performance.now();
@@ -4971,8 +4976,10 @@ async function start() {
       }
     }
     const {x,z,heading}=nativePosition();
-    const state=glLayer[guided?"terrainOrbit":"terrain"](flyover.id,x,altitude,z,heading,paused?0:speed,bank,
-      cameraYaw,cameraPitch,cameraZoom,realitySelected?2:cameraView==="cockpit"?1:0);
+    const lens=realitySelected?2:cameraView==="cockpit"?1:0;
+    const state=guided
+      ? glLayer.terrainCurve(flyover.id,x,altitude,z,heading,speed,bank,cameraYaw,cameraPitch,cameraZoom,lens,turnRate)
+      : glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,cameraYaw,cameraPitch,cameraZoom,lens);
     glSent=true;
     if(state){
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
