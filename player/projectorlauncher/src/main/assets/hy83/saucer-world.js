@@ -4923,7 +4923,12 @@ async function start() {
     });
     for(const drawer of displays)panels.observe(drawer,{attributeFilter:["open"]});
     const style=document.createElement("style");
-    style.textContent=".ship-display[open]>.display-panel{animation-duration:95ms!important}";
+    // This WebView still lays out descendants of collapsed details.
+    // Hide only the panel, keeping each dial and its opener interactive.
+    style.textContent=`
+      #world.projectorScreen>.ship-display:not([open])>.display-panel{display:none!important}
+      #world.projectorScreen>.ship-display[open]>.display-panel{animation:none!important}
+    `;
     document.head.append(style);
   }
   function nativeFlyover(now,dt){
