@@ -1,4 +1,4 @@
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=helm10';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
 import { createPaintingLaunch } from './painting-launch.js?v=helm10';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
 import { makeLandscape,studies } from './painted-terrain.js?v=falls8';
