@@ -277,12 +277,8 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   const tour=get('world').planetFlight
   if(tour&&!manualPage&&!board){
     if(station==='navigation'){
-      if(ctx.planetMap?.src!==tour.source){
-        ctx.planetMap=new Image()
-        ctx.planetMap.src=tour.source
-      }
-      const map=ctx.planetMap
-      if(map.naturalWidth){
+      const map=tour.chart?.map
+      if(map?.width){
         ctx.save();ctx.beginPath();ctx.arc(233,233,231,0,Math.PI*2);ctx.clip()
         const h=466/Math.max(.02,2*Math.min(tour.v,1-tour.v)),w=2*h
         for(let wrap=-1;wrap<=1;wrap++)ctx.drawImage(map,233+w*(wrap-tour.u),233-h*tour.v,w,h)

@@ -91,13 +91,43 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
       return response.blob()
     })
   }
+  // The dial uses its own small bitmap. Decode it before arrival, never
+  // during a canvas refresh, and keep only the current and upcoming charts.
+  const charts=new Map()
+  function dropChart(id){
+    const entry=charts.get(id)
+    charts.delete(id)
+    entry?.map?.close?.()
+  }
+  function prepareDial(i){
+    const id=order[i+1]
+    if(charts.has(id))return
+    const source=url('../sky/planets/'+(id==='jupiter'?'jupiter-cassini.webp':id+'.jpg'))
+    const entry={source,map:null}
+    charts.set(id,entry)
+    const image=new Image()
+    image.decoding='async'
+    image.onload=async()=>{
+      if(charts.get(id)!==entry)return
+      let map=image
+      if(window.createImageBitmap && image.naturalWidth>1024){
+        try{map=await createImageBitmap(image,{resizeWidth:1024,resizeHeight:512,resizeQuality:'medium'})}
+        catch{ /* Older WebViews can draw the decoded image directly. */ }
+      }
+      if(charts.get(id)===entry)entry.map=map
+      else map.close?.()
+    }
+    image.src=source
+  }
   function preloadNext(){
     if(queued||index>=suite.length-1)return
     const id=order[index+2],controller=new AbortController()
     queued={id,controller,bytes:fetchScore(id,controller.signal).catch(()=>null)}
+    prepareDial(index+1)
     pass?.prefetch?.(index+2)
   }
   function releaseAudio(){
+    for(const id of charts.keys())dropChart(id)
     queued?.controller.abort();queued=null
     if(audio){audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null}
     if(blob)URL.revokeObjectURL(blob)
@@ -132,6 +162,9 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(n===7){playing=false;control('play').textContent='Replay';$('sceneState').textContent='Suite complete';return}
     index=n;loaded=false;lastHud=0;prior=null
     const id=order[n+1]
+    delete world.planetFlight
+    for(const key of charts.keys())if(key!==id)dropChart(key)
+    prepareDial(n)
     $('sceneState').textContent='Holst · '+(n+1)+' / 7'
     $('sceneTitle').textContent=id[0].toUpperCase()+id.slice(1)
     $('sceneDescription').textContent='Preparing '+titles[n+1]
@@ -212,7 +245,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     $('sceneState').textContent='Holst · '+(index+1)+'/7 · '+(bar>0?'Bar '+bar:'Coda')
     $('sceneTitle').textContent=state.body.name+' · '+titles[index+1]
     $('sceneDescription').textContent=state.label+' · '+location+(index===0?' datum':'')
-    world.planetFlight={u:state.u,v:state.v,name:state.body.name,label:state.label,fraction:seconds/state.duration,location,bar,source:url('../sky/planets/'+(index===3?'jupiter-cassini.webp':order[index+1]+'.jpg'))}
+    world.planetFlight={u:state.u,v:state.v,name:state.body.name,label:state.label,fraction:seconds/state.duration,location,bar,chart:charts.get(order[index+1]),source:charts.get(order[index+1])?.source}
   }
   document.addEventListener('visibilitychange',()=>{if(active){held=document.hidden||!!document.querySelector('.ship-display[open]');controls.hidden=held;updatePlay()}})
   document.addEventListener('planet-tour',start)
