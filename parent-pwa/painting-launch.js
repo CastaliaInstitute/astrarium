@@ -76,7 +76,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     if(!initialized){
       heading.copy(look)
       point.copy(guide.position).addScaledVector(heading,range)
-      point.y-=range*.32
+      point.y-=range*(scene.userData.levelEntry ? .16 : .32)
       initialized=true
     }
     goal.copy(guide.position).addScaledVector(look,range*1.8)
@@ -97,8 +97,9 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     bank=lerp(bank,-vector.x*.42,1-Math.exp(-5*dt))
     const cruise=steering?reach*.85:clamp(error*1.9,0,reach*2.5)*clamp(.5+.5*onCourse,.1,1)
     velocity+=((throttle*cruise)-velocity)*(1-Math.exp(-dt*(throttle?2.3:6)))
+    delta.copy(point)
     point.addScaledVector(heading,velocity*dt)
-    if(constrain)constrain(point,scale*4+.07)
+    if(constrain)constrain(point,scale*4+.07,delta)
     ship.position.copy(point)
     ship.scale.set(hullLengthScale,1,1).multiplyScalar(scale)
     side.crossVectors(heading,up).normalize()
@@ -125,7 +126,7 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     }else{
       const distance=range/Math.min(1,camera.aspect)
       eye.copy(point).addScaledVector(heading,-distance).addScaledVector(up,distance*.32)
-      if(constrain)constrain(eye,.12)
+      if(constrain)constrain(eye,.12,point)
       camera.position.copy(eye)
       camera.lookAt(aim.copy(point).addScaledVector(heading,distance*.85).addScaledVector(up,distance*.05))
     }

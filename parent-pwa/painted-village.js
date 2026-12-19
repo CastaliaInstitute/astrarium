@@ -182,12 +182,14 @@ export function createVillage(art,id,study,panorama) {
   const detail=mat(tiles,.64);
   const side=mat(facades[1],.65), sun=mat(facades[0],1.12), rear=mat(facades[2],.92);
   const trim=mat(plain,.57), cover=mat(tiles,.96);
+  const buildings=[];
   function house(x,z,width,height,depth,rise,kind,front,rotation=0) {
     const group=new THREE.Group();root.add(group);
     group.position.set(x,0,z);group.rotation.y=rotation;
     const patch=mesh(foot,shade,group);
     patch.rotation.x=-Math.PI/2;patch.position.set(width*.2,.012,-depth*.21);
     patch.scale.set(width*2.35,depth*2.45,1);
+    buildings.push(group);
     const walls=mesh(box,id===10&&width<height*.21?stack:[side,sun,trim,trim,front,rear],group);
     walls.scale.set(width,height,depth); walls.position.y=height/2;
     const ledge=mesh(box,trim,group);
@@ -272,12 +274,13 @@ export function createVillage(art,id,study,panorama) {
     } else {
       const delta=group.position.clone().sub(focus); delta.y=0;
       const min=extent?extent*1.26+Math.max(width,depth)*.5:0;
-      if(delta.length()<min) group.position.copy(delta.normalize().multiplyScalar(min)).add(focus).setY(0);
+      if(id!==3 && delta.length()<min) group.position.copy(delta.normalize().multiplyScalar(min)).add(focus).setY(0);
       obstacles.push(group);
     }
   }
   const reach=Math.max(extent*(id===11?1.36:id===3||id===5||id===10?2.26:1.95),1.7);
   for(const group of obstacles) {
+    if(id===3)continue;
     const delta=group.position.clone().sub(focus); delta.y=0;
     if(delta.length()<reach*1.47) {
       group.position.copy(delta.normalize().multiplyScalar(reach*1.47)).add(focus).setY(0);
@@ -408,6 +411,17 @@ export function createVillage(art,id,study,panorama) {
     cypress.name='Saint-Rémy foreground cypress';
   }
   const opening=new THREE.Matrix4(),origin=V(), flow={value:0};
+  // Register Delft against the lens used to construct the waterfront.
+  // Keep the paint fixed to its facades even when the chase camera turns.
+  if(id===3){
+    scene.userData.levelEntry=true;
+    const lens=new THREE.PerspectiveCamera(2*Math.atan(h/(2*focal))*180/Math.PI,w/h,.015,240);
+    lens.position.set(0,eye,0);
+    lens.updateMatrixWorld();
+    lens.projectionMatrix.elements[9]=2*horizon/h-1;
+    opening.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
+    origin.copy(lens.position);
+  }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const epoch=performance.now();
 
@@ -424,7 +438,7 @@ export function createVillage(art,id,study,panorama) {
       shader.uniforms.horizonHeight={value:horizonHeight};
       shader.uniforms.skySlope={value:swirl ? .96 : .82};
       shader.uniforms.artSource={value:source};
-      shader.uniforms.printRange={value:reach*.97};
+      shader.uniforms.printRange={value:id===3?baseDepth*2.4:reach*.97};
       shader.uniforms.opening={value:opening};shader.uniforms.paintEye={value:origin};
       shader.uniforms.lens={value:new THREE.Vector4(focal/w,focal/h,horizon/h,eye)};
       shader.vertexShader='varying vec3 originalRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -511,7 +525,16 @@ export function createVillage(art,id,study,panorama) {
           vec3 sky=skyPaint(ray);
           gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,isSky?1.:distanceFade);
         }
-        vec4 initial=opening*vec4(originalRay,1.);
+        vec3 registration=originalRay;
+        ${id===3?`
+        // A distant floor fragment and the sky above it must sample the
+        // same ray. Keep the waterfront at its traced depth across gaps.
+        float farBank=smoothstep(12.,17.,-originalRay.z);
+        if(ray.z<-.001){
+          vec3 bankPoint=cameraPosition+ray*((-12.5-cameraPosition.z)/ray.z);
+          registration=mix(originalRay,bankPoint,farBank);
+        }`:''}
+        vec4 initial=opening*vec4(registration,1.);
         vec2 uv=.5+.5*initial.xy/max(.001,initial.w);
         float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
         if(movingSky){
@@ -519,13 +542,22 @@ export function createVillage(art,id,study,panorama) {
           uv-=curl(uv,vec2(.618,.596),vec2(.106,.13),1.3);
         }
         vec3 original=texture2D(artSource,uv).rgb;
-        float blend=pigmentWeight(originalRay,paintEye,initial,uv);
+        float blend=pigmentWeight(registration,paintEye,initial,uv);
+        ${id===3?`
+        // Match the complete source at the lens, including its outer pixels.
+        float travel=length(cameraPosition-paintEye);
+        float valid=step(0.,initial.w)*step(0.,edge);
+        blend=mix(valid,blend,smoothstep(.01,1.8,travel));
+        if(isSky||distanceFade>0.){
+          vec2 clouds=vec2(.5+.45*sin(atan(ray.x,-ray.z)),.54+.43*max(0.,normalize(ray).y));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(artSource,clouds).rgb,isSky?1.:distanceFade);
+        }`:''}
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
       `).replace('#include <fog_fragment>',`
         vec3 unfogged=gl_FragColor.rgb;
         #include <fog_fragment>
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,unfogged,distanceFade);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,unfogged,${id===3?"max(distanceFade,blend)":"distanceFade"});
       `);
     };
   }
@@ -540,6 +572,14 @@ export function createVillage(art,id,study,panorama) {
     renderer.setClearColor(0x080a11);
     renderer.clear();
     renderer.setClearColor(previous,alpha);
+    if(id===3){
+      // Cross the Kolk, stopping short of the quay and its towers.
+      const u=smoothstep(t,0,1);
+      camera.position.set(focus.x*.6*u,eye+.22*u,-baseDepth*.52*u);
+      camera.lookAt(camera.position.x+focus.x*.18*u,camera.position.y,camera.position.z-6);
+      camera.far=240;
+      return;
+    }
     const approach=smoothstep(t,0,.56), turn=smoothstep(t,.43,.92);
     const yaw=turn*3.66+x*approach;
     const radius=reach/Math.min(1,Math.sqrt(camera.aspect));
@@ -573,5 +613,49 @@ export function createVillage(art,id,study,panorama) {
   function dispose(){
     for(const set of [maps,materials,geometries])for(const item of set)item.dispose();
   }
-  return {draw,scene,dispose,focus,reach,opening,origin};
+  // Sweep the hull and the follow boom against actual transformed roof
+  // and wall bounds. The large ground-shadow planes are not solid.
+  root.updateWorldMatrix(true,true);
+  const bounds=buildings.map(group=>{
+    const box=new THREE.Box3();
+    for(const part of group.children)if(part.material!==shade)box.expandByObject(part);
+    return box;
+  });
+  const ray=new THREE.Ray(),expanded=new THREE.Box3(),hit=V();
+  function constrain(end,radius,from){
+    end.y=Math.max(end.y,radius+.08);
+    if(!from)return;
+    ray.origin.copy(from);
+    ray.direction.subVectors(end,from);
+    let distance=ray.direction.length();
+    if(distance<1e-7)return;
+    ray.direction.normalize();
+    for(const b of bounds){
+      expanded.copy(b).expandByScalar(radius);
+      if(ray.intersectBox(expanded,hit)){
+        distance=Math.min(distance,Math.max(0,from.distanceTo(hit)-.002));
+      }
+    }
+    ray.at(distance,end);
+  }
+  const level=new THREE.Quaternion();
+  function beforeRender(camera,t,renderer,manual){
+    if(id!==3||manual)return;
+    const u=smoothstep(t,0,.36);
+    const fit=Math.max(1,ratio/camera.aspect);
+    camera.position.lerp(start,1-u);
+    camera.quaternion.slerp(level,1-u);
+    camera.fov=lerp(2*Math.atan(fit*h/(2*focal))*180/Math.PI,58,u);
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[9]=-offset/fit*(1-u);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld(true);
+    if(u<1){
+      const cw=rendererSize.x,ch=rendererSize.y;
+      const ww=lerp(Math.min(cw,ch*ratio),cw,u),hh=lerp(Math.min(ch,cw/ratio),ch,u);
+      renderer.setScissor((cw-ww)/2,(ch-hh)/2,ww,hh);
+      renderer.setScissorTest(true);
+    }
+  }
+  return {draw,scene,dispose,focus,reach,opening,origin,fixedPrint:id===3,beforeRender,constrain};
 }

@@ -1,8 +1,8 @@
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
-import { createPaintingLaunch } from './painting-launch.js?v=helm10';
+import { createPaintingLaunch } from './painting-launch.js?v=crest15';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
 import { makeLandscape,studies } from './painted-terrain.js?v=colorado11';
-import { createVillage } from './painted-village.js?v=helm10';
+import { createVillage } from './painted-village.js?v=crest15';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -128,7 +128,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     if(world.artFlight)world.artFlight.reference=null;
     launch.reset();manual=false;elapsed=0;preview=true;
     inspect(false);
-    if(current){label.textContent=current.caption;if(current.world)current.world.registered=false;}
+    if(current){label.textContent=current.caption;if(current.world){current.world.registered=false;current.world.reset?.();}}
     held.clear();
     pause();
     x=y=t=0;
@@ -219,7 +219,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===15 ? import('./kanagawa.js?v=ink13') : id===9 ? import("./niagara.js?v=helm10").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===15 ? import('./kanagawa.js?v=crest15') : id===9 ? import("./niagara.js?v=helm10").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7)throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -327,7 +327,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     }
     const scene=env?.scene||current.scene;
     launch.fly(scene,guide,env?.reach||1.65,dt,drive,turn,climb,manual,env?.constrain);
-    if(env?.opening&&!env.registered){
+    env?.beforeRender?.(camera,t,renderer,manual||vehicle.lens()!=='follow');
+    if(env?.origin&&!env.fixedPrint&&env.opening&&!env.registered){
       env.origin.copy(camera.position);
       env.opening.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const aspect=world.artFlight.art.naturalWidth/world.artFlight.art.naturalHeight;
@@ -337,5 +338,6 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     world.artFlight.focus=current.center;
     artFootprint(world.artFlight,camera,vehicle.ship,env,performance.now());
     renderer.render(scene,camera);
+    renderer.setScissorTest(false);
   }};
 }
