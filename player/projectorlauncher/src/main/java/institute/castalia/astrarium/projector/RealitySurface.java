@@ -871,6 +871,8 @@ final class RealitySurface extends GLSurfaceView {
                 #version 300 es
                 layout(location=0) in vec3 p;
                 layout(location=1) in vec3 color;
+                layout(location=2) in vec3 endPoint;
+                layout(location=3) in vec3 endColor;
                 uniform mat4 vp;
                 uniform vec3 eye;
                 out vec3 rgb;
@@ -878,6 +880,15 @@ final class RealitySurface extends GLSurfaceView {
                 uniform float strength;
                 out float alpha;
                 void main(){
+                    if(kind==3){
+                        float t=float(gl_VertexID)/16.;
+                        gl_Position=vp*vec4(mix(p,endPoint,t),1.);
+                        rgb=mix(color,endColor,t);
+                        vec2 d=vec2(distance(eye,p),distance(eye,endPoint));
+                        vec2 fade=1.-smoothstep(5.,14.,d);
+                        alpha=.24*strength*mix(fade.x,fade.y,t);
+                        return;
+                    }
                     float dist=distance(eye,p);
                     gl_PointSize=clamp(14./max(.1,dist),1.,5.);
                     gl_Position=vp*vec4(p,1.);
@@ -926,6 +937,18 @@ final class RealitySurface extends GLSurfaceView {
                         in.readFully(chunk,0,n);block.clear();block.put(chunk,0,n);block.flip();
                         glBufferSubData(GL_ARRAY_BUFFER,off,n,block);
                     }
+                    // Short segments bound the tile coverage of diagonal scan lines.
+                    // Each instance reads one pair of the original colored endpoints.
+                    if(i==3){
+                        if(caveCount[i]%2!=0)throw new IOException("Incomplete scan line");
+                        for(int j=0;j<4;j++){
+                            boolean color=(j&1)!=0;
+                            glVertexAttribPointer(j,3,color?GL_UNSIGNED_BYTE:GL_FLOAT,color,32,(j/2)*16+(color?12:0));
+                            glEnableVertexAttribArray(j);
+                            glVertexAttribDivisor(j,1);
+                        }
+                        continue;
+                    }
                     glVertexAttribPointer(0,3,GL_FLOAT,false,16,0);glEnableVertexAttribArray(0);
                     glVertexAttribPointer(1,3,GL_UNSIGNED_BYTE,true,16,12);glEnableVertexAttribArray(1);
                 }
@@ -943,7 +966,8 @@ final class RealitySurface extends GLSurfaceView {
                 if((i<2 && distance < -3) || (i>=2 && distance>=0))continue;
                 if(i>0){glEnable(GL_BLEND);glDepthMask(false);}
                 glUniform1i(caveKind,i);glBindVertexArray(caveArrays[i]);
-                glDrawArrays(i<2?GL_TRIANGLES:i==2?GL_POINTS:GL_LINES,0,i==2?caveCount[i]/3:caveCount[i]);
+                if(i==3)glDrawArraysInstanced(GL_LINE_STRIP,0,17,caveCount[i]/2);
+                else glDrawArrays(i<2?GL_TRIANGLES:GL_POINTS,0,i==2?caveCount[i]/3:caveCount[i]);
             }
             glBindVertexArray(0);glDepthMask(true);glDisable(GL_BLEND);
         }
