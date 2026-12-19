@@ -4718,6 +4718,49 @@ async function start() {
   let nativeFlight=false;
   const queuedRoute=new Float64Array(poseCount)
   let queuedPass=null,queuedAt=0,queuedHold=false
+  let orbitUpload=0, orbitOffset=0, orbitActive=false, orbitLast=-Infinity, orbitMask=-1;
+  const orbitVP=new THREE.Matrix4(),orbitMatrix=new THREE.Matrix4(),orbitPose=new Float32Array(49);
+  const orbitEye=new THREE.Vector3();
+  function drawEarthOrbit(now){
+    if(!glLayer?.earthOrbit || orbitUpload<0 || atlasTarget?.name!=="Earth" || !realitySelected ||
+       viewScene!==solarSystem || dimension.fae || transit.active || bodyActive || projectionMode ||
+       cameraZoom<.1 || cameraZoom>2 || !$("atlasSatellite").checked)return false;
+    const body=atlasTarget.body;
+    if(!body.material.isMeshBasicMaterial || !body.material.map)return false;
+    const stars=solarSystem.getObjectByName("Gaia DR3 starfield");
+    const payload=body.getObjectByName("Satellite payloads"),other=body.getObjectByName("Other orbital objects");
+    if(!stars || !payload?.userData.orbitClock || !other ||
+       body.children.some(c=>c.visible && c!==payload && c!==other))return false;
+    if(orbitUpload<6){
+      const attrs=[stars,payload,other][orbitUpload>>1].geometry.attributes;
+      const data=(orbitUpload%2?(orbitUpload===1?attrs.color:attrs.elements):attrs.position).array;
+      const n=Math.min(24576,data.byteLength-orbitOffset);
+      const bytes=new Uint8Array(data.buffer,data.byteOffset+orbitOffset,n);
+      const encoded=btoa(String.fromCharCode(...bytes));
+      if(!glLayer.orbitData(orbitUpload,orbitOffset,data.byteLength,encoded)){orbitUpload=-1;return false}
+      orbitOffset+=n;
+      if(orbitOffset===data.byteLength){orbitUpload++;orbitOffset=0}
+      return false;
+    }
+    const mask=(payload.visible?1:0)|(other.visible?2:0);
+    if(!mask)return false;
+    if(orbitActive && glVisible && orbitEye.equals(camera.position) && orbitMask===mask &&
+       now-orbitLast<250)return true;
+    orbitEye.copy(camera.position);orbitMask=mask;orbitLast=now;
+    orbitVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    body.updateMatrixWorld(true);stars.updateMatrixWorld(true);
+    for(const [mesh,index] of [[body,0],[payload,16],[stars,32]]){
+      orbitMatrix.multiplyMatrices(orbitVP,mesh.matrixWorld);
+      if(index!==32)orbitMatrix.multiplyScalar(1/body.scale.x);
+      orbitMatrix.toArray(orbitPose,index);
+    }
+    orbitPose[48]=renderer.getPixelRatio();
+    const status=glLayer.earthOrbit(orbitPose.join(","),payload.userData.orbitClock.value,mask);
+    if(status==="fallback"){orbitUpload=-1;return false}
+    orbitActive=glSent=true;
+    if(!status && !glVisible)return true;
+    return syncProjector(status);
+  }
   function drawProjector(pass) {
     if (!glLayer) return false;
     if(pass && !pass.section && pass.distance>=templeEnd-.22 && typeof glLayer.subsurface==="function"){
@@ -5443,7 +5486,12 @@ async function start() {
       setFae(present && (inspectedLandmark == null ? void 0 : inspectedLandmark.id) === "atlantis" ? "Atlantis" : nearIsland ? "Isla Nublar" : "");
     }
     updateFae(now);
-    const presented = drawProjector(insideCastillo);
+    const orbitDraw=!insideCastillo && drawEarthOrbit(now);
+    if(!orbitDraw && orbitActive){
+      orbitActive=glSent=false;
+      syncProjector(glLayer.submit(""));
+    }
+    const presented = orbitDraw ? glVisible : drawProjector(insideCastillo);
     if (presented) {
     } else if ((insideCastillo == null ? void 0 : insideCastillo.section) && drawSection) {
       drawSection(renderer, camera.aspect, cameraYaw, cameraPitch, cameraZoom);
@@ -5479,6 +5527,7 @@ async function start() {
         webMap.hidden = true;
         if (now - lastStationImage > 180) {
           lastStationImage = now;
+          if(orbitDraw && glVisible)renderer.render(viewScene,displayCamera);
           const ctx = preview.getContext("2d");
           const scale = Math.min(preview.width / canvas.width, preview.height / canvas.height);
           const w = canvas.width * scale, h = canvas.height * scale;

@@ -20,13 +20,15 @@ This variant disables WebView debugging and Android `run-as`. For development, i
 
 ## Display measurements
 
-While Earth orbit is visible, sample the compositor window.
+For a WebGL view, such as Earth with political boundaries enabled, sample the compositor window.
 
 ```sh
 python3 scripts/measure_hy320.py --device "$ANDROID_SERIAL" --layer window --seconds 60
 ```
 
-During a moving native UNESCO or Xibalba flight, sample the GLES SurfaceView.
+For the opening Earth orbit, wait for `Earth orbit ready` in the RealityGL log and confirm the globe and moving satellites are visible. The web renderer handles startup while the viewer transfers the existing Gaia and orbital attributes in chunks. The GLES pass uses the viewer’s matrices, orbit clock, point sizes and layer selections. Close zoom, distant zoom, extra map geometry and views without orbital objects use WebGL.
+
+For native Earth orbit or a moving native UNESCO or Xibalba flight, sample the GLES SurfaceView.
 
 ```sh
 python3 scripts/measure_hy320.py --device "$ANDROID_SERIAL" --layer gles --seconds 60

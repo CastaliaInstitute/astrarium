@@ -88,7 +88,32 @@ final class RealitySurface extends GLSurfaceView {
         Packet(double time,boolean hold){ poses=null;offset=time;held=hold; }
         double time(long now){return offset+(held?0:(now-stamp)*1e-9);}
     }
+    private final OrbitPass.Catalog skyData=new OrbitPass.Catalog();
+    private volatile OrbitPass.Frame orbitFrame;
+    private volatile boolean orbitFailed;
     final class Bridge {
+        @JavascriptInterface public boolean orbitData(int slot,int offset,int size,String bytes){
+            return skyData.append(slot,offset,size,bytes);
+        }
+        @JavascriptInterface public String earthOrbit(String csv,float seconds,int mask){
+            if(orbitFailed || csv==null || csv.length()>2048 || !Float.isFinite(seconds) ||
+               !skyData.complete())return "fallback";
+            String[] values=csv.split(",");
+            if(values.length!=49)return "fallback";
+            float[] matrices=new float[49];
+            try{
+                for(int i=0;i<49;i++){
+                    matrices[i]=Float.parseFloat(values[i]);
+                    if(!Float.isFinite(matrices[i]))return "fallback";
+                }
+            }catch(NumberFormatException bad){return "fallback";}
+            if(orbitFrame==null){
+                endFlyover();packet=null;ready=false;drawnRoute="";revealControls();
+            }
+            orbitFrame=new OrbitPass.Frame(matrices,seconds,System.nanoTime(),mask);
+            if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
+            return ready && drawnRoute.equals("orbit")?stats:"";
+        }
         private double pendingDrift;
         @JavascriptInterface public void holdSurvey(){
             Flyover.Pose pose=flight;
@@ -197,6 +222,7 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public String submit(String csv){return enqueue(csv,false);}
         @JavascriptInterface public String subsurface(String csv){return enqueue(csv,true);}
         private String enqueue(String csv,boolean below){
+            orbitFrame=null;
             if(csv==null || csv.length()>32768)return "";
             endFlyover();
             if(csv.isEmpty()){ revealControls();setRenderMode(RENDERMODE_WHEN_DIRTY);packet=null;return ""; }
@@ -663,6 +689,7 @@ final class RealitySurface extends GLSurfaceView {
             if(track==null)try(DataInputStream input=open("flight.bin")){
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
+            orbitPass=null;
             sceneLoaded=false;
             sampleBuffer=0;sampleFence=0;flyover=stagedFlyover=null;shipVao=0;caveProgram=0;drawnRoute="";
             ready=false;
@@ -1308,12 +1335,37 @@ final class RealitySurface extends GLSurfaceView {
             }
             recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
         }
+        private OrbitPass orbitPass;
+        private void renderOrbit(OrbitPass.Frame frame){
+            try{
+                if(orbitPass==null){
+                    if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
+                    (flyover!=null?flyover:stagedFlyover).prepareGlobe(getContext().getAssets());
+                    orbitPass=new OrbitPass(skyData);
+                    Log.i("RealityGL","Earth orbit ready");
+                }
+                long now=pace();
+                float time=frame.seconds()+(now-frame.stamp())*2.5e-8f;
+                orbitPass.draw(frame,time);
+                if(presentTimed && now>=interactUntil && due>System.nanoTime()){
+                    presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
+                        android.opengl.EGL14.eglGetCurrentDisplay(),
+                        android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
+                }
+                recordFrame(now,time,frame.matrices()[0],frame.matrices()[1]);
+                drawnRoute="orbit";
+            }catch(IOException|RuntimeException e){
+                orbitFailed=true;orbitFrame=null;Log.w("RealityGL","Orbit unavailable",e);
+            }
+        }
         @Override public void onDrawFrame(GL10 gl){
 
             if(sampleFence!=0)collectRelief();
             if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
             if(width==0 || height==0)return;
+            OrbitPass.Frame orbit=orbitFrame;
+            if(orbit!=null){renderOrbit(orbit);return;}
             if(batch==null){
                 if(!sceneLoaded && flyover==null && stagedFlyover==null && gl!=null){
                     stagedFlyover=prepareFlyover();
