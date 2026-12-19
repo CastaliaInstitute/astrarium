@@ -3911,9 +3911,10 @@ async function start() {
     #world #heritageControls button:focus{outline:2px solid #ffbd76;outline-offset:-2px}
   `;
   document.head.append(tourStyle);
-  let musicPlayer,loopScore=false;
+  let musicPlayer,loopScore=false,scoreLaunch=null;
   const score={name:"Bach · Prelude in C · BWV 846",midi:true,url:"./demo/music/bach-prelude.mid"};
   function toggleScore(){
+    scoreLaunch=null;
     loopScore=!loopScore;
     musicButton.textContent=loopScore?"♫ On":"♫ Off";
     if(loopScore)musicPlayer.play(score);else musicPlayer.stop();
@@ -3952,11 +3953,21 @@ async function start() {
     glLayer.corridor(flyover.id,stop.id,lat/radians,lon/radians,Math.max(3000,route.distance*2,stop.span*2,flyover.span*2));
   }
   function propertyAt(i){
-    if(!propertyCount||i<0||i>=propertyCount||transit.active||leg)return;
+    if(!propertyCount||i<0||i>=propertyCount||transit.active)return;
+    // Resume at the current pose, even in the middle of a connecting leg.
+    // Do not replace the next site's prefetch or restart the orbit clock.
+    if(flyover?.heritage && i===heritageIndex){
+      navigationDrawer.open=false;
+      heritagePause=false;
+      pauseButton.textContent="Pause";
+      heritageStart=performance.now();
+      orbitStamp=nextDisplay=0;
+      return;
+    }
+    if(leg)return;
     const stop=readStop(i);
     glLayer.approach(stop.id);
     if(flyover?.heritage){
-      if(i===heritageIndex)return;
       navigationDrawer.open=false;
       if(i!==prepared)prepareRoute(stop);
       leg={...routeTo(stop),i};
@@ -4062,9 +4073,19 @@ async function start() {
         loopScore=false;musicButton.textContent="♫ Off";
       }
     }).observe(status,{childList:true});
+    // Only stage the packaged terrain. Imagery, audio and route changes
+    // wait for activation, and a running survey owns its own prefetch.
+    navigationDrawer.addEventListener("focusin",event=>{
+      const match=/^unesco-([0-9]+)$/.exec(event.target.dataset.tour||"");
+      if(!match || flyover || !navigationDrawer.open || transit.active)return;
+      const i=Number(match[1]);
+      if(i<propertyCount)glLayer.prepareSurvey?.(i);
+    });
     document.addEventListener("heritage-tour",e=>{
-      if(!loopScore)toggleScore();
       propertyAt(Math.max(0,Math.min(propertyCount-1,Number(e.detail)||0)));
+      // Opening the Android audio device can block the first drawer close.
+      // Start the existing score once the requested flight has a buffer.
+      if(!loopScore && flyover?.heritage)scoreLaunch=flyover;
     });
   }
   function advanceHeritage(now){
@@ -4113,8 +4134,10 @@ async function start() {
     isFlying = true;
     levelHold = true;
     $("hold").setAttribute("aria-pressed", "true");
-    $("saucerPaint").value = "red";
-    $("saucerPaint").dispatchEvent(new Event("change"));
+    if($("saucerPaint").value!=="red"){
+      $("saucerPaint").value = "red";
+      $("saucerPaint").dispatchEvent(new Event("change"));
+    }
     if (stop.heritage) { /* The native survey uses its own terrain lighting. */ }
     else if (liveTourWeather) $("daylightLive").click();
     else {
@@ -5094,6 +5117,13 @@ async function start() {
       if(parked)parkedSurvey={since,site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
+      if(scoreLaunch===flyover){
+        const site=scoreLaunch;
+        scoreLaunch=null;
+        setTimeout(()=>{
+          if(flyover===site && !loopScore && !document.hidden)toggleScore();
+        },0);
+      }
       if(flyover.heritage && transit.active){
         coveredSurvey=flyover;
         glLayer.holdSurvey();

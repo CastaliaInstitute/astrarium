@@ -126,6 +126,9 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public void stageNext(String current,String next){heritage.stageNext(current,next);}
         @JavascriptInterface public void approach(String key){heritage.approach(key);}
         @JavascriptInterface public boolean scienceCache(){return heritage.hasPlates();}
+        @JavascriptInterface public void prepareSurvey(int index){
+            if(flight==null)heritage.prepareStop(index);
+        }
         @JavascriptInterface public int heritageCount(){return heritage.size();}
         @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
         @JavascriptInterface public void corridor(String from,String to,double lat,double lon,double metres){

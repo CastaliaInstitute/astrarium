@@ -58,6 +58,10 @@ final class HeritageTour {
         Future<?> job=terrainJob;
         return key.equals(terrainTarget) && job!=null && !job.isDone() && System.nanoTime()-terrainStart<2_000_000_000L;
     }
+    void prepareStop(int index){
+        JSONObject item=route.optJSONObject(index);
+        if(item!=null)stageTerrain("unesco-"+item.optString("id"));
+    }
     private void stageTerrain(String key){
         if(key.equals(terrainTarget) || !has(key) || terrainWorker.isShutdown())return;
         terrainTarget=key;

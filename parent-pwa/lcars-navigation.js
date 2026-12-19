@@ -306,6 +306,9 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Orbit'],['dockSear
 }
 navigationDrawer.addEventListener('toggle',()=>{
   if(!navigationDrawer.open)return
+  // A running survey advances while this drawer is closed. Refresh the
+  // Resume target before the next selection, keeping the current tab.
+  if(!tours.hidden && window.NautilusGL)showTours()
   if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden
       && pages.get('Find').getAttribute('aria-pressed')!=='true')activate('Find')
 })
