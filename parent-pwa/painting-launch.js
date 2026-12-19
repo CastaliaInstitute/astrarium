@@ -1,8 +1,5 @@
-import {dreamWarp} from './dream-warp.js?v=dream1';
 import * as THREE from './vendor/three.module.js';
-import {flight,hullLengthScale,wheelClearance} from './nautilus-engine.js';
-import {loadLandingTerrain,monumentDriveway} from './saucer-terrain.js?v=438';
-
+import {flight,hullLengthScale} from './nautilus-engine.js';
 const {lerp,smoothstep,clamp}=THREE.MathUtils;
 const V=(...p)=>new THREE.Vector3(...p);
 const up=V(0,1,0);
@@ -11,50 +8,22 @@ const ease=(from,to,t)=>smoothstep(t,from,to);
 // Borrow the live hull (including its selected paint), never clone the vehicle.
 export function createPaintingLaunch({renderer,camera,vehicle}) {
   const {ship,boarding,updateLandingGear,setCockpitHull,setUnderway}=vehicle;
-  const driveway=new THREE.Scene();
-  driveway.background=new THREE.Color(0x9fcbe6);
-  driveway.fog=new THREE.FogExp2(0xbad9ee,.0022);
   const lights=new THREE.Group();
   const key=new THREE.DirectionalLight(0xffefd5,3.4);
   key.position.set(-8,14,6);
   const rim=new THREE.DirectionalLight(0xa3dfff,2.3);
   rim.position.set(4,5,-9);
   lights.add(key,rim,new THREE.HemisphereLight(0xfffaff,0x908178,2.1));
-  const groundShadow=document.createElement('canvas');
-  groundShadow.width=groundShadow.height=96;
-  const ctx=groundShadow.getContext('2d');
-  const falloff=ctx.createRadialGradient(48,48,0,48,48,48);
-  falloff.addColorStop(0,'rgba(16,12,24,.85)');
-  falloff.addColorStop(.6,'rgba(16,12,24,.51)');
-  falloff.addColorStop(1,'rgba(16,12,24,0)');
-  ctx.fillStyle=falloff;
-  ctx.fillRect(0,0,96,96);
-  const shade=new THREE.Mesh(new THREE.PlaneGeometry(1,1,40,24).rotateX(-Math.PI/2),
-    new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:new THREE.CanvasTexture(groundShadow)}));
-  function fitShadow(){
-    const {position,uv}=shade.geometry.attributes;
-    for(let i=0;i<position.count;i++){
-      const x=15.5+(uv.getX(i)-.55)*34*flight.size,z=(.5-uv.getY(i))*20*flight.size;
-      position.setXYZ(i,x,terrain.ground(x,z)+.08,z);
-    }
-    position.needsUpdate=true;
-    shade.geometry.computeBoundingSphere();
-  }
-  driveway.add(shade);
-  let terrain,request,loading,original,airborne;
-  function preload() {
-    if(loading)return loading;
-    const token=request=new AbortController();
-    loading=loadLandingTerrain(monumentDriveway,token.signal,monumentDriveway.terrain,true)
-      .then(result=>{
-        if(token.signal.aborted){result.dispose();return;}
-        terrain=result;
-        fitShadow();
-        driveway.add(result.group);
-      }).catch(error=>{
-        if(!token.signal.aborted){loading=null;console.warn('Driveway unavailable',error);}
-      });
-    return loading;
+  let original,airborne;
+  const cabin=vehicle.cabin,eyePoint=V(),aim=V(),local=new THREE.Matrix4();
+  let cabinHome;
+  function detachCabin(){
+    if(!cabinHome)return;
+    cabin.removeFromParent();
+    cabinHome.parent?.add(cabin);
+    cabinHome.matrix.decompose(cabin.position,cabin.quaternion,cabin.scale);
+    cabin.visible=cabinHome.visible;
+    cabinHome=null;
   }
   function attach(scene,flying){
     if(!original) {
@@ -74,10 +43,12 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     }
   }
   function restore(){
+    detachCabin();
     if(!original)return;
     lights.removeFromParent();
     ship.removeFromParent();
     original.parent?.add(ship);
+    ship.visible=original.visible;
     ship.position.copy(original.position);
     ship.quaternion.copy(original.rotation);
     ship.scale.copy(original.scale);
@@ -87,61 +58,33 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     original=null;
     airborne=undefined;
   }
-  function close(){
-    restore();
-    request?.abort();
-    terrain?.group.removeFromParent();
-    terrain?.dispose();
-    terrain=loading=request=null;
-  }
-  function zoom(seconds){
-    if(!terrain)return false;
-    const zoom=ease(0,4.1,seconds), lift=ease(3.7,5.65,seconds);
-    const rush=ease(5.3,6.6,seconds);
-    const x=15.5,z=0;
-    const ground=terrain.ground(x,z);
-    attach(driveway,seconds>3.75);
-    flight.applyScale(ship);
-    const size=flight.size;
-    const heading=82*Math.PI/180;
-    ship.position.set(x+18*rush,ground+wheelClearance*flight.metres+lift*12+rush*9,z-3*rush);
-    ship.rotation.set(0,Math.PI/2-heading,0);
-    ship.rotateZ(.12*lift+.17*rush);
-    ship.updateMatrixWorld(true);
-    const contact=(wx,wz)=>{
-      const p=ship.localToWorld(V(wx,-wheelClearance,wz));
-      return -wheelClearance+clamp((terrain.ground(p.x,p.z)-p.y)/flight.metres,-.19,.15);
-    };
-    // Evaluate gear extension from launch time so scrubbing and pauses agree.
-    updateLandingGear(true,Infinity,contact);
-    if(airborne)updateLandingGear(false,seconds-3.75,contact);
-    shade.material.opacity=1-lift;
-    camera.near=.07;
-    camera.far=2600;
-    // Keep the entire wingspan in frame even on tall phone displays.
-    const halfAngle=lerp(53,42,zoom)*Math.PI/360;
-    camera.fov=2*Math.atan(Math.tan(halfAngle)/Math.min(1,camera.aspect*.91))*180/Math.PI+rush*24;
-    camera.updateProjectionMatrix();
-    const distance=lerp(94,39*size,zoom);
-    const angle=lerp(.75,.17,zoom)-lift*.16;
-    camera.position.set(x-Math.cos(angle)*distance,
-      ground+lerp(81,7.7*size,zoom)+lift*18,z-Math.sin(angle)*distance);
-    camera.lookAt(ship.position.x-3*size,ship.position.y+size,ship.position.z+3.5*size*zoom*(1-lift));
-    renderer.render(driveway,camera);
-    return true;
-  }
-  function transition(seconds){
-    dreamWarp(renderer,(seconds-5.3)/2.3);
-  }
   const point=V(),heading=V(),side=V(),above=V(),basis=new THREE.Matrix4();
   function fly(scene,t,reach,manual=false,overflight=false,constrain) {
-    if(t<=0&&!manual){restore();return;}
+    const lens=vehicle.lens();
+    if(lens==='free'){restore();return;}
+    if(lens!=='cockpit')detachCabin();
     attach(scene,true);
     updateLandingGear(false,Infinity);
     camera.updateMatrixWorld(true);
-    const enter=manual?1:ease(0,.15,t);
+    if(lens==='cockpit'){
+      ship.visible=false;
+      if(!cabinHome){
+        cabin.updateMatrix();
+        cabinHome={parent:cabin.parent,matrix:cabin.matrix.clone(),visible:cabin.visible};
+      }
+      if(cabin.parent!==scene)scene.add(cabin);
+      cabin.visible=true;
+      // Align the existing cockpit eye and window axis with the art camera.
+      eyePoint.set(.34,.90,-.31);
+      local.lookAt(eyePoint,aim.set(.97,.70,-.14),up);
+      cabin.quaternion.setFromRotationMatrix(local).invert().premultiply(camera.quaternion);
+      cabin.scale.setScalar(Math.max(.3,reach*.18));
+      cabin.position.copy(camera.position).sub(eyePoint.multiplyScalar(cabin.scale.x).applyQuaternion(cabin.quaternion));
+      return;
+    }
+    const enter=1;
     const drift=manual?0:Math.sin(t*2*Math.PI);
-    const leave=manual?0:ease(.82,1,t);
+    const leave=0;
     const half=1/camera.projectionMatrix.elements[5];
     const narrow=Math.min(1,camera.aspect);
     const range=reach*(manual ? .24 : lerp(.12,.41,enter)+.11*drift+(overflight ? .78 : .34)*leave);
@@ -163,5 +106,5 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     ship.quaternion.setFromRotationMatrix(basis.makeBasis(heading,above,side));
     ship.rotateX(-drift*.24);
   }
-  return {preload,zoom,transition,fly,restore,close,get ready(){return !!terrain;}};
+  return {fly,restore,close:restore};
 }

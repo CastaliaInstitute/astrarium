@@ -190,6 +190,18 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
     for(const r of [219,219-tick])ctx.lineTo(233+r*Math.sin(angle),233-r*Math.cos(angle))
     ctx.stroke()
   }
+  const art=get('world').artFlight
+  if(art&&!manualPage&&!board&&station!=='warp'){
+    text(title.toUpperCase(),85,25,'#ffd298')
+    if(station==='flight'){
+      text(Math.round(art.progress*100)+'%',234,58)
+      text('Art flight',285,26,'#82efdc')
+    }else{
+      ctx.drawImage(art.art,93,116,280,222)
+      text(station==='science'?art.work.artist:art.work.title,376,23,'#82efdc')
+    }
+    return
+  }
   const state=station==='navigation'&&!board&&(page==='Navigation'||page==='Map')&&get('miniMapCanvas')?.navigation
   if(state&&performance.now()-state.stamp<3000&&drawNavigation(ctx,state))return
   text(page.toUpperCase(),85,25,'#ffd298')
@@ -448,6 +460,12 @@ for(const [station,details] of Object.entries(stations)){
     mirror.title='Warp · Drag around the rim to scrub time, tap to open'
     document.addEventListener('warp-time',()=>refresh())
   }
+  const updateMonitor=cockpitMonitor(station,drawer,label,()=>{
+    for(const panel of document.querySelectorAll('.ship-display[open]'))if(panel!==drawer)panel.open=false
+    drawer.open=true
+    full.click()
+  })
+  get('world').addEventListener('paint-monitors',updateMonitor)
   let signature=''
   function refresh(){
     if(document.hidden)return
@@ -464,7 +482,7 @@ for(const [station,details] of Object.entries(stations)){
     }
     const manual=pages.includes(selector.value)?selector.value:null
     const board=manual?null:online.find(b=>selector.value?'board:'+b.id===selector.value:stationFor[b.page]===station)
-    const exhibit=station==='science'&&(!selector.value||manual==='Science')&&drawSiteScience(ctx,refresh)
+    const exhibit=station==='science'&&!get('world').artFlight&&(!selector.value||manual==='Science')&&drawSiteScience(ctx,refresh)
     if(!exhibit)preview(ctx,station,details,board,manual)
     mirror.dataset.source=exhibit?'collection':board?'usb':'preview'
     const route=station==='warp'&&!board&&!manual&&expedition()
@@ -475,6 +493,7 @@ for(const [station,details] of Object.entries(stations)){
       mirror.setAttribute('aria-label',destination?mirror.title:route?'Warp travel · '+get(route==='flight'?'xib-route':'xib-title').textContent:label)
     }
     mirror.lastElementChild.textContent=exhibit?'Site collection':station==='warp'&&drawer.dataset.fae?'Hold · '+drawer.dataset.fae:route?'Xibalba controls':board?'USB · '+board.id:manual||''
+    updateMonitor()
     copy()
   }
   openBoard.set(station,(id,page)=>{
@@ -505,10 +524,72 @@ for(const [station,details] of Object.entries(stations)){
 const cockpitLens=document.querySelector('#sceneDock [data-lens="cockpit"]')
 if(cockpitLens){
   const world=get('world'),dock=get('sceneDock')
-  const syncLens=()=>world.classList.toggle('cockpitDials',cockpitLens.getAttribute('aria-pressed')==='true')
+  const syncLens=()=>{
+    const cockpit=cockpitLens.getAttribute('aria-pressed')==='true'
+    if(world.classList.toggle('cockpitDials',cockpit) && cockpit)world.dispatchEvent(new Event('paint-monitors'))
+  }
+  const isolate=()=>world.classList.toggle('stationOnly',!!world.querySelector('.ship-display.expanded[open]'))
+  const observer=new MutationObserver(isolate)
+  for(const drawer of world.querySelectorAll('.ship-display'))observer.observe(drawer,{attributeFilter:['class','open']})
+  isolate()
   new MutationObserver(syncLens).observe(cockpitLens,{attributeFilter:['aria-pressed']})
   new ResizeObserver(()=>{
     if(dock.offsetHeight)world.style.setProperty('--instrument-base',(dock.offsetHeight+16)+'px')
   }).observe(dock)
   syncLens()
+}
+
+// One live preview per station, using the existing instrument refresh clock.
+function cockpitMonitor(station,drawer,label,open){
+  const monitor=document.createElement('button')
+  monitor.type='button'
+  monitor.className='cockpitMonitor'
+  monitor.dataset.station=station
+  monitor.setAttribute('aria-label',label+' full screen')
+  monitor.setAttribute('aria-controls',drawer.id)
+  monitor.innerHTML='<canvas width="384" height="216"></canvas>'
+  monitor.onclick=open
+  get('world').append(monitor)
+  const c=monitor.firstChild.getContext('2d')
+  const text=(str,y,size,color='#effaff')=>{
+    c.fillStyle=color;c.font='600 '+size+'px system-ui';c.fillText(str,18,y,348)
+  }
+  return ()=>{
+    if(!get('world').classList.contains('cockpitDials')||document.querySelector('.ship-display.expanded[open]'))return
+    c.fillStyle='#071626';c.fillRect(0,0,384,216)
+    const title=get('sceneTitle').textContent
+    const read=id=>get(id)?.textContent.trim()||''
+    const field=[...document.querySelectorAll('#realityHud > div')].map(e=>e.textContent.replace(/\s+/g,' '))
+    const art=get('world').artFlight
+    if(art&&station!=='warp'){
+      if(station==='navigation'){
+        const fit=Math.min(384/art.art.width,216/art.art.height)
+        c.drawImage(art.art,(384-art.art.width*fit)/2,(216-art.art.height*fit)/2,art.art.width*fit,art.art.height*fit)
+        c.fillStyle='#0b233adc';c.fillRect(0,172,384,44);text(title,201,21)
+      }else if(station==='science'){
+        text(art.work.artist,92,28);text(art.work.place,135,22,'#8fe8da');text(art.work.date,182,24)
+      }else{
+        text(read('sceneState'),116,35)
+        c.fillStyle='#204059';c.fillRect(18,155,348,11)
+        c.fillStyle='#86eddb';c.fillRect(18,155,348*art.progress,11)
+      }
+    }else if(station==='navigation'||station==='science'){
+      const scene=get('stationScene')
+      const src=station==='navigation'?(scene&&!scene.hidden?scene:get('miniMapCanvas')):
+        drawer.querySelector('.plateImage img')||(!get('scienceReadout').hidden?get('scienceReadout'):null)
+      if(src&&(src.naturalWidth||src.width)&&(src.naturalHeight||src.height)){
+        const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,k=Math.min(384/w,216/h)
+        c.drawImage(src,(384-w*k)/2,(216-h*k)/2,w*k,h*k)
+      }else text(title||read('objectName')||'Nautilus',116,30)
+      c.fillStyle='#031221d9';c.fillRect(0,168,384,48)
+      text(station==='navigation'?title:drawer.querySelector('.plateInfo strong')?.textContent||read('objectType')||'Observation',199,20)
+    }else{
+      const flight=station==='flight'
+      text(flight?field[0]||read('flightLayer'):read('warpDate')||'Now',100,42)
+      text(flight?field[1]||read('status'):'+'+Number(get('warpYears').value).toLocaleString()+' years',147,24,'#89e8dc')
+      text(flight?field[2]||read('instruments'):get('warpSpeed').selectedOptions[0]?.textContent||'1×',188,23)
+    }
+    c.fillStyle='#102a40ec';c.fillRect(0,0,384,44)
+    text(label.toUpperCase(),30,21,'#ffc888')
+  }
 }

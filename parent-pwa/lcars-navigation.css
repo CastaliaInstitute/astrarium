@@ -72,7 +72,13 @@
 .artGrid img{width:100%;height:82px;object-fit:cover}
 .artGrid small{display:block;color:#ffc385;margin-top:3px}
 
-#paintingHelm,#world.paintingFlight > :not(#view,#paintingHelm,#flightRecovery){display:none!important}
+#paintingHelm{display:none}
+#world.paintingFlight > :not(#view):not(#paintingHelm):not(#flightRecovery):not(#sceneDock):not(.astrolabeMirror):not(.cockpitMonitor):not(.ship-display):not(#renderStats){display:none!important}
+#world.paintingFlight #sceneDock:not([hidden]){display:flex!important}
+#world.paintingFlight #sceneDock nav:not(.cameraModes){display:none}
+#world.paintingFlight #paintingHelm output{display:none}
+#world.paintingFlight #paintingHelm{top:6px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:74vw;border-radius:15px;height:auto;padding:5px;background:#061725bf}
+#world.paintingFlight #view{height:100%!important}
 #world.paintingFlight #view{position:absolute;inset:0;width:100%;height:calc(100% - 58px);cursor:grab}
 #world.paintingFlight #paintingHelm{
  position:absolute;bottom:0;left:0;right:0;height:58px;display:flex!important;
@@ -170,3 +176,7 @@
   outline: 3px solid #ffcc75;
   outline-offset: -2px;
 }
+
+#world.paintingFlight #paintingHelm{top:6px;bottom:auto;left:50%;right:auto;width:max-content;max-width:74vw;height:auto;background:#061725bf;z-index:4}
+#world.paintingFlight #paintingHelm input{min-width:0}
+#world.paintingFlight #paintingHelm button{min-width:0;font-size:13px;padding:0 9px}

@@ -144,7 +144,22 @@ export function makeLandscape(art,height,id) {
   const sky=strip('Sky',()=>0,ridge,8,0x263746);
   const shore=x=>study.water ?? h;
   strip('Relief',ridge,shore,112,0x8eaa92);
-  if(study.water) strip(study.falls?'Falls':'Water',shore,()=>h,48,0x477e9b);
+  if(study.water){
+    const water=strip(study.falls?'Falls':'Water',shore,()=>h,48,0x477e9b);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const time={value:0},epoch=performance.now();
+    water.onBeforeRender=()=>{time.value=reduced.matches?0:(performance.now()-epoch)*.001};
+    water.material.onBeforeCompile=shader=>{
+      shader.uniforms.flow=time;
+      shader.fragmentShader='uniform float flow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p=vMapUv;
+        float edge=smoothstep(.0,.025,min(min(p.x,1.-p.x),min(p.y,${(1-study.water/h).toFixed(6)}-p.y)));
+        float wave=dot(p,vec2(43.,137.));
+        p+=edge*(sin(wave-flow*2.)-sin(wave))*vec2(${study.falls?'0.0006,0.005':'0.003,0.0008'});
+        diffuseColor*=texture2D(map,p);
+      `);
+    };
+  }
 
   // Closed solids. Project front faces onto the painting, carry the facade
   // palette around unseen side walls, and build a separate roof volume.

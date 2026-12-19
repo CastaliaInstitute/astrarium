@@ -1,8 +1,8 @@
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=terrain1';
-import { createPaintingLaunch } from './painting-launch.js?v=dream1';
+import { createPaintingLaunch } from './painting-launch.js?v=bridge7';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=3';
-import { createVillage } from './painted-village.js?v=launch1';
+import { makeLandscape,studies } from './painted-terrain.js?v=bridge7';
+import { createVillage } from './painted-village.js?v=bridge7';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -15,8 +15,8 @@ const image = async url => {
 
 export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehicle}) {
   const launch=createPaintingLaunch({renderer,camera,vehicle});
-  const duration=32, arrival=6.45, entry=8.5;
-  let elapsed=0, preview=true, waiting=false;
+  const duration=24, entry=0;
+  let elapsed=0, preview=true;
   function seek(time) {
     preview=false;
     elapsed=clamp(time,0,duration);
@@ -29,17 +29,6 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   bar.setAttribute('aria-label','Art flight');
   bar.innerHTML='<button>← Art</button><button>Fly in</button><input type="range" min="0" max="1000" value="0" aria-label="Flight distance"><button>Original</button><button aria-pressed="false">Model</button><output></output>';
   world.append(bar);
-  // Previewing a reproduction should not allocate a second 3D world.
-  const still=document.createElement('img');
-  still.style.cssText='position:fixed;inset:0;width:100vw;height:calc(100vh - 58px);object-fit:contain;background:#080a11;pointer-events:none';
-  still.hidden=true;
-  bar.append(still);
-  let pendingPreview;
-  function releasePreview(action){
-    const resolve=pendingPreview;
-    pendingPreview=null;
-    resolve?.(action);
-  }
   const [back,play,reset,model]=bar.querySelectorAll('button');
   const slider=bar.querySelector('input'), label=bar.querySelector('output');
   let returnURL, key;
@@ -97,7 +86,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     elevation=.32;
   }
   model.onclick=()=>{
-    if(pendingPreview)return releasePreview("model");
+
     pause();
     if(!current?.world) {
       if(inspecting)seek(entry+t*(duration-entry));
@@ -123,9 +112,6 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   function close() {
     if (!saved) return;
-    releasePreview(null);
-    still.hidden=true;
-    still.removeAttribute('src');
     home();
     held.clear();
     actions.clear();
@@ -140,13 +126,15 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     camera.updateProjectionMatrix();
     saved=null;
     world.classList.remove('paintingFlight');
+    delete world.artFlight;
     if (returnURL) history.replaceState(history.state,'',returnURL);
-    opener?.focus({preventScroll:true});
+    vehicle.exitArt();
+    if(opener){document.getElementById('navigationDrawer').open=true;opener.focus({preventScroll:true});}
   }
   back.onclick=close;
   reset.onclick=home;
   play.onclick=()=>{
-    if(pendingPreview)return releasePreview("play");
+
     if (auto) return pause();
     if (t>=1 && !inspecting) home();
     preview=false;
@@ -155,7 +143,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   };
   slider.oninput=()=>{ pause(); if(inspecting)t=slider.valueAsNumber/1000;else seek(slider.valueAsNumber/1000*duration); };
   world.addEventListener('painting-flight',async event=>{
-    if (saved) return;
+    if (saved) close();
     const {work,button}=event.detail;
     opener=button;
     key=artKey(work);
@@ -163,26 +151,12 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ? new URL('./saucer-world.html?camera=reality&atlas=art',location.href).href : location.href;
     remember(key);
     const session=saved=camera.clone();
-    waiting=false;
     world.classList.add('paintingFlight');
+    for(const drawer of world.querySelectorAll('.ship-display[open]'))drawer.open=false;
+    vehicle.enterArt(work);
     home();
     actions.clear();
     canvas.focus({preventScroll:true});
-    let requestedAction;
-    if(window.NautilusGL){
-      still.alt=work.title;
-      still.src='./landscapes/'+work.image;
-      still.hidden=false;
-      label.textContent=work.title;
-      model.textContent='Model';
-      play.disabled=model.disabled=false;
-      reset.disabled=slider.disabled=true;
-      play.focus({preventScroll:true});
-      requestedAction=await new Promise(resolve=>{pendingPreview=resolve;});
-      if(saved!==session || !requestedAction)return;
-    }
-    waiting=true;
-    launch.preload().then(()=>{if(saved===session)waiting=false;});
     label.textContent='Loading '+work.title+'…';
     play.disabled=reset.disabled=model.disabled=slider.disabled=true;
     try {
@@ -200,6 +174,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
           : image(path.replace('/images/','/depth/').replace('.jpg','.png'))
       ]);
       if (saved!==session) return;
+      world.artFlight={art,work,progress:0};
       current=environment?.samples
         ? {world:createMountain(art,id,environment)}
         : village ? {world:createVillage(art,id,studies[id],environment)}
@@ -213,10 +188,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       play.disabled=reset.disabled=model.disabled=slider.disabled=false;
       label.textContent=current.caption=work.title+'  ·  W/S or scroll to fly  ·  Drag to steer';
       model.textContent=current.world?'Roam':'Model';
-      still.hidden=true;
-      still.removeAttribute('src');
-      if(requestedAction==='play')play.click();
-      if(requestedAction==='model')model.click();
+      play.click();
     } catch(error) {
       if (saved===session) label.textContent='Painting unavailable. Return to Art to retry.';
       console.error(error);
@@ -242,6 +214,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   for (const type of ['keydown','keyup']) window.addEventListener(type,e=>{
     if (!saved || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.target.closest?.('.ship-display,dialog')||document.querySelector('.ship-display[open],dialog[open]'))return;
     if (e.code==='Escape') {e.stopImmediatePropagation(); close();return;}
     if (e.target===slider && e.code.startsWith('Arrow')) return;
     if (!['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code) || (e.code==='Space' && e.target.closest('button'))) return;
@@ -253,7 +226,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   },true);
   window.addEventListener('blur',()=>{held.clear();power=0;});
   canvas.addEventListener('wheel',e=>{
-    if(pendingPreview){e.preventDefault();releasePreview('play');return;}
+
     if (!current) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -280,6 +253,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   window.dispatchEvent(new Event('painting-ready'));
   return {get active(){return Boolean(saved)}, step(dt){
     if (!current) return;
+    world.artFlight.progress=t;
+    vehicle.progress(t,auto);
     const input=hotas.poll(true);
     if (input?.pressed[0]) play.click();
     if (input?.throttle!==undefined) {pause();power=input.throttle/100;}
@@ -302,22 +277,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       if(t===1 && auto)pause();
       slider.value=Math.round(t*1000);
     } else if(!preview) {
-      if(elapsed<arrival && waiting) {
-        label.textContent='Loading the Monument driveway…';
-        return;
-      }
-      if(elapsed<arrival && !launch.ready) {
-        seek(arrival);
-        label.textContent='Driveway unavailable · Starting in the painting';
-      }
       seek(elapsed+dt*(forward*4.5+(auto?1:power*3.5)));
       if (t>=1 && auto) pause();
-      if(elapsed<arrival) {
-        label.textContent=elapsed<3.7?'Monument driveway · Nautilus':elapsed<5.3?'Liftoff':'Warp';
-        launch.zoom(elapsed);
-        launch.transition(elapsed);
-        return;
-      }
       if(label.textContent!==current.caption)label.textContent=current.caption;
     }
     camera.near=.025;
@@ -342,7 +303,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       launch.fly(current.world.scene,t,reach*scale,false,true,constrain);
       renderer.render(current.world.scene,camera);
       renderer.setScissorTest(false);
-      launch.transition(elapsed);
+
       return;
     }
     camera.quaternion.identity();
@@ -366,6 +327,6 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     launch.fly(scene,t,1.65);
     renderer.render(scene,camera);
-    launch.transition(elapsed);
+
   }};
 }

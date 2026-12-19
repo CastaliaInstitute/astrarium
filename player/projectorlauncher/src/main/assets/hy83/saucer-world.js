@@ -10,7 +10,7 @@ import { dreamWarp } from "./dream-warp.js?v=dream1";
 import { castilloPose, castilloSpeed, templeEnd, lakeStart, length as passageLength } from "./castillo-path.js?v=journey1";
 import { flight, hullFactor, createNautilus, hullLengthScale, hullMetresPerUnit as standardMetres, wheelClearance } from "./nautilus-engine.js";
 import { installSizeDial } from "./warp-size.js";
-import { installPaintingFlight } from "./painting-flight.js?v=dream1";
+import { installPaintingFlight } from "./painting-flight.js?v=bridge7";
 import { islandWeather } from "./atlantis-weather.js";
 import { cityWalk } from "./atlantis-walk.js";
 import { installHorizon } from "./warp-horizon.js";
@@ -44,7 +44,7 @@ import { createLandmarkScenery } from "./saucer-landmarks.js?v=xib1";
 import { createFlightFeed } from "./saucer-fpv.js?v=309";
 import { bindMissions } from "./saucer-missions.js?v=links1";
 import * as THREE from "./vendor/three.module.js";
-import { createReality } from "./saucer-reality.js?v=hull1";
+import { createReality } from "./saucer-reality.js?v=bridge7";
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from "./saucer-projection.js?v=446";
 import { watchStationCommands } from "./saucer-crew.js?v=285";
 import { bindSaucerPaint } from "./saucer-paint.js?v=444";
@@ -1036,6 +1036,7 @@ async function start() {
   let launchSiteRevision = 0;
   let homeSite;
   let parkingRequest;
+  let launchLift=0;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = "air";
   let waterManeuver = null;
@@ -2100,6 +2101,7 @@ async function start() {
     tourReadyAt = tourDeadline = 0;
     $("terrainTourTitle").hidden = true;
     cancelLocationRequest();
+    launchLift=0;
     const parking = monumentDriveway.parking(lat,lon,earthRadius*radians);
     if(parking){lat=parking.latitude;lon=parking.longitude;}
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
@@ -2942,10 +2944,11 @@ async function start() {
       driving = false;
       medium = "air";
       isFlying = true;
-      speed = Math.max(speed, 48);
-      vertical = 8;
-      const ground = Math.max(0, surfaceElevation(latitude, longitude));
-      if (!fromWater) altitude = Math.max(altitude, ground + landingClearance + 8);
+      // Accelerate from the actual parked pose. Provide powered lift until
+      // the wings carry the vehicle, without changing terrain or camera.
+      launchLift=fromWater?0:3;
+      if(fromWater)speed=Math.max(speed,48);
+      vertical=fromWater?8:0;
       if (+$("power").value < 32) $("power").value = 55;
       setUnderway(true);
     }
@@ -3309,8 +3312,11 @@ async function start() {
     if (driving && (road == null ? void 0 : road.limit) === 0 && road.rate === 0) speed = 0;
     if (floating && power === 0 && speed < 0.05) speed = 0;
     const stallWeight = openWater ? smooth(altitude, 4, 28) : 1;
+    if(levelSurface || underwater || !power || pitchInput<0)launchLift=0;
+    const lift=smooth(launchLift,0,1);
+    launchLift=Math.max(0,launchLift-dt);
     const stall = levelSurface || underwater || flyover?.heritage ? 0 : Math.max(0, 38 * (highClimb ? 1 : hullFactor()) - speed) * 0.43 * stallWeight;
-    vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed - stall + ascentSpeed, 1 - Math.exp(-1.8 * dt));
+    vertical = levelSurface ? 0 : mix(vertical, Math.sin(pitch) * speed + lift*9 - stall*(1-lift) + ascentSpeed, 1 - Math.exp(-1.8 * dt));
     if (driving) turn *= Math.min(2.5, speed / 2, 40 / Math.max(1, speed));
     turnRate = (road == null ? void 0 : road.rate) ?? turn * (floating ? 0.41 : underwater ? 0.45 : 0.3);
     forward.applyAxisAngle(outward, turnRate * dt);
@@ -4638,6 +4644,13 @@ async function start() {
       orbit: { latitude: 90 - phi / radians, longitude: wrap(theta / radians + 180, 360) - 180, zoom: 1 / cameraZoom }
     });
   }
+  let artLens='follow',previousLens,artProgress=-1;
+  for(const button of lenses)button.addEventListener('click',event=>{
+    if(!$('world').classList.contains('paintingFlight'))return;
+    event.stopImmediatePropagation();
+    artLens=button.dataset.lens;
+    markLens(artLens);
+  },true);
   const paintings = installPaintingFlight({
     renderer,
     camera,
@@ -4645,6 +4658,23 @@ async function start() {
     demand,
     actions,
     vehicle: {
+      cabin,lens:()=>artLens,
+      enterArt(work){
+        previousLens=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow';
+        artLens='follow';markLens(artLens);artProgress=-1;
+        $('sceneDock').hidden=false;
+        $('sceneTitle').textContent=work.title;
+        $('sceneDescription').textContent=work.artist+' · '+work.date;
+        $('sceneState').textContent='Loading art';
+        reality.hide();
+        if(glVisible||glSent){glLayer.submit('');glSent=false;syncProjector('');}
+        heldDrawer=false;
+      },
+      progress(t,playing){
+        const state=(playing?'Art flight':'Art')+' · '+Math.round(t*100)+'%';
+        if(artProgress!==state){$('sceneState').textContent=state;artProgress=state;}
+      },
+      exitArt(){markLens(previousLens);},
       ship,
       boarding,
       updateLandingGear,
@@ -4946,7 +4976,7 @@ async function start() {
   function runFrame(now) {
     if(nativeFlight)return;
     if (graphicsPaused) return;
-    if(heldDrawer && flyover?.heritage && !transit.active && surveyHeld()){
+    if(!paintings.active && heldDrawer && flyover?.heritage && !transit.active && surveyHeld()){
       if(webMap.navigation)webMap.navigation.stamp=now;
       last=heritageStart=now;
       return;

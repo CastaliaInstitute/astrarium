@@ -322,6 +322,8 @@ public final class ProjectorActivity extends Activity {
                 case "lunar/half-moon.jpg?null":
                     try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
+                case "lcars-navigation.css?v=bridge7":
+                case "astrolabe-mirrors.css?v=bridge7":
                 case "lcars-navigation.css?v=links1":
                 case "lcars-navigation.css?v=select3":
                 case "lcars-navigation.css?v=flight2":
@@ -330,11 +332,13 @@ public final class ProjectorActivity extends Activity {
                 case "models/landmarks/el-castillo.glb?v=plaza1":
                 case "nautilus-atlas.js?v=links1":
                 case "saucer-voice.js?v=pilot1":
+                case "saucer-reality.js?v=bridge7":
                 case "saucer-reality.js?v=hull1":
                 case "atlas-motion.js?v=510":
                 case "astrolabe-mirrors.js?v=journey1":
                 case "astrolabe-mirrors.js?v=course2":
                 case "astrolabe-mirrors.js?v=disc3":
+                case "astrolabe-mirrors.js?v=bridge7":
                 case "astrolabe-mirrors.js?v=panel6":
                 case "astrolabe-mirrors.js?v=hud5":
                 case "astrolabe-mirrors.js?v=focus4":
@@ -343,6 +347,11 @@ public final class ProjectorActivity extends Activity {
                 case "saucer-collection.js?v=1":
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
+                case "painting-launch.js?v=bridge7":
+                case "painted-village.js?v=bridge7":
+                case "painted-terrain.js?v=bridge7":
+                case "saucer-terrain.js?v=439":
+                case "painting-flight.js?v=bridge7":
                 case "painting-flight.js?v=dream1":
                 case "lcars-navigation.js?v=focus4":
                 case "lcars-navigation.js?v=select3":
@@ -372,7 +381,7 @@ public final class ProjectorActivity extends Activity {
                 } catch (IOException ignored) { return null; }
             }
             // Never pin a future hosted entry point to this build's camera code.
-            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v"))) return null;
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v")) && !"bridge7".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
                 try {
                     String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;
@@ -549,7 +558,7 @@ public final class ProjectorActivity extends Activity {
               }
               if(document.fullscreenElement)document.exitFullscreen();
               const art=find('#world.paintingFlight #paintingHelm button');
-              if(art){
+              if(art && !find('.ship-display[open]')){
                 art.click();
                 const drawer=find('#navigationDrawer');
                 if(drawer)drawer.open=true;

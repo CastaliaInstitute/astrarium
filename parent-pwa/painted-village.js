@@ -293,11 +293,11 @@ export function createVillage(art,id,study,panorama) {
   }
   const bank=-baseDepth+extent*.19;
   const channel=id===5?3.2:Math.max(9,extent*4);
+  let river;
   if(study.water) {
     const water=texture(wash([45,study.water+5,265,Math.min(h,study.water+35)]));
-    water.repeat.set(14,9);
     water.repeat.set(11,1.6);
-    ground(water,160,channel,.018,bank+channel/2);
+    river=ground(water,160,channel,.018,bank+channel/2).material;
     if(id===3||id===10){
       const quay=mesh(box,trim);
       quay.scale.set(110,.23,.19);quay.position.set(0,.04,bank);
@@ -376,10 +376,46 @@ export function createVillage(art,id,study,panorama) {
   source.colorSpace=THREE.SRGBColorSpace;
   source.needsUpdate=true;
   maps.add(source);
-  const reveal={value:0};
+  // Trace the foreground cypress in study coordinates. Each spire is a
+  // tapered, irregular volume, registered to the initial eye like the town.
+  if(swirl){
+    const pos=[],uv=[],indices=[],sides=24,depth=eye*focal/(268-horizon);
+    function spire(rows,offset){
+      const first=pos.length/3;
+      rows.forEach(([y,left,right],i)=>{
+        for(let j=0;j<sides;j++){
+          const a=j*2*Math.PI/sides, r=(right-left)*.5;
+          const dx=Math.cos(a), x=left+r*(1+dx);
+          const z=depth+offset-Math.sin(a)*r*depth/focal*(.68+.11*Math.sin(7*a+i));
+          pos.push((x-w/2)*z/focal,eye+(horizon-y)*z/focal,-z);
+          uv.push((left+r*(1+.89*dx))/w,1-Math.min(262,y)/h);
+          if(i){
+            const b=first+i*sides+j,c=first+i*sides+(j+1)%sides;
+            indices.push(b-sides,c-sides,b,b,c-sides,c);
+          }
+        }
+      });
+    }
+    spire([[273,48,145],[251,47,131],[229,52,113],[209,56,99],[187,55,91],[165,53,88],[139,57,84],[117,56,80],[93,55,78],[80,64,77],[65,68,73],[48,66,69],[23,71,71]],0);
+    spire([[271,95,155],[249,91,143],[227,87,127],[201,93,118],[184,98,108],[164,101,101]],-.12);
+    spire([[269,47,85],[242,48,74],[215,54,70],[193,60,64],[174,58,58]],-.2);
+    const tree=new THREE.BufferGeometry();
+    tree.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    tree.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    tree.setIndex(indices);
+    const cypress=mesh(tree,mat(source));
+    cypress.name='Saint-Rémy foreground cypress';
+  }
+  const reveal={value:0}, flow={value:0};
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const epoch=performance.now();
+
   for(const m of materials){
     if(!m.map) continue;
     m.onBeforeCompile=shader=>{
+      shader.uniforms.flow=flow;
+      shader.uniforms.movingSky={value:swirl && m===skyMaterial};
+      shader.uniforms.movingWater={value:m===river};
       shader.uniforms.horizonMap={value:horizonMap};
       shader.uniforms.isSky={value:m===skyMaterial};
       shader.uniforms.onGround={value:groundMaterials.has(m)};
@@ -398,6 +434,16 @@ export function createVillage(art,id,study,panorama) {
         #include <project_vertex>
       `);
       shader.fragmentShader=`
+        uniform float flow;
+        uniform bool movingSky,movingWater;
+        // Tangent to each curl. Keep the eye, stars and perimeter registered.
+        vec2 curl(vec2 p,vec2 center,vec2 radius,float phase){
+          vec2 q=(p-center)/radius;
+          float r=length(q);
+          float band=smoothstep(.06,.28,r)*(1.-smoothstep(.62,1.,r));
+          float turn=sin(flow*.38+phase-r*4.)-sin(phase-r*4.);
+          return vec2(-q.y,q.x)*radius*(.092*band*turn);
+        }
         uniform sampler2D horizonMap;
         uniform float horizonHeight;
         uniform float skySlope;
@@ -413,6 +459,11 @@ export function createVillage(art,id,study,panorama) {
           float u=.06+.94*lon;
           float v=clamp(horizonHeight+alt*skySlope,.002,.998);
           vec2 p=vec2(u,v);
+          if(movingSky){
+            float sky=smoothstep(horizonHeight+.03,horizonHeight+.15,v)*(1.-smoothstep(.68,.86,v));
+            p.x+=sky*.009*(sin(flow*.29+v*22.)-sin(v*22.))*sin(3.14159*lon);
+            p+=curl(p,vec2(.65,.43),vec2(.079,.20),.4);
+          }
           vec2 dx=dFdx(p), dy=dFdy(p);
           dx.x=clamp(dx.x,-.01,.01);
           dy.x=clamp(dy.x,-.01,.01);
@@ -443,6 +494,10 @@ export function createVillage(art,id,study,panorama) {
         float stroke=pigment(cell)-.5;
         float fiber=pigment(paper)-.5;
         vec2 wobble=(stroke*.95+fiber*.48)*dFdx(vMapUv)+(pigment(cell.yx)-.5)*dFdy(vMapUv);
+        if(movingWater){
+          float bankFade=smoothstep(0.,.1,min(vMapUv.y,1.6-vMapUv.y));
+          wobble+=bankFade*vec2(-flow*.019,.008*sin(41.*vMapUv.x-flow*1.8+vMapUv.y*9.));
+        }
         vec4 painted=texture2D(map,vMapUv+wobble);
         painted.rgb*=1.+stroke*.135+fiber*.18;
         diffuseColor*=painted;
@@ -455,6 +510,10 @@ export function createVillage(art,id,study,panorama) {
         }
         vec2 uv=vec2(.5,1.-lens.z)+vec2(originalRay.x,originalRay.y-lens.w)*lens.xy/max(.001,-originalRay.z);
         float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+        if(movingSky){
+          uv+=curl(uv,vec2(.466,.64),vec2(.178,.144),.1);
+          uv-=curl(uv,vec2(.618,.596),vec2(.106,.13),1.3);
+        }
         vec3 original=texture2D(artSource,uv).rgb;
         float blend=(1.-reveal)*smoothstep(-.035,.002,edge)*step(originalRay.z,0.);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
@@ -471,6 +530,7 @@ export function createVillage(art,id,study,panorama) {
   const offset=1-2*horizon/h;
   const rendererSize=new THREE.Vector2();
   function draw(camera,t,x,y,renderer) {
+    flow.value=reduced.matches?0:(performance.now()-epoch)*.001;
     renderer.getSize(rendererSize);
     const previous=renderer.getClearColor(new THREE.Color()), alpha=renderer.getClearAlpha();
     renderer.setClearColor(0x080a11);
