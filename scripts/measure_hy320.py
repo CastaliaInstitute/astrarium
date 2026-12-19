@@ -27,12 +27,20 @@ def report(stamps,period):
     if len(frames)<2:
         raise ValueError('At least two fresh presentation timestamps required')
     gaps=sorted((b-a)/1e6 for a,b in zip(frames,frames[1:]))
+    # An average near 30 can hide alternating one- and three-refresh frames.
+    # Infer the cadence from actual presentations, using the nominal display
+    # period only to identify integer multiples close to it.
+    ticks=[max(1,round(ms*1e6/period)) for ms in gaps]
+    periods=[ms/count for ms,count in zip(gaps,ticks) if count<=8 and abs(ms*1e6/count-period)<period*.02]
     seconds=(frames[-1]-frames[0])/1e9
     import bisect
     windows=[(bisect.bisect_left(frames,t+5_000_000_000)-i)/5
              for i,t in enumerate(frames) if frames[-1]-t>=5_000_000_000]
     return dict(worst_5s_fps=min(windows,default=None),presentations=len(frames),span_seconds=seconds,
                 fps=len(gaps)/seconds,refresh_hz=1e9/period,
+                observed_refresh_hz=1000/statistics.median(periods) if periods else None,
+                two_refresh_pct=100*ticks.count(2)/len(ticks),
+                one_refresh=ticks.count(1),three_or_more=sum(n>=3 for n in ticks),
                 median_ms=statistics.median(gaps),p95_ms=gaps[math.ceil(.95*len(gaps))-1],
                 max_ms=gaps[-1],over_50ms=sum(x>50 for x in gaps))
 
@@ -41,7 +49,7 @@ def main():
     parser.add_argument('--device',default='192.168.86.76:5555')
     parser.add_argument('--seconds',type=int,default=30,choices=range(5,61),metavar='5..60')
     parser.add_argument('--layer',choices=('gles','window'),default='gles',
-                        help='Use window for the WebView Earth orbit or gles for native flight')
+                        help='Use window for WebGL or gles for native orbit and flight')
     args=parser.parse_args()
     def device(cmd):
         return subprocess.check_output(['adb','-s',args.device,'shell',cmd],text=True,timeout=8)

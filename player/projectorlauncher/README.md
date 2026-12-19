@@ -50,3 +50,5 @@ adb -s "$ANDROID_SERIAL" shell "setprop log.tag.RealityInput '$old'"
 ```
 
 Times start at key release because holding Select invokes voice control. Queued measures elapsed time from the Android event timestamp to the activity’s Select handler. The handled time ends at the WebView script callback. Ready ends at the visual state callback, when a subsequent draw can include that DOM change. Neither measures physical input transport or panel scanout. Check the actual selection visually and report the first open separately from repeat opens.
+
+For a 30 FPS flight on a nominal 60 Hz panel, check `two_refresh_pct` alongside FPS. A one-refresh frame followed by a three-refresh frame still averages two refreshes. `one_refresh` and `three_or_more` count the short and long intervals. `over_50ms` uses elapsed time independently of refresh rate. `observed_refresh_hz` estimates the display clock from presentation spacing and can differ from the nominal `refresh_hz`. It is a timing diagnostic and does not alter the renderer. Run `python3 scripts/test_measure_hy320.py` to check the calculation without a device.
