@@ -4721,6 +4721,23 @@ async function start() {
   let orbitUpload=0, orbitOffset=0, orbitActive=false, orbitLast=-Infinity, orbitMask=-1;
   const orbitVP=new THREE.Matrix4(),orbitMatrix=new THREE.Matrix4(),orbitPose=new Float32Array(49);
   const orbitEye=new THREE.Vector3();
+  let navigationMeasured=false;
+  function prepareNavigation(){
+    if(navigationDrawer.open || !orbitActive || !glVisible || document.hidden ||
+       document.querySelector('dialog[open],.ship-display[open],#pilotBar.expanded'))return;
+    const panel=$("atlasPanel");
+    if(!panel.hidden || !$("atlasOptions").hidden || $("atlasQuery").value)return;
+    // Measure the find controls while the native globe is drawing. Keep
+    // the details closed at both event-loop boundaries, including on error.
+    try{
+      panel.hidden=false;
+      navigationDrawer.open=true;
+      navigationDrawer.querySelector(".display-panel").getBoundingClientRect();
+    }finally{
+      navigationDrawer.open=false;
+      panel.hidden=true;
+    }
+  }
   function drawEarthOrbit(now){
     if(!glLayer?.earthOrbit || orbitUpload<0 || atlasTarget?.name!=="Earth" || !realitySelected ||
        viewScene!==solarSystem || dimension.fae || transit.active || bodyActive || projectionMode ||
@@ -4758,6 +4775,11 @@ async function start() {
     const status=glLayer.earthOrbit(orbitPose.join(","),payload.userData.orbitClock.value,mask);
     if(status==="fallback"){orbitUpload=-1;return false}
     orbitActive=glSent=true;
+    if(status && !navigationMeasured){
+      navigationMeasured=true;
+      if(window.requestIdleCallback)window.requestIdleCallback(prepareNavigation,{timeout:1200});
+      else setTimeout(prepareNavigation,500);
+    }
     if(!status && !glVisible)return true;
     return syncProjector(status);
   }

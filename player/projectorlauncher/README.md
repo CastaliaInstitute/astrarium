@@ -49,4 +49,4 @@ adb -s "$ANDROID_SERIAL" logcat -d -s RealityInput:D | tail
 adb -s "$ANDROID_SERIAL" shell "setprop log.tag.RealityInput '$old'"
 ```
 
-Times start at key release because holding Select invokes voice control. The handled time ends at the WebView script callback. Ready ends at the visual state callback, when a subsequent draw can include that DOM change. Neither measures physical input transport or panel scanout. Check the actual selection visually and report the first open separately from repeat opens.
+Times start at key release because holding Select invokes voice control. Queued measures elapsed time from the Android event timestamp to the activity’s Select handler. The handled time ends at the WebView script callback. Ready ends at the visual state callback, when a subsequent draw can include that DOM change. Neither measures physical input transport or panel scanout. Check the actual selection visually and report the first open separately from repeat opens.

@@ -198,6 +198,7 @@ public final class ProjectorActivity extends Activity {
     private void remoteSelect(KeyEvent down,KeyEvent up){
         KeyEvent release=new KeyEvent(up);
         long start=release.getEventTime();
+        long queued=android.os.SystemClock.uptimeMillis()-start;
         web.evaluateJavascript("""
             (()=>{
               const focus=document.activeElement;
@@ -231,7 +232,7 @@ public final class ProjectorActivity extends Activity {
                     long handled=android.os.SystemClock.uptimeMillis()-start;
                     web.postVisualStateCallback(start,new WebView.VisualStateCallback(){
                         @Override public void onComplete(long stamp){
-                            android.util.Log.d("RealityInput","Select "+result+" handled="+handled+
+                            android.util.Log.d("RealityInput","Select "+result+" queued="+queued+" handled="+handled+
                                 " ready="+(android.os.SystemClock.uptimeMillis()-stamp)+" ms");
                         }
                     });
