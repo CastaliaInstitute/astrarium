@@ -82,29 +82,25 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
       cabin.position.copy(camera.position).sub(eyePoint.multiplyScalar(cabin.scale.x).applyQuaternion(cabin.quaternion));
       return;
     }
-    const enter=1;
-    const drift=manual?0:Math.sin(t*2*Math.PI);
-    const leave=0;
+    // Fit the rigid model inside the optical center even when fitting a
+    // panoramic painting would otherwise require a very wide vertical FOV.
     const half=1/camera.projectionMatrix.elements[5];
     const narrow=Math.min(1,camera.aspect);
-    const range=reach*(manual ? .24 : lerp(.12,.41,enter)+.11*drift+(overflight ? .78 : .34)*leave);
-    // Follow a banked course ahead of the moving camera in world space.
-    // Start below the frame, then recede toward the far side of the landmark.
-    const u=manual?0:-.25*drift+.18*leave;
-    const v=manual?-.44:lerp(-1.55,-.36,enter)+.11*Math.sin(t*11)+.71*leave;
-    point.set((u+camera.projectionMatrix.elements[8])*camera.aspect*half*range,
-      (v+camera.projectionMatrix.elements[9])*half*range,-range);
+    const range=reach*.44;
+    const drift=manual?0:Math.sin(t*2*Math.PI);
+    const u=-.075*drift;
+    const v=-Math.min(.26,.31/half);
+    point.set(clamp((u+camera.projectionMatrix.elements[8])*camera.aspect*half,-.18,.18)*range,
+      clamp((v+camera.projectionMatrix.elements[9])*half,-.31,.14)*range,-range);
     ship.position.copy(point.applyMatrix4(camera.matrixWorld));
-    const scale=reach*half*narrow*(manual ? .025 : .037)*Math.sqrt(flight.size);
+    const scale=range*Math.min(.73,half*narrow)*.083*Math.sqrt(flight.size);
     if(constrain) constrain(ship.position,scale*3.8+.09);
     ship.scale.set(hullLengthScale,1,1).multiplyScalar(scale);
-    const turn=overflight ? ease(.42,.63,t)*(1-ease(.76,.93,t)) : 0;
-    heading.set(manual?0:lerp(-.48*Math.sin(t*7+.4),1.9,turn),.24*(1-enter)+.05+.21*leave,-1)
-      .normalize().applyQuaternion(camera.quaternion);
+    heading.set(-.13*drift,-.11,-1).normalize().applyQuaternion(camera.quaternion);
     side.crossVectors(heading,up).normalize();
     above.crossVectors(side,heading).normalize();
     ship.quaternion.setFromRotationMatrix(basis.makeBasis(heading,above,side));
-    ship.rotateX(-drift*.24);
+    ship.rotateX(-drift*.09);
   }
   return {fly,restore,close:restore};
 }
