@@ -100,6 +100,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     elevation=.32;
   }
   model.onclick=()=>{
+    leaveOriginal();preview=false;
 
     if(current?.world){roam(!manual);return}
     pause();
@@ -115,7 +116,13 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     power=0;
     play.textContent=inspecting && current?.world?'Forward':'Fly in';
   }
+  function leaveOriginal(){
+    if(!world.artFlight?.art.isConnected)return;
+    world.artFlight.art.remove();
+    canvas.style.visibility='';
+  }
   function home() {
+    leaveOriginal();
     launch.restore();
     if(world.artFlight)world.artFlight.reference=null;
     launch.reset();manual=false;elapsed=0;preview=true;
@@ -149,8 +156,16 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     if(opener){document.getElementById('navigationDrawer').open=true;opener.focus({preventScroll:true});}
   }
   back.onclick=close;
-  reset.onclick=home;
+  reset.onclick=()=>{
+    home();
+    controls.open=false;
+    const image=world.artFlight.art;
+    image.style.cssText='display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080b10;pointer-events:none';
+    canvas.after(image);
+    canvas.style.visibility='hidden';
+  };
   play.onclick=()=>{
+    leaveOriginal();
 
     if (auto) return pause();
     if (t>=1 && !inspecting) home();
@@ -184,7 +199,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===15 ? import('./kanagawa.js?v=10') : id===9 ? import("./niagara.js?v=helm10").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===15 ? import('./kanagawa.js?v=ink13') : id===9 ? import("./niagara.js?v=helm10").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7)throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -268,6 +283,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       if(!auto&&forward>0)play.click();
     }
     slider.value=Math.round(throttle*1000);
+    if(preview)return;
     const turn=clamp(Number(held.has('KeyA'))-Number(held.has('KeyD'))-demand('right','left')+x,-1,1);
     const climb=clamp(demand('up','down')+y,-1,1);
     x*=Math.exp(-4*dt);y*=Math.exp(-4*dt);

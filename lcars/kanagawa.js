@@ -39,17 +39,24 @@ export function kanagawa(art){
   const focus=new T.Vector3(1,4,-22),paper=new T.Texture(art)
   paper.colorSpace=T.SRGBColorSpace;paper.needsUpdate=true
   scene.background=new T.Color(0xf5e8c7)
-  scene.fog=new T.FogExp2(0xe8dac0,.006)
+  // The print spans sea and sky. Post-projection fog would split it at the horizon.
   function add(geo,mat,parent=scene){
     const obj=new T.Mesh(geo,mat)
     parent.add(obj);return obj
   }
   const flat=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false})
-  const sky=new T.SphereGeometry(330,48,24),uv=sky.attributes.uv
-  for(let i=0;i<uv.count;i++){
-    uv.setXY(i,.71+.089*sin(uv.getX(i)*PI*2),.43+.48*clamp((uv.getY(i)-.5)*2.9,0,1))
-  }
-  add(sky,new T.MeshBasicMaterial({map:paper,side:T.BackSide,fog:false,toneMapped:false}))
+  const sky=new T.SphereGeometry(330,48,24)
+  add(sky,new T.ShaderMaterial({
+    side:T.BackSide,
+    vertexShader:`varying float altitude;
+      void main(){altitude=position.y/330.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float altitude;
+      void main(){
+        vec3 sky=mix(vec3(.50,.43,.33),vec3(.96,.88,.69),smoothstep(-.03,.18,altitude));
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`
+  }))
   const fuji=add(new T.ConeGeometry(34,19,68,14),flat(0x162d48))
   fuji.position.set(26,8,-148)
   const peak=fuji.geometry.attributes.position
@@ -64,7 +71,20 @@ export function kanagawa(art){
     cap.setY(i,y-(1.1+sin(a*21)+.6*cos(a*41))*smoothstep(-y,2,5))
   }
   add(snow,flat(0xfff9df)).position.set(26,12.85,-148)
-  add(new T.PlaneGeometry(580,580),flat(0x466c84)).rotation.x=-PI/2
+  const distanceSea=add(new T.PlaneGeometry(580,580),new T.ShaderMaterial({
+    vertexShader:`varying vec2 sea;
+      void main(){sea=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 sea;
+      void main(){
+        float stripe=sea.y*3.+sin(.42*sea.x+sea.y)+.6*sin(.97*sea.x+.71*sea.y);
+        float sheen=smoothstep(.5,1.,sin(stripe))*(1.-smoothstep(.5,3.,fwidth(stripe)));
+        vec3 color=mix(vec3(.03,.09,.17),vec3(.26,.43,.49),.27+.26*sin(.7*stripe)+.45*sheen);
+        gl_FragColor=vec4(mix(color,vec3(.5,.43,.33),smoothstep(55.,200.,length(sea))),1.);
+        #include <colorspace_fragment>
+      }`
+  }))
+  distanceSea.rotation.x=-PI/2
+  distanceSea.position.y=-2
   const nx=128,nz=84
   const sheet=new T.PlaneGeometry(1,1,nx,nz),pos=sheet.attributes.position
   const material=new T.ShaderMaterial({
@@ -75,9 +95,10 @@ export function kanagawa(art){
       void main(){
         vec3 n=normalize(cross(dFdx(p),dFdy(p)));
         float f=st.x+.009*sin(p.z*.48+clock)+.004*sin(3.*p.z+st.x*18.);
-        float line=sin(490.*f-clock*1.1)+.54*sin(916.*f+clock*.62);
-        float foam=smoothstep(8.7,11.8,p.y+.65*line+.37*sin(p.z*5.))
-          +smoothstep(1.20,1.52,line)*.55;
+        float line=sin(264.*f-clock*1.1)+.47*sin(523.*f+clock*.62);
+        float curl=sin(2.4*p.z+clock+1.3*sin(83.*f-clock));
+        float foam=smoothstep(9.4,10.2,p.y+.55*line+.52*curl)
+          +smoothstep(1.18,1.47,line)*.36;
         vec3 blue=texture2D(ink,vec2(.31+.062*sin(f*12.),.707+.055*sin(1.7*p.z+f*20.))).rgb;
         vec3 col=mix(vec3(.006,.035,.113),vec3(.16,.46,.55),.18+.54*abs(n.y)+.14*line);
         col=mix(col,blue,.24);
@@ -107,10 +128,6 @@ export function kanagawa(art){
       }
     }
   }
-  const spray=new T.BufferGeometry(),drops=new T.BufferAttribute(new Float32Array(850*3),3)
-  spray.setAttribute('position',drops)
-  const mist=new T.Points(spray,new T.PointsMaterial({color:0xfff9e4,size:.115}))
-  mist.frustumCulled=false;scene.add(mist)
   const index=(u,v)=>Math.round(u*95)+96*Math.round(v*47)
   function deform(){
     const t=ocean.time
@@ -132,15 +149,10 @@ export function kanagawa(art){
       boat.position.y=1.12+.42*ocean.level[k]+.29*sin(.46*x+t+z*.13)
       boat.rotation.set(.06*sin(t+z),.14,.08*ocean.east[k])
     }
-    for(let i=0;i<drops.count;i++){
-      const age=(i*.617+t*.62)%1,z=-9+12*sin(i*43.2),k=index(.4,(26-z)/104)
-      drops.setXYZ(i,-3+age*(4+ocean.east[k]+sin(i)),.25+11.4*exp(-((z+9)**2)/400)+
-        .42*ocean.level[k]+age*(4+2*cos(i*71)-7*age),z+age*.6)
-    }
-    drops.needsUpdate=true
+
   }
   deform()
-  const projection=registerPaint(scene,paper,8)
+  const projection=registerPaint(scene,paper,14)
   let last=performance.now()
   function constrain(p){p.x=clamp(p.x,-3,24);p.y=clamp(p.y,3.4,22);p.z=clamp(p.z,-55,23)}
   function draw(camera,t,x,y){
@@ -148,9 +160,9 @@ export function kanagawa(art){
     if(!quiet.matches){ocean.advance((now-last)/1000);deform()}
     last=now
     const u=smoothstep(t,0,1)
-    camera.position.set(2.2+2.7*sin(PI*u),5.3+2.1*cos(PI*2*u)+y*1.4,18-u*51)
+    camera.position.set(2.2-3.9*sin(PI*u),5.3+2.1*cos(PI*2*u)+y*1.4,18-u*51)
     constrain(camera.position)
-    camera.lookAt(.6+sin(x)*10+u*4,5.8+y*3,camera.position.z-17)
+    camera.lookAt(-2+sin(x)*10+u*6,6.5+y*3,camera.position.z-17)
     camera.fov=57;camera.near=.035;camera.far=420;camera.updateProjectionMatrix()
   }
   function dispose(){
