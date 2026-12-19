@@ -239,6 +239,7 @@ final class RealitySurface extends GLSurfaceView {
         Part osario;
         boolean matchedTrack;
         int indoor, indoorVP, indoorEye, indoorKind;
+        int groundProgram,groundVP;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
         int program, boundTerrain, terrainType, shipVao, shipCount, shipIndexType;
@@ -397,6 +398,56 @@ final class RealitySurface extends GLSurfaceView {
         // texture coordinates in the vertex stage and avoid building a
         // full material shader for these prelit tiles.
         void initForest(){
+            groundProgram=glCreateProgram();
+            glAttachShader(groundProgram,compile(GL_VERTEX_SHADER,"""
+                #version 300 es
+                layout(location=0) in vec3 pos;
+                uniform mat4 vp;
+                out vec2 siteUV,soilUV,lightUV;
+                void main(){
+                    gl_Position=vp*vec4(pos,1.);
+                    siteUV=.5+(pos.xz+vec2(.922,-27.529))/16000.;
+                    soilUV=siteUV*246.;
+                    lightUV=(pos.xz+vec2(800.,932.))/1600.;
+                }
+                """));
+            glAttachShader(groundProgram,compile(GL_FRAGMENT_SHADER,"""
+                #version 300 es
+                precision mediump float;
+                uniform sampler2D forest,satellite,soil,groundLight;
+                in highp vec2 siteUV,soilUV,lightUV;
+                out vec4 frag;
+                void main(){
+                    vec3 albedo=texture(satellite,siteUV).rgb*vec3(1.82,1.54,1.14);
+                    albedo*=.46/max(.46,max(max(albedo.r,albedo.g),albedo.b));
+                    vec3 ground=texture(soil,soilUV).rgb*vec3(.84,1.06,.8);
+                    vec3 c=mix(albedo,ground,.52);
+                    float light=texture(groundLight,lightUV).r;
+                    // Only the outer 56 metres blend into distant canopy.
+                    // Compute gradients before the nonuniform edge branch.
+                    highp vec2 uv=siteUV*96.;
+                    highp vec2 dx=dFdx(uv),dy=dFdy(uv);
+                    highp vec2 border=vec2(650.,750.)-abs((siteUV-.5)*16000.+vec2(0.,160.));
+                    float edge=min(border.x,border.y);
+                    if(edge<56.){
+                        vec3 detail=textureGrad(forest,uv,dx,dy).rgb;
+                        vec3 outer=albedo*clamp(.48+detail.g*1.74,.55,1.38)
+                              +.14*max(vec3(0.),detail-vec3(.2,.27,.11));
+                        c=mix(outer,c,smoothstep(0.,56.,edge));
+                    }
+                    c*=mix(1.,light,.72*smoothstep(.002,.005,gl_FragCoord.w));
+                    frag=vec4(mix(c,vec3(.74,.82,.89),smoothstep(.18,2.3,.001/gl_FragCoord.w)),1.);
+                }
+                """));
+            glLinkProgram(groundProgram);
+            int[] linked=new int[1];glGetProgramiv(groundProgram,GL_LINK_STATUS,linked,0);
+            if(linked[0]==0)throw new IllegalStateException(glGetProgramInfoLog(groundProgram));
+            glUseProgram(groundProgram);
+            groundVP=glGetUniformLocation(groundProgram,"vp");
+            glUniform1i(glGetUniformLocation(groundProgram,"forest"),2);
+            glUniform1i(glGetUniformLocation(groundProgram,"satellite"),4);
+            glUniform1i(glGetUniformLocation(groundProgram,"soil"),3);
+            glUniform1i(glGetUniformLocation(groundProgram,"groundLight"),8);
             forestProgram=glCreateProgram();
             glAttachShader(forestProgram,compile(GL_VERTEX_SHADER,"""
                 #version 300 es
@@ -413,7 +464,7 @@ final class RealitySurface extends GLSurfaceView {
                     gl_Position=vp*vec4(pos,1.);
                     weights=normal*normal;
                     float fog=min(.82,distance(pos,eye)*.00029);
-                    if(kind==7 || kind==11){
+                    if(kind==7){
                         tex=vec3(.5+(pos.xz+vec2(.922,-27.529))/16000.,0.);
                         tint=vec4(1.);
                     }else if(kind==12){
@@ -429,7 +480,7 @@ final class RealitySurface extends GLSurfaceView {
                 #version 300 es
                 precision mediump float;
                 uniform highp int kind;
-                uniform sampler2D forest, satellite, soil, groundLight;
+                uniform sampler2D forest, satellite;
                 in highp vec3 tex;
                 in lowp vec4 tint;
                 in mediump vec3 weights;
@@ -437,7 +488,7 @@ final class RealitySurface extends GLSurfaceView {
                 void main(){
                     float fog=tint.a;
                     vec3 leaves;
-                    if(kind==7 || kind==11){
+                    if(kind==7){
                         // Same 16 km Sentinel-2 footprint as the web viewer.
                         // Android uploads bitmap rows north first. The GLES
                         // survey frame increases toward the south.
@@ -450,14 +501,6 @@ final class RealitySurface extends GLSurfaceView {
                         albedo*=.46/max(.46,peak);
                         leaves=albedo*clamp(.48+detail.g*1.74,.55,1.38)
                               +.14*max(vec3(0.),detail-vec3(.2,.27,.11));
-                        if(kind==11){
-                            vec2 border=vec2(650.,750.)-abs((tex.xy-.5)*16000.+vec2(0.,160.));
-                            float local=smoothstep(0.,56.,min(border.x,border.y));
-                            vec3 ground=texture(soil,tex.xy*246.).rgb*vec3(.84,1.06,.8);
-                            highp vec2 mapUV=((tex.xy-.5)*16000.+vec2(799.078,959.529))/1600.;
-                            float contact=mix(1.,texture(groundLight,mapUV).r,.72*smoothstep(.002,.005,gl_FragCoord.w));
-                            leaves=mix(leaves,mix(albedo,ground,.52),local)*contact;
-                        }
                         fog=smoothstep(.18,2.3,.001/gl_FragCoord.w);
                     }else if(kind==12){
                         vec3 w=weights/max(.01,dot(weights,vec3(1.)));
@@ -475,7 +518,6 @@ final class RealitySurface extends GLSurfaceView {
             forestKind=glGetUniformLocation(forestProgram,"kind");
             glUniform1i(glGetUniformLocation(forestProgram,"forest"),2);
             glUniform1i(glGetUniformLocation(forestProgram,"satellite"),4);
-            glUniform1i(glGetUniformLocation(forestProgram,"soil"),3);
         }
         private int skyProgram,skyView,skyExtent;
         void initDaylight() throws IOException {
@@ -753,7 +795,6 @@ final class RealitySurface extends GLSurfaceView {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
             glGenerateMipmap(GL_TEXTURE_2D);
-            glUseProgram(forestProgram);glUniform1i(glGetUniformLocation(forestProgram,"groundLight"),8);
             glUseProgram(program);glUniform1i(loc("groundLight"),8);
         }
         // The mask is only valid for this exact camera table and mesh order.
@@ -1266,6 +1307,13 @@ final class RealitySurface extends GLSurfaceView {
                     if(p.kind!=3&&p.kind!=7&&p.kind!=11&&p.kind!=12)continue;
                     float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==12?175:p.kind==3?420:850);
                     if((p.kind!=7&&ax*ax+az*az>limit*limit)||!visible(p))continue;
+                    if(p.kind==11){
+                        glUseProgram(groundProgram);
+                        glUniformMatrix4fv(groundVP,1,false,vp,0);
+                        drawTerrain(p,false);
+                        glUseProgram(forestProgram);
+                        continue;
+                    }
                     if(current!=p.kind){current=p.kind;glUniform1i(forestKind,current);}
                     float ay=p.y-ey;
                     boolean distant=p.farCount>0 && ax*ax+ay*ay+az*az>(p.r+100)*(p.r+100);
