@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'atlas-shell-planets1';
+const SHELL_CACHE = 'atlas-shell-planets2';
 const OBSERVATION_CACHE = 'atlas-observation-v1';
 const TERRAIN_CACHE = 'atlas-earth-terrain-v1';
 const LANDMARK_CACHE = 'atlas-landmarks-v1';

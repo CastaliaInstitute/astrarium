@@ -31,7 +31,12 @@ export function makeFlight(mars,suite){
   const cues=suite[0].bars
   function red(t){
     const canyon=f=>at(sample(mars.canyon.path,f),'Valles Marineris · Ius and Melas Chasmata','canyon')
-    const volcano=f=>at(sample(mars.olympus.path,f),f<.45?'Olympus Mons · basal escarpment':f<.94?'Olympus Mons · ascending the shield':'Olympus Mons · summit caldera','olympus')
+    const volcano=f=>{
+      const point=sample(mars.olympus.path,f)
+      // Gain enough altitude to see the whole nested caldera in the coda.
+      point[2]+=90*smoothstep(f,.805,1)
+      return at(point,f<.45?'Olympus Mons · basal escarpment':f<.94?'Olympus Mons · ascending the shield':'Olympus Mons · summit caldera','olympus')
+    }
     if(t<cues[25])return join(at([-65,-12,390],'Approach'),canyon(0),t/cues[25],0,'Descending to Valles Marineris')
     if(t<cues[90])return canyon((t-cues[25])/(cues[90]-cues[25]))
     if(t<cues[109])return join(canyon(1),volcano(0),(t-cues[90])/(cues[109]-cues[90]),365,'Tharsis · crossing the plateau')
@@ -89,8 +94,8 @@ export function makeFlight(mars,suite){
       heading.lerp(toward,.48*smoothstep(t,cues[109],cues[117])*(1-smoothstep(t,cues[180],cues[192]))).normalize()
     }
     const side=V().crossVectors(heading,up).normalize()
-    const summit=i===1?smoothstep(t,cues[179],cues[192])*(1-smoothstep(t,cues[193],cues[197])):0
-    const tilt=Math.min(Math.PI/2,.19+Math.acos(1/(1+Math.max(0,km/r)))+.5*away+.62*summit)
+    const summit=i===1?smoothstep(t,cues[173],cues[190])*(1-smoothstep(t,cues[193],cues[197])):0
+    const tilt=Math.min(Math.PI/2,.19+Math.acos(1/(1+Math.max(0,km/r)))+.5*away+1.17*summit)
     const look=heading.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(up,-Math.sin(tilt))
     const above=V().crossVectors(side,look).normalize()
     const rotation=new T.Matrix4().makeBasis(side,above,look.clone().negate())

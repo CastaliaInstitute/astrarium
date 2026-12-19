@@ -62,7 +62,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   },true)
   for(const ev of ['pointerup','pointercancel'])view.addEventListener(ev,()=>drag=null,true)
   function releaseAudio(){
-    if(audio){audio.onended=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null}
+    if(audio){audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null}
     if(blob)URL.revokeObjectURL(blob)
     blob=null
   }
@@ -82,16 +82,18 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   async function movement(n,seq){
     if(seq!==epoch)return
     if(n===7){playing=false;control('play').textContent='Replay';$('sceneState').textContent='Suite complete';return}
-    index=n;loaded=false;releaseAudio();lastHud=0
+    index=n;loaded=false;lastHud=0;prior=null
     const id=order[n+1]
     $('sceneState').textContent='Holst · '+(n+1)+' / 7'
     $('sceneTitle').textContent=id[0].toUpperCase()+id.slice(1)
     $('sceneDescription').textContent='Preparing '+titles[n+1]
-    const a=new Audio();audio=a;a.muted=muted;a.preload='auto'
+    const a=audio||new Audio();audio=a;a.muted=muted;a.preload='auto'
     controls.querySelector('a').href=url(id+'.mid')
     const [bytes]=await Promise.all([read(id+'.m4a').then(r=>r.blob()),pass?.prepare(n+1)])
     if(epoch!==seq)return
+    const previousBlob=blob
     blob=URL.createObjectURL(bytes);a.src=blob
+    if(previousBlob)URL.revokeObjectURL(previousBlob)
     a.onended=()=>movement(n+1,seq).catch(e=>{if(seq===epoch)error(e)})
     a.onerror=()=>{if(seq===epoch&&a===audio)error(new Error('Audio decode'))}
     loaded=true;updatePlay()
