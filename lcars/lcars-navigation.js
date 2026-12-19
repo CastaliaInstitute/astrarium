@@ -12,7 +12,14 @@ const atlas=document.getElementById('atlasDock')
 const pages=new Map()
 const searchQuery=document.getElementById('atlasQuery')
 const isProjector=()=>document.getElementById('world').classList.contains('projectorScreen')
-const isVisible=node=>node?.getClientRects().length && !node.disabled
+function isVisible(node){
+  if(!node || node.disabled)return false
+  // The projector WebView reports nonempty bounds inside collapsed details.
+  // Keep the summary reachable, but skip its hidden controls before layout.
+  const parent=node.tagName==='SUMMARY' && node.parentElement?.tagName==='DETAILS'
+    ? node.parentElement.parentElement : node.parentElement
+  return !parent?.closest('details:not([open])') && !!(node.offsetWidth || node.offsetHeight)
+}
 const focusControl=node=>{
   if(!isVisible(node))return
   node.focus({preventScroll:true})
@@ -215,10 +222,10 @@ navigationDrawer.addEventListener('toggle',()=>{
   }
 })
 
-const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')].filter(isVisible)
+const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')]
 flightDrawer.addEventListener('toggle',()=>{
   if(flightDrawer.open && isProjector() && !flightPanel.contains(document.activeElement)){
-    focusControl(flightControls()[0])
+    focusControl(flightControls().find(isVisible))
   }
 })
 window.addEventListener('keydown',event=>{
@@ -228,7 +235,7 @@ window.addEventListener('keydown',event=>{
   const current=document.activeElement
   if(current.matches('textarea,select,[contenteditable],input:not([type=range]):not([type=checkbox])'))return
   if(current.matches('input[type=range]') && (key==='ArrowLeft'||key==='ArrowRight'))return
-  const controls=flightControls()
+  const controls=flightControls().filter(isVisible)
   const index=controls.indexOf(current)
   const next=index<0 ? controls[0] : controlInDirection(current,controls,key)
   if(next)focusControl(next)
