@@ -192,17 +192,51 @@ public final class ProjectorActivity extends Activity {
         return super.dispatchTouchEvent(event);
     }
 
-    private void selectNavigationItem(){
+    // A short remote Select can arrive before the drawer toggle reaches
+    // NavigationKeys. Resolve it against the current DOM in the same task
+    // as activation. Keep native key handling for editors and other controls.
+    private void remoteSelect(KeyEvent down,KeyEvent up){
+        KeyEvent release=new KeyEvent(up);
+        long start=release.getEventTime();
         web.evaluateJavascript("""
-                    (()=>{
-                      const drawer=document.querySelector('#navigationDrawer[open]');
-                      if(!drawer || !drawer.getClientRects().length)return;
-                      const focus=document.activeElement;
-                      const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
-                      if(item && item.getClientRects().length)item.click();
-                      else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
-                    })()
-                    """,null);
+            (()=>{
+              const focus=document.activeElement;
+              const world=document.getElementById('world');
+              if(!world?.classList.contains('projectorScreen') ||
+                 document.querySelector('dialog[open],#pilotBar.expanded') ||
+                 focus?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]'))return false;
+              const drawer=document.querySelector('#navigationDrawer[open]');
+              if(drawer && drawer.getClientRects().length){
+                const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
+                if(item && item.getClientRects().length)item.click();
+                else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
+                return 'navigation';
+              }
+              if(document.querySelector('.ship-display[open]'))return false;
+              const dial=world.querySelector(':scope>.astrolabeMirror[data-station="navigation"]');
+              if((focus===document.body || focus===dial) && dial && !dial.hidden && dial.offsetWidth){
+                dial.click();
+                return 'open';
+              }
+              return false;
+            })()
+            """,result->{
+                if(isFinishing() || isDestroyed())return;
+                if(!"\"navigation\"".equals(result) && !"\"open\"".equals(result)){
+                    super.dispatchKeyEvent(down);
+                    super.dispatchKeyEvent(release);
+                    return;
+                }
+                if(android.util.Log.isLoggable("RealityInput",android.util.Log.DEBUG)){
+                    long handled=android.os.SystemClock.uptimeMillis()-start;
+                    web.postVisualStateCallback(start,new WebView.VisualStateCallback(){
+                        @Override public void onComplete(long stamp){
+                            android.util.Log.d("RealityInput","Select "+result+" handled="+handled+
+                                " ready="+(android.os.SystemClock.uptimeMillis()-stamp)+" ms");
+                        }
+                    });
+                }
+            });
     }
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
@@ -215,7 +249,7 @@ public final class ProjectorActivity extends Activity {
         if(navigationKeys && (code==KeyEvent.KEYCODE_ENTER || code==KeyEvent.KEYCODE_NUMPAD_ENTER || code==KeyEvent.KEYCODE_BUTTON_A)){
             if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0){
                 captured.put(code,true);
-                selectNavigationItem();
+                remoteSelect(new KeyEvent(event),KeyEvent.changeAction(event,KeyEvent.ACTION_UP));
             }
             if(event.getAction()==KeyEvent.ACTION_UP)captured.delete(code);
             return true;
@@ -234,9 +268,7 @@ public final class ProjectorActivity extends Activity {
                 KeyEvent downEvent=centerDown;
                 centerDown=null;
                 if(!longCenter && !event.isCanceled() && downEvent!=null){
-                    if(navigationKeys){selectNavigationItem();return true;}
-                    super.dispatchKeyEvent(downEvent);
-                    super.dispatchKeyEvent(event);
+                    remoteSelect(downEvent,event);
                 }
             }
             return true;
