@@ -20,6 +20,17 @@ export function installHorizon(){
     document.dispatchEvent(new CustomEvent('warp-time',{detail:+amount.value}))
   }
   range.oninput=()=>setYears(yearsAt(range.valueAsNumber/10000))
+  // A native tick close to zero rounds back to the same whole year.
+  // Keep logarithmic steps farther out and always advance near the origin.
+  range.addEventListener('keydown',event=>{
+    if(event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)return
+    const direction=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0
+    if(!direction)return
+    event.preventDefault()
+    const current=Number(amount.value)
+    const next=yearsAt((range.valueAsNumber+direction)/10000)
+    setYears(direction*(next-current)>0?next:current+direction)
+  })
   amount.onchange=()=>setYears(amount.valueAsNumber)
   document.querySelector('#warpReset').onclick=()=>setYears(0)
   document.addEventListener('warp-scrub',e=>setYears(yearsAt(e.detail)))
