@@ -8,21 +8,26 @@ import java.nio.file.*;
 public class CheckTerrainData {
     static void check(boolean ok){if(!ok)throw new AssertionError();}
     // The Osario camera looks down through overlapping stone courses.
-    // Stable sorting by triangle summit keeps shared coplanar faces in
+    // Sort by the lowest point so caps precede sides. Keep coplanar faces in
     // authoring order. Copy whole triples without changing winding.
     static void packOsario(TerrainData.Mesh mesh, ByteBuffer indices, int bytes, ByteBuffer packed) {
         int n=mesh.count/3;
+        int blocks=TerrainData.OSARIO_BLOCK_INDICES/3;
+        check(n>blocks);
+        int[] face={0,2,1,2,3,1};
+        for(int i=0;i<TerrainData.OSARIO_BLOCK_INDICES;i++)
+            check(mesh.indices.get(i)==4*(i/6)+face[i%6]);
         Integer[] order=new Integer[n];
         float[] height=new float[n];
         ByteBuffer points=mesh.points.duplicate().order(ByteOrder.LITTLE_ENDIAN);
         for(int i=0;i<n;i++){
             order[i]=i;
-            float top=Float.NEGATIVE_INFINITY;
+            float bottom=Float.POSITIVE_INFINITY;
             for(int j=0;j<3;j++)
-                top=Math.max(top,points.getFloat(mesh.indices.get(3*i+j)*TerrainData.STRIDE+4));
-            height[i]=top;
+                bottom=Math.min(bottom,points.getFloat(mesh.indices.get(3*i+j)*TerrainData.STRIDE+4));
+            height[i]=bottom;
         }
-        java.util.Arrays.sort(order,(a,b)->Float.compare(height[b],height[a]));
+        java.util.Arrays.sort(order,0,blocks,(a,b)->Float.compare(height[b],height[a]));
         int size=3*bytes;
         check(indices.remaining()==n*size);
         for(int i:order)for(int j=0;j<size;j++)packed.put(indices.get(i*size+j));

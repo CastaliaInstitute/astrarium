@@ -6,6 +6,9 @@ import java.nio.*;
 // Read mesh headers once. Vertex slices refer to the uncompressed APK asset.
 final class TerrainData {
     static final int STRIDE=24;
+    // Validated by CheckTerrainData before packaging. The open shell
+    // following the masonry must remain visible from either side.
+    static final int OSARIO_BLOCK_INDICES=1052*36;
     static final class Mesh {
         int groupBase,kind,vertices,count,farCount,vertexBase,indexBase;
         float x,y,z,r;

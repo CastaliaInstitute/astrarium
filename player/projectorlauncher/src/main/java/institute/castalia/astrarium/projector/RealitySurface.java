@@ -1173,7 +1173,17 @@ final class RealitySurface extends GLSurfaceView {
                 glUseProgram(shaftProgram);
                 glUniformMatrix4fv(shaftVP,1,false,vp,0);
                 glUniform3f(shaftEye,ex,ey,ez);
-                drawTerrain(osario,false);
+                // Cull only the outward-wound solid blocks. Below the
+                // lining the camera sees the interior of a two-sided shell.
+                glBindVertexArray(osario.array);
+                boundTerrain=osario.array;
+                int blocks=TerrainData.OSARIO_BLOCK_INDICES;
+                glEnable(GL_CULL_FACE);
+                glCullFace(GL_BACK);
+                glDrawElements(GL_TRIANGLES,blocks,terrainType,osario.offset);
+                glDisable(GL_CULL_FACE);
+                int indexBytes=terrainType==GL_UNSIGNED_SHORT?2:4;
+                glDrawElements(GL_TRIANGLES,osario.count-blocks,terrainType,osario.offset+blocks*indexBytes);
                 glUseProgram(program);
             }
             for(Part p:enclosed?chambers:parts){
