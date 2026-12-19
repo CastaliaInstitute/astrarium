@@ -21,14 +21,14 @@ final class Flyover {
     record Pose(String id,float x,float y,float z,float heading,float speed,float bank,
                 float yaw,float pitch,float zoom,int lens,long stamp,Link link,boolean guided,float turnRate) {}
     private static final int N=257;
-    private final int program,vao,texture,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
+    private final int program,vao,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16];
     private float[] terrain;
     private int count,localCount;
     private float span;
     private String region;
     private boolean island,heritage;
-    private int globe,regional,closeMap;
+    private int texture,globe,regional,closeMap;
     private final int globeProgram,globeFlight,terrainProgram,terrainFlight,terrainVP,terrainEye,terrainSpan,detailLoc;
     private float detailRatio;
     int detailLevel;
@@ -319,12 +319,22 @@ final class Flyover {
             id=key;
         }
     }
-    // Unit 14 holds the Earth chart used by both orbit and UNESCO transfers.
-    // Delete all mip levels during the long off-world tour.
-    void releaseGlobe(){
-        if(globe==0)return;
-        glDeleteTextures(1,new int[]{globe},0);
-        globe=0;
+    // Keep the ship shader and VAO. The next terrestrial flight reloads
+    // its terrain even when returning to the very same site.
+    void releaseEarth(){
+        glDeleteTextures(3,new int[]{globe,regional,closeMap},0);
+        globe=regional=closeMap=0;
+        if(structure!=null){structure.release();structure=null;}
+        if(active==null)return;
+        active.clear();
+        active=null;terrain=null;region=null;
+        glBindBuffer(GL_ARRAY_BUFFER,buffer);
+        glBufferData(GL_ARRAY_BUFFER,0,null,GL_STATIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER,0);
+        int[] ids={texture};
+        glDeleteTextures(1,ids,0);
+        glGenTextures(1,ids,0);
+        texture=ids[0];
     }
     void prepareGlobe(AssetManager assets)throws IOException{
         if(globe==0)try(InputStream in=assets.open("pwa/sky/planets/earth-blue-marble.jpg")){

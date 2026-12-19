@@ -132,7 +132,7 @@ final class RealitySurface extends GLSurfaceView {
         }
         private String submitPlanet(PlanetFrames next){
             if(planetPose==null){
-                endFlyover();orbitFrame=null;packet=null;ready=false;drawnRoute="";revealControls();
+                endFlyover();heritage.leaveEarth();orbitFrame=null;packet=null;ready=false;drawnRoute="";revealControls();
                 setRenderMode(RENDERMODE_WHEN_DIRTY);
             }
             planetPose=next;
@@ -1398,8 +1398,8 @@ final class RealitySurface extends GLSurfaceView {
         private void renderPlanet(){
             try{
                 if(planetPass==null){
-                    if(flyover!=null)flyover.releaseGlobe();
-                    if(stagedFlyover!=null)stagedFlyover.releaseGlobe();
+                    if(flyover!=null)flyover.releaseEarth();
+                    if(stagedFlyover!=null)stagedFlyover.releaseEarth();
                     planetPass=new PlanetPass(getContext().getAssets());
                     if(flyover==null && stagedFlyover==null)stagedFlyover=prepareFlyover();
                     if(shipVao==0)loadShip();

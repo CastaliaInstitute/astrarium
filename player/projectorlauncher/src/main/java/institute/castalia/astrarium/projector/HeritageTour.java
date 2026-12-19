@@ -165,7 +165,7 @@ final class HeritageTour {
         return opts;
     });
     void release(Bitmap b){
-        if(network.isShutdown() || !(b.getWidth()==1024?closePixels:widePixels).compareAndSet(null,b))b.recycle();
+        if(network.isShutdown() || (requested.isEmpty() && focus.isEmpty() && mapKey.isEmpty()) || !(b.getWidth()==1024?closePixels:widePixels).compareAndSet(null,b))b.recycle();
     }
     // The chart is encoded by the single overview worker only.
     private Bitmap small;
@@ -248,6 +248,24 @@ final class HeritageTour {
         return site==null?0:(float)site.optDouble("orbitRadius",65);
     }
     boolean has(String key){return properties.containsKey(key);}
+    // Only take published buffers. A worker still decoding a tile owns
+    // its atlas until release(), which drops it when requests are idle.
+    void leaveEarth(){
+        requested=focus=mapKey=terrainTarget=loadedDetail="";
+        structure=null;siteChart=routeChart=null;
+        Flyover.Terrain next=terrain.getAndSet(null);
+        if(next!=null)next.clear();
+        spare.set(null);
+        Photo photo=pending.getAndSet(null);
+        if(photo!=null)photo.bitmap.recycle();
+        Detail local=detail.getAndSet(null);
+        if(local!=null)local.bitmap.recycle();
+        MapPhoto path=corridor.getAndSet(null);
+        if(path!=null)path.bitmap.recycle();
+        Bitmap close=closePixels.getAndSet(null),wide=widePixels.getAndSet(null);
+        if(close!=null)close.recycle();
+        if(wide!=null)wide.recycle();
+    }
     void close(){requested=focus=mapKey=terrainTarget="";terrainWorker.shutdownNow();network.shutdownNow();closeWorker.shutdownNow();}
     Photo takePhoto(String key){
         Photo pic=pending.get();
