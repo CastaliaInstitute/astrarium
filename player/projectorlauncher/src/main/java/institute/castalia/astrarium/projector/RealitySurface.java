@@ -723,7 +723,13 @@ final class RealitySurface extends GLSurfaceView {
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
             glBufferData(GL_ARRAY_BUFFER,vertices*stride,null,GL_STATIC_DRAW);
             parts.clear();
-            ByteBuffer scratch=direct(terrain.maxIndices*bytes);
+            ByteBuffer elements;
+            try(android.content.res.AssetFileDescriptor asset=getContext().getAssets().openFd("scene/terrain.idx");
+                FileInputStream stream=new FileInputStream(asset.getFileDescriptor())){
+                if(asset.getLength()!=(long)indices*bytes)throw new IOException("Wrong terrain index length");
+                elements=stream.getChannel().map(java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                    asset.getStartOffset(),asset.getLength());
+            }
             int origin=-1;
             for(TerrainData.Mesh m:terrain.meshes){
                 if(origin!=m.groupBase){
@@ -736,7 +742,7 @@ final class RealitySurface extends GLSurfaceView {
                         glVertexAttribPointer(i,3,i==0?GL_FLOAT:GL_HALF_FLOAT,false,stride,origin*stride+offset);
                     }
                     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);
-                    if(parts.isEmpty())glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*bytes,null,GL_STATIC_DRAW);
+                    if(parts.isEmpty())glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices*bytes,elements,GL_STATIC_DRAW);
                 }
                 Part p=new Part();
                 p.array=va[0];
@@ -744,8 +750,6 @@ final class RealitySurface extends GLSurfaceView {
                 p.offset=m.indexBase*bytes;
                 p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
                 glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*stride,m.points.remaining(),m.points);
-                m.fill(scratch,bytes);
-                glBufferSubData(GL_ELEMENT_ARRAY_BUFFER,p.offset,scratch.remaining(),scratch);
                 parts.add(p);
             }
             glBindVertexArray(0);

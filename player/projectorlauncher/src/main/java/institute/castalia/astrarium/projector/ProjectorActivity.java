@@ -311,6 +311,13 @@ public final class ProjectorActivity extends Activity {
         if ("https".equals(url.getScheme()) && "astrarium.castalia.institute".equals(url.getHost()) && url.getPath() != null
                 && url.getPath().startsWith("/lcars/")) {
             String asset = url.getPath().substring("/lcars/".length());
+            if ("saucer-world.html".equals(asset) && "1".equals(url.getQueryParameter("hy320"))
+                    && "gles60".equals(url.getQueryParameter("v"))) {
+                try {
+                    return new WebResourceResponse("text/html","UTF-8",
+                            context.getAssets().open("hy83/saucer-world.html"));
+                } catch (IOException missing) { return null; }
+            }
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
             if(asset.matches("specimens/[A-Za-z0-9_.-]+[.]jpg")){
@@ -358,6 +365,10 @@ public final class ProjectorActivity extends Activity {
                 case "painted-terrain.js?v=falls8":
                 case "painted-terrain.js?v=bridge7":
                 case "saucer-terrain.js?v=439":
+                case "painting-launch.js?v=crest15":
+                case "painted-village.js?v=crest15":
+                case "kanagawa.js?v=crest15":
+                case "painted-terrain.js?v=colorado11":
                 case "painting-flight.js?v=chart12":
                 case "astrolabe-mirrors.js?v=chart12":
                 case "painting-flight.js?v=andes11":

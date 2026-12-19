@@ -5,7 +5,7 @@ plugins {
 android {
     namespace 'institute.castalia.astrarium.projector'
     compileSdk 34
-    androidResources { noCompress += "terrain.bin" }
+    androidResources { noCompress += ["terrain.bin","terrain.idx"] }
     defaultConfig {
         applicationId 'institute.castalia.astrarium.projector'
         minSdk 24
@@ -34,6 +34,13 @@ tasks.register('bundleProjectorPwa', Sync) {
         // The native globe uses the same Blue Marble chart as Earth orbit.
         into 'pwa'
     }
+    // Keep the launcher and its GLES bridge on one tested revision.
+    // The public PWA and the offline fallback keep their normal entry points.
+    from(rootProject.file('../parent-pwa/saucer-world.html')) {
+        into 'hy83'
+        filteringCharset = 'UTF-8'
+        filter { line -> line.replaceFirst(/saucer-world[.]js[?]v=[a-zA-Z0-9_-]+/, 'saucer-world.js?v=gles60') }
+    }
     from(rootProject.file('../parent-pwa/nautilus-atlas.js')) {
         into 'pwa'
         filter { line -> line.replace('markers(globe,sites,0x61ffca,2)', 'markers(globe,sites,0x61ffca,2).visible=false')
@@ -41,6 +48,10 @@ tasks.register('bundleProjectorPwa', Sync) {
     }
     into layout.buildDirectory.dir('offlineAssets')
     doLast {
+        def entry = new File(destinationDir,'hy83/saucer-world.html').getText('UTF-8')
+        if (entry.count('src="./saucer-world.js?v=gles60"') != 1) {
+            throw new GradleException("Projector entry does not select the packaged GLES bridge")
+        }
         // Bound the decoded lunar atlas to 8 MiB on 1 GiB projectors.
         def moon = new java.awt.image.BufferedImage(2048,1024,java.awt.image.BufferedImage.TYPE_INT_RGB)
         def graphics = moon.createGraphics()
@@ -101,6 +112,29 @@ tasks.register('packProjectorTerrain', Exec) {
     commandLine 'python3',packer.absolutePath,src.absolutePath,dst.absolutePath
 }
 tasks.named('preBuild').configure { dependsOn 'stageProjectorAssets','packProjectorTerrain' }
+
+// Reuse and verify the exact GLES index layout once on the build host.
+def terrainTools = layout.buildDirectory.dir('terrainTools')
+def elements = layout.buildDirectory.dir('terrainElements')
+tasks.register('compileTerrainTools', JavaCompile) {
+    source files('src/main/java/institute/castalia/astrarium/projector/TerrainData.java',
+                 rootProject.file('../scripts/CheckTerrainData.java'))
+    classpath = files()
+    destinationDirectory.set(terrainTools)
+}
+tasks.register('stageTerrainElements', JavaExec) {
+    dependsOn 'compileTerrainTools', 'packProjectorTerrain'
+    classpath = files(terrainTools)
+    mainClass = 'institute.castalia.astrarium.projector.CheckTerrainData'
+    def src = layout.buildDirectory.file('packedAssets/scene/terrain.bin').get().asFile
+    def dst = elements.get().file('scene/terrain.idx').asFile
+    inputs.file(src)
+    outputs.file(dst)
+    doFirst { dst.parentFile.mkdirs() }
+    args src.absolutePath, dst.absolutePath
+}
+android.sourceSets.main.assets.srcDir(elements)
+tasks.named('preBuild').configure { dependsOn 'stageTerrainElements' }
 
 tasks.register('packCenote', Exec) {
     workingDir rootProject.file('..')

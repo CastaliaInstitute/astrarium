@@ -27,6 +27,8 @@ public class CheckTerrainData {
             int bytes=terrain.indexBytes;
             ByteBuffer out=ByteBuffer.allocateDirect(terrain.maxIndices*bytes).order(ByteOrder.nativeOrder());
             check(terrain.meshes.length==source.getInt());
+            // Emit only data that passes the same triangle and restart checks.
+            ByteBuffer packed=ByteBuffer.allocate(terrain.indices*bytes);
             int vo=0,io=0;
             for(TerrainData.Mesh m:terrain.meshes){
                 int kind=source.getInt(),v=source.getInt(),n=source.getInt();
@@ -35,6 +37,7 @@ public class CheckTerrainData {
                 check(m.points.isDirect() && m.points.remaining()==TerrainData.STRIDE*v);
                 for(int j=0;j<v*TerrainData.STRIDE;j++)check(m.points.get(j)==source.get());
                 m.fill(out,bytes);
+                packed.put(out.duplicate());
                 java.util.function.IntSupplier read=()->m.groupBase+(bytes==2?Short.toUnsignedInt(out.getShort()):out.getInt());
                 for(int i=0;i<n;i++){
                     int idx=source.getInt();
@@ -50,6 +53,8 @@ public class CheckTerrainData {
                 vo+=v;io+=out.limit()/bytes;
             }
             check(!source.hasRemaining() && terrain.vertices==vo && terrain.indices==io);
+            check(!packed.hasRemaining() && ByteOrder.nativeOrder()==ByteOrder.LITTLE_ENDIAN);
+            if(args.length==2)Files.write(Path.of(args[1]),packed.array());
             source.rewind();source.limit(source.limit()-1);
             try{new TerrainData(source);throw new AssertionError("Truncated mesh accepted");}
             catch(IOException expected){}
