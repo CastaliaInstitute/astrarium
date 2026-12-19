@@ -4069,7 +4069,8 @@ async function start() {
   }
   function advanceHeritage(now){
     const blocked=transit.active||displays.some(d=>d.open)||document.hidden;
-    tripControls.style.display=blocked?"none":"flex";
+    const visible=blocked?"none":"flex";
+    if(tripControls.style.display!==visible)tripControls.style.display=visible;
     // Chrome 83 invalidates button styles even on repeated disabled writes.
     const prevDisabled=!!leg||heritageIndex===0,nextDisabled=!!leg||heritageIndex===propertyCount-1;
     if(circleButton.disabled!==!!leg)circleButton.disabled=!!leg;
@@ -4948,7 +4949,7 @@ async function start() {
     `;
     document.head.append(style);
   }
-  let orbitStamp=0;
+  let orbitStamp=0,parkedSurvey=null;
   document.addEventListener("visibilitychange",()=>{
     orbitStamp=0;
     if(flyover?.heritage)heritageStart=last=performance.now();
@@ -4962,6 +4963,7 @@ async function start() {
     // interacts with LCARS. Avoid resubmitting identical poses and HUD text.
     const hold=flyover.heritage && !transit.active && surveyHeld();
     if(hold && heldDrawer){heritageStart=now;return}
+    const wasSurveyHeld=heldDrawer;
     if(heldDrawer){heritageStart=now;dt=0}
     if(hold)nextDisplay=0;
     heldDrawer=hold;
@@ -4990,11 +4992,20 @@ async function start() {
     }
     const {x,z,heading}=nativePosition();
     const lens=realitySelected?2:cameraView==="cockpit"?1:0;
+    // A paused survey needs the instrument poll, but not a synchronous
+    // Android pose submission on every WebView tick. Camera changes and
+    // leaving a drawer still reach the native renderer immediately.
+    const parked=paused && flyover.heritage && !transit.active && !hold;
+    if(parked && !wasSurveyHeld && parkedSurvey?.site===flyover && now<nextDisplay &&
+       lens===parkedSurvey.lens && cameraYaw===parkedSurvey.yaw &&
+       cameraPitch===parkedSurvey.pitch && cameraZoom===parkedSurvey.zoom)return;
+    parkedSurvey=null;
     const state=guided
       ? glLayer.terrainCurve(flyover.id,x,altitude,z,heading,speed,bank,cameraYaw,cameraPitch,cameraZoom,lens,turnRate)
       : glLayer.terrain(flyover.id,x,altitude,z,heading,paused?0:speed,bank,cameraYaw,cameraPitch,cameraZoom,lens);
     glSent=true;
     if(state){
+      if(parked)parkedSurvey={site:flyover,lens,yaw:cameraYaw,pitch:cameraPitch,zoom:cameraZoom};
       const [stats,height,clearance]=state.split("|");lastHeight=+height;
       syncProjector(stats);
       if(flyover.heritage && transit.active){
