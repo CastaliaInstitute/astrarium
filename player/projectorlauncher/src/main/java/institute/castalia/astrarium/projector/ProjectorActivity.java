@@ -372,7 +372,7 @@ public final class ProjectorActivity extends Activity {
                 } catch (IOException ignored) { return null; }
             }
             // Never pin a future hosted entry point to this build's camera code.
-            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v"))) return null;
+            if ("saucer-world.js".equals(asset) && !"stats59".equals(url.getQueryParameter("v")) && !"gles60".equals(url.getQueryParameter("v")) && !"gles61".equals(url.getQueryParameter("v"))) return null;
             if (asset.matches("(vendor/three\\.(core|module)\\.js|saucer-world\\.js|earth-coasts\\.js|saucer-(flight|google-terrain|mission-music)\\.js|sky/gaia-starfield\\.js|xibalba/satellite\\.js)")) {
                 try {
                     String bundled = asset.startsWith("vendor/") ? asset.substring(7) : asset;

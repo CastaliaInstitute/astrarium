@@ -50,7 +50,7 @@ import { watchStationCommands } from "./saucer-crew.js?v=285";
 import { bindSaucerPaint } from "./saucer-paint.js?v=444";
 import { createHotas } from "./saucer-hotas.js";
 import { earthDestinations, galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from "./saucer-destinations.js?v=445";
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from "./saucer-terrain.js?v=438";
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from "./saucer-terrain.js?v=439";
 import {
   earthRadius,
   atmosphereHeight,
@@ -1218,7 +1218,8 @@ async function start() {
     if (Number.isFinite(reefHeight)) return reefHeight + surveyOffset();
     if (detail == null ? void 0 : detail.group.visible) {
       const x = wrap(lon - detail.lon + Math.PI, 2 * Math.PI) - Math.PI;
-      const height = detail.ground(x * earthRadius * Math.cos(detail.lat), (detail.lat - lat) * earthRadius);
+      const eastM=x*earthRadius*Math.cos(detail.lat), southM=(detail.lat-lat)*earthRadius;
+      const height = detail.woodland ? monumentDriveway.support(eastM,southM,detail.ground) : detail.ground(eastM,southM);
       if (Number.isFinite(height)) return height + detail.elevation;
     }
     const tiled = streamed.sample(lat, lon);
@@ -2099,6 +2100,8 @@ async function start() {
     tourReadyAt = tourDeadline = 0;
     $("terrainTourTitle").hidden = true;
     cancelLocationRequest();
+    const parking = monumentDriveway.parking(lat,lon,earthRadius*radians);
+    if(parking){lat=parking.latitude;lon=parking.longitude;}
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     homeSite = { type: "earth", name: "Launch site", latitude: latitude / radians, longitude: longitude / radians };
@@ -4125,8 +4128,7 @@ async function start() {
   if (hasLaunchSite) {
     activateEarth(fromLat, fromLon, Number.isFinite(bearing) ? bearing % 360 : 180);
   } else if (drivewayStart) {
-    const bayOffset = 15.5 / (earthRadius * radians * Math.cos(monumentDriveway.latitude * radians));
-    activateEarth(monumentDriveway.latitude, monumentDriveway.longitude + bayOffset, 82);
+    activateEarth(monumentDriveway.latitude, monumentDriveway.longitude, 180);
   } else activateEarth(defaultSite.latitude, defaultSite.longitude);
   const transferredAltitude = parseFloat(route.get("msl"));
   if (route.get("driving") === "1") {
