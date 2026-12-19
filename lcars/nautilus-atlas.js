@@ -225,9 +225,14 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     panel.hidden=false
     search()
   }
+  // Writing scrollTop forces a synchronous layout on Chrome 83. A new
+  // panel already starts at the top, so only reset after actual scrolling.
+  const displayPanel=navigation.querySelector('.display-panel')
+  let needsReset=false
+  displayPanel.addEventListener('scroll',()=>{needsReset=displayPanel.scrollTop!==0},{passive:true})
   navigation.addEventListener('toggle',()=>{
     if(!navigation.open){showLayers(false);return}
-    navigation.querySelector('.display-panel').scrollTop=0
+    if(needsReset)displayPanel.scrollTop=0
     if(!hasCourse() && $('atlasOptions').hidden)showSearch()
   })
   query.onfocus=query.onclick=query.oninput=showSearch
@@ -259,7 +264,7 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     navigation.open=true
     panel.hidden=true
     showLayers(true)
-    navigation.querySelector('.display-panel').scrollTop=0
+    if(needsReset)displayPanel.scrollTop=0
   }
   $('atlasSatellite').onchange=e=>{
     base.color.setHex(e.target.checked?0xffffff:0x23415b)

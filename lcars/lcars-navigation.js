@@ -216,7 +216,8 @@ for(const [id,name] of [['dockLayers','Layers'],['dockEarth','Orbit'],['dockSear
 }
 navigationDrawer.addEventListener('toggle',()=>{
   if(!navigationDrawer.open)return
-  if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden)activate('Find')
+  if(tours.hidden && art.hidden && !document.getElementById('atlasPanel').hidden
+      && pages.get('Find').getAttribute('aria-pressed')!=='true')activate('Find')
 })
 
 const flightControls=()=>[...flightPanel.querySelectorAll('button, summary, input, select, a[href]')]
