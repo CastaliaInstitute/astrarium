@@ -234,6 +234,7 @@ final class RealitySurface extends GLSurfaceView {
     private class Layer implements GLSurfaceView.Renderer {
         ArrayList<Part> parts=new ArrayList<>();
         final ArrayList<Part> chambers=new ArrayList<>();
+        Part osario;
         int indoor, indoorVP, indoorEye, indoorKind;
         int forestProgram, forestVP, forestEye, forestKind;
         final int[] transientDepth={GL_DEPTH};
@@ -647,6 +648,64 @@ final class RealitySurface extends GLSurfaceView {
             glUniform1i(loc("sunDepth"),5);
             glUniform1i(loc("shadows"),complete?1:0);
             initChambers(complete);
+            initShaft(complete);
+        }
+        // The axial approach fills the screen with masonry. Interpolate
+        // the lamp and shadow coordinates on the individual courses.
+        int shaftProgram,shaftVP,shaftEye;
+        void initShaft(boolean shadows){
+            shaftProgram=glCreateProgram();
+            glAttachShader(shaftProgram,compile(GL_VERTEX_SHADER,"""
+                #version 300 es
+                layout(location=0) in vec3 p;
+                layout(location=1) in vec3 norm;
+                uniform mat4 vp;
+                uniform vec3 eye;
+                out highp vec2 st;
+                out highp vec3 sunCoord;
+                out lowp vec4 tint;
+                void main(){
+                    gl_Position=vp*vec4(p,1.);
+                    vec3 n=normalize(norm), a=abs(n);
+                    st=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)*.317;
+                    vec3 d=p-eye;
+                    float lamp=.28+.82/(1.+.23*dot(d,d));
+                    float sun=.58+.46*abs(dot(n,vec3(-.4,.85,.33)));
+                    vec3 lit=mix(vec3(1.07,1.05,1.06)*lamp,vec3(1.),smoothstep(5.,10.,p.y));
+                    tint=vec4(vec3(1.15,1.1,.96)*sun*lit*vec3(.88,.95,1.1),min(.82,length(d)*.00029));
+                    sunCoord=vec3((p.xz+vec2(.49,-.38)*p.y+vec2(0.,132.))*(.5/800.)+.5,
+                                 .5-(p.y+.68)/110.);
+                }
+                """));
+            glAttachShader(shaftProgram,compile(GL_FRAGMENT_SHADER,"""
+                #version 300 es
+                precision mediump float;
+                uniform highp sampler2DShadow sunDepth;
+                uniform sampler2D rock,stone;
+                uniform bool shadows;
+                in highp vec2 st;
+                in highp vec3 sunCoord;
+                in lowp vec4 tint;
+                out vec4 frag;
+                void main(){
+                    vec3 c=tint.rgb;
+                    if(sunCoord.z>.5+.87/110.)c*=texture(rock,st*.6).rgb;
+                    else c*=mix(texture(stone,st).rgb,texture(rock,st*1.73).rgb,.51);
+                    if(shadows && sunCoord.z<=.5-.58/110.)
+                        c*=mix(vec3(.64,.71,.8),vec3(1.),texture(sunDepth,sunCoord));
+                    frag=vec4(mix(c,vec3(.74,.82,.89),tint.a),1.);
+                }
+                """));
+            glLinkProgram(shaftProgram);
+            int[] ok=new int[1];glGetProgramiv(shaftProgram,GL_LINK_STATUS,ok,0);
+            if(ok[0]==0)throw new IllegalStateException(glGetProgramInfoLog(shaftProgram));
+            glUseProgram(shaftProgram);
+            shaftVP=glGetUniformLocation(shaftProgram,"vp");
+            shaftEye=glGetUniformLocation(shaftProgram,"eye");
+            glUniform1i(glGetUniformLocation(shaftProgram,"stone"),1);
+            glUniform1i(glGetUniformLocation(shaftProgram,"rock"),0);
+            glUniform1i(glGetUniformLocation(shaftProgram,"sunDepth"),5);
+            glUniform1i(glGetUniformLocation(shaftProgram,"shadows"),shadows?1:0);
         }
         void initChambers(boolean shadows){
             indoor=glCreateProgram();
@@ -723,6 +782,7 @@ final class RealitySurface extends GLSurfaceView {
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
             glBufferData(GL_ARRAY_BUFFER,vertices*stride,null,GL_STATIC_DRAW);
             parts.clear();
+            osario=null;
             ByteBuffer elements;
             try(android.content.res.AssetFileDescriptor asset=getContext().getAssets().openFd("scene/terrain.idx");
                 FileInputStream stream=new FileInputStream(asset.getFileDescriptor())){
@@ -750,6 +810,7 @@ final class RealitySurface extends GLSurfaceView {
                 p.offset=m.indexBase*bytes;
                 p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
                 glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*stride,m.points.remaining(),m.points);
+                if(p.kind==10)osario=p;
                 parts.add(p);
             }
             glBindVertexArray(0);
@@ -1104,7 +1165,19 @@ final class RealitySurface extends GLSurfaceView {
                 glUniform3f(indoorEye,ex,ey,ez);
             }
             int chamberBit=enclosed && width*9==height*16?1<<(int)along:0;
+            // Let depth rejection cover the plaza under the pyramid before
+            // submitting the ground, forest and distant site geometry.
+            boolean overhead=!enclosed && osario!=null && fy<-.78f &&
+                Math.abs(ex-osario.x)<18 && Math.abs(ez-osario.z)<18 && visible(osario);
+            if(overhead){
+                glUseProgram(shaftProgram);
+                glUniformMatrix4fv(shaftVP,1,false,vp,0);
+                glUniform3f(shaftEye,ex,ey,ez);
+                drawTerrain(osario,false);
+                glUseProgram(program);
+            }
             for(Part p:enclosed?chambers:parts){
+                if(overhead && p==osario)continue;
                 if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
                 if(insideShaft && p.kind!=10)continue;

@@ -7,6 +7,26 @@ import java.nio.file.*;
 
 public class CheckTerrainData {
     static void check(boolean ok){if(!ok)throw new AssertionError();}
+    // The Osario camera looks down through overlapping stone courses.
+    // Stable sorting by triangle summit keeps shared coplanar faces in
+    // authoring order. Copy whole triples without changing winding.
+    static void packOsario(TerrainData.Mesh mesh, ByteBuffer indices, int bytes, ByteBuffer packed) {
+        int n=mesh.count/3;
+        Integer[] order=new Integer[n];
+        float[] height=new float[n];
+        ByteBuffer points=mesh.points.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        for(int i=0;i<n;i++){
+            order[i]=i;
+            float top=Float.NEGATIVE_INFINITY;
+            for(int j=0;j<3;j++)
+                top=Math.max(top,points.getFloat(mesh.indices.get(3*i+j)*TerrainData.STRIDE+4));
+            height[i]=top;
+        }
+        java.util.Arrays.sort(order,(a,b)->Float.compare(height[b],height[a]));
+        int size=3*bytes;
+        check(indices.remaining()==n*size);
+        for(int i:order)for(int j=0;j<size;j++)packed.put(indices.get(i*size+j));
+    }
     public static void main(String[] args)throws Exception{
         // Force both sides of the 16-bit restart boundary.
         for(int vertices:new int[]{65535,65536}){
@@ -37,7 +57,8 @@ public class CheckTerrainData {
                 check(m.points.isDirect() && m.points.remaining()==TerrainData.STRIDE*v);
                 for(int j=0;j<v*TerrainData.STRIDE;j++)check(m.points.get(j)==source.get());
                 m.fill(out,bytes);
-                packed.put(out.duplicate());
+                if(kind==10)packOsario(m,out,bytes,packed);
+                else packed.put(out.duplicate());
                 java.util.function.IntSupplier read=()->m.groupBase+(bytes==2?Short.toUnsignedInt(out.getShort()):out.getInt());
                 for(int i=0;i<n;i++){
                     int idx=source.getInt();
