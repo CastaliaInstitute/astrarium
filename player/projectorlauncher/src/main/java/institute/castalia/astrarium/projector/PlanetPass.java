@@ -24,6 +24,7 @@ final class PlanetPass {
     private int loc(String name){return glGetUniformLocation(program,name);}
     PlanetPass(AssetManager assets)throws IOException{
         this.assets=assets;
+        readStageTimes();
         program=OrbitPass.program(read("world.vert").replace("#version 300 es","#version 300 es\n#define PROJECTOR"),read("mobile.frag"));
         glUseProgram(program);
         clip=loc("clip");axes=loc("axes");rays=loc("rays");eye=loc("eye");light=loc("lightDir");
@@ -84,6 +85,18 @@ final class PlanetPass {
             return bitmap;
         }
     }
+    // Hold the next chart only near departure. At double speed this leaves
+    // 30 wall-clock seconds for the asynchronous decode and GPU upload.
+    private final float[] stageAfter=new float[MAPS.length];
+    private void readStageTimes()throws IOException{
+        try{
+            org.json.JSONArray score=new org.json.JSONArray(read("suite.json"));
+            for(int i=1;i<MAPS.length;i++){
+                org.json.JSONArray bars=score.getJSONObject(i-1).getJSONArray("bars");
+                stageAfter[i]=(float)Math.max(0,bars.getDouble(bars.length()-1)-60);
+            }
+        }catch(org.json.JSONException e){throw new IOException("Invalid movement timing",e);}
+    }
     private int chartReady=-1;
     private java.util.concurrent.FutureTask<Bitmap> chartTask;
     private String chartPath(int target){
@@ -97,7 +110,7 @@ final class PlanetPass {
         glGenerateMipmap(GL_TEXTURE_2D);
     }
     private void stageChart(float seconds){
-        if(body+1>=MAPS.length || seconds<30 || chartReady!=-1)return;
+        if(body+1>=MAPS.length || seconds<stageAfter[body] || chartReady!=-1)return;
         if(chartTask==null){
             String path=chartPath(body+1);
             chartTask=new java.util.concurrent.FutureTask<>(()->{
@@ -198,7 +211,10 @@ final class PlanetPass {
         if(body!=target){
             if(chartTask!=null){chartTask.cancel(true);chartTask=null;}
             if(chartReady==target){
-                int old=textures[0];textures[0]=textures[4];textures[4]=old;
+                // Release all mip levels, including the 3600x1800 Cassini chart.
+                glDeleteTextures(1,textures,0);
+                textures[0]=textures[4];
+                glGenTextures(1,textures,4);
                 glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,textures[0]);
             }else uploadChart(textures[0],decode(chartPath(target)));
             chartReady=-1;

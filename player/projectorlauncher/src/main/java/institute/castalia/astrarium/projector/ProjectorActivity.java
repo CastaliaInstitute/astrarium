@@ -129,6 +129,29 @@ public final class ProjectorActivity extends Activity {
                       const drawer=document.getElementById('navigationDrawer');
                       if(!drawer || drawer.dataset.remoteBound)return;
                       drawer.dataset.remoteBound='1';
+                      // Keep the handler compiled; resolve focus and visibility at key-up.
+                      window.astrariumRemoteSelect=()=>{
+                        const focus=document.activeElement;
+                        const world=document.getElementById('world');
+                        if(!world?.classList.contains('projectorScreen') ||
+                           document.querySelector('dialog[open],#pilotBar.expanded') ||
+                           focus?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]'))return false;
+                        const drawer=document.getElementById('navigationDrawer');
+                        if(drawer?.open && drawer.getClientRects().length){
+                          const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
+                          if(item && item.getClientRects().length)item.click();
+                          else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
+                          return 'navigation';
+                        }
+                        if(document.querySelector('.ship-display[open]'))return false;
+                        const dial=world.querySelector(':scope>.astrolabeMirror[data-station="navigation"]');
+                        if((focus===document.body || focus===dial) && dial && !dial.hidden && dial.offsetWidth){
+                          dial.click();
+                          return 'open';
+                        }
+                        return false;
+                      };
+
                       let sent=false, pending=false;
                       function update(){
                         pending=false;
@@ -199,29 +222,7 @@ public final class ProjectorActivity extends Activity {
         KeyEvent release=new KeyEvent(up);
         long start=release.getEventTime();
         long queued=android.os.SystemClock.uptimeMillis()-start;
-        web.evaluateJavascript("""
-            (()=>{
-              const focus=document.activeElement;
-              const world=document.getElementById('world');
-              if(!world?.classList.contains('projectorScreen') ||
-                 document.querySelector('dialog[open],#pilotBar.expanded') ||
-                 focus?.closest('input:not([type=checkbox]),select,textarea,[contenteditable]'))return false;
-              const drawer=document.querySelector('#navigationDrawer[open]');
-              if(drawer && drawer.getClientRects().length){
-                const item=drawer.contains(focus) && focus.closest('button,summary,input[type=checkbox],a[href]');
-                if(item && item.getClientRects().length)item.click();
-                else drawer.querySelector('.lcarsTab[aria-pressed=true]')?.focus();
-                return 'navigation';
-              }
-              if(document.querySelector('.ship-display[open]'))return false;
-              const dial=world.querySelector(':scope>.astrolabeMirror[data-station="navigation"]');
-              if((focus===document.body || focus===dial) && dial && !dial.hidden && dial.offsetWidth){
-                dial.click();
-                return 'open';
-              }
-              return false;
-            })()
-            """,result->{
+        web.evaluateJavascript("window.astrariumRemoteSelect?.()",result->{
                 if(isFinishing() || isDestroyed())return;
                 if(!"\"navigation\"".equals(result) && !"\"open\"".equals(result)){
                     super.dispatchKeyEvent(down);
