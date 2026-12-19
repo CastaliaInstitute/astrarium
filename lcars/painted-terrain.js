@@ -87,7 +87,10 @@ export function makeLandscape(art,height,id) {
     return lerp(lerp(depth[i],depth[i+4],u-a),
       lerp(depth[i+1024],depth[i+1028],u-a),v-b)/255;
   }
+  const crestDepth=u=>10+1.65*Math.sin(Math.PI*u);
   function range(x,y) {
+    if(study.falls && y>=ridge(x) && y<=study.water)
+      return lerp(10,crestDepth(x/w),smoothstep(y,ridge(x),study.water));
     const edge=ridge(x);
     if(y<=edge) return 10;
     const f=(y-edge)/(h-edge);
@@ -144,8 +147,94 @@ export function makeLandscape(art,height,id) {
   const sky=strip('Sky',()=>0,ridge,8,0x263746);
   const shore=x=>study.water ?? h;
   strip('Relief',ridge,shore,112,0x8eaa92);
-  if(study.water){
-    const water=strip(study.falls?'Falls':'Water',shore,()=>h,48,0x477e9b);
+  if(study.falls){
+    // Church's viewpoint looks across the gorge. Trace the far crest and
+    // the diagonal near bank separately so the camera can fly over the drop.
+    // Heights are in scene units, reconstructed from the painted perspective.
+    const lip=study.water, depthAtLip=10, crest=(1-2*lip/h)*depthAtLip;
+    const bottom=crest-5.2, near=x=>h*(.86-.39*Math.pow(x/w,1.52));
+    const time={value:0}, motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const epoch=performance.now();
+    function surface(name,rows,point,shade){
+      const cols=144,g=new THREE.PlaneGeometry(1,1,cols,rows);
+      const {position,uv}=g.attributes,flowUV=uv.clone();
+      for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+        const u=i/cols,v=j/rows,k=j*(cols+1)+i;
+        const [x,y,z,s,t]=point(u,v);
+        position.setXYZ(k,x,y,z);
+        uv.setXY(k,s,1-t);
+        flowUV.setXY(k,u,v);
+      }
+      g.setAttribute('flowUV',flowUV);
+      g.computeVertexNormals();
+      const m=add(name,g,0x487682);
+      m.onBeforeRender=()=>{time.value=motion.matches?0:(performance.now()-epoch)*.001};
+      m.material.customProgramCacheKey=()=>name;
+      m.material.onBeforeCompile=shader=>{
+        shader.uniforms.seconds=time;
+        shader.vertexShader='attribute vec2 flowUV; varying vec2 stream;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstream=flowUV;');
+        shader.fragmentShader='uniform float seconds; varying vec2 stream;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+          vec2 p=vMapUv;
+          float u=stream.x,v=stream.y;
+          float moving=step(.0001,seconds);
+          ${shade}
+        `);
+      };
+    }
+    surface('Horseshoe curtain',72,(u,v)=>{
+      const d=crestDepth(u)-.68*v-.14*Math.sqrt(v);
+      const y=lerp(crest*crestDepth(u)/depthAtLip,bottom,v);
+      return [(2*u-1)*ratio*d,y,-d,u,lerp(lip/h,.72,v)];
+    },`
+      float edge=smoothstep(.015,.08,u)*(1.-smoothstep(.8,.92,u));
+      float lane=sin(647.*u)+.73*sin(913.*u)+.43*sin(2467.*u);
+      float phase=49.*sqrt(v+.02)-seconds*6.7+lane*2.1;
+
+      float streak=.56*sin(phase)+.32*sin(1.71*phase+u*63.)+.25*sin(lane*2.);
+      p.y+=edge*moving*.0035*streak;
+      vec3 paint=texture2D(map,p).rgb;
+      float mist=smoothstep(.52,.98,v+.085*sin(47.*u+seconds*.9)+.042*sin(118.*u-seconds*1.1));
+      paint*=1.+moving*edge*.19*streak;
+      diffuseColor.rgb*=mix(paint,vec3(.88,.84,.70),mist*.8*edge);
+    `);
+    surface('Plunge pool',18,(u,v)=>{
+      const d=11.8-11.7*v;
+      return [(2*u-1)*ratio*12,bottom,-d,u,.72+.26*v];
+    },`
+      float ripples=sin(267.*v+sin(u*317.+seconds)+seconds*3.)*.5+sin(u*723.+v*85.-seconds*2.)*.25;
+      float plume=.52+.17*sin(62.*u+seconds*.46)+.13*sin(141.*u+v*11.-seconds*.77);
+      p.y+=moving*.012*ripples;
+      vec3 pool=texture2D(map,p).rgb*vec3(.43,.68,.73)+vec3(.025,.095,.10);
+      pool+=.065*ripples;
+      diffuseColor.rgb*=mix(pool,vec3(.86,.82,.70),1.-smoothstep(.07,.18+plume*.35,v));
+    `);
+    // Rapids approach the near rim from the lower right. The rolled edge
+    // descends into the basin instead of ending in an open mesh boundary.
+    function rim(u){
+      return 1.72+7.7*Math.pow(u,3.4);
+    }
+    const top=u=>(1-2*near(u*w)/h)*rim(u);
+    surface('Upper rapids',48,(u,v)=>{
+      const d=lerp(rim(u),.63,v);
+      const y=top(u)+.15*v+.04*Math.sin(u*66+v*17)*Math.sin(v*Math.PI);
+      const x=(2*u-1)*ratio*rim(u);
+      return [x,y,-d,.5+.5*x/(ratio*d),.5-.5*y/d];
+    },`
+      p=1.-abs(mod(p,2.)-1.);
+      float wave=sin(58.*v+seconds*3.8+sin(u*35.))+.35*sin(109.*v+seconds*6.+u*53.);
+      float wet=smoothstep(.01,.10,v)*(1.-smoothstep(.77,1.,v));
+      p+=moving*wet*vec2(.005,-.006)*wave;
+      diffuseColor.rgb*=texture2D(map,p).rgb*(1.+moving*.095*wave*wet);
+    `);
+    surface('Near spillway',28,(u,v)=>{
+      const d=rim(u)+.4*Math.sqrt(v);
+      return [(2*u-1)*ratio*rim(u),lerp(top(u),bottom,v),-d,u,lerp(near(u*w)/h,.65,v)];
+    },`
+      p.y+=moving*.005*sin(24.*sqrt(v+.01)-seconds*5.+u*87.);
+      diffuseColor.rgb*=mix(texture2D(map,p).rgb,vec3(.72,.82,.77),.36);
+    `);
+  }else if(study.water){
+    const water=strip('Water',shore,()=>h,48,0x477e9b);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const time={value:0},epoch=performance.now();
     water.onBeforeRender=()=>{time.value=reduced.matches?0:(performance.now()-epoch)*.001};
@@ -155,7 +244,7 @@ export function makeLandscape(art,height,id) {
         vec2 p=vMapUv;
         float edge=smoothstep(.0,.025,min(min(p.x,1.-p.x),min(p.y,${(1-study.water/h).toFixed(6)}-p.y)));
         float wave=dot(p,vec2(43.,137.));
-        p+=edge*(sin(wave-flow*2.)-sin(wave))*vec2(${study.falls?'0.0006,0.005':'0.003,0.0008'});
+        p+=edge*(sin(wave-flow*2.)-sin(wave))*vec2(0.003,0.0008);
         diffuseColor*=texture2D(map,p);
       `);
     };
@@ -318,5 +407,5 @@ export function makeLandscape(art,height,id) {
   const [ax,ay]=study.aim;
   // Broader views for large gatehouses, tighter views for distant villages.
   const framing=({0:2.2,2:1.35,3:1.35,5:1.55,7:1.6,11:1.25})[id]??1.25;
-  return {scene,original,ratio,framing,model,expand,dispose,aim:[2*ax/w-1,1-2*ay/h],center:new THREE.Vector3(...project(ax,ay,range(ax,ay)))};
+  return {scene,original,falls:study.falls,ratio,framing,model,expand,dispose,aim:[2*ax/w-1,1-2*ay/h],center:new THREE.Vector3(...project(ax,ay,range(ax,ay)))};
 }
