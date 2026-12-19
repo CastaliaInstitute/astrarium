@@ -32,7 +32,9 @@ const localDials=[
 
 function deviceCards(online){
   const panel=get('crewDials')
-  if(!panel)return
+  // A collapsed details element can still report child rectangles in WebView.
+  // Leave the four independent mirror canvases live, but skip the extra cards.
+  if(!panel || panel.closest('details:not([open])'))return
   const cards=online.concat(localDials.filter(dial=>!online.some(b=>b.page===dial.page)))
   const ids=cards.map(b=>b.id||b.page).join(',')
   if(panel.dataset.ids!==ids){
@@ -49,7 +51,7 @@ function deviceCards(online){
       return button
     }))
   }
-  if(!panel.getClientRects().length)return
+  if(!panel.offsetWidth)return
   cards.forEach((board,i)=>{
     const button=panel.children[i]
     const station=stationFor[board.page]||'flight'
@@ -386,12 +388,22 @@ for(const [station,details] of Object.entries(stations)){
   mirror.onclick=()=>{
     drawer.open=!drawer.open
     // LCARS assigns projector focus once the panel contents are ready.
-    if(drawer.open && !(window.NautilusGL && (station==='flight'||station==='navigation')))
-      close.focus({preventScroll:true})
+    if(drawer.open && !window.NautilusGL)close.focus({preventScroll:true})
   }
   close.onclick=()=>{
     drawer.open=false
     mirror.focus({preventScroll:true})
+  }
+  if(window.NautilusGL && (station==='science'||station==='warp')){
+    drawer.addEventListener('toggle',()=>{
+      if(drawer.open && !drawer.contains(document.activeElement))close.focus({preventScroll:true})
+    })
+  }
+  if(station==='flight'){
+    drawer.addEventListener('toggle',event=>{
+      if(event.target.open && event.target.contains(get('crewDials')))
+        deviceCards(Date.now()-seen<5500?boards:[])
+    },true)
   }
   drawer.addEventListener('toggle',syncDrawer)
   syncDrawer()
