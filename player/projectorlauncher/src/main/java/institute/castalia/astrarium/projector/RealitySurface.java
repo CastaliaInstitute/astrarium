@@ -752,7 +752,78 @@ final class RealitySurface extends GLSurfaceView {
             glUniform1i(glGetUniformLocation(shaftProgram,"sunDepth"),5);
             glUniform1i(glGetUniformLocation(shaftProgram,"shadows"),shadows?1:0);
         }
+        int plazaProgram,plazaVP,plazaEye,plazaKind;
+        // Outside the 32 m lamp radius only sunlight contributes. The
+        // projections are affine, so interpolate them across each triangle.
+        void initPlaza(boolean shadows){
+            plazaProgram=glCreateProgram();
+            glAttachShader(plazaProgram,compile(GL_VERTEX_SHADER,"""
+                #version 300 es
+                layout(location=0) in vec3 p;
+                layout(location=1) in vec3 norm;
+                uniform mat4 vp;
+                uniform vec3 eye;
+                uniform highp int kind;
+                out vec2 uv,lightUV;
+                out vec4 sunCoord;
+                out lowp vec4 shade;
+                void main(){
+                    gl_Position=vp*vec4(p,1.);
+                    vec3 rgb;
+                    if(kind==2){
+                        vec3 n=normalize(norm),a=abs(n);
+                        uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)*.317;
+                        rgb=vec3(1.15,1.1,.96)*(.58+.46*abs(dot(n,vec3(-.4,.85,.33))));
+                    }else if(kind==1){
+                        uv=(.5+vec2(p.x+.922,p.z-27.529)/16000.)*246.;
+                        rgb=vec3(1.04,1.06,1.03);
+                    }else{
+                        uv=p.xz*.15;
+                        rgb=vec3(.81,.74,.60);
+                    }
+                    shade=vec4(rgb,min(.82,distance(p,eye)*.00029));
+                    lightUV=(p.xz+vec2(800.,932.))/1600.;
+                    vec2 st=(p.xz+vec2(.49,-.38)*p.y+vec2(0.,132.))*(.5/800.)+.5;
+                    sunCoord=vec4(st,.5-(p.y+.68)/110.,p.y);
+                }
+                """));
+            glAttachShader(plazaProgram,compile(GL_FRAGMENT_SHADER,"""
+                #version 300 es
+                precision mediump float;
+                uniform highp int kind;
+                uniform sampler2D stone,grass,groundLight;
+                uniform highp sampler2DShadow sunDepth;
+                uniform bool shadows;
+                in highp vec2 uv,lightUV;
+                in highp vec4 sunCoord;
+                in lowp vec4 shade;
+                out vec4 frag;
+                void main(){
+                    vec3 c=shade.rgb;
+                    if(kind==1)c*=texture(grass,uv).rgb*vec3(.94,1.2,.91);
+                    else if(kind==9)c*=.7+texture(stone,uv).rgb*.4;
+                    else c*=texture(stone,uv).rgb;
+                    if(shadows && sunCoord.w>=-.1)
+                        c*=mix(vec3(.64,.71,.8),vec3(1.),texture(sunDepth,sunCoord.xyz));
+                    if(kind!=2)c*=mix(1.,texture(groundLight,lightUV).r,.72*smoothstep(.002,.005,gl_FragCoord.w));
+                    frag=vec4(mix(c,vec3(.74,.82,.89),shade.a),1.);
+                }
+                """));
+            glLinkProgram(plazaProgram);
+            int[] ok=new int[1];glGetProgramiv(plazaProgram,GL_LINK_STATUS,ok,0);
+            if(ok[0]==0)throw new IllegalStateException(glGetProgramInfoLog(plazaProgram));
+            glUseProgram(plazaProgram);
+            plazaVP=glGetUniformLocation(plazaProgram,"vp");
+            plazaEye=glGetUniformLocation(plazaProgram,"eye");
+            plazaKind=glGetUniformLocation(plazaProgram,"kind");
+            glUniform1i(glGetUniformLocation(plazaProgram,"stone"),1);
+            glUniform1i(glGetUniformLocation(plazaProgram,"grass"),3);
+            glUniform1i(glGetUniformLocation(plazaProgram,"sunDepth"),5);
+            glUniform1i(glGetUniformLocation(plazaProgram,"groundLight"),8);
+            glUniform1i(glGetUniformLocation(plazaProgram,"shadows"),shadows?1:0);
+        }
         void initChambers(boolean shadows){
+            initPlaza(shadows);
             indoor=glCreateProgram();
             glAttachShader(indoor,compile(GL_VERTEX_SHADER,vertex));
             glAttachShader(indoor,compile(GL_FRAGMENT_SHADER,
@@ -1242,7 +1313,7 @@ final class RealitySurface extends GLSurfaceView {
             boundTerrain=0;
             Matrix.setIdentityM(model,0);
             glUniformMatrix4fv(uModel,1,false,model,0);
-            if(enclosed || approach){
+            if(enclosed){
                 glUseProgram(indoor);
                 glUniformMatrix4fv(indoorVP,1,false,vp,0);
                 glUniform3f(indoorEye,ex,ey,ez);
@@ -1250,13 +1321,23 @@ final class RealitySurface extends GLSurfaceView {
             if(approach && !doorway){
                 // Establish foreground depth before drawing the plaza.
                 glEnable(GL_CULL_FACE);
-                glUniform1i(indoorKind,2);
+                glUseProgram(plazaProgram);
+                glUniformMatrix4fv(plazaVP,1,false,vp,0);
+                glUniform3f(plazaEye,ex,ey,ez);
+                glUniform1i(plazaKind,2);
                 for(Part p:chambers)if(p.masonry && visible(p))drawTerrain(p,false);
                 glDisable(GL_CULL_FACE);
                 for(Part p:chambers){
                     if(p.kind!=2 || p.masonry || !visible(p))continue;
                     float ax=p.x-ex,az=p.z-ez,limit=p.r+850;
                     if(ax*ax+az*az<=limit*limit)drawTerrain(p,false);
+                }
+                for(Part p:plaza){
+                    if((p.kind!=1 && p.kind!=9) || !visible(p))continue;
+                    float ax=p.x-ex,az=p.z-ez,limit=p.r+850;
+                    if(ax*ax+az*az>limit*limit)continue;
+                    glUniform1i(plazaKind,p.kind);
+                    drawTerrain(p,false);
                 }
                 glUseProgram(program);
             }
@@ -1284,6 +1365,7 @@ final class RealitySurface extends GLSurfaceView {
             }
             boolean culling=false;
             for(Part p:enclosed?chambers:approach?plaza:parts){
+                if(approach && !doorway && (p.kind==1 || p.kind==9))continue;
                 if(overhead && p==osario)continue;
                 if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
