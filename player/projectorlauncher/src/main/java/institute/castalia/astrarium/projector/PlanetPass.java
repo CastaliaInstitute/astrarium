@@ -121,33 +121,37 @@ final class PlanetPass {
         }
     }
 
-    private static final class Relief {
+    private static final class Relief implements Closeable {
         final int w,h;
-        final ByteBuffer rg;
+        final DataInputStream source;
+        private static final int ROWS=32;
+        private byte[] strip;
+        private ByteBuffer upload;
         int row;
-        Relief(Bitmap b)throws IOException{
-            w=b.getWidth();h=b.getHeight();
-            rg=ByteBuffer.allocateDirect(w*h*2);
-            int[] line=new int[w];
-            for(int y=0;y<h;y++){
-                if(Thread.interrupted())throw new InterruptedIOException();
-                b.getPixels(line,0,w,0,y,w,1);
-                for(int pixel:line)rg.put((byte)(pixel>>16)).put((byte)(pixel>>8));
-            }
-            rg.flip();
+        Relief(InputStream stream)throws IOException{
+            source=new DataInputStream(stream);
+            try{
+                w=source.readInt();h=source.readInt();
+                if(w<=0||h<=0||w>4096||h>4096||w%2!=0)throw new IOException("Invalid Mars map");
+                strip=new byte[w*2*ROWS];
+                upload=ByteBuffer.allocateDirect(strip.length);
+            }catch(IOException error){source.close();throw error;}
+        }
+        void next()throws IOException{
+            int rows=Math.min(ROWS,h-row);
+            int bytes=rows*w*2;
+            source.readFully(strip,0,bytes);
+            upload.clear();upload.put(strip,0,bytes);upload.flip();
+            glTexSubImage2D(GL_TEXTURE_2D,0,0,row,w,rows,GL_RG,GL_UNSIGNED_BYTE,upload);
+            row+=rows;
+            if(row==h)close();
+        }
+        public void close()throws IOException{
+            strip=null;upload=null;source.close();
         }
     }
-    private java.util.concurrent.FutureTask<Relief> pending;
+    private Relief pending;
     private int staged;
-    private void prepare(int zone){
-        staged=zone;
-        pending=new java.util.concurrent.FutureTask<>(()->{
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            Bitmap b=decode("planets/"+(zone==1?"canyon":"olympus")+".png");
-            try{return new Relief(b);}finally{b.recycle();}
-        });
-        new Thread(pending,"Mars DEM").start();
-    }
     // Keep sampling the current region until the camera crosses Tharsis.
     // Upload the next one into a separate texture before it is needed.
     private void terrain(int zone,float seconds)throws IOException{
@@ -158,12 +162,17 @@ final class PlanetPass {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
             area=0;
         }
-        if(body==1 && pending==null && area<2 && (area==0 ? seconds>3 : seconds>110))prepare(area+1);
-        if(pending!=null && (pending.isDone() || zone==staged)){
-            Relief data;
-            try{data=pending.get();}
-            catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
-            catch(java.util.concurrent.ExecutionException e){throw new IOException(e.getCause());}
+        if(body!=1 && area>0){
+            glBindTexture(GL_TEXTURE_2D,textures[1]);
+            glTexImage2D(GL_TEXTURE_2D,0,GL_R8,1,1,0,GL_RED,GL_UNSIGNED_BYTE,null);
+            area=0;
+        }
+        if(body==1 && pending==null && area<2 && (zone>area || (area==0 ? seconds>3 : seconds>190))){
+            staged=area+1;
+            pending=new Relief(assets.open(staged==1?"canyon.rg":"olympus.rg",AssetManager.ACCESS_STREAMING));
+        }
+        if(pending!=null){
+            Relief data=pending;
             if(data.row<data.h){
                 glBindTexture(GL_TEXTURE_2D,textures[3]);
                 if(data.row==0){
@@ -172,10 +181,7 @@ final class PlanetPass {
                     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
                     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
                 }
-                int rows=Math.min(zone==staged?data.h:64,data.h-data.row);
-                data.rg.position(data.row*data.w*2);
-                glTexSubImage2D(GL_TEXTURE_2D,0,0,data.row,data.w,rows,GL_RG,GL_UNSIGNED_BYTE,data.rg);
-                data.row+=rows;
+                do{data.next();}while(zone==staged && data.row<data.h);
                 if(data.row==data.h)android.util.Log.i("RealityGL","DEM ready "+staged+" at "+seconds);
             }
             if(zone==staged){
@@ -225,7 +231,7 @@ final class PlanetPass {
     }
     void dispose(){
         if(chartTask!=null)chartTask.cancel(true);
-        if(pending!=null)pending.cancel(true);
+        if(pending!=null)try{pending.close();}catch(IOException ignored){}
         glDeleteProgram(program);glDeleteTextures(5,textures,0);
         glDeleteBuffers(3,buffers,0);glDeleteVertexArrays(3,vao,0);
     }

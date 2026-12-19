@@ -5201,7 +5201,14 @@ async function start() {
       flyover=null;heldDrawer=false;orbitActive=false;restoreWebBuffer()
       if(glVisible||glSent){glLayer.submit('');glSent=false;syncProjector('')}
     },
-    showNative(status){glSent=!!status;syncProjector(status)},
+    showNative(status){
+      glSent=!!status;syncProjector(status)
+      if(glVisible && !surveyBufferReleased && canvas.style.opacity==="0"){
+        surveyBufferReleased=true
+        renderer.setSize(1,1,false)
+        renderer.clear()
+      }
+    },
     leave(){last=performance.now();nextDisplay=0;sync()}
   })
   if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)

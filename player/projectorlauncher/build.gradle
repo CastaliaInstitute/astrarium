@@ -30,6 +30,41 @@ android {
         layout.buildDirectory.dir('packedAssets'),layout.buildDirectory.dir('offlineAssets')])
 }
 
+// Android needs only the red elevation and green hillshade channels.
+// Extract them once on the build host so the projector never allocates a
+// full ARGB terrain bitmap. Keep the original PNG for WebGL fallback.
+def marsAssets = layout.buildDirectory.dir('marsAssets')
+def marsMaps = ['canyon','olympus'].collect { rootProject.file("../parent-pwa/planets/${it}.png") }
+tasks.register('packMarsMaps') {
+    inputs.files(marsMaps)
+    outputs.dir(marsAssets)
+    doLast {
+        def output = marsAssets.get().asFile
+        output.mkdirs()
+        marsMaps.each { source ->
+            def image = javax.imageio.ImageIO.read(source)
+            int w = image.width, h = image.height
+            int[] pixels = new int[w]
+            byte[] row = new byte[w*2]
+            new File(output, source.name.replace('.png','.rg')).withDataOutputStream { stream ->
+                stream.writeInt(w)
+                stream.writeInt(h)
+                for (int y=0;y<h;y++) {
+                    image.getRGB(0,y,w,1,pixels,0,w)
+                    for (int x=0;x<w;x++) {
+                        row[2*x]=(byte)(pixels[x] >> 16)
+                        row[2*x+1]=(byte)(pixels[x] >> 8)
+                    }
+                    stream.write(row)
+                }
+            }
+            image.flush()
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(marsAssets)
+tasks.named('preBuild').configure { dependsOn 'packMarsMaps' }
+
 tasks.register('bundleProjectorPwa', Sync) {
     def moonSource = rootProject.file('../parent-pwa/lunar/half-moon.jpg')
     inputs.file(moonSource)
