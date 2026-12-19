@@ -1,4 +1,4 @@
-import {installFilm} from './art-flight/film.js';
+import {installFilm} from './art-flight/film.js?v=oblique16';
 import {installArtScore} from './painted-score.js?v=art32';
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=andes11';
 import { createPaintingLaunch } from './painting-launch.js?v=crest15';

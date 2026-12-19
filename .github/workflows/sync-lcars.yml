@@ -32,6 +32,7 @@ jobs:
           rm -rf pages/lcars
           mkdir -p pages/lcars
           cp -a parent-pwa/. pages/lcars/
+          cp parent-pwa/art-flight/art-flight.mp4 pages/art.mp4
 
       - name: Publish dashboard snapshot
         id: update-pages
@@ -39,7 +40,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lcars
+          git add lcars art.mp4
           if git diff --cached --quiet; then
             echo "The hosted LCARS dashboard is already synchronized."
             exit 0
