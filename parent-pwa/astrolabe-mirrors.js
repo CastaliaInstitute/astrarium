@@ -94,6 +94,64 @@ function expeditionFace(ctx,text,mode){
 
 // North-up chart. Keep both endpoints inside the circular safe area.
 let chartKey,chart
+function vessel(ctx,x,y,angle){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+  ctx.lineWidth=5;ctx.strokeStyle='#041122';ctx.lineJoin='round'
+  const oval=(a,b,w,h,color)=>{
+    ctx.beginPath();ctx.ellipse(a,b,w,h,0,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.stroke()
+  }
+  ctx.beginPath();ctx.moveTo(0,-52);ctx.lineTo(-13,-30);ctx.lineTo(13,-30);ctx.closePath()
+  ctx.fillStyle='#8ffff6';ctx.fill();ctx.stroke()
+  oval(0,0,21,32,'#ff3448')
+  oval(-20,21,9,15,'#ff455b');oval(20,21,9,15,'#ff455b')
+  ctx.lineWidth=3;oval(0,-6,12,17,'#65e9ff')
+  ctx.restore()
+}
+function viewFrame(ctx,points,clipped){
+  ctx.save();ctx.lineJoin='round'
+  ctx.beginPath()
+  for(const [x,y] of points)ctx.lineTo(x,y)
+  ctx.closePath()
+  ctx.strokeStyle='#03111de0';ctx.lineWidth=11;ctx.stroke()
+  if(clipped)ctx.setLineDash([15,9])
+  ctx.strokeStyle='#71fff3';ctx.lineWidth=5;ctx.stroke()
+  ctx.restore()
+}
+function artChart(ctx,art){
+  const {rect,loc,nose}=art.frame
+  const image=art.art,k=233/Math.min(image.naturalWidth,image.naturalHeight)
+  const xy=([x,y])=>[x*image.naturalWidth*k,y*image.naturalHeight*k]
+  const points=rect.map(xy),[x,y]=xy(loc),[nx,ny]=xy(nose)
+  const radius=Math.max(...points.map(([a,b])=>Math.hypot(a,b)))
+  // Keep the four corners visible when a wide frustum overflows the bezel.
+  const fit=Math.min(1,211/Math.max(1,radius))
+  const marker=Math.min(fit,171/Math.max(1,Math.hypot(x,y)))
+  const off=rect.some(p=>p[2]<=0)
+  if(!off)viewFrame(ctx,points.map(([a,b])=>[233+a*fit,233+b*fit]),fit<1)
+  vessel(ctx,233+x*marker,233+y*marker,Math.atan2(nx-x,y-ny))
+}
+
+// Intersect the four viewing rays with the local ground plane. Bound
+// horizon rays at the visible chart edge and mark a clipped frame dashed.
+function groundFrame(ctx,state,x,y,scale){
+  const raw=state.chart&&window.NautilusGL?.cameraFootprint?.()
+  const view=raw?JSON.parse(raw):state.view
+  if(!view||view.length!==7||!view.every(Number.isFinite))return
+  const [east,north,height,yaw,tilt,fov,aspect]=view
+  if(height<=0||!aspect)return
+  const half=Math.tan(fov*Math.PI/360),s=Math.sin(tilt),c=Math.cos(tilt)
+  const sin=Math.sin(yaw),cos=Math.cos(yaw),unit=scale/111195
+  let clipped=false
+  const points=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>{
+    const down=s-v*half*c
+    if(down<=.05)clipped=true
+    const d=height/Math.max(.05,down),forward=d*(c+v*half*s),right=d*u*aspect*half
+    return [x+unit*(east+sin*forward+cos*right),y-unit*(north+cos*forward-sin*right)]
+  })
+  const radius=Math.max(...points.map(([a,b])=>Math.hypot(a-233,b-233)))
+  const fit=Math.min(1,213/Math.max(1,radius))
+  viewFrame(ctx,points.map(([a,b])=>[233+(a-233)*fit,233+(b-233)*fit]),clipped||fit<1)
+}
 function drawNavigation(ctx,state){
   const {latitude:lat,longitude:lon,heading,earthTarget:t,chart:key,aerialMap}=state
   if(!t||![lat,lon,t.latitude,t.longitude,heading].every(Number.isFinite))return false
@@ -114,7 +172,7 @@ function drawNavigation(ctx,state){
     }
   }
   const local=chart?.image.naturalWidth?chart:null
-  const scale=466/Math.max(Math.hypot(dx,dy)*2.32,local?local.width*(key.startsWith('path') ? .18 : .72):key?.startsWith('path')?1:.012)
+  const scale=466/Math.max(Math.hypot(dx,dy)*2.32,local?local.width*(key.startsWith('path') ? .18 : .72):key?.startsWith('path')?1:state.localOnly?Math.max(.00085,(state.view?.[2]||0)*2.4/111195):.012)
   const x=233-dx*scale/2,y=233-dy*scale/2
   const tx=466-x,ty=466-y
   const earth=picture('./sky/planets/earth-blue-marble.jpg')
@@ -138,19 +196,21 @@ function drawNavigation(ctx,state){
   ctx.beginPath()
   for(let i=33;i<466;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,466);ctx.moveTo(0,i);ctx.lineTo(466,i)}
   ctx.stroke()
+  if(!state.localOnly){
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty)
   ctx.strokeStyle='#062030';ctx.lineWidth=14;ctx.stroke()
   ctx.strokeStyle='#83ffff';ctx.lineWidth=7;ctx.setLineDash([17,9]);ctx.stroke();ctx.setLineDash([])
   ctx.strokeStyle='#131c29';ctx.lineWidth=7;ctx.fillStyle='#ffad39'
   ctx.beginPath();ctx.arc(tx,ty,29,0,Math.PI*2);ctx.fill();ctx.stroke()
   ctx.beginPath();ctx.arc(tx,ty,12,0,Math.PI*2);ctx.fillStyle='#142233';ctx.fill()
-  ctx.save();ctx.translate(x,y);ctx.rotate(heading)
-  ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(25,25);ctx.lineTo(0,16);ctx.lineTo(-25,25);ctx.closePath()
-  ctx.fillStyle='#64ffff';ctx.fill();ctx.stroke();ctx.restore()
+  }
+  groundFrame(ctx,state,x,y,scale)
+  vessel(ctx,x,y,heading)
   ctx.textAlign='center'
   ctx.lineJoin='round'
   ctx.strokeStyle='#051727'
   ctx.lineWidth=8
+  if(state.localOnly){ctx.restore();return true}
   const label=(text,y,maxWidth,font,color)=>{
     ctx.font=font
     ctx.strokeText(text,233,y,maxWidth)
@@ -197,6 +257,7 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
       ctx.save()
       ctx.beginPath();ctx.arc(233,233,233,0,Math.PI*2);ctx.clip()
       ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,466,466)
+      if(art.frame)artChart(ctx,art)
       ctx.restore()
       return
     }
@@ -490,6 +551,15 @@ for(const [station,details] of Object.entries(stations)){
     }
     const manual=pages.includes(selector.value)?selector.value:null
     const board=manual?null:online.find(b=>selector.value?'board:'+b.id===selector.value:stationFor[b.page]===station)
+    if(station==='navigation'&&get('world').artFlight){
+      const art=get('world').artFlight
+      art.repaint=()=>{
+        if(get('world').artFlight===art&&!selector.value&&!board&&!document.hidden){
+          preview(ctx,station,details,null,null)
+          copy()
+        }
+      }
+    }
     const exhibit=station==='science'&&!get('world').artFlight&&(!selector.value||manual==='Science')&&drawSiteScience(ctx,refresh)
     if(!exhibit)preview(ctx,station,details,board,manual)
     mirror.dataset.source=exhibit?'collection':board?'usb':'preview'

@@ -9,7 +9,7 @@ import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=andes11';
+import { installPaintingFlight } from './painting-flight.js?v=chart12';
 import {islandWeather} from './atlantis-weather.js'
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
@@ -4635,7 +4635,14 @@ async function start() {
       } : { layer, position: galactic, yaw: galacticYaw, spaceTarget: course ? spaceTarget() : null };
       const dive = layer === 'earth' && medium === 'water' && diveNavigation && { ...mapState, ...diveNavigation };
       if (!projectionMode && (navigationDrawer.open || mirrorMap)) {
-        webMap.navigation=!dive && mapState.earthTarget ? {...mapState,stamp:now} : null;
+        if(!dive && layer==='earth'){
+          const dir=camera.getWorldDirection(new THREE.Vector3());
+          const eye=camera.position,ground=surfaceElevation(latitude,longitude);
+          webMap.navigation={...mapState,stamp:now,localOnly:!mapState.earthTarget,
+            earthTarget:mapState.earthTarget||{latitude:mapState.latitude,longitude:mapState.longitude},
+            view:[eye.x-ship.position.x,ship.position.z-eye.z,eye.y-ground,
+              Math.atan2(dir.x,-dir.z),Math.asin(clamp(-dir.y,-1,1)),camera.getEffectiveFOV(),camera.aspect]};
+        }else webMap.navigation=null;
         if(navigationDrawer.classList.contains('expanded')&&(atlasTarget||nublarView)){
           $('miniMapCaption').textContent=$('sceneTitle').textContent+' · '+$('sceneState').textContent
         }else{

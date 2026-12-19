@@ -13,6 +13,34 @@ const image = async url => {
   return img;
 };
 
+// Project the live camera frustum at the subject's depth back into the
+// opening artwork. The ship is projected independently of the chase camera.
+function artFootprint(state,camera,ship,env,now){
+  if(now<state.nextChart)return
+  state.nextChart=now+100
+  if(!state.reference){
+    state.reference=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse)
+    const aspect=state.art.naturalWidth/state.art.naturalHeight
+    state.reference.premultiply(new THREE.Matrix4().makeScale(Math.min(1,camera.aspect/aspect),Math.min(1,aspect/camera.aspect),1))
+  }
+  const matrix=env?.opening||state.reference
+  const depth=Math.max(camera.near*4,Math.abs((env?.focus||state.focus).clone().applyMatrix4(camera.matrixWorldInverse).z))
+  const target=new THREE.Vector3(0,0,-depth).applyMatrix4(camera.projectionMatrix)
+  const point=new THREE.Vector3(),rect=[]
+  const project=p=>{
+    const clip=new THREE.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix)
+    const d=Math.max(.001,clip.w)
+    return [clip.x/d,-clip.y/d,clip.w]
+  }
+  for(const [u,v] of [[-1,1],[1,1],[1,-1],[-1,-1]]){
+    rect.push(project(point.set(u,v,target.z).unproject(camera)))
+  }
+  const loc=project(ship.position)
+  const nose=project(point.set(.15,0,0).applyQuaternion(ship.quaternion).add(ship.position))
+  state.frame={rect,loc,nose}
+  state.repaint?.()
+}
+
 export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehicle}) {
   const launch=createPaintingLaunch({renderer,camera,vehicle});
   const duration=24, entry=0;
@@ -89,6 +117,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   }
   function home() {
     launch.restore();
+    if(world.artFlight)world.artFlight.reference=null;
     launch.reset();manual=false;elapsed=0;preview=true;
     inspect(false);
     if(current){label.textContent=current.caption;if(current.world)current.world.registered=false;}
@@ -269,6 +298,8 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       env.opening.premultiply(new THREE.Matrix4().makeScale(Math.min(1,camera.aspect/aspect),Math.min(1,aspect/camera.aspect),1));
       env.registered=true;
     }
+    world.artFlight.focus=current.center;
+    artFootprint(world.artFlight,camera,vehicle.ship,env,performance.now());
     renderer.render(scene,camera);
   }};
 }

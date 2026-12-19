@@ -335,6 +335,14 @@ final class Flyover {
     }
     private float altitude;
     float clearance,drawX,drawZ,orbitRadius;
+    // Camera relative to the current vehicle in local east, north, up.
+    // Only serialize when the Navigation dial samples the frame.
+    private final float[] chartView=new float[7];
+    String chartView(){
+        synchronized(chartView){
+            return java.util.Arrays.toString(chartView);
+        }
+    }
     float draw(Pose p,int w,int h,int shipVao,int shipCount,int shipIndexType,long now,boolean reset){
         float delta=Math.max(0,Math.min(.25f,(now-p.stamp)*1e-9f));
         float dx=(float)Math.sin(p.heading),dz=-(float)Math.cos(p.heading);
@@ -375,7 +383,13 @@ final class Flyover {
         float horizontal=distance*(float)Math.cos(tilt);
         float ex=x-s*horizontal,ez=z+c*horizontal;
         float ey=Math.max(p.link==null?height(ex,ez)+2:altitude,altitude+1+distance*(float)Math.sin(tilt));
-        Matrix.perspectiveM(projection,0,60+(structureHeight>0?8*(1-blend):0),(float)w/h,1,span*1.2f);
+        float fov=60+(structureHeight>0?8*(1-blend):0);
+        synchronized(chartView){
+            chartView[0]=ex-x;chartView[1]=z-ez;chartView[2]=ey-floor;
+            chartView[3]=yaw;chartView[4]=(float)Math.atan(Math.tan(tilt)-(cockpit?0:.095));
+            chartView[5]=fov;chartView[6]=(float)w/h;
+        }
+        Matrix.perspectiveM(projection,0,fov,(float)w/h,1,span*1.2f);
         Matrix.setLookAtM(view,0,0,0,0,s,-(float)Math.tan(tilt)+(cockpit?0:.095f),-c,0,1,0);
         Matrix.multiplyMM(vp,0,projection,0,view,0);
         glUseProgram(program);glUniformMatrix4fv(vpLoc,1,false,vp,0);

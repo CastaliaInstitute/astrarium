@@ -107,6 +107,10 @@ final class RealitySurface extends GLSurfaceView {
             if(heritage.has(from)&&heritage.has(to)&&Double.isFinite(lat+lon+metres)&&
                 Math.abs(lat)<83&&Math.abs(lon)<=180&&metres>0)heritage.prepare(from,to,lat,lon,metres);
         }
+        @JavascriptInterface public String cameraFootprint(){
+            Flyover current=layer.flyover;
+            return current==null?"":current.chartView();
+        }
         @JavascriptInterface public String navigationChart(String key){return heritage.chart(key);}
         @JavascriptInterface public void beginLeg(String from,String to,double lat,double lon,
                 double start,double finishLat,double finish,double heading,double bank,double yaw){
@@ -944,7 +948,7 @@ final class RealitySurface extends GLSurfaceView {
             due=0;report=System.nanoTime();draws=changed=0;
         }
         private boolean sampled,inTransit;
-        private Flyover flyover;
+        private volatile Flyover flyover;
         private void renderFlight(Flyover.Pose pose){
             long now=pace();
             final boolean cold=flyover==null;
