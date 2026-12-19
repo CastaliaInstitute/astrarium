@@ -22,8 +22,9 @@ function isVisible(node){
 }
 const focusControl=node=>{
   if(!isVisible(node))return
-  node.focus({preventScroll:true})
+  // Scroll with the current layout before focus styling invalidates it.
   node.scrollIntoView({block:'nearest',inline:'nearest'})
+  node.focus({preventScroll:true})
 }
 const arrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 function arrowFrom(event){
@@ -296,7 +297,21 @@ function installNavigationScrolling(drawer) {
       || [...drawer.querySelectorAll(outerLists)].find(canScroll);
   }
 
-  const rows='.lcarsTours button, .artGrid button, #atlasHits button, #atlasOptions input, #atlasOptions button, #atlasOptions a[href]'
+  // Art and Tours contain one button per grid cell. Read only the first
+  // row to account for responsive columns, including full-screen changes.
+  function gridNeighbor(grid,current,key){
+    const cells=grid.children
+    const index=Array.prototype.indexOf.call(cells,current)
+    if(index<0)return key==='ArrowDown'?cells[0]:null
+    let columns=1
+    while(columns<cells.length && cells[columns].offsetTop===cells[0].offsetTop)columns++
+    if(key==='ArrowLeft')return index%columns?cells[index-1]:null
+    if(key==='ArrowRight')return (index+1)%columns?cells[index+1]:null
+    if(key==='ArrowUp')return index<columns?tabs.querySelector('[aria-pressed=true]'):cells[index-columns]
+    const rowStart=index-index%columns+columns
+    return rowStart<cells.length?cells[Math.min(index+columns,cells.length-1)]:null
+  }
+  const rows='#atlasHits button, #atlasOptions input, #atlasOptions button, #atlasOptions a[href]'
   // Air mouse hover and D-pad navigation share one selection.
   drawer.addEventListener('pointerover',event=>{
     const button=event.target.closest?.('button')
@@ -308,10 +323,17 @@ function installNavigationScrolling(drawer) {
     const key=arrowFrom(event);
     if(!key || event.target.closest?.('input:not(#atlasQuery):not([type=checkbox]), select, textarea, [contenteditable]'))return
     const active=drawer.querySelector('.lcarsTab[aria-pressed=true]')
-    const current=event.target
+    const current=drawer.contains(document.activeElement)?document.activeElement:event.target
     const heldTab=current.closest?.('.lcarsTab')
-    const choices=[...drawer.querySelectorAll(rows)].filter(isVisible)
     const horizontal=key==='ArrowLeft'||key==='ArrowRight'
+    const grid=!art.hidden?art:!tours.hidden?tours:null
+    if(grid && grid.childElementCount && (current.parentElement===grid || key==='ArrowDown')){
+      const card=gridNeighbor(grid,current,key)
+      if(card)focusControl(card)
+      event.preventDefault()
+      return
+    }
+    const choices=grid || heldTab?[]:[...drawer.querySelectorAll(rows)].filter(isVisible)
     let next
     if(current===searchQuery){
       if(horizontal)return
@@ -324,7 +346,7 @@ function installNavigationScrolling(drawer) {
       next=controlInDirection(current,choices,key)
       if(!next && key==='ArrowUp')next=isProjector() && active===pages.get('Find') && isVisible(searchQuery)?searchQuery:active
     }else if(key==='ArrowDown'){
-      next=choices[0]
+      next=heldTab?Array.from(drawer.querySelectorAll(rows)).find(isVisible):choices[0]
     }else if(key==='ArrowUp' && active===pages.get('Find') && isVisible(searchQuery)){
       next=searchQuery
     }
