@@ -235,6 +235,7 @@ final class RealitySurface extends GLSurfaceView {
     private class Layer implements GLSurfaceView.Renderer {
         ArrayList<Part> parts=new ArrayList<>();
         final ArrayList<Part> chambers=new ArrayList<>();
+        final ArrayList<Part> plaza=new ArrayList<>();
         Part osario;
         boolean matchedTrack;
         int indoor, indoorVP, indoorEye, indoorKind;
@@ -734,6 +735,10 @@ final class RealitySurface extends GLSurfaceView {
             chambers.clear();
             for(Part p:parts)if(p.kind==2 || p.kind==13)chambers.add(p);
             chambers.sort((a,b)->Float.compare(a.r,b.r));
+            // Stonework and paths cover portions of the lower grass mesh.
+            plaza.clear();
+            for(Part p:parts)if(p.kind!=2 && p.kind!=1)plaza.add(p);
+            for(Part p:parts)if(p.kind==1)plaza.add(p);
         }
         int loc(String s){return glGetUniformLocation(program,s);}
         void loadGroundLight()throws IOException{
@@ -1207,6 +1212,11 @@ final class RealitySurface extends GLSurfaceView {
                 glUniform1i(indoorKind,2);
                 for(Part p:chambers)if(p.masonry && visible(p))drawTerrain(p,false);
                 glDisable(GL_CULL_FACE);
+                for(Part p:chambers){
+                    if(p.kind!=2 || p.masonry || !visible(p))continue;
+                    float ax=p.x-ex,az=p.z-ez,limit=p.r+850;
+                    if(ax*ax+az*az<=limit*limit)drawTerrain(p,false);
+                }
                 glUseProgram(program);
             }
             int chamberBit=enclosed && !doorway && width*9==height*16?1<<(int)along:0;
@@ -1232,8 +1242,7 @@ final class RealitySurface extends GLSurfaceView {
                 glUseProgram(program);
             }
             boolean culling=false;
-            for(Part p:enclosed?chambers:parts){
-                if(approach && !doorway && p.masonry)continue;
+            for(Part p:enclosed?chambers:approach?plaza:parts){
                 if(overhead && p==osario)continue;
                 if(chamberBit!=0 && (p.chamberMask&chamberBit)==0)continue;
                 if(p.kind==3||p.kind==7||p.kind==11||p.kind==12)continue;
