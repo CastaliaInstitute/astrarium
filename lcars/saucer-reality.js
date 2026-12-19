@@ -119,7 +119,8 @@ function survey(scene, floor, surround, compactGpu) {
   const pos=geo.attributes.position, uv=geo.attributes.uv;
   let elapsed=1, refresh=1;
   return {mesh,update(s) {
-    mesh.visible=s.height<65;
+    mesh.material.opacity=1-smoothstep(s.height,42,85);
+    mesh.visible=mesh.material.opacity>0;
     refresh+=s.dt;
     if(s.height>450 || s.speed>100) surround.hide();
     else if(refresh>.18) {
@@ -132,7 +133,7 @@ function survey(scene, floor, surround, compactGpu) {
       refresh=0;
     }
     if(!mesh.visible) {elapsed=1;return;}
-    mesh.material.opacity=1-smoothstep(s.height,25,65);
+
     elapsed+=s.dt;
     if(elapsed<.08)return;
     elapsed=0;
@@ -330,7 +331,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
 
     const { origin, dt, speed, heading, driving, flying, landing, height, yaw, tilt, zoom } = s;
     const ground = !flying;
-    automatic = landing || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
+    automatic = landing || (automatic && flying && height<8 && speed<32) || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
     const drivewayParked=s.driveway && !driving && !flying &&
       Math.hypot(origin.x-s.driveway.group.position.x-15.5, origin.z-s.driveway.group.position.z)<10;
     const overhead = manual ?? (homeView && drivewayParked ? false : automatic);
