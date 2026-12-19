@@ -171,7 +171,15 @@ tours.setAttribute('aria-label','Guided tours')
 panel.append(tabs,body,art,tours)
 const flyovers=document.getElementById('terrainTourChoice')
 const landmarks=document.getElementById('landmarkChoice')
+// Preserve focus and scroll when reopening the same list. The native
+// catalogue is fixed for the lifetime of this page once it is available.
+let tourCount=0, renderedPosition=null
 function showTours(){
+  const count=tourCount||window.NautilusGL?.heritageCount?.()||0
+  const position=count?Number(localStorage.getItem('atlas.heritage.position')):0
+  if(count===tourCount && position===renderedPosition && tours.childElementCount)return
+  tourCount=count
+  renderedPosition=position
   const choices=[]
   const selected=document.activeElement?.dataset.tour
   const add=(label,kind,select,option,start)=>{
@@ -196,7 +204,6 @@ function showTours(){
       [...landmarks.options].find(o=>o.value==='xibalba'),document.getElementById('visitLandmark'))
   for(const stop of flyovers.options)
     add(stop.text,'Flyover',flyovers,stop,document.getElementById('terrainTourStart'))
-  const count=window.NautilusGL?.heritageCount?.()||0
   if(count){
     const start=(position,text)=>{
       const b=make('tourChoice','button'),label=make('','span'),action=make('','small')
@@ -205,7 +212,6 @@ function showTours(){
       b.onclick=()=>document.dispatchEvent(new CustomEvent('heritage-tour',{detail:position}))
       choices.push(b)
     }
-    const position=Number(localStorage.getItem('atlas.heritage.position'))
     if(position>0 && position<count)start(position,'Resume UNESCO · '+(position+1)+' / '+count)
     start(0,'UNESCO · All '+count.toLocaleString()+' properties')
   }
@@ -218,8 +224,11 @@ function showTours(){
   if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'
 }
-const tourObserver=new MutationObserver(()=>{if(!tours.hidden)showTours()})
-for(const select of [flyovers,landmarks])tourObserver.observe(select,{childList:true})
+const tourObserver=new MutationObserver(()=>{
+  renderedPosition=null
+  if(!tours.hidden)showTours()
+})
+for(const select of [flyovers,landmarks])tourObserver.observe(select,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['label','value']})
 async function showArt(){
   if(art.childElementCount) return
   art.textContent='Loading paintings…'

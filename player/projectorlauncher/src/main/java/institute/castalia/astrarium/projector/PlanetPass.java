@@ -13,7 +13,7 @@ final class PlanetPass {
     private static final String[] MAPS={"earth","mars","venus","mercury","jupiter-cassini","saturn","uranus","neptune"};
     private final AssetManager assets;
     private final int program;
-    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[2];
+    private final int[] vao=new int[3],buffers=new int[3],counts=new int[3],textures=new int[3];
     private int body=-1,area=-1;
     private final int clip,axes,rays,eye,light,radius,angle,air,bounds,heights,clock,planet,pass;
     private String read(String path)throws IOException{
@@ -50,7 +50,24 @@ final class PlanetPass {
         }
         mesh(2,ring);
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
-        glGenTextures(2,textures,0);
+        glGenTextures(3,textures,0);
+        // A single repeatable luminance tile avoids hashing every sky pixel.
+        glUniform1i(loc("stars"),2);
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D,textures[2]);
+        int size=1024;
+        ByteBuffer field=ByteBuffer.allocateDirect(size*size);
+        java.util.Random rng=new java.util.Random(1921);
+        for(int i=0;i<460;i++){
+            int x=1+rng.nextInt(size-2),y=1+rng.nextInt(size-2);
+            int flux=80+rng.nextInt(176);
+            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
+                field.put((y+dy)*size+x+dx,(byte)(flux >> (2*(dx*dx+dy*dy))));
+        }
+        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,size,size,0,GL_RED,GL_UNSIGNED_BYTE,field);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glActiveTexture(GL_TEXTURE0);
     }
     private void mesh(int id,float[] vertices){
         counts[id]=vertices.length/3;
@@ -119,7 +136,7 @@ final class PlanetPass {
         glDrawArrays(GL_TRIANGLE_STRIP,0,counts[part]);
     }
     void dispose(){
-        glDeleteProgram(program);glDeleteTextures(2,textures,0);
+        glDeleteProgram(program);glDeleteTextures(3,textures,0);
         glDeleteBuffers(3,buffers,0);glDeleteVertexArrays(3,vao,0);
     }
 }

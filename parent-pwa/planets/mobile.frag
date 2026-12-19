@@ -8,6 +8,7 @@ uniform vec3 eye;
 uniform float radius;
 uniform sampler2D relief;
 uniform sampler2D chart;
+uniform sampler2D stars;
 in vec2 uv;
 in vec2 globe;
 in vec3 shade;
@@ -17,14 +18,16 @@ void main(){
   if(pass==0){
     vec3 ray=normalize(rays*vec3(screen,1.));
     float d=length(eye),mu=dot(ray,eye)/d;
-    float scale=max(.001,air.w);
-    float column=exp(-max(0.,d-radius)/scale);
-    float rim=exp(-max(0.,d*sqrt(max(0.,1.-mu*mu))-radius)/(scale*1.75));
-    float haze=air.w>0.?min(1.,column*(.97-.42*mu)+rim*.46*(1.-smoothstep(-.08,.12,mu))):0.;
-    vec2 cell=ray.xy/(abs(ray.z)+.45)*520.;
-    vec3 h=fract(floor(cell).xyx*vec3(.1031,.103,.0973));
-    h+=dot(h,h.yzx+33.33);
-    float star=step(.998,fract((h.x+h.y)*h.z))*(1.-smoothstep(.05,.48,length(fract(cell)-.5)));
+    mediump float star=texture(stars,ray.xy/(abs(ray.z)+.45)).r;
+    // Outside the atmosphere only the small disc around the limb needs
+    // optical depth. Use the squared impact parameter to reject empty sky.
+    float limit=radius+air.w*12.;
+    float haze=0.;
+    if(air.w>0. && (d<limit || (mu<0. && d*d*(1.-mu*mu)<limit*limit))){
+      float column=exp(-max(0.,d-radius)/air.w);
+      float rim=exp(-max(0.,d*sqrt(max(0.,1.-mu*mu))-radius)/(air.w*1.75));
+      haze=min(1.,column*(.97-.42*mu)+rim*.46*(1.-smoothstep(-.08,.12,mu)));
+    }
     color=vec4(mix(vec3(.006,.012,.027)+star,air.rgb*(.69-.22*mu),haze),1.);
   }else if(pass==2){
     float r=uv.x;
