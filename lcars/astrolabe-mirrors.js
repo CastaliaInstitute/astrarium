@@ -584,7 +584,7 @@ for(const [station,details] of Object.entries(stations)){
     full.click()
   })
   get('world').addEventListener('paint-monitors',updateMonitor)
-  let signature=''
+  let signature='',lastReading=null
   function refresh(){
     if(document.hidden)return
     const online=Date.now()-seen<5500?boards:[]
@@ -610,7 +610,17 @@ for(const [station,details] of Object.entries(stations)){
       }
     }
     const exhibit=station==='science'&&!get('world').artFlight&&(!selector.value||manual==='Science')&&drawSiteScience(ctx,refresh)
-    if(!exhibit)preview(ctx,station,details,board,manual)
+    // Avoid uploading an unchanged 466px canvas. Manual and hardware
+    // pages always repaint, as does the moving navigation chart.
+    const tour=!exhibit&&!manual&&!board&&get('world').planetFlight
+    let reading=null
+    if(tour){
+      if(station==='science')reading=tour.name+'|'+tour.label
+      if(station==='flight')reading=tour.location
+      if(station==='warp')reading=tour.bar+'|'+Math.round(tour.fraction*100)
+    }
+    if(!exhibit && (reading===null || reading!==lastReading))preview(ctx,station,details,board,manual)
+    lastReading=reading
     mirror.dataset.source=exhibit?'collection':board?'usb':'preview'
     const route=station==='warp'&&!board&&!manual&&expedition()
     if(station==='warp'){
