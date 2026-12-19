@@ -353,6 +353,12 @@ public final class ProjectorActivity extends Activity {
             }
             // Only serve exact revisions used by the packaged flight.
             String key=asset+"?"+url.getEncodedQuery();
+            if(url.getQuery()==null && asset.matches("sky/planets/([a-z]+[.]jpg|jupiter-cassini[.]webp)")){
+                try{
+                    return new WebResourceResponse(asset.endsWith(".webp")?"image/webp":"image/jpeg",null,
+                        context.getAssets().open("pwa/"+asset));
+                }catch(IOException unavailable){return null;}
+            }
             if(asset.matches("planets/[a-z]+[.](js|json|png|vert|frag|m4a|mid)")){
                 String mime=asset.endsWith(".js")?"text/javascript":asset.endsWith(".json")?"application/json":
                     asset.endsWith(".png")?"image/png":asset.endsWith(".mid")?"audio/midi":
