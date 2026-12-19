@@ -79,6 +79,17 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     playing=false;loaded=false;control('play').textContent='Retry'
     $('sceneDescription').textContent='Unable to load '+order[index+1]+'. Press Retry.'
   }
+  // Start the native shader and chart upload alongside audio transfer.
+  // Keep the musical clock at zero until the matching planet has drawn.
+  async function prepareNative(n,seq){
+    if(pass||!gl?.planetReady||!gl?.planetFrame)return
+    const pose=flight(n,0,camera.aspect,lens,yaw,pitch)
+    if(gl.planetFrame([...pose.packet,lens==='follow'?1:0].join(','))==='fallback')return
+    const deadline=performance.now()+3000
+    while(seq===epoch && performance.now()<deadline && !gl.planetReady(n+1)){
+      await new Promise(resolve=>setTimeout(resolve,32))
+    }
+  }
   async function movement(n,seq){
     if(seq!==epoch)return
     if(n===7){playing=false;control('play').textContent='Replay';$('sceneState').textContent='Suite complete';return}
@@ -89,7 +100,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     $('sceneDescription').textContent='Preparing '+titles[n+1]
     const a=audio||new Audio();audio=a;a.muted=muted;a.preload='auto'
     controls.querySelector('a').href=url(id+'.mid')
-    const [bytes]=await Promise.all([read(id+'.m4a').then(r=>r.blob()),pass?.prepare(n+1)])
+    const [bytes]=await Promise.all([read(id+'.m4a').then(r=>r.blob()),pass?.prepare(n+1),prepareNative(n,seq)])
     if(epoch!==seq)return
     const previousBlob=blob
     blob=URL.createObjectURL(bytes);a.src=blob
