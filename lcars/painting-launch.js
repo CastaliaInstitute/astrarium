@@ -52,55 +52,85 @@ export function createPaintingLaunch({renderer,camera,vehicle}) {
     ship.position.copy(original.position);
     ship.quaternion.copy(original.rotation);
     ship.scale.copy(original.scale);
+    vehicle.updateGimbals(1,0,0,0);
     vehicle.restoreFlight();
     for(const [obj,visible] of original.children)obj.visible=visible;
     ship.updateMatrixWorld(true);
     original=null;
     airborne=undefined;
   }
-  const point=V(),heading=V(),side=V(),above=V(),basis=new THREE.Matrix4();
-  function fly(scene,t,reach,manual=false,overflight=false,constrain) {
-    const lens=vehicle.lens();
-    if(lens==='free'){restore();return;}
-    if(lens!=='cockpit')detachCabin();
-    attach(scene,true);
-    updateLandingGear(false,Infinity);
-    camera.updateMatrixWorld(true);
-    if(lens==='cockpit'){
-      ship.visible=false;
-      if(!cabinHome){
-        cabin.updateMatrix();
-        cabinHome={parent:cabin.parent,matrix:cabin.matrix.clone(),visible:cabin.visible};
-      }
-      if(cabin.parent!==scene)scene.add(cabin);
-      cabin.visible=true;
-      // Align the existing cockpit eye and window axis with the art camera.
-      eyePoint.set(.34,.90,-.31);
-      local.lookAt(eyePoint,aim.set(.97,.70,-.14),up);
-      cabin.quaternion.setFromRotationMatrix(local).invert().premultiply(camera.quaternion);
-      cabin.scale.setScalar(Math.max(.3,reach*.18));
-      cabin.position.copy(camera.position).sub(eyePoint.multiplyScalar(cabin.scale.x).applyQuaternion(cabin.quaternion));
-      return;
+  // The guide supplies waypoints only. Integrate thrust along the nose;
+  // the camera and the engine pivots read the resulting rigid pose.
+  const point=V(),heading=V(),side=V(),above=V(),basis=new THREE.Matrix4()
+  const goal=V(),delta=V(),look=V(),eye=V(),steer=V()
+  let velocity=0,bank=0,initialized=false
+  function reset(){initialized=false;velocity=bank=0}
+  function fly(scene,guide,reach,dt,throttle,turn,pitch,manual,constrain){
+    const lens=vehicle.lens()
+    if(lens!=='cockpit')detachCabin()
+    attach(scene,true)
+    updateLandingGear(false,Infinity)
+    guide.getWorldDirection(look)
+    const range=reach*.52
+    const scale=reach*.019*Math.sqrt(flight.size)
+    if(!initialized){
+      heading.copy(look)
+      point.copy(guide.position).addScaledVector(heading,range)
+      point.y-=range*.32
+      initialized=true
     }
-    // Fit the rigid model inside the optical center even when fitting a
-    // panoramic painting would otherwise require a very wide vertical FOV.
-    const half=1/camera.projectionMatrix.elements[5];
-    const narrow=Math.min(1,camera.aspect);
-    const range=reach*.44;
-    const drift=manual?0:Math.sin(t*2*Math.PI);
-    const u=-.075*drift;
-    const v=-Math.min(.26,.31/half);
-    point.set(clamp((u+camera.projectionMatrix.elements[8])*camera.aspect*half,-.18,.18)*range,
-      clamp((v+camera.projectionMatrix.elements[9])*half,-.31,.14)*range,-range);
-    ship.position.copy(point.applyMatrix4(camera.matrixWorld));
-    const scale=range*Math.min(.73,half*narrow)*.083*Math.sqrt(flight.size);
-    if(constrain) constrain(ship.position,scale*3.8+.09);
-    ship.scale.set(hullLengthScale,1,1).multiplyScalar(scale);
-    heading.set(-.13*drift,-.11,-1).normalize().applyQuaternion(camera.quaternion);
-    side.crossVectors(heading,up).normalize();
-    above.crossVectors(side,heading).normalize();
-    ship.quaternion.setFromRotationMatrix(basis.makeBasis(heading,above,side));
-    ship.rotateX(-drift*.09);
+    goal.copy(guide.position).addScaledVector(look,range*1.8)
+    goal.y-=range*.16
+    delta.subVectors(goal,point)
+    const error=delta.length()
+    const onCourse=delta.normalize().dot(heading)
+    const steering=manual||Math.abs(turn)+Math.abs(pitch)>.01
+    const rudder=steering?turn:clamp(steer.crossVectors(heading,delta).y*2,-1,1)
+    const elevator=steering?pitch:clamp((delta.y-heading.y)*2,-1,1)
+    const vector=vehicle.updateGimbals(dt,rudder,elevator,throttle)
+    const yaw=vector.x*dt*1.45
+    heading.applyAxisAngle(up,yaw)
+    side.crossVectors(heading,up).normalize()
+    const angle=Math.asin(clamp(heading.y,-1,1))
+    const limit=steering?1.05:.54
+    heading.applyAxisAngle(side,clamp(angle+vector.y*dt*1.15,-limit,limit)-angle).normalize()
+    bank=lerp(bank,-vector.x*.42,1-Math.exp(-5*dt))
+    const cruise=steering?reach*.85:clamp(error*1.9,0,reach*2.5)*clamp(.5+.5*onCourse,.1,1)
+    velocity+=((throttle*cruise)-velocity)*(1-Math.exp(-dt*(throttle?2.3:6)))
+    point.addScaledVector(heading,velocity*dt)
+    if(constrain)constrain(point,scale*4+.07)
+    ship.position.copy(point)
+    ship.scale.set(hullLengthScale,1,1).multiplyScalar(scale)
+    side.crossVectors(heading,up).normalize()
+    above.crossVectors(side,heading).normalize()
+    ship.quaternion.setFromRotationMatrix(basis.makeBasis(heading,above,side))
+    ship.rotateX(bank)
+    ship.visible=lens==='follow'
+    camera.near=.015;camera.far=guide.far
+    camera.fov=58;camera.clearViewOffset();camera.updateProjectionMatrix()
+    camera.up.copy(up)
+    if(lens==='cockpit'){
+      if(!cabinHome){
+        cabin.updateMatrix()
+        cabinHome={parent:cabin.parent,matrix:cabin.matrix.clone(),visible:cabin.visible}
+      }
+      if(cabin.parent!==scene)scene.add(cabin)
+      cabin.visible=true
+      camera.position.copy(point).addScaledVector(heading,scale*.35)
+      camera.lookAt(aim.copy(camera.position).add(heading))
+      local.lookAt(eyePoint.set(.34,.90,-.31),aim.set(.97,.70,-.14),up)
+      cabin.quaternion.setFromRotationMatrix(local).invert().premultiply(camera.quaternion)
+      cabin.scale.setScalar(Math.max(.3,reach*.18))
+      cabin.position.copy(camera.position).sub(eyePoint.multiplyScalar(cabin.scale.x).applyQuaternion(cabin.quaternion))
+    }else{
+      const distance=range/Math.min(1,camera.aspect)
+      eye.copy(point).addScaledVector(heading,-distance).addScaledVector(up,distance*.32)
+      if(constrain)constrain(eye,.12)
+      camera.position.copy(eye)
+      camera.lookAt(aim.copy(point).addScaledVector(heading,distance*.85).addScaledVector(up,distance*.05))
+    }
+    camera.updateMatrixWorld(true)
+    return velocity
   }
-  return {fly,restore,close:restore};
+  return {fly,reset,restore,close:restore}
 }

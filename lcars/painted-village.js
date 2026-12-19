@@ -1,3 +1,4 @@
+import {pigmentWeight} from './painted-projection.js?v=10';
 import * as THREE from './vendor/three.module.js';
 
 const {lerp,clamp,smoothstep}=THREE.MathUtils;
@@ -406,7 +407,7 @@ export function createVillage(art,id,study,panorama) {
     const cypress=mesh(tree,mat(source));
     cypress.name='Saint-Rémy foreground cypress';
   }
-  const reveal={value:0}, flow={value:0};
+  const opening=new THREE.Matrix4(),origin=V(), flow={value:0};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const epoch=performance.now();
 
@@ -423,7 +424,8 @@ export function createVillage(art,id,study,panorama) {
       shader.uniforms.horizonHeight={value:horizonHeight};
       shader.uniforms.skySlope={value:swirl ? .96 : .82};
       shader.uniforms.artSource={value:source};
-      shader.uniforms.reveal=reveal;
+      shader.uniforms.printRange={value:reach*.97};
+      shader.uniforms.opening={value:opening};shader.uniforms.paintEye={value:origin};
       shader.uniforms.lens={value:new THREE.Vector4(focal/w,focal/h,horizon/h,eye)};
       shader.vertexShader='varying vec3 originalRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         vec4 worldPoint=vec4(transformed,1.);
@@ -479,7 +481,8 @@ export function createVillage(art,id,study,panorama) {
         }
         uniform sampler2D artSource;
         uniform vec4 lens;
-        uniform float reveal;
+        uniform mat4 opening;uniform vec3 paintEye;
+        ${pigmentWeight}
         varying vec3 originalRay;
         float pigment(vec2 p) {
           vec3 t=fract(vec3(p.xyx)*.1031);
@@ -508,14 +511,15 @@ export function createVillage(art,id,study,panorama) {
           vec3 sky=skyPaint(ray);
           gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,isSky?1.:distanceFade);
         }
-        vec2 uv=vec2(.5,1.-lens.z)+vec2(originalRay.x,originalRay.y-lens.w)*lens.xy/max(.001,-originalRay.z);
+        vec4 initial=opening*vec4(originalRay,1.);
+        vec2 uv=.5+.5*initial.xy/max(.001,initial.w);
         float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
         if(movingSky){
           uv+=curl(uv,vec2(.466,.64),vec2(.178,.144),.1);
           uv-=curl(uv,vec2(.618,.596),vec2(.106,.13),1.3);
         }
         vec3 original=texture2D(artSource,uv).rgb;
-        float blend=(1.-reveal)*smoothstep(-.035,.002,edge)*step(originalRay.z,0.);
+        float blend=pigmentWeight(originalRay,paintEye,initial,uv);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
       `).replace('#include <fog_fragment>',`
@@ -556,8 +560,7 @@ export function createVillage(art,id,study,panorama) {
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9]=-offset/fit*(1-approach);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    reveal.value=smoothstep(t,.06,.44);
-    scene.fog.density=.018*reveal.value;
+    scene.fog.density=.009;
     if(t<.29) {
       const enter=smoothstep(t,.05,.29);
       const cw=rendererSize.x,ch=rendererSize.y;
@@ -570,5 +573,5 @@ export function createVillage(art,id,study,panorama) {
   function dispose(){
     for(const set of [maps,materials,geometries])for(const item of set)item.dispose();
   }
-  return {draw,scene,dispose,focus,reach};
+  return {draw,scene,dispose,focus,reach,opening,origin};
 }

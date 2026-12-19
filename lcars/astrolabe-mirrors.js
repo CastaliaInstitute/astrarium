@@ -192,6 +192,14 @@ function preview(ctx,station,[title,source,readout],board,manualPage) {
   }
   const art=get('world').artFlight
   if(art&&!manualPage&&!board&&station!=='warp'){
+    if(station==='navigation'){
+      const image=art.art,side=Math.min(image.naturalWidth,image.naturalHeight)
+      ctx.save()
+      ctx.beginPath();ctx.arc(233,233,233,0,Math.PI*2);ctx.clip()
+      ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,466,466)
+      ctx.restore()
+      return
+    }
     text(title.toUpperCase(),85,25,'#ffd298')
     if(station==='flight'){
       text(Math.round(art.progress*100)+'%',234,58)

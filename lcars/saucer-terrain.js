@@ -8,14 +8,17 @@ const barn = roofs[2];
 export const monumentDriveway = {
   parking(lat, lon, metresPerDegree) {
     const east = metresPerDegree * Math.cos(this.latitude * Math.PI / 180);
-    if (Math.hypot((lat-this.latitude)*metresPerDegree,(lon-this.longitude)*east)>3) return null;
+    // Device location can land anywhere on the house, drive or barn.
+    // Limit this preference to the modeled property, never the 650 m DEM.
+    const x=(lon-this.longitude)*east, z=(this.latitude-lat)*metresPerDegree;
+    if(!Number.isFinite(x+z)||x< -32||x>32||z< -34||z>32)return null;
     return {latitude:this.latitude-barn.z/metresPerDegree, longitude:this.longitude+barn.x/east};
   },
   support(x,z,ground) {
     const dx=x-barn.x, dz=z-barn.z, c=Math.cos(barn.angle), s=Math.sin(barn.angle);
     if(Math.abs(c*dx-s*dz)>barn.w/2 || Math.abs(s*dx+c*dz)>barn.d/2)return ground(x,z);
     // The vent is 1.83 m above the eaves with a 0.95 m tall cap.
-    return ground(barn.x,barn.z)+barn.h+1.83+.95/2;
+    return ground(barn.x,barn.z)+barn.h+1.83+.95/2+.35;
   },
   latitude: 39.124146, longitude: -104.880685, bearing: 37,
   terrain: { dem: './earth-landing/monument/dem.tif', aerial: './earth-landing/monument/aerial.jpg',

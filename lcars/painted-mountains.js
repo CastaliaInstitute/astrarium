@@ -1,3 +1,4 @@
+import {pigmentWeight} from './painted-projection.js?v=10';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
@@ -8,14 +9,14 @@ const ranges={
   6:[513,60,3690,6.3,.51,.29,[.09,.84,.37,.94],[.59,.57,.89,.74],[.74,.32,.797,.43]],
   8:[385,2657,3604,5.4,-.61,.12,[.25,.58,.47,.7],[.38,.28,.62,.45],[.125,.228,.21,.27]],
   1:[385,8,1130,4,.45,.14,[.35,.69,.66,.88],[.52,.4,.69,.62],[.21,.21,.39,.29]],
-  7:[385,27,337,2.45,.18,.41,[.58,.67,.75,.75],[.3,.62,.4,.77],[.58,.56,.81,.62]],
+  7:[769,30.6,258,258*32/6800,.18,.41,[.58,.67,.75,.75],[.3,.62,.4,.77],[.58,.56,.81,.62]],
   12:[385,4,134,1.75,.04,.28,[.14,.54,.51,.68],[.37,.74,.72,.87],[.02,.38,.27,.46]]
 };
 export const hasMountain=id=>Object.hasOwn(ranges,id);
 
 export async function loadMountain(id,loadImage){
   const [response,sky]=await Promise.all([
-    fetch('./landscapes/terrain/'+id+'.i16'),
+    fetch('./landscapes/terrain/'+(id===7?'oxbow':id)+'.i16'),
     id===6||id===1?loadImage('./landscapes/horizons/'+id+'.webp').catch(()=>null):null
   ]);
   if(!response.ok)throw Error('Elevation unavailable');
@@ -35,7 +36,7 @@ export function createMountain(art,id,{samples,sky}) {
   const {position}=geometry.attributes;
   for(let i=0;i<samples.length;i++){
     // Reject below-sea-level voids in inland river data.
-    const meters=Math.max(datum,samples[i]);
+    const meters=Math.max(datum,samples[i]/(id===7?100:1));
     position.setY(i,(meters-datum)/range*height);
   }
   geometry.computeVertexNormals();
@@ -63,9 +64,10 @@ export function createMountain(art,id,{samples,sky}) {
   original.updateMatrixWorld();
   original.projectionMatrix.elements[8]=-offset;
   const projection=new THREE.Matrix4().multiplyMatrices(original.projectionMatrix,original.matrixWorldInverse);
+  const paintEye=start.clone();
   const uniforms={
     source:{value:source},horizon:{value:horizon},opening:{value:projection},
-    reveal:{value:0},maxHeight:{value:height},skyCrop:{value:sky?1:skyCrop},
+    printRange:{value:3.6},paintEye:{value:paintEye},maxHeight:{value:height},skyCrop:{value:sky?1:skyCrop},
     samples:{value:patches.map(rect=>new THREE.Vector4(...rect))}
   };
   const vertexShader=`
@@ -84,7 +86,9 @@ export function createMountain(art,id,{samples,sky}) {
     #include <logdepthbuf_pars_fragment>
     uniform sampler2D source,horizon;
     uniform mat4 opening;
-    uniform float reveal,maxHeight,skyCrop;
+    uniform float maxHeight,skyCrop;
+    uniform vec3 paintEye;
+    ${pigmentWeight}
     uniform vec4 samples[3];
     varying vec3 world,slope;
     float hash(vec2 v) {
@@ -195,9 +199,7 @@ export function createMountain(art,id,{samples,sky}) {
       #endif
       vec4 initial=opening*vec4(world,1.);
       vec2 uv=initial.xy/max(.001,initial.w)*.5+.5;
-      float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
-      float mask=step(0.,initial.w)*smoothstep(-.002,.001+reveal*.16,edge);
-      color=mix(color,texture2D(source,uv).rgb,(1.-reveal)*mask);
+      color=mix(color,texture2D(source,uv).rgb,pigmentWeight(world,paintEye,initial,uv));
       gl_FragColor=vec4(color,1.);
       #include <colorspace_fragment>
     }`;
@@ -215,6 +217,16 @@ export function createMountain(art,id,{samples,sky}) {
   }
   function draw(camera,t,x,y,renderer){
     // One complete turn, then bank in over the rim, still looking at the summit.
+    if(id===7){
+      // Approach from Mount Holyoke, descend along the river bend and
+      // climb out across the valley. Use the measured surface for clearance.
+      const u=smoothstep(t,0,1);
+      camera.position.set(8.8-16*u,1.48-.86*Math.sin(Math.PI*u),7.2-9*u+2.8*Math.sin(u*2*Math.PI));
+      constrain(camera.position,.46);
+      camera.lookAt(camera.position.x-3,camera.position.y-.46,camera.position.z-1.3);
+      camera.far=160;camera.fov=58;camera.updateProjectionMatrix();
+      return;
+    }
     const enter=smoothstep(t,.095,.34), climb=smoothstep(t,.37,.87);
     const pass=smoothstep(t,.845,1);
     const turn=smoothstep(t,.17,.94)*Math.PI*2+x*enter;
@@ -231,7 +243,6 @@ export function createMountain(art,id,{samples,sky}) {
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=-offset*(1-enter)*ratio/(fit*camera.aspect);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    uniforms.reveal.value=smoothstep(t,.015,.16);
     if(enter<1){
       renderer.getSize(screen);
       const w=lerp(Math.min(screen.x,screen.y*ratio),screen.x,enter);
@@ -246,5 +257,5 @@ export function createMountain(art,id,{samples,sky}) {
     source.dispose();
     if(sky)horizon.dispose();
   }
-  return {scene,focus,reach,draw,dispose,constrain};
+  return {scene,focus,reach,draw,dispose,constrain,opening:projection,origin:paintEye};
 }
