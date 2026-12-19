@@ -319,14 +319,19 @@ final class Flyover {
             id=key;
         }
     }
+    void prepareGlobe(AssetManager assets)throws IOException{
+        if(globe==0)try(InputStream in=assets.open("pwa/sky/planets/earth-blue-marble.jpg")){
+            long begin=System.nanoTime();
+            Bitmap map=BitmapFactory.decodeStream(in);
+            globe=chartTexture(GL_TEXTURE14,map,true);map.recycle();
+            android.util.Log.i("RealityGL","Globe ready in "+((System.nanoTime()-begin)/1_000_000)+" ms");
+        }
+    }
     private Terrain active;
     void load(AssetManager assets,String id,HeritageTour tour)throws IOException{
         if(id.equals(region))return;
         heritage=id.startsWith("unesco-");
-        if(heritage&&globe==0)try(InputStream in=assets.open("pwa/sky/planets/earth-blue-marble.jpg")){
-            Bitmap map=BitmapFactory.decodeStream(in);
-            globe=chartTexture(GL_TEXTURE14,map,true);map.recycle();
-        }
+        if(heritage)prepareGlobe(assets);
         if(structure!=null){structure.release();structure=null;}
         photo=false;detailRatio=0;detailLevel=0;
         island=id.equals("isla-nublar");

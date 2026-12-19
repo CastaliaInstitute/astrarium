@@ -50,11 +50,23 @@ final class HeritageTour {
     // single worker owns its scratch terrain until publication.
     private final ExecutorService terrainWorker=background("AtlasTerrain");
     private volatile String terrainTarget="";
+    private volatile Future<?> terrainJob;
+    private volatile long terrainStart;
+    // The GL thread polls during launch. Keep the current view visible instead
+    // of racing the worker with another DEM decode on the GL thread.
+    boolean preparingFirst(String key){
+        Future<?> job=terrainJob;
+        return key.equals(terrainTarget) && job!=null && !job.isDone() && System.nanoTime()-terrainStart<2_000_000_000L;
+    }
     private void stageTerrain(String key){
         if(key.equals(terrainTarget) || !has(key) || terrainWorker.isShutdown())return;
         terrainTarget=key;
-        terrainWorker.execute(()->{
-            if(key.equals(terrainTarget))prepareTerrain(key);
+        terrainStart=System.nanoTime();
+        long start=terrainStart;
+        terrainJob=terrainWorker.submit(()->{
+            if(!key.equals(terrainTarget))return;
+            prepareTerrain(key);
+            Log.i("RealityGL","Terrain worker "+key+" "+((System.nanoTime()-start)/1_000_000)+" ms");
         });
     }
     private void prepareTerrain(String key){

@@ -130,8 +130,10 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public String terrain(String id,float x,float y,float z,float heading,float speed,
                 float bank,float yaw,float pitch,float zoom,int lens){
             if((!Flyover.supported(id)&&!heritage.has(id))||!Float.isFinite(x+y+z+heading+speed+bank+yaw+pitch+zoom))return "";
-            if(flight==null){revealControls();packet=null;ready=false;}
             heritage.request(id);
+            if(flight==null){
+                revealControls();packet=null;ready=false;
+            }
             flight=new Flyover.Pose(id,x,y,z,heading,speed,bank,yaw,pitch,Math.max(.55f,Math.min(5f,zoom)),lens,System.nanoTime(),null);
             leg=null;resumeSurvey();
             if(getRenderMode()!=RENDERMODE_CONTINUOUSLY)setRenderMode(RENDERMODE_CONTINUOUSLY);
@@ -1220,7 +1222,12 @@ final class RealitySurface extends GLSurfaceView {
             boolean change=!pose.id().equals(drawnRoute);
             try{
                 if(cold){
-                    flyover=stagedFlyover!=null?stagedFlyover:prepareFlyover();
+                    if(stagedFlyover==null)stagedFlyover=prepareFlyover();
+                    if(heritage.has(pose.id())){
+                        stagedFlyover.prepareGlobe(getContext().getAssets());
+                        if(heritage.preparingFirst(pose.id()))return;
+                    }
+                    flyover=stagedFlyover;
                     stagedFlyover=null;
                 }
                 if(shipVao==0)loadShip();
@@ -1281,8 +1288,11 @@ final class RealitySurface extends GLSurfaceView {
             Packet batch=packet;
             if(width==0 || height==0)return;
             if(batch==null){
-                if(!sceneLoaded && flyover==null && stagedFlyover==null && gl!=null)
+                if(!sceneLoaded && flyover==null && stagedFlyover==null && gl!=null){
                     stagedFlyover=prepareFlyover();
+                    try{if(shipVao==0)loadShip();}
+                    catch(IOException e){Log.w("RealityGL","Ship preload unavailable",e);}
+                }
                 return;
             }
             if(!sceneLoaded)loadScene();
