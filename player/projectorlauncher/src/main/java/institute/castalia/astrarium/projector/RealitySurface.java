@@ -267,11 +267,26 @@ final class RealitySurface extends GLSurfaceView {
             uniform highp int kind;
             uniform vec3 eye;
             out vec2 uv;
+            #ifdef INDOOR
+            out vec4 shadowPoint;
+            out mediump vec3 lampOffset;
+            flat out mediump float lampStrength;
+            #else
             out vec3 worldP;
+            #endif
             out lowp vec4 shade;
             void main(){
               vec3 p=(model*vec4(pos,1.)).xyz;
+              #ifdef INDOOR
+              // Project before interpolation. Retain per-fragment falloff
+              // across the large wall faces and the sculpted surfaces.
+              vec2 st=(p.xz+vec2(.49,-.38)*p.y+vec2(0.,132.))*(.5/800.)+.5;
+              shadowPoint=vec4(st,.5-(p.y+.68)/110.,p.y);
+              lampOffset=p-eye;
+              lampStrength=1.-smoothstep(26.,32.,length(eye.xz));
+              #else
               worldP=p;
+              #endif
               vec3 n=normalize(mat3(model)*norm);
               float sun=.58+.46*abs(dot(n,vec3(-.4,.85,.33)));
               vec3 rgb=color*sun;
@@ -310,7 +325,13 @@ final class RealitySurface extends GLSurfaceView {
             uniform bool shadows;
             uniform highp int kind;
             in highp vec2 uv;
+            #ifdef INDOOR
+            in highp vec4 shadowPoint;
+            in mediump vec3 lampOffset;
+            flat in mediump float lampStrength;
+            #else
             in highp vec3 worldP;
+            #endif
             uniform highp vec3 eye;
             in lowp vec4 shade;
             out vec4 frag;
@@ -360,15 +381,25 @@ final class RealitySurface extends GLSurfaceView {
               #endif
               if(kind==2)c*=texture(stone,uv).rgb;
               else if(kind==13)c*=.83+.36*texture(rock,uv).rgb;
+              #ifdef INDOOR
+              if(shadows && shadowPoint.w>=-.1){
+                highp float lit=texture(sunDepth,shadowPoint.xyz);
+              #else
               if(shadows && kind!=8 && worldP.y>=-.1){
                 highp vec2 st=(worldP.xz+vec2(.49,-.38)*worldP.y+vec2(0.,132.))*(.5/800.)+.5;
                 highp float lit=texture(sunDepth,vec3(st,.5-(worldP.y+.68)/110.));
+              #endif
                 c*=mix(vec3(.64,.71,.8),vec3(1.),lit);
               }
               if(kind==2 || kind==13){
                 // Lamp falloff as the chase camera enters the enclosed passage.
+                #ifdef INDOOR
+                vec3 delta=lampOffset;
+                float chamber=lampStrength;
+                #else
                 highp vec3 delta=worldP-eye;
                 float chamber=1.-smoothstep(26.,32.,length(eye.xz));
+                #endif
                 vec3 lamp=vec3(1.12,1.01,.89)*(.42+1.68/(1.+.18*dot(delta,delta)));
                 c*=mix(vec3(1.),lamp,chamber);
               }
@@ -825,7 +856,8 @@ final class RealitySurface extends GLSurfaceView {
         void initChambers(boolean shadows){
             initPlaza(shadows);
             indoor=glCreateProgram();
-            glAttachShader(indoor,compile(GL_VERTEX_SHADER,vertex));
+            glAttachShader(indoor,compile(GL_VERTEX_SHADER,
+                vertex.replace("#version 300 es","#version 300 es\n#define INDOOR")));
             glAttachShader(indoor,compile(GL_FRAGMENT_SHADER,
                 fragment.replace("#version 300 es","#version 300 es\n#define INDOOR")));
             glLinkProgram(indoor);
