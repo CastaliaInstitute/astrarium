@@ -654,7 +654,11 @@ final class RealitySurface extends GLSurfaceView {
                 return false;
             }
         }
+        private boolean presentTimed;
         @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
+            String extensions=android.opengl.EGL14.eglQueryString(android.opengl.EGL14.eglGetCurrentDisplay(),android.opengl.EGL14.EGL_EXTENSIONS);
+            presentTimed=extensions!=null && extensions.contains("EGL_ANDROID_presentation_time");
+            Log.i("RealityGL","Timed presentation "+presentTimed);
             Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
             if(track==null)try(DataInputStream input=open("flight.bin")){
                 track=new FlightTrack(input);
@@ -1295,6 +1299,13 @@ final class RealitySurface extends GLSurfaceView {
                 captureRelief(pose.id(),evidence);
             }
             clearance=flyover.clearance;
+            // Give the compositor a stable target during guided flight.
+            // Allow part of a refresh for GPU jitter without buffering input.
+            if(presentTimed && (path!=null || pose.guided()) && now>=interactUntil && due>System.nanoTime()){
+                presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
+                    android.opengl.EGL14.eglGetCurrentDisplay(),
+                    android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
+            }
             recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
         }
         @Override public void onDrawFrame(GL10 gl){
