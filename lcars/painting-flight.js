@@ -1,5 +1,5 @@
 import {createEuropeanRelief} from './painted-europe.js?v=2';
-import {installFilm} from './art-flight/film.js?v=regional1';
+import {installFilm} from './art-flight/film.js?v=reality39';
 import {installArtScore} from './painted-score.js?v=regional1';
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=continuity1';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
