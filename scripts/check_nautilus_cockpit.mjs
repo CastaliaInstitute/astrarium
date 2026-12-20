@@ -58,3 +58,28 @@ for(const t of [31,33,36,39]){
   assert.ok(Math.abs(stance.y-.95-stance.floor(stance.x))<1e-8);
 }
 assert.ok(shore.update(57).origin.y>landing.y+10);
+
+// Check the actual submerged canopy and the mesh under each boot, rather
+// than relying only on the vehicle origin or the phase label.
+for(const t of [16.5,17,18,19]){
+  check(t);
+  const state=shore.update(t);
+  assert.ok(state.origin.y+2<0 && state.origin.y-2>state.floor(state.x));
+  assert.equal(state.dive,1);
+}
+assert.equal(shore.update(23).dive,0);
+const planted=[];
+for(const t of [28.5,31,33,36,38,39,40,41]){
+  check(t);
+  for(const [i,name] of ['Port hind leg','Starboard hind leg'].entries()){
+    const hip=root.getObjectByName(name);
+    const knee=hip.children.find(node=>node.isGroup);
+    const boot=knee.children.find(node=>node.isGroup);
+    const sole=boot.children[1].matrixWorld.elements;
+    const gap=sole[13]-Math.hypot(sole[1],sole[5],sole[9])-shore.update(t).floor(sole[12]);
+    assert.ok(Math.abs(gap)<.015,name+' clearance at '+t+': '+gap);
+    if(t===38) planted[i]=[sole[12],sole[14]];
+    if(t>38) assert.ok(Math.hypot(sole[12]-planted[i][0],sole[14]-planted[i][1])<.01);
+  }
+}
+console.log('Dive, surfacing and planted boots verified.');

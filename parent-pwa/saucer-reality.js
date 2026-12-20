@@ -397,7 +397,10 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
         +7.4*smoothstep(t,41,45))*zoom*Math.max(1,1.14/camera.aspect);
       offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
       camera.position.copy(origin).add(offset);
-      camera.position.y=Math.max(camera.position.y,1.65);
+      const dive=s.shoreDive ?? 0;
+      const above=Math.max(camera.position.y,1.65);
+      camera.position.y=lerp(above,origin.y-.38+tilt*2,smoothstep(dive,.015,.43));
+      if(dive>.43) camera.position.y=clamp(camera.position.y,-7.8,-.7);
       camera.lookAt(origin);
       ribbon.visible=false;
       instruments(s,false);
