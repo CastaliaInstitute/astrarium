@@ -1,6 +1,6 @@
 // Shared vehicle model and physical scale for every Nautilus flight scene.
 // A scene supplies its world units, terrain sampler and route, never a second hull.
-import {createAluminumSaucer, hullMetresPerUnit, hullLengthScale, wheelClearance} from './models/aluminum-saucer.js?v=helm10';
+import {createAluminumSaucer, hullMetresPerUnit, hullLengthScale, wheelClearance} from './models/aluminum-saucer.js?v=transform1';
 export {hullMetresPerUnit,hullLengthScale,wheelClearance};
 export const createNautilus = createAluminumSaucer;
 // The stored value is a linear hull scale, independent of camera zoom.

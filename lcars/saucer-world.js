@@ -1,3 +1,5 @@
+import {createShore,shorePose} from './models/nautilus-shore.js?v=19';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=19';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -44,7 +46,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=bridge7';
+import { createReality } from './saucer-reality.js?v=transform19';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';
@@ -535,6 +537,82 @@ async function start() {
     parent.postMessage({ flightCameraReady: true }, location.origin);
   }
   const { ship, setUnderway: setShipUnderway, updateLandingGear, updatePropellers, setGlassTransparency, updateGimbals, headlights, setPaint, setCockpitHull, boarding } = nautilus;
+  const play = $('transformPlay'), timeline = $('transformTime'), transformBar = $('transformBar');
+  let rig, transforming = false, playing = false, elapsed = 0;
+  const duration = Number(timeline.max);
+  const deploy = $('deployArms'), reach = $('armReach'), grip = $('armGrip');
+  let shipArms, extended = false, closed = false, armReach = 0, grasp = 0;
+  function setGrip(value) {
+    closed = value;
+    grip.textContent = closed ? 'Release' : 'Grip';
+    grip.setAttribute('aria-pressed', String(closed));
+  }
+  grip.onclick = () => setGrip(!closed);
+  deploy.onclick = () => {
+    if (!shipArms) {
+      shipArms = createArms(nautilus.transformationParts);
+      ship.add(shipArms.root);
+    }
+    extended = !extended;
+    if (!extended) setGrip(false);
+    else if (!reach.valueAsNumber) reach.value = 100;
+    $('transformShip').textContent = extended ? 'Transform' : 'Transform Nautilus';
+    deploy.textContent = extended ? 'Retract' : 'Extend arms';
+    deploy.setAttribute('aria-pressed', String(extended));
+    $('armReachLabel').hidden = grip.hidden = !extended;
+  };
+  const swimFill = new THREE.HemisphereLight(0xb8ecff,0x698ab5,1.6);
+  let swimEnabled = true, swimming = false, swimClock = 0;
+  $('swimForm').onclick = () => { swimEnabled = !swimEnabled; };
+  let axMode = false, dogMode = false, motionTime = 0, dogRig, standardRig, sequenceRig;
+  let autoTransform = ['1','axolotl','xolotl'].includes(route.get('transform'));
+  function setPlayback(active) {
+    playing = active;
+    play.textContent = active ? 'Pause' : elapsed >= duration ? 'Replay' : 'Play';
+  }
+  let shore, shoreState;
+  function toggleTransform(active,mode='1') {
+    shoreState = null;
+    axMode = active && mode==='axolotl';
+    dogMode = active && mode==='xolotl';
+    motionTime = 0;
+    timeline.parentElement.hidden = axMode || dogMode;
+    $('axContinue').hidden = !axMode && !dogMode;
+    transforming = active;
+    transformBar.hidden = !active;
+    elapsed = 0;
+    setPlayback(active);
+    if (active) {
+      if (dogMode) rig = dogRig ??= createXolotl(nautilus);
+      else if (axMode) rig = standardRig ??= createTransformation(nautilus);
+      else rig = sequenceRig ??= createSequence(nautilus);
+      $('flightDrawer').open = false;
+    }
+  }
+  $('transformShip').onclick = () => toggleTransform(true);
+  $('axMode').onclick = () => toggleTransform(true,'axolotl');
+  $('dogMode').onclick = () => toggleTransform(true,'xolotl');
+  $('axContinue').onclick = () => {
+    if (axMode) {
+      elapsed = 13.5;
+      motionTime += 6;
+    }
+    axMode = dogMode = false;
+    rig = sequenceRig ??= createSequence(nautilus);
+    timeline.parentElement.hidden = false;
+    $('axContinue').hidden = true;
+    setPlayback(true);
+  };
+  $('transformExit').onclick = () => toggleTransform(false);
+  play.onclick = () => {
+    if (elapsed >= duration) motionTime = elapsed = 0;
+    setPlayback(!playing);
+  };
+  timeline.oninput = () => {
+    motionTime = timeline.valueAsNumber;
+    elapsed = dogMode ? Math.min(5,motionTime) : motionTime;
+    setPlayback(false);
+  };
   const fpv = createFlightFeed(renderer, ship, [ship, cabin]);
   const flightDisplay = $('flightDisplay');
   const flightInk = flightDisplay.getContext('2d');
@@ -3433,7 +3511,7 @@ async function start() {
     wakeHeading.value.set(sight.x, sight.z).normalize();
     wakeAmount.value = afloat ? smooth(speed, .35, surfaceSpeed * .76) * (.2 + .8 * smooth(earthSun.intensity, 0, 1.5)) : 0;
     drawCabinCamera();
-    if ((realitySelected || cameraView === 'cockpit') && !projectionMode && medium === 'air' && !inspectedLandmark && !scienceView) {
+    if ((realitySelected || cameraView === 'cockpit') && !projectionMode && (medium === 'air' || (swimming && afloat)) && !inspectedLandmark && !scienceView) {
       let bearing;
       if (course?.type === 'earth' && !arrived) {
         const tangent = steerTo.copy(courseTarget).addScaledVector(outward,-outward.dot(courseTarget));
@@ -3441,9 +3519,23 @@ async function start() {
       }
       const driveway = detail?.woodland && detail.group.visible &&
         Math.hypot(x-detail.group.position.x,z-detail.group.position.z)<98 ? detail : null;
-      reality.update({ hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
-        latitude, longitude, sun: earthSun.intensity, bearing, origin: ship.position, dt, speed, heading: Math.atan2(sight.x,-sight.z),
-        driving, flying: isFlying, landing, height: heightAboveGear, yaw: cameraYaw,
+      const fullSequence = transforming && !axMode && !dogMode;
+      if(fullSequence) {
+        shore ??= createShore();
+        shoreState=shore.update(elapsed);
+      } else shoreState=null;
+      const pathTime=fullSequence ? shorePose(elapsed) : elapsed;
+      const dogBlend = fullSequence ? 1-smooth(pathTime,6,10) : Number(dogMode);
+      const poseTime = fullSequence ? pathTime-6 : elapsed;
+      reality.update({
+        shoreTime:fullSequence ? elapsed : null,
+        phase: fullSequence ? $('transformStage').textContent.split(' · ')[1] : swimming ? 'Swimming' : undefined, depth: swimming ? 0 : undefined,
+        xolotl:dogBlend, axolotl:swimming ? 1 : fullSequence && pathTime<10 ? 1-dogBlend :
+          transforming && !dogMode ? axolotlBlend(poseTime) : 0,
+        axTime:swimming ? 5 : dogBlend===1 ? elapsed : poseTime,
+        transformTime:swimming ? 0 : transforming ? Math.max(0,poseTime-7) : null, hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
+        latitude, longitude, sun: earthSun.intensity, bearing, origin: shoreState?.focus ?? ship.position, dt, speed: shoreState ? shoreState.speed : speed, heading: shoreState ? Math.PI/2 : Math.atan2(sight.x,-sight.z),
+        driving, flying: isFlying, landing, height: shoreState ? Math.max(0,shoreState.origin.y) : heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
         navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '' });
     } else reality.hide();
@@ -3689,7 +3781,14 @@ async function start() {
     updateLandingGear(false);
     sync();
   }
-  if (isOceanStart) activateEarth(0, -150);
+  if (isOceanStart) {
+    activateEarth(0, -150);
+    if (route.get('transform') === 'axolotl') {
+      autoTransform = false;
+      $('power').value = 55;
+      updateThrottleReadout();
+    }
+  }
   if (!projectionMode && route.get('launch') === 'orbit') beginAscent();
   if (route.get('mode') === 'galaxy') {
     domain = 'space';
@@ -4259,6 +4358,7 @@ async function start() {
   })
   if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
   renderer.setAnimationLoop(now => {
+    if (transforming && planetTour.active) toggleTransform(false);
     if(planetTour.active){
       last=now
       planetTour.step(now)
@@ -4278,6 +4378,47 @@ async function start() {
     // Keep steering physics on elapsed time while limiting sustained mobile draw load.
     if(compactGpu && driving && !bodyActive && now-last<30)return;
     if (projectionMode && now - last < 31) return;
+    const exterior = realitySelected && domain === 'earth' &&
+      !projectionMode && !atlasTarget && !bodyActive && !inspectedLandmark && !scienceView &&
+      !paintings.active && !planetTour.active;
+    const inWater = exterior && (medium === 'surface' || medium === 'water');
+    swimming = inWater && swimEnabled;
+    $('swimForm').hidden = !inWater;
+    $('swimForm').textContent = swimming ? 'Ship form' : 'Swim as Axolotl';
+    if (swimming) {
+      standardRig ??= createTransformation(nautilus);
+      swimClock += clamp((now-last)/1000,0,.1)*(.38+1.26*Math.min(1,speed/(surfaceSpeed*hullFactor())));
+    }
+    const canUseArms = exterior && medium === 'air';
+    const canTransform = canUseArms && !driving && !isFlying;
+    $('shipTools').hidden = (!canUseArms && !inWater) || transforming;
+    deploy.hidden = !canUseArms;
+    $('armReachLabel').hidden = grip.hidden = !canUseArms || !extended;
+    $('transformShip').hidden = $('axMode').hidden = $('dogMode').hidden = !canTransform;
+    if (shipArms && !transforming) {
+      const step = clamp((now-last)/1000,0,.1);
+      const target = extended ? reach.valueAsNumber/100 : 0;
+      armReach += clamp(target-armReach,-step*.72,step*.72);
+      grasp += clamp(Number(closed)-grasp,-step*3,step*3);
+      shipArms.pose(canUseArms ? armReach : 0,grasp);
+    }
+    if (transforming && !canTransform) toggleTransform(false);
+    if (canTransform && autoTransform) {
+      autoTransform = false;
+      toggleTransform(true,route.get('transform'));
+    }
+    if (transforming) {
+      if (playing) {
+        const advance = clamp((now-last)/1000,0,.25);
+        motionTime += advance;
+        elapsed = Math.min(dogMode ? 5 : axMode ? 4 : duration, elapsed + advance);
+      }
+      if (playing && elapsed >= duration) setPlayback(false);
+      timeline.value = elapsed;
+      const stage = [0,1.2,9.5,18,31.4].findLastIndex(start => elapsed >= start);
+      $('transformStage').textContent = (stage+1) + ' / 5 · ' +
+        ['Nautilus','Xolotl','Axolotl','Humanoid','Quetzalcoatl'][stage];
+    }
     const approachDt=clamp((now-last)/1000,0,.5)
     const dt = clamp((now - last) / 1000, 0, .08);
     last = now;
@@ -4567,7 +4708,7 @@ async function start() {
     camera.updateMatrixWorld();
     const displayCamera = transit.camera(trenchExteriorCamera ?? camera);
     inspector.update(displayCamera, layer);
-    const showExteriorCabin = !(projectorGPU && insideCastillo) && !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
+    const showExteriorCabin = !swimming && !transforming && !(projectorGPU && insideCastillo) && !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
     if (showExteriorCabin) {
       cabin.position.copy(ship.position);
       cabin.quaternion.copy(ship.quaternion);
@@ -4580,8 +4721,28 @@ async function start() {
       setFae(present&&inspectedLandmark?.id==='atlantis'?'Atlantis':nearIsland?'Isla Nublar':'')
     }
     updateFae(now)
+    const activeRig = swimming ? standardRig : rig;
+    const showRig = (transforming || swimming) && ship.visible && !cabin.visible;
+    if (showRig) {
+      if (swimming && medium === 'water') activeRig.root.add(swimFill);
+      if (swimming) activeRig.pose(4,0,swimClock);
+      else if(shoreState) activeRig.pose(shorePose(elapsed),armReach,motionTime,shoreState);
+      else activeRig.pose(elapsed,armReach,motionTime);
+      activeRig.root.position.copy(ship.position);
+      activeRig.root.scale.copy(ship.scale);
+      activeRig.root.quaternion.copy(ship.quaternion);
+      if (swimming) {
+        activeRig.root.rotateY(.075*Math.sin(Math.PI*swimClock));
+        activeRig.root.rotateX(.045*Math.sin(2*Math.PI*swimClock));
+      }
+      if(shoreState) shore.place(activeRig.root,shoreState,elapsed);
+      else ship.parent.add(activeRig.root);
+      ship.visible = false;
+    }
     const presented=drawProjector(insideCastillo)
-    if(presented){
+    if(shoreState && showRig && !presented){
+      renderer.render(shore.scene,displayCamera);
+    }else if(presented){
       // The HUD, controls and station displays still update below.
     }else if(insideCastillo?.section&&drawSection){
       drawSection(renderer,camera.aspect,cameraYaw,cameraPitch,cameraZoom)
@@ -4599,6 +4760,11 @@ async function start() {
       renderer.render(viewScene,displayCamera)
       viewScene.fog=previous
     }else renderer.render(viewScene, displayCamera);
+    if (showRig) {
+      swimFill.removeFromParent();
+      activeRig.root.removeFromParent();
+      ship.visible = true;
+    }
     if(!presented)recordFrame();
     const faeView=insideCastillo?.destination?'':nublarView?'nublar':dimension.fae && domain==='earth'?(inspectedLandmark?.id || 'fae'):'';
     if(faeView!==lastFae){
