@@ -271,8 +271,35 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 @media(max-height:500px){#world #pilotBar.expanded{bottom:auto}}
 @media(max-width:600px){#world #pilotToggle:not([hidden]){min-width:32px;min-height:36px}}
 </style>
+<style>
+#shipTools:not([hidden]){position:absolute;z-index:44;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#091729ed;border:1px solid #7398ab77;border-radius:18px;color:#effaff;font:13px system-ui;padding:5px;white-space:nowrap;display:flex;align-items:center;gap:5px;pointer-events:auto}
+#transformBar:not([hidden]) {position:absolute;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:#091729ed;color:#effaff;padding:8px 12px;border:1px solid #7398ab77;border-radius:16px;width:min(420px,94vw);box-sizing:border-box;pointer-events:auto;font:13px system-ui}
+@media(max-width:600px){#shipTools:not([hidden]),#transformBar:not([hidden]){bottom:calc(115px + env(safe-area-inset-bottom))}}
+#transformBar label:not([hidden]){display:grid;flex:1;min-width:0;text-align:center}
+#transformBar input{width:100%;margin:0;accent-color:#82eaff}
+#shipTools input{width:clamp(50px,12vw,115px);vertical-align:middle;accent-color:#82eaff}
+#shipTools button,#transformBar button{font:inherit;color:inherit;background:#1c3752;border:0;border-radius:10px;padding:10px}
+#transformBar:has(label[hidden]){width:max-content;max-width:96vw;justify-content:center}
+#shipTools:not([hidden]){flex-wrap:wrap;justify-content:center;width:max-content;max-width:95vw}
+@media(max-width:440px){#shipTools button{padding:9px 5px}#shipTools:not([hidden]){gap:3px;font-size:12px}}
+</style>
 </head><body>
 <main id="world">
+  <div id="shipTools" hidden role="group" aria-label="Nautilus controls">
+    <button type="button" id="transformShip">Transform Nautilus</button>
+    <button type="button" id="swimForm" hidden>Swim as Axolotl</button>
+    <button type="button" id="dogMode">Xolotl dog</button>
+    <button type="button" id="axMode">Axolotl</button>
+    <button type="button" id="deployArms" aria-pressed="false">Extend arms</button>
+    <label id="armReachLabel" hidden>Reach <input id="armReach" type="range" min="0" max="100" value="100"></label>
+    <button type="button" id="armGrip" hidden aria-pressed="false">Grip</button>
+  </div>
+  <div id="transformBar" hidden role="group" aria-label="Nautilus transformation">
+    <button id="transformPlay" type="button">Pause</button>
+    <label><span id="transformStage"></span><input id="transformTime" type="range" min="0" max="46" step=".01" value="0" aria-label="Transformation time"></label>
+    <button id="axContinue" type="button" hidden>Transform</button>
+    <button id="transformExit" type="button">Return to ship</button>
+  </div>
   <canvas id="view" tabindex="0" aria-label="Nautilus view. Tap an object to inspect it, or press Enter to inspect the center of the view."></canvas>
   <section id="voyagerMission" aria-label="Voyager 1 mission clock" hidden>
     <strong id="voyagerStage"></strong>
@@ -943,5 +970,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=fullframe1"></script>
+<script type="module" src="./saucer-world.js?v=transform19"></script>
 </body></html>

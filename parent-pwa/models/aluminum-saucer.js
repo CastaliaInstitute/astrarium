@@ -812,7 +812,7 @@ export function createNautilus({ animateBoarding = false, boardingAccess = anima
   }
 
   const mastBase = add(sphere, yellowBrass, [-.40, 1.44, 0], [.29, .19, .21]);
-  add(sphere, brass, [-.52, 1.67, 0], [.07, .29, .065]).rotation.z = .34;
+  const mast = add(sphere, brass, [-.52, 1.67, 0], [.07, .29, .065]); mast.rotation.z = .34;
   const mastTip = add(sphere, copper, [-.61, 1.93, 0], [.105, .105, .105]);
 
   const landingGear = buildLandingGear(brass, aluminum, gasket);
@@ -851,6 +851,11 @@ export function createNautilus({ animateBoarding = false, boardingAccess = anima
     updateLandingGear: landingGear.update,
     updatePropellers,
     engines, updateGimbals,
+    transformationParts: {
+      face: [canopy, spine, mastBase, mast, mastTip, ...lampHousings, ...headlights],
+      shell: [fullHull, underside, seam, hullRivets], motorParts,
+      paint: yellowBrass, metal: aluminum, trim: brass, joint: gasket
+    },
     setRotorExposure,
     headlights,
     setGlassTransparency(fraction) {

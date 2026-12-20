@@ -334,7 +334,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     automatic = landing || (automatic && flying && height<8 && speed<32) || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
     const drivewayParked=s.driveway && !driving && !flying &&
       Math.hypot(origin.x-s.driveway.group.position.x-15.5, origin.z-s.driveway.group.position.z)<10;
-    const overhead = manual ?? (homeView && drivewayParked ? false : automatic);
+    const overhead = s.transformTime != null ? false : manual ?? (homeView && drivewayParked ? false : automatic);
     const top=root.querySelector('#realityTop');
     if(top) top.textContent=overhead ? 'Chase' : 'Overhead';
     fill.visible=key.visible=true;
@@ -343,7 +343,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     key.intensity=2.25*(1-daylight);
     key.target.position.copy(origin);
     key.position.set(origin.x+32,origin.y+47,origin.z+22);
-    if(guide) terrain.update(s);
+    if(guide && s.shoreTime==null) terrain.update(s);
     else {terrain.mesh.visible=false;surround.hide();}
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
@@ -372,13 +372,42 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
       desired.set(-30.2+range*Math.sin(az)*Math.cos(el),range*Math.sin(el),
         19+range*Math.cos(az)*Math.cos(el));
     }
-    const chaseScale = s.chaseScale ?? 1;
+    const sequence = s.transformTime;
+    const growth = sequence == null ? 1 : 1+1.1*THREE.MathUtils.smootherstep(sequence,1.3,5);
+    const rise = sequence == null ? 0 : growth*(4.6*smoothstep(sequence,2,7.7)+5.6*smoothstep(sequence,9,12))+4.16*(growth-1);
+    if (sequence != null) {
+      const ax = s.axolotl ?? 0, dog = s.xolotl ?? 0;
+      const sweep = smoothstep(s.axTime ?? 0,3.4,6.2);
+      const az = heading + Math.PI - .58 - dog*.13*smoothstep(s.axTime,1,5) - ax*(.07+.59*sweep) - 2.29*smoothstep(sequence,5.6,10.3) - yaw;
+      const el = clamp(.26+ax*(.67-.5*sweep)-.16*Math.sin(Math.PI*smoothstep(sequence,0,4.6))-tilt,.09,1.42);
+      const range = (39+4*dog)*growth * Math.max(.85,zoom) * Math.max(1,(.82+.24*dog+.45*ax)/camera.aspect);
+      desired.set(-Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el))
+        .multiplyScalar(range);
+      desired.y += rise;
+    }
+    if(s.shoreTime!=null){
+      // The local shoreline is in hull units, with travel along +X.
+      const t=s.shoreTime;
+      const az=.7+.55*smoothstep(t,2,9)-.44*smoothstep(t,15,22)+1.14*smoothstep(t,23,30)-.68*smoothstep(t,31,37)+1.54*smoothstep(t,39,46)+yaw;
+      const el=clamp(.23+.32*smoothstep(t,9,14)-.40*smoothstep(t,15,21)+.28*smoothstep(t,31,37)-.26*smoothstep(t,38,44)-tilt,.09,1.48);
+      const range=(10.6+1.6*smoothstep(t,8,13)+8*smoothstep(t,18,25)+7.4*smoothstep(t,30,34))*zoom*Math.max(1,1.14/camera.aspect);
+      offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
+      camera.position.copy(origin).add(offset);
+      camera.position.y=Math.max(camera.position.y,1.65);
+      camera.lookAt(origin);
+      ribbon.visible=false;
+      instruments(s,false);
+      active=false;
+      return;
+    }
+    const chaseScale = (sequence != null ? s.hullSize : s.chaseScale ?? 1);
     offset.lerp(desired.multiplyScalar(chaseScale), alpha);
     if(driving)offset.y=Math.max(offset.y,20);
     const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
     if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
     if(porchView && drivewayParked && !overhead)desired.set(-30.2,-.8,19);
+    if (sequence != null) desired.set(0,rise+1,0);
     aim.lerp(desired.multiplyScalar(chaseScale), alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.
