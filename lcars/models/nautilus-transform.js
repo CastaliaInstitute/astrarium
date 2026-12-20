@@ -209,7 +209,7 @@ export function createTransformation({transformationParts: parts}) {
     const panel = shell(body,paint,0,-.77,side*.55,.49,.52,.105);
     return {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel};
   });
-  function pose(time, initialReach=0, motionTime=time) {
+  function pose(time, initialReach=0, motionTime=time,land=0) {
     const ax = axolotlBlend(time);
     const phase = motionTime*Math.PI;
     const t = Math.max(0,time-7);
@@ -220,7 +220,7 @@ export function createTransformation({transformationParts: parts}) {
     const pack=ease(5.1,8.6), fire=ease(9,9.65), fly=ease(9.4,11.7);
     const fan=ease(5.4,8.25), span=ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
-    const lift=ax*(.14+.085*Math.sin(2*phase))+fly*(1.42+.075*Math.sin(t*3));
+    const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+fly*(1.42+.075*Math.sin(t*3));
     const splay=1.44*(1-open);
     const flex=bend*open;
     // Both links pivot in the same plane as the hips move beneath the hull.
@@ -239,7 +239,7 @@ export function createTransformation({transformationParts: parts}) {
     root.scale.setScalar(growth);
     root.position.y=.95*(growth-1);
     head.position.y=root.position.y+growth*(y-.06+1.1*unfold);
-    head.rotation.y=1.35*pack;
+    head.rotation.y=1.35*pack*(1-.81*land);
     for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel} of sides){
       const kick=phase-side*Math.PI/2;
       const sweep=ax*(.89+.31*Math.sin(kick));
@@ -490,7 +490,7 @@ export function createSequence(vehicle) {
     dog.root.visible=time<10;
     swimmer.root.visible=time>=10;
     if(time>=10){
-      swimmer.pose(time-6,reach,phase);
+      swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land);
       swimmer.flight(path?.flight ?? 0);
       return;
     }

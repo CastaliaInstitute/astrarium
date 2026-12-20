@@ -388,9 +388,13 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     if(s.shoreTime!=null){
       // The local shoreline is in hull units, with travel along +X.
       const t=s.shoreTime;
-      const az=.7+.55*smoothstep(t,2,9)-.44*smoothstep(t,15,22)+1.14*smoothstep(t,23,30)-.68*smoothstep(t,31,37)+1.54*smoothstep(t,39,46)+yaw;
-      const el=clamp(.23+.32*smoothstep(t,9,14)-.40*smoothstep(t,15,21)+.28*smoothstep(t,31,37)-.26*smoothstep(t,38,44)-tilt,.09,1.48);
-      const range=(10.6+1.6*smoothstep(t,8,13)+8*smoothstep(t,18,25)+7.4*smoothstep(t,30,34))*zoom*Math.max(1,1.14/camera.aspect);
+      const az=.7+.55*smoothstep(t,2,9)+.81*smoothstep(t,15,23)
+        -.42*smoothstep(t,26,34)+.31*smoothstep(t,34,41)
+        -.68*smoothstep(t,42,48)+1.54*smoothstep(t,50,57)+yaw;
+      const el=clamp(.23+.61*smoothstep(t,9,16)-.55*smoothstep(t,19,25)
+        -.14*smoothstep(t,26,32)+.28*smoothstep(t,42,48)-.26*smoothstep(t,49,55)-tilt,.09,1.48);
+      const range=(10.6+1.6*smoothstep(t,8,13)+8*smoothstep(t,29,36)
+        +7.4*smoothstep(t,41,45))*zoom*Math.max(1,1.14/camera.aspect);
       offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
       camera.position.copy(origin).add(offset);
       camera.position.y=Math.max(camera.position.y,1.65);

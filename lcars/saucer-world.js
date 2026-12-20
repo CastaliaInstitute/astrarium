@@ -1,5 +1,5 @@
-import {createShore,shorePose} from './models/nautilus-shore.js?v=19';
-import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=19';
+import {createShore,shorePose} from './models/nautilus-shore.js?v=20';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=20';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -46,7 +46,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=transform19';
+import { createReality } from './saucer-reality.js?v=transform20';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';
@@ -3534,7 +3534,7 @@ async function start() {
           transforming && !dogMode ? axolotlBlend(poseTime) : 0,
         axTime:swimming ? 5 : dogBlend===1 ? elapsed : poseTime,
         transformTime:swimming ? 0 : transforming ? Math.max(0,poseTime-7) : null, hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
-        latitude, longitude, sun: earthSun.intensity, bearing, origin: shoreState?.focus ?? ship.position, dt, speed: shoreState ? shoreState.speed : speed, heading: shoreState ? Math.PI/2 : Math.atan2(sight.x,-sight.z),
+        latitude, longitude, sun: earthSun.intensity, bearing, origin: shoreState?.focus ?? ship.position, dt, speed: shoreState ? shoreState.speed : speed, heading: shoreState ? Math.PI/2-shoreState.heading : Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: shoreState ? Math.max(0,shoreState.origin.y) : heightAboveGear, yaw: cameraYaw,
         tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
         navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '' });
@@ -4415,7 +4415,7 @@ async function start() {
       }
       if (playing && elapsed >= duration) setPlayback(false);
       timeline.value = elapsed;
-      const stage = [0,1.2,9.5,18,31.4].findLastIndex(start => elapsed >= start);
+      const stage = [0,1.2,9.5,31,42.4].findLastIndex(start => elapsed >= start);
       $('transformStage').textContent = (stage+1) + ' / 5 · ' +
         ['Nautilus','Xolotl','Axolotl','Humanoid','Quetzalcoatl'][stage];
     }
