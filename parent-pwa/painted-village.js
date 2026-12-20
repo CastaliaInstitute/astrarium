@@ -764,5 +764,5 @@ export function createVillage(art,id,study,panorama) {
       renderer.setScissorTest(true);
     }
   }
-  return {draw,scene,dispose,focus,reach:flightReach,opening,origin,fixedPrint:true,beforeRender,constrain};
+  return {openingBleed:id===11 ? .062 : 0,draw,scene,dispose,focus,reach:flightReach,opening,origin,fixedPrint:true,beforeRender,constrain};
 }

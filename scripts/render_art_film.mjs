@@ -41,7 +41,7 @@ try {
   const base='http://127.0.0.1:'+first.value+'/';
   browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']});
   // Old canvas-only clips have no instruments. Never reuse them as UI footage.
-  const clips=path.join(tmp,'reality-view-1080p');
+  const clips=path.join(tmp,'reality-view-fullframe-1080p');
   await fs.mkdir(clips,{recursive:true});
   const limit=Number(process.env.ART_FILM_LIMIT || items.length);
   if(!Number.isInteger(limit)||limit<1||limit>items.length)throw Error('Invalid chapter count');
