@@ -1,12 +1,13 @@
+import {createFuchun} from './painted-fuchun.js?v=1';
 import {createEuropeanRelief} from './painted-europe.js?v=2';
-import {installFilm} from './art-flight/film.js?v=reality39';
+import {installFilm} from './art-flight/film.js?v=fullframe1';
 import {installArtScore} from './painted-score.js?v=regional1';
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=continuity1';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=gallery39';
 import { makeLandscape,studies } from './painted-terrain.js?v=continuity1';
 import {createImmersivePrint} from './painted-immersive.js?v=continuity1';
-import { createVillage } from './painted-village.js?v=continuity1';
+import { createVillage } from './painted-village.js?v=fullframe1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -88,6 +89,9 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
   let current, saved, opener, drag, auto=false, power=0, t=0, x=0, y=0;
   let inspecting=false, azimuth=0, elevation=0;
   const frameSize=new THREE.Vector2();
+  const aperture=new THREE.Vector4();
+  const crop=new THREE.Matrix4();
+  const framingPoint=new THREE.Vector3();
   const level=new THREE.Quaternion();
   const guide=new THREE.PerspectiveCamera(58,1,.015,240);
   let throttle=.65,manual=false;
@@ -231,11 +235,11 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const european=id>=34&&id<=40;
       const immersive=id===10||(id>=19&&id<=23);
       const village=studies[id]?.buildings;
-      const mountain=id!==18&&hasMountain(id);
+      const mountain=id!==1&&id!==18&&hasMountain(id);
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===1 || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -245,7 +249,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ]);
       if (saved!==session) return;
       world.artFlight={art,work,progress:0};
-      current=european ? {world:createEuropeanRelief(art,id)} : immersive ? {world:createImmersivePrint(art,id)} : (id===15||id===18) ? {world:environment.hokusai(art,id,vehicle.ship)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
+      current=id===1 ? {world:createFuchun(art,vehicle.ship)} : european ? {world:createEuropeanRelief(art,id)} : immersive ? {world:createImmersivePrint(art,id)} : (id===15||id===18) ? {world:environment.hokusai(art,id,vehicle.ship)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
         ? {world:createMountain(art,id,environment)}
         : village ? {world:createVillage(art,id,studies[id],environment)}
         : makeLandscape(art,environment,id);
@@ -382,6 +386,33 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const aspect=world.artFlight.art.naturalWidth/world.artFlight.art.naturalHeight;
       env.opening.premultiply(new THREE.Matrix4().makeScale(Math.min(1,camera.aspect/aspect),Math.min(1,aspect/camera.aspect),1));
       env.registered=true;
+    }
+    // The individual scenes register their painting at its native aspect.
+    // Enlarge that aperture uniformly after registration, before projecting
+    // the navigation footprint. DOM instruments stay at their normal size.
+    if(renderer.getScissorTest() && !manual && !inspecting && vehicle.lens()==='follow'){
+      renderer.getSize(frameSize);
+      renderer.getScissor(aperture);
+      const fitX=frameSize.x/aperture.z,fitY=frameSize.y/aperture.w;
+      // The Hokusai chase starts off-axis. Allow for its slight
+      // horizontal displacement until the approach fills the frame.
+      const bleed=(env?.nativePrint ? .026 : env?.openingBleed || 0)*(1-smoothstep(t,0,.18));
+      const cover=Math.max(fitX,fitY)*(1+bleed);
+      if(!world.artFlight.reference){
+        world.artFlight.reference=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+        world.artFlight.reference.premultiply(crop.makeScale(fitX,fitY,1));
+      }
+      crop.makeScale(cover,cover,1);
+      // Pan only within the excess image, keeping the hull above the dock.
+      framingPoint.copy(vehicle.ship.position).project(camera);
+      const marginX=cover/fitX-1,marginY=cover/fitY-1;
+      const offset=(v,limit)=>clamp(clamp(v,-.28,.28)-v*cover,-limit,limit);
+      // Bias the Hokusai framing toward the crest and mountain skyline.
+      const y=env?.nativePrint ? -Math.min(marginY,.075+.085*smoothstep(t,0,1)) : offset(framingPoint.y,marginY);
+      crop.setPosition(offset(framingPoint.x,marginX),y,0);
+      camera.projectionMatrix.premultiply(crop);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      renderer.setScissorTest(false);
     }
     world.artFlight.focus=current.center;
     artFootprint(world.artFlight,camera,vehicle.ship,env,performance.now());

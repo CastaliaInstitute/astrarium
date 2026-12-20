@@ -24,7 +24,7 @@ export function installFilm(bar, pause, resume, running) {
     #artFilm footer button {font-size:14px;background:#88eedf}
   </style>
   <header><select aria-label="Art chapter"></select><button type="button">Close</button></header>
-  <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg?v=reality39"></video>
+  <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg?v=fullframe1"></video>
   <footer><span></span><button type="button" aria-expanded="false">Full orchestra</button>
     <a download>MIDI cue</a><a download>Full MIDI</a><a href="./art-flight/orchestra-midi.zip?v=regional1" download>All 39 scores</a></footer>
   <section hidden><audio controls preload="none" aria-label="Full orchestral performance"></audio><a download>Download audio</a></section>`;
@@ -90,7 +90,7 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=reality39';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=fullframe1';
     if(items) return;
     try {
       items = await fetch('./art-flight/items.json?v=regional1').then(r=>r.json());
