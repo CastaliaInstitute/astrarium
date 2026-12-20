@@ -1,5 +1,5 @@
 import {createEuropeanRelief} from './painted-europe.js?v=2';
-import {installFilm} from './art-flight/film.js?v=gallery39';
+import {installFilm} from './art-flight/film.js?v=hokusai1';
 import {installArtScore} from './painted-score.js?v=gallery39';
 import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=continuity1';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
@@ -231,11 +231,11 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const european=id>=34&&id<=40;
       const immersive=id===10||(id>=19&&id<=23);
       const village=studies[id]?.buildings;
-      const mountain=hasMountain(id);
+      const mountain=id!==18&&hasMountain(id);
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        european || immersive ? null : id===15 ? import('./kanagawa.js?v=continuity1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -245,7 +245,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ]);
       if (saved!==session) return;
       world.artFlight={art,work,progress:0};
-      current=european ? {world:createEuropeanRelief(art,id)} : immersive ? {world:createImmersivePrint(art,id)} : id===15 ? {world:environment.kanagawa(art)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
+      current=european ? {world:createEuropeanRelief(art,id)} : immersive ? {world:createImmersivePrint(art,id)} : (id===15||id===18) ? {world:environment.hokusai(art,id,vehicle.ship)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
         ? {world:createMountain(art,id,environment)}
         : village ? {world:createVillage(art,id,studies[id],environment)}
         : makeLandscape(art,environment,id);
