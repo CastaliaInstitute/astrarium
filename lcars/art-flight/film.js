@@ -26,7 +26,7 @@ export function installFilm(bar, pause, resume, running) {
   <header><select aria-label="Art chapter"></select><button type="button">Close</button></header>
   <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg"></video>
   <footer><span></span><button type="button" aria-expanded="false">Full orchestra</button>
-    <a download>MIDI cue</a><a download>Full MIDI</a><a href="./art-flight/orchestra-midi.zip?v=gallery39" download>All 39 scores</a></footer>
+    <a download>MIDI cue</a><a download>Full MIDI</a><a href="./art-flight/orchestra-midi.zip?v=regional1" download>All 39 scores</a></footer>
   <section hidden><audio controls preload="none" aria-label="Full orchestral performance"></audio><a download>Download audio</a></section>`;
   document.body.append(dialog);
   const chapterSeconds = 16;
@@ -65,7 +65,8 @@ export function installFilm(bar, pause, resume, running) {
     listen.disabled = false;
     menu.selectedIndex = i;
     label.textContent = item.composer+' · '+item.name+' · bar '+item.bar;
-    cue.href = './art-flight/midi/'+item.id+'.mid?v=gallery39';
+    label.title = item.selection || '';
+    cue.href = './art-flight/midi/'+item.id+'.mid?v=regional1';
     cue.download = item.key+'.mid';
     movement.href = './art-flight/scores/'+item.score+'.mid';
     const title = item.composer+' - '+item.name;
@@ -89,10 +90,10 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=hokusai1';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=regional1';
     if(items) return;
     try {
-      items = await fetch('./art-flight/items.json?v=gallery39').then(r=>r.json());
+      items = await fetch('./art-flight/items.json?v=regional1').then(r=>r.json());
       items.forEach((x,i)=>menu.add(new Option((i+1)+' · '+x.title,i)));
       if (Number.isInteger(start) && start >= 1 && start <= items.length) {
         if (!video.readyState) await new Promise(resolve => video.addEventListener("loadedmetadata", resolve, {once:true}));

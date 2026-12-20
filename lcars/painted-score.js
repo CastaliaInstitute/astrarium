@@ -1,27 +1,27 @@
 // Art MIDI selections. Each cue begins at the indicated score bar.
 export const cues = {
-  0: ["J. S. Bach · Keyboard Concerto, BWV 1052", 1, 0.0],
-  1: ["J. S. Bach · Cello Suite No. 1 · Prelude", 1, 0.0],
+  0: ["Chinese traditional · Shier Chonglou", 1, 0],
+  1: ["Chinese traditional · Mo Li Hua", 1, 0],
   2: ["Rimsky-Korsakov · Capriccio espagnol", 1, 0.0],
   3: ["Mozart · Clarinet Concerto", 360, 718.0],
-  4: ["Beethoven · Eroica · Funeral March", 1, 0.0],
+  4: ["Korean traditional · Arirang", 1, 0],
   5: ["Handel · Organ Concerto, Op. 4 No. 6 · Larghetto", 1, 0.0],
-  6: ["Mozart · Symphony No. 40", 1, 0.0],
+  6: ["Japanese traditional · Medeta", 1, 0],
   7: ["Dvořák · New World Symphony · Largo", 7, 36.0],
   8: ["Rossini · William Tell Overture", 176, 298.889],
   9: ["Wagner · Das Rheingold · Prelude", 91, 187.2501],
   10: ["Debussy · The Girl with the Flaxen Hair", 1, 0.0],
   11: ["Debussy · Clair de lune", 2, 2.25],
   12: ["Tchaikovsky · Violin Concerto · Canzonetta", 13, 29.3462],
-  15: ["Mendelssohn · The Hebrides", 1, 0.0],
+  15: ["Japanese traditional · Matsuri-bayashi", 1, 0],
   16: ["Beethoven · Symphony No. 7 · Poco sostenuto", 1, 0.0],
   17: ["Wagner · Forest Murmurs", 12, 22.0],
-  18: ["Tchaikovsky · Swan Lake · Scène", 1, 0.0],
-  19: ["Vivaldi · Winter", 1, 0.0],
+  18: ["Japanese traditional · Sakura", 1, 0],
+  19: ["Japanese traditional · Gombei ga tane maku", 1, 0],
   20: ["Rossini · The Barber of Seville", 26, 103.125],
   21: ["Fauré · Pavane", 5, 9.6],
-  22: ["Mozart · The Marriage of Figaro", 1, 0.0],
-  23: ["Beethoven · Symphony No. 1", 13, 75.5245],
+  22: ["Ryukyuan song · Dittrich · Ryūkyū-bushi", 1, 0],
+  23: ["Japanese traditional · Jizuki-uta", 1, 0],
   24: ["Dvořák · Slavonic Dance, Op. 72 No. 1", 1, 0.0],
   25: ["Handel · Organ Concerto, Op. 4 No. 6 · Andante allegro", 1, 0.0],
   26: ["Mozart · Jupiter Symphony", 1, 0.0],
@@ -94,7 +94,7 @@ export function installArtScore(bar) {
       // Android asset interception and simple servers return the whole
       // cue. A blob URL permits accurate seeks without HTTP ranges.
       const controller=request=new AbortController();
-      fetch('./art-flight/audio/'+id+'.m4a?v=gallery39',{signal:controller.signal})
+      fetch('./art-flight/audio/'+id+'.m4a?v=regional1',{signal:controller.signal})
         .then(response=>{
           if(!response.ok)throw Error('Missing art cue');
           return response.blob();

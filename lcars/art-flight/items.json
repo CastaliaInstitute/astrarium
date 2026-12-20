@@ -5,11 +5,13 @@
     "artist": "Katsushika Hokusai",
     "date": "c. 1830–1832",
     "key": "art-the-great-wave-off-kanagawa",
-    "name": "The Hebrides",
+    "name": "Matsuri-bayashi",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Mendelssohn",
-    "score": "5937390"
+    "start": 0,
+    "composer": "Japanese traditional",
+    "score": "dittrich-2",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "The festival rhythm follows the rising breaker and its curling foam."
   },
   {
     "id": 18,
@@ -17,11 +19,13 @@
     "artist": "Katsushika Hokusai",
     "date": "c. 1830–1832",
     "key": "art-the-lake-at-hakone",
-    "name": "Swan Lake · Scène",
+    "name": "Sakura",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Tchaikovsky",
-    "score": "5969235"
+    "start": 0,
+    "composer": "Japanese traditional",
+    "score": "dittrich-3",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "The long opening notes leave space for the lake and distant ridge."
   },
   {
     "id": 6,
@@ -29,11 +33,13 @@
     "artist": "Katsushika Hokusai",
     "date": "c. 1830–1832",
     "key": "art-fine-wind-clear-morning",
-    "name": "Symphony No. 40",
+    "name": "Medeta",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Mozart",
-    "score": "3291171"
+    "start": 0,
+    "composer": "Japanese traditional",
+    "score": "dittrich-5",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "The ceremonial song celebrates a pine and longevity. It echoes the pines beneath Fuji."
   },
   {
     "id": 19,
@@ -41,11 +47,13 @@
     "artist": "Utagawa Hiroshige",
     "date": "c. 1833–1834",
     "key": "art-sudden-shower-at-shono",
-    "name": "Winter",
+    "name": "Gombei ga tane maku",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Vivaldi",
-    "score": "4586066"
+    "start": 0,
+    "composer": "Japanese traditional",
+    "score": "dittrich-4",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "The clipped rhythm of this sowing song follows the footsteps on the country road."
   },
   {
     "id": 23,
@@ -53,11 +61,13 @@
     "artist": "Utagawa Hiroshige",
     "date": "1857",
     "key": "art-sudden-shower-over-shin-ohashi-bridge",
-    "name": "Symphony No. 1",
-    "bar": 13,
-    "start": 75.5245,
-    "composer": "Beethoven",
-    "score": "6128854"
+    "name": "Jizuki-uta",
+    "bar": 1,
+    "start": 0,
+    "composer": "Japanese traditional",
+    "score": "dittrich-1",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "A pile-driving work song for the timber bridge and the rhythm of driving rain."
   },
   {
     "id": 22,
@@ -65,11 +75,13 @@
     "artist": "Utagawa Hiroshige",
     "date": "1833–1834",
     "key": "art-sunshower-at-nihonbashi",
-    "name": "The Marriage of Figaro",
+    "name": "Ryūkyū-bushi",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Mozart",
-    "score": "2590306"
+    "start": 0,
+    "composer": "Ryukyuan song · Dittrich",
+    "score": "dittrich-6",
+    "source": "https://www.digitale-sammlungen.de/en/view/bsb11462745",
+    "selection": "Dittrich describes this as a theatre interlude. The choice evokes an urban street performance, not a local song of Nihonbashi."
   },
   {
     "id": 0,
@@ -77,11 +89,13 @@
     "artist": "Zhang Zeduan",
     "date": "12th century",
     "key": "art-along-the-river-during-the-qingming-festival",
-    "name": "Keyboard Concerto, BWV 1052",
+    "name": "Shier Chonglou",
     "bar": 1,
-    "start": 0.0,
-    "composer": "J. S. Bach",
-    "score": "6362714"
+    "start": 0,
+    "composer": "Chinese traditional",
+    "score": "van-aalst-44",
+    "source": "https://commons.wikimedia.org/wiki/File:Chinese_music_(IA_cu31924067290001).pdf",
+    "selection": "The instrumental and sung lines alternate like the groups along the riverbank."
   },
   {
     "id": 1,
@@ -89,11 +103,13 @@
     "artist": "Huang Gongwang",
     "date": "1347–1350",
     "key": "art-dwelling-in-the-fuchun-mountains",
-    "name": "Cello Suite No. 1 · Prelude",
+    "name": "Mo Li Hua",
     "bar": 1,
-    "start": 0.0,
-    "composer": "J. S. Bach",
-    "score": "5883815"
+    "start": 0,
+    "composer": "Chinese traditional",
+    "score": "barrow-316",
+    "source": "https://www.gutenberg.org/files/28729/28729-h/28729-h.htm#Page_316",
+    "selection": "A quietly unfolding flower song follows the slow reveal of the landscape scroll."
   },
   {
     "id": 4,
@@ -101,11 +117,13 @@
     "artist": "Jeong Seon",
     "date": "1751",
     "key": "art-clearing-after-rain-on-mount-inwang",
-    "name": "Eroica · Funeral March",
+    "name": "Arirang",
     "bar": 1,
-    "start": 0.0,
-    "composer": "Beethoven",
-    "score": "6209249"
+    "start": 0,
+    "composer": "Korean traditional",
+    "score": "hulbert-51",
+    "source": "https://commons.wikimedia.org/wiki/File:Hulbert%27s_Arirang.jpg",
+    "selection": "The rising and falling refrain follows the slopes emerging through the mist."
   },
   {
     "id": 2,
