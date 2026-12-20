@@ -9,8 +9,8 @@ export function shorePose(t){
   if(t<6) return t;
   if(t<9.5) return 6;
   if(t<13.5) return t-3.5;
-  if(t<18) return 10;
-  return Math.min(26,t-8);
+  if(t<29) return 10;
+  return Math.min(26,t-19);
 }
 
 const vertexShader=`
@@ -33,12 +33,14 @@ function surface(uniforms,code){
  #include <common>
  #include <logdepthbuf_pars_fragment>
  varying vec3 p;
- uniform float t,course,wet,shadow,burst;
+ uniform float t,course,crossTrack,heading,wet,shadow,burst;
  ${noise}
  void main(){
  #include <logdepthbuf_fragment>
  vec3 view=normalize(cameraPosition-p);
- vec2 q=p.xz-vec2(course,0);
+ vec2 rel=p.xz-vec2(course,crossTrack);
+ vec2 dir=vec2(cos(heading),-sin(heading));
+ vec2 q=vec2(dot(rel,dir),dot(rel,vec2(-dir.y,dir.x)));
  vec3 col; float alpha=1.;
  ${code}
  gl_FragColor=vec4(col,alpha);
@@ -49,7 +51,7 @@ function surface(uniforms,code){
 
 export function createShore(){
  const scene=new T.Scene(), focus=new T.Vector3(), origin=new T.Vector3();
- const uniforms=Object.fromEntries(['t','course','wet','shadow','burst'].map(k=>[k,{value:0}]));
+ const uniforms=Object.fromEntries(['t','course','crossTrack','heading','wet','shadow','burst'].map(k=>[k,{value:0}]));
  const sky=new T.Mesh(new T.SphereGeometry(550,48,28),surface(uniforms,`
   float h=max(0.,-view.y);
   vec2 uv=-view.xz/(h+.04);
@@ -66,7 +68,7 @@ export function createShore(){
  const pos=sandGeo.attributes.position;
  for(let i=0;i<pos.count;i++){
    const z=pos.getZ(i);
-   const curve=s(Math.abs(z),2,15)*(2.3*Math.sin(.39*z)+.8*Math.sin(z));
+   const curve=s(Math.abs(z),2,15)*s(Math.abs(z+8.8),3,7)*(2.3*Math.sin(.39*z)+.8*Math.sin(z));
    pos.setY(i,beachHeight(pos.getX(i)-curve));
  }
  scene.add(new T.Mesh(sandGeo,surface(uniforms,`
@@ -83,7 +85,7 @@ export function createShore(){
   float d=length(q);
   float a=n(v*vec2(1.6,4.)+t*.51)+.5*n(v*vec2(4.,13.)-t*.75);
   float b=n(v*.47-t*.22);
-  float shore=v.x-6.-smoothstep(2.,15.,abs(v.y))*(2.3*sin(.39*v.y)+.8*sin(v.y))+.28*sin(v.y*1.7+t*2.)+.35*(a-.6);
+  float shore=v.x-6.-smoothstep(2.,15.,abs(v.y))*smoothstep(3.,7.,abs(v.y+8.8))*(2.3*sin(.39*v.y)+.8*sin(v.y))+.28*sin(v.y*1.7+t*2.)+.35*(a-.6);
   float wave=sin(shore*3.5+t*2.8+b*2.);
   float fresnel=pow(1.-abs(view.y),3.);
   col=mix(vec3(.025,.45,.43),vec3(.012,.115,.22),smoothstep(0.,22.,shore));
@@ -118,6 +120,7 @@ export function createShore(){
    const x=far?rand()*145-65:rand()*12-5;
    const z=(i%2?1:-1)*(far?37+rand()*36:4+rand()*14);
    const size=far?1+rand()*7:.045+rand()**4*.65;
+   if(!far && Math.abs(z+8.8)<4.2) continue;
    const rock=new T.Mesh(stone,new T.MeshStandardMaterial({color:far?0x445a63:0x796954,flatShading:true}));
    rock.position.set(x,Math.max(0,beachHeight(x))-size*.27,z);
    rock.rotation.y=rand()*6;
@@ -131,38 +134,55 @@ export function createShore(){
  scene.add(spray);
  const seeds=Array.from({length:drops.count},()=>[rand(),rand()*6.283,rand()]);
  function update(t){
-   const swim=s(t,9.5,13.5), rise=s(t,18,24), launch=s(t,30,35);
-   const walk=Math.max(0,t-3.5);
-   const x=2.15*walk+1.3*Math.max(0,t-11)-3.45*Math.max(0,t-18);
-   const flight=Math.max(0,t-30);
-   const base=lerp(.95+beachHeight(x),-.06,swim);
-   const y=base-.66*s(t,17,18.4)+.66*s(t,18.4,20.5)-1.18*rise;
-   const wet=s(t,5,9)*(1-s(t,20,24));
-   const burst=s(t,18.8,21.7)*(1-s(t,23,25))+s(t,29,30)*(1-s(t,30,32));
-   const run=Math.min(flight,4);
+   // A constant-speed half circle connects the outbound and inbound lanes.
+   const cruise=3.45, radius=4*cruise/Math.PI;
+   const turn=T.MathUtils.clamp((t-15)/4,0,1)*Math.PI;
+   const outbound=Math.min(15,t);
+   const outward=2.15*Math.max(0,outbound-3.5)+1.3*Math.max(0,outbound-11);
+   const braking=T.MathUtils.clamp(t-27.5,0,1);
+   const inbound=Math.max(0,Math.min(t,28.5)-19)-.5*braking*braking;
+   const x=outward+radius*Math.sin(turn)-cruise*inbound;
+   const z=radius*(Math.cos(turn)-1);
+   const heading=turn-1.06*s(t,26,30)-(Math.PI-1.06)*s(t,38,42);
+   const swim=s(t,9.5,13.5), rise=s(t,29,36), launch=s(t,41,46);
+   const flight=Math.max(0,t-41), run=Math.min(flight,4);
+   // Float on open water, then let the rising beach take the weight.
+   const floor=beachHeight(x);
+   const beaching=s(t,23.6,26.8);
+   const base=lerp(.95+floor,-.06,swim*(1-beaching))
+      -.32*s(t,25.4,27.7)*(1-s(t,29,31));
+   const wet=s(t,5,9)*(1-s(t,24,26.4));
+   const burst=s(t,24,25)*(1-s(t,25,26));
    const course=x+run*run*1.35+Math.max(0,flight-4)*10.8;
    const bank=launch*Math.sin(flight*.83);
    const ascent=launch*8+Math.max(0,flight-4)*.63+bank*1.2;
-   const depart=s(t,41,46);
-   origin.set(course,y+ascent,bank*3.1);
-   focus.set(course-9*s(t,32,35)-30*depart,Math.max(.45,y+.48)+rise*2.25+
-     3.25*s(t,29,32)+ascent+launch*1.7-depart*5,bank*2);
-   for(const [k,v] of Object.entries({course,t,wet,burst,shadow:1-s(t,29,31)})) uniforms[k].value=v;
+   const depart=s(t,52,57);
+   const crossTrack=z+bank*3.1;
+   origin.set(course,base+ascent,crossTrack);
+   focus.set(course-9*s(t,43,46)-30*depart,Math.max(.45,base+.48)+rise*3.4+
+     3.25*s(t,40,43)+ascent+launch*1.7-depart*5,z+bank*2);
+   for(const [k,v] of Object.entries({course,crossTrack,heading,t,wet,burst,shadow:1-s(t,40,42)})) uniforms[k].value=v;
    for(let i=0;i<seeds.length;i++){
      const [offset,angle,force]=seeds[i], age=(offset+t*1.35)%1;
      const r=1.35+age*(1.2+force);
-     drops.setXYZ(i,x+Math.cos(angle)*r-(1-burst)*age*3,
-       age*(1-age)*(1+force*2+burst*13)-.08,Math.sin(angle)*r);
+     const trail=(1-burst)*age*3;
+     drops.setXYZ(i,x+Math.cos(angle)*r-trail*Math.cos(turn),
+       age*(1-age)*(1+force*2+burst*6)-.08,z+Math.sin(angle)*r+trail*Math.sin(turn));
    }
    drops.needsUpdate=true;
    points.setDrawRange(0,Math.floor(450*Math.max(wet*.24,burst)));
-   return {origin,focus,swim,flight,course,x,y,floor:beachHeight,speed:t<3.5?0:t<11?2.15:t<18?3.45:run*2.7};
+   // Integrate a linear slowdown so the paddle cycle stops without reversing.
+   const drift=T.MathUtils.clamp(t-24.8,0,3.7);
+   const strokeDelay=drift*drift/7.4+Math.max(0,t-28.5);
+   return {origin,focus,swim,flight,course,x,y:base,heading,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
+     speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):run*2.7};
  }
  function place(rig,state,t){
-   const {origin,swim,flight}=state;
+   const {origin,swim,flight,heading}=state;
    rig.position.copy(origin);
    rig.scale.set(hullLengthScale,1,1);
-   rig.rotation.set(.055*swim*Math.sin(t*4)* (1-s(t,18,19)),.09*Math.sin(t*Math.PI)*swim*(1-s(t,18,20)),0);
+   const stroke=swim*(1-s(t,24,28));
+   rig.rotation.set(.055*stroke*Math.sin(t*4),heading+.09*Math.sin(t*Math.PI)*stroke,0,'YXZ');
    rig.rotateY(-.12*s(flight,1,4)*Math.cos(flight*.83));
    rig.rotateZ(-.19*Math.sin(Math.PI*s(flight,0,4)));
    scene.add(rig);
