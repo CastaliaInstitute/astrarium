@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.js';
 import {hullLengthScale} from '../nautilus-engine.js';
 
 const {smoothstep:s,lerp}=T.MathUtils;
-export const beachHeight=x=>Math.max(-4,Math.min(1.1,(6-x)*.18));
+export const beachHeight=x=>Math.max(-4,Math.min(1.1,(6-x)*.18))-6*s(x,14,24);
 // Insert a longer walk and a swimming interval without stretching the strokes.
 export function shorePose(t){
   if(t<6) return t;
@@ -33,7 +33,7 @@ function surface(uniforms,code){
  #include <common>
  #include <logdepthbuf_pars_fragment>
  varying vec3 p;
- uniform float t,course,crossTrack,heading,wet,shadow,burst;
+ uniform float t,course,crossTrack,heading,wet,shadow,burst,dive;
  ${noise}
  void main(){
  #include <logdepthbuf_fragment>
@@ -43,6 +43,10 @@ function surface(uniforms,code){
  vec2 q=vec2(dot(rel,dir),dot(rel,vec2(-dir.y,dir.x)));
  vec3 col; float alpha=1.;
  ${code}
+ if(cameraPosition.y<0.){
+   float haze=1.-exp(-.0029*dot(cameraPosition-p,cameraPosition-p));
+   col=mix(col,vec3(.008,.17,.245),haze);
+ }
  gl_FragColor=vec4(col,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -51,7 +55,7 @@ function surface(uniforms,code){
 
 export function createShore(){
  const scene=new T.Scene(), focus=new T.Vector3(), origin=new T.Vector3();
- const uniforms=Object.fromEntries(['t','course','crossTrack','heading','wet','shadow','burst'].map(k=>[k,{value:0}]));
+ const uniforms=Object.fromEntries(['t','course','crossTrack','heading','wet','shadow','burst','dive'].map(k=>[k,{value:0}]));
  const sky=new T.Mesh(new T.SphereGeometry(550,48,28),surface(uniforms,`
   float h=max(0.,-view.y);
   vec2 uv=-view.xz/(h+.04);
@@ -78,6 +82,12 @@ export function createShore(){
   col*=.56+.44*smoothstep(.0,.38,p.y+.07*n(p.xz*1.6));
   col*=1.-shadow*.64*exp(-dot(q*vec2(.36,.68),q*vec2(.36,.68)));
   col=mix(col,vec3(.005,.085,.11),smoothstep(.0,1.,-p.y));
+  if(cameraPosition.y<0.){
+    vec2 uv=p.xz*.64;
+    float caustic=abs(sin(uv.x*2.+sin(uv.y*2.4+t)+t*.67)+sin(uv.y*1.8+sin(uv.x+t*.59)));
+    col=vec3(.095,.34,.32)*(.48+grain+.08*ripples)+vec3(.13,.35,.3)*exp(-11.*caustic);
+    col*=1.-.43*exp(-dot(q,q)*.095);
+  }
   col=mix(col,vec3(.98,.78,.62),smoothstep(26.,110.,distance(p,cameraPosition)));
  `)));
  const water=surface(uniforms,`
@@ -100,8 +110,12 @@ export function createShore(){
   foam+=1.-smoothstep(0.,.56,shore)+.46*smoothstep(.84,1.,wave)*exp(-shore*.27);
   col=mix(col,vec3(1.3,1.55,1.58),smoothstep(.57,1.33,foam*(a+.47)));
   float clear=wet*(1.-smoothstep(.64,1.35,length(q/vec2(5.5,3.2))));
-  alpha=1.-.52*clear*(1.-smoothstep(.68,1.3,foam*a));
+  alpha=1.-.55*max(clear,smoothstep(.01,.17,dive)*(1.-smoothstep(.75,1.5,length(q/vec2(5.,3.)))))*(1.-smoothstep(.68,1.3,foam*a));
   col=mix(col,vec3(1.26,.89,.67),smoothstep(48.,230.,distance(cameraPosition,p)));
+  if(cameraPosition.y<0.){
+    col=mix(vec3(.02,.34,.45),vec3(.8,1.85,1.9),smoothstep(.4,1.25,a+.36*b));
+    alpha=1.;
+  }
  `);
  water.transparent=true;
  const ocean=new T.Mesh(new T.PlaneGeometry(720,720),water);
@@ -113,6 +127,7 @@ export function createShore(){
  scene.fog=new T.FogExp2(0xf6bb86,.009);
  // Low headlands and beach stones give the moving camera parallax.
  const stone=new T.IcosahedronGeometry(1,1);
+ const headlands=new T.Group();scene.add(headlands);
  let seed=726;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  for(let i=0;i<140;i++){
@@ -125,8 +140,44 @@ export function createShore(){
    rock.position.set(x,Math.max(0,beachHeight(x))-size*.27,z);
    rock.rotation.y=rand()*6;
    rock.scale.set(size*1.7,size*.82,size);
-   scene.add(rock);
+   headlands.add(rock);
  }
+ // Submerged stone terraces, fish and drifting bubbles mark the depth of the turn.
+ const reef=new T.Group();
+ scene.add(reef);
+ const basalt=new T.MeshStandardMaterial({color:0x477571,roughness:.92});
+ const block=new T.BoxGeometry();
+ for(let j=0;j<40;j++){
+   const x=20+rand()*26,z=j%2 ? 5+rand()*10 : -28-rand()*9;
+   const tiers=2+Math.floor(rand()*5);
+   for(let k=0;k<tiers;k++){
+     const slab=new T.Mesh(block,basalt);
+     slab.position.set(x,beachHeight(x)+.35+k*.73,z);
+     slab.scale.set(3.2-k*.35,.72,2.7-k*.26);
+     slab.rotation.y=.1*Math.sin(j);
+     reef.add(slab);
+   }
+ }
+ const school=[];
+ const fishBody=new T.SphereGeometry(1,12,8);
+ const fin=new T.ConeGeometry(.16,.25,3);
+ const amber=new T.MeshStandardMaterial({color:0xffb632,emissive:0x442207});
+ for(let j=0;j<22;j++){
+   const fish=new T.Group();
+   const body=new T.Mesh(fishBody,amber);
+   body.scale.set(.27,.12,.067);
+   const tail=new T.Mesh(fin,amber);
+   tail.position.x=-.3;tail.rotation.z=-Math.PI/2;
+   fish.add(body,tail);
+   reef.add(fish);
+   school.push({fish,tail,x:19+rand()*10,y:-7.9+rand()*3,z:1+rand()*3});
+ }
+ const bubbles=new T.InstancedMesh(fishBody,new T.MeshBasicMaterial({
+   color:0xb2ffff,transparent:true,opacity:.48,depthWrite:false}),90);
+ bubbles.frustumCulled=false;
+ const bubblePose=new T.Object3D();
+ scene.add(bubbles);
+ const airFog=scene.fog, blueFog=new T.FogExp2(0x126a80,.034);
  const points=new T.BufferGeometry(), drops=new T.BufferAttribute(new Float32Array(450*3),3);
  points.setAttribute('position',drops);
  const spray=new T.Points(points,new T.PointsMaterial({color:0xe1ffff,size:.065,transparent:true,opacity:.78,depthWrite:false}));
@@ -143,15 +194,18 @@ export function createShore(){
    const inbound=Math.max(0,Math.min(t,28.5)-19)-.5*braking*braking;
    const x=outward+radius*Math.sin(turn)-cruise*inbound;
    const z=radius*(Math.cos(turn)-1);
-   const heading=turn-1.06*s(t,26,30)-(Math.PI-1.06)*s(t,38,42);
+   const heading=turn-1.06*s(t,26,30)-(Math.PI-1.06)*s(t,41,44.5);
+   const diveAt=time=>s(time,13,16.4)*(1-s(time,19.2,22.8));
+   const dive=diveAt(t);
+   const pitch=Math.atan2(-5.6*(diveAt(t+.02)-diveAt(t-.02))/.04,cruise)*.74;
    const swim=s(t,9.5,13.5), rise=s(t,29,36), launch=s(t,41,46);
    const flight=Math.max(0,t-41), run=Math.min(flight,4);
    // Float on open water, then let the rising beach take the weight.
    const floor=beachHeight(x);
    const beaching=s(t,23.6,26.8);
-   const base=lerp(.95+floor,-.06,swim*(1-beaching))
-      -.32*s(t,25.4,27.7)*(1-s(t,29,31));
-   const wet=s(t,5,9)*(1-s(t,24,26.4));
+   const base=lerp(.95+floor,-.06,swim*(1-beaching))-5.6*dive
+      -.15*s(t,25.4,26.4)*(1-s(t,26.4,28.5));
+   const wet=s(t,5,9)*(1-s(t,24,26.4))*(1-s(dive,.03,.35));
    const burst=s(t,24,25)*(1-s(t,25,26));
    const course=x+run*run*1.35+Math.max(0,flight-4)*10.8;
    const bank=launch*Math.sin(flight*.83);
@@ -161,7 +215,30 @@ export function createShore(){
    origin.set(course,base+ascent,crossTrack);
    focus.set(course-9*s(t,43,46)-30*depart,Math.max(.45,base+.48)+rise*3.4+
      3.25*s(t,40,43)+ascent+launch*1.7-depart*5,z+bank*2);
-   for(const [k,v] of Object.entries({course,crossTrack,heading,t,wet,burst,shadow:1-s(t,40,42)})) uniforms[k].value=v;
+   focus.y-=5.6*dive;
+   const submerged=s(dive,.38,.79);
+   reef.visible=dive>0;
+   headlands.visible=dive<.29;
+   scene.fog=dive>.29?blueFog:airFog;
+   key.color.set(0xffdfb0).lerp(new T.Color(0xb5faff),submerged);
+   bubbles.visible=dive>.08;
+   if(reef.visible){
+     for(const [j,f] of school.entries()){
+       f.fish.position.set(f.x+1.46*(t-14),f.y+.3*Math.sin(j+t*2),f.z+.4*Math.cos(j+t));
+       f.tail.rotation.y=.49*Math.sin(t*12+j);
+     }
+     for(let i=0;i<90;i++){
+       const age=(t*.64+i*.618)%1;
+       const aft=1.5+age*4;
+       bubblePose.position.set(x-aft*Math.cos(turn)+.27*Math.sin(i*25+t*2),
+         base+age*4.7,z+aft*Math.sin(turn)+.42*Math.cos(i*31)+((i%2)*2-1)*1.18);
+       bubblePose.scale.setScalar(bubblePose.position.y<0 ? (.022+.046*(i%7)/7)*dive : 0);
+       bubblePose.updateMatrix();
+       bubbles.setMatrixAt(i,bubblePose.matrix);
+     }
+     bubbles.instanceMatrix.needsUpdate=true;
+   }
+   for(const [k,v] of Object.entries({course,crossTrack,heading,t,wet,burst,dive,shadow:1-s(t,40,42)})) uniforms[k].value=v;
    for(let i=0;i<seeds.length;i++){
      const [offset,angle,force]=seeds[i], age=(offset+t*1.35)%1;
      const r=1.35+age*(1.2+force);
@@ -174,7 +251,7 @@ export function createShore(){
    // Integrate a linear slowdown so the paddle cycle stops without reversing.
    const drift=T.MathUtils.clamp(t-24.8,0,3.7);
    const strokeDelay=drift*drift/7.4+Math.max(0,t-28.5);
-   return {origin,focus,swim,flight,course,x,y:base,heading,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
+   return {origin,focus,swim,flight,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
      speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):run*2.7};
  }
  function place(rig,state,t){
@@ -184,7 +261,7 @@ export function createShore(){
    const stroke=swim*(1-s(t,24,28));
    rig.rotation.set(.055*stroke*Math.sin(t*4),heading+.09*Math.sin(t*Math.PI)*stroke,0,'YXZ');
    rig.rotateY(-.12*s(flight,1,4)*Math.cos(flight*.83));
-   rig.rotateZ(-.19*Math.sin(Math.PI*s(flight,0,4)));
+   rig.rotateZ(state.pitch-.19*Math.sin(Math.PI*s(flight,0,4)));
    scene.add(rig);
  }
  return {scene,focus,update,place};

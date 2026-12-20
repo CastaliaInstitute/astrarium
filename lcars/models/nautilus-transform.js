@@ -209,7 +209,7 @@ export function createTransformation({transformationParts: parts}) {
     const panel = shell(body,paint,0,-.77,side*.55,.49,.52,.105);
     return {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel};
   });
-  function pose(time, initialReach=0, motionTime=time,land=0) {
+  function pose(time, initialReach=0, motionTime=time,land=0,path=null) {
     const ax = axolotlBlend(time);
     const phase = motionTime*Math.PI;
     const t = Math.max(0,time-7);
@@ -220,7 +220,8 @@ export function createTransformation({transformationParts: parts}) {
     const pack=ease(5.1,8.6), fire=ease(9,9.65), fly=ease(9.4,11.7);
     const fan=ease(5.4,8.25), span=ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
-    const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+fly*(1.42+.075*Math.sin(t*3));
+    const takeoff=fly*(1.42+.075*Math.sin(t*3));
+    const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+takeoff;
     const splay=1.44*(1-open);
     const flex=bend*open;
     // Both links pivot in the same plane as the hips move beneath the hull.
@@ -246,7 +247,7 @@ export function createTransformation({transformationParts: parts}) {
       hip.visible=deploy>0;
       hip.scale.setScalar(.001+.999*deploy);
       // Fold the rear limbs down from their wide stance, keeping the soles level.
-      const angle=splay;
+      const angle=splay-.39*land*ax;
 
       hip.position.set(-.98*(1-open),0,side*(.96-.60*open));
       hip.rotation.set(-side*angle,-side*sweep,flex,'YXZ');
@@ -257,7 +258,14 @@ export function createTransformation({transformationParts: parts}) {
       // Derive the socket height from the posed boot, blending to free kicks in water.
       const sole=boot.position.clone().applyQuaternion(knee.quaternion)
         .add(knee.position).applyQuaternion(hip.quaternion);
-      hip.position.y=T.MathUtils.lerp(-.95+.21*boot.scale.y+lift-sole.y,y-.13,ax)*deploy;
+      hip.position.y=T.MathUtils.lerp(-.95+.21*boot.scale.y+takeoff-sole.y,y-.13,ax*(1-land))*deploy;
+      if(path && land && !fly){
+        const pad=new T.Vector3(.09*boot.scale.x,0,0).applyQuaternion(boot.quaternion);
+        const dx=hullLengthScale*growth*(hip.position.x+sole.x+pad.x);
+        const dz=growth*(hip.position.z+sole.z+pad.z);
+        const footX=path.x+dx*Math.cos(path.heading)+dz*Math.sin(path.heading);
+        hip.position.y+=land*(path.floor(footX)-path.floor(path.x))/growth;
+      }
       panel.rotation.x=side*(.84-.65*stand);
       panel.position.z=side*(.51+.19*(1-stand));
       const spread=Math.sin(pack*Math.PI);
@@ -300,6 +308,7 @@ export function createTransformation({transformationParts: parts}) {
     serpent?.(spine,seconds);
     head.rotation.y*=1-ease(.15,1.65);
     root.visible=align<1;
+    if(seconds<=0) return;
     // Fold into the torso before it pivots behind the cockpit as a collar.
     // The cockpit itself never inherits any of these joint transforms.
     for(const {side,front:[arm,elbow],rear:[hip,knee]} of limbs){
@@ -490,7 +499,7 @@ export function createSequence(vehicle) {
     dog.root.visible=time<10;
     swimmer.root.visible=time>=10;
     if(time>=10){
-      swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land);
+      swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land,path);
       swimmer.flight(path?.flight ?? 0);
       return;
     }

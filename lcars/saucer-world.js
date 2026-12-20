@@ -1,5 +1,5 @@
-import {createShore,shorePose} from './models/nautilus-shore.js?v=20';
-import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=20';
+import {createShore,shorePose} from './models/nautilus-shore.js?v=21';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=21';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -46,7 +46,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=transform20';
+import { createReality } from './saucer-reality.js?v=transform21';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';
@@ -595,7 +595,7 @@ async function start() {
   $('axContinue').onclick = () => {
     if (axMode) {
       elapsed = 13.5;
-      motionTime += 6;
+      motionTime = elapsed;
     }
     axMode = dogMode = false;
     rig = sequenceRig ??= createSequence(nautilus);
@@ -3528,8 +3528,8 @@ async function start() {
       const dogBlend = fullSequence ? 1-smooth(pathTime,6,10) : Number(dogMode);
       const poseTime = fullSequence ? pathTime-6 : elapsed;
       reality.update({
-        shoreTime:fullSequence ? elapsed : null,
-        phase: fullSequence ? $('transformStage').textContent.split(' · ')[1] : swimming ? 'Swimming' : undefined, depth: swimming ? 0 : undefined,
+        shoreTime:fullSequence ? elapsed : null, shoreDive:shoreState?.dive,
+        phase: fullSequence ? $('transformStage').textContent.split(' · ')[1] : swimming ? 'Swimming' : undefined, depth: shoreState?.dive ? 5.6*shoreState.dive : swimming ? 0 : undefined,
         xolotl:dogBlend, axolotl:swimming ? 1 : fullSequence && pathTime<10 ? 1-dogBlend :
           transforming && !dogMode ? axolotlBlend(poseTime) : 0,
         axTime:swimming ? 5 : dogBlend===1 ? elapsed : poseTime,
@@ -4701,7 +4701,7 @@ async function start() {
     const underway=String(running||driving||isFlying||bodyActive||orbitAscent)
     if($('world').dataset.underway!==underway)$('world').dataset.underway=underway
     $('sceneDock').hidden=$('atlasDock').hidden;
-    const state=nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
+    const state=shoreState ? (shoreState.dive>.1 ? 'Diving' : $('transformStage').textContent.split(' · ')[1]) : nublarView?'Island overview':atlasTarget?'Orbit':domain==='space'?(running?'Warp':'Coasting'):driving?'Driving':isFlying?'Flying':medium==='surface'?'Afloat':'Parked'
     const tourSite = insideCastillo && (insideCastillo.destination || inspectedLandmark);
     atlas.update(insideCastillo ? "Tour" : state,!!atlasTarget&&realitySelected&&!$('sceneDock').hidden, tourSite);
     }
