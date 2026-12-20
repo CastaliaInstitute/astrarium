@@ -1,4 +1,4 @@
-import {pigmentWeight} from './painted-projection.js?v=11';
+import {pigmentWeight} from './painted-projection.js?v=continuity1';
 import * as THREE from './vendor/three.module.js';
 
 const {lerp,clamp,smoothstep}=THREE.MathUtils;
@@ -558,7 +558,7 @@ export function createVillage(art,id,study,panorama) {
       shader.uniforms.horizonHeight={value:horizonHeight};
       shader.uniforms.skySlope={value:swirl ? .96 : .82};
       shader.uniforms.artSource={value:source};
-      shader.uniforms.printRange={value:baseDepth*2.4};
+      shader.uniforms.printRange={value:baseDepth*.72};
       shader.uniforms.opening={value:opening};shader.uniforms.paintEye={value:origin};
       shader.uniforms.lens={value:new THREE.Vector4(focal/w,focal/h,horizon/h,eye)};
       shader.vertexShader='varying vec3 originalRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -594,6 +594,9 @@ export function createVillage(art,id,study,panorama) {
           float alt=asin(clamp(d.y,-1.,1.));
           float u=.06+.94*lon;
           float v=clamp(horizonHeight+alt*skySlope,.002,.998);
+          // The Delft panorama includes a second strip of buildings and
+          // water at its base. Sample the clouds above that strip.
+          ${id===3?'v=.235+.765*v;':''}
           vec2 p=vec2(u,v);
           if(movingSky){
             float sky=smoothstep(horizonHeight+.03,horizonHeight+.15,v)*(1.-smoothstep(.68,.86,v));
@@ -650,25 +653,9 @@ export function createVillage(art,id,study,panorama) {
           vec3 sky=skyPaint(ray);
           gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,isSky?1.:distanceFade);
         }
-        vec3 registration=originalRay;
-        ${id===0||id===2||id===11?`
-        // Keep the skyline ink continuous across the seams between
-        // individual gables, their rear walls and the far landscape.
-        if(ray.z<-.001){
-          float facade=${baseDepth.toFixed(5)};
-          float surfaceDepth=-originalRay.z;
-          float farDepth=min(surfaceDepth,facade*1.18);
-          float registeredDepth=mix(surfaceDepth,farDepth,smoothstep(.6,1.2,surfaceDepth/facade));
-          registration=cameraPosition+ray*((-registeredDepth-cameraPosition.z)/ray.z);
-        }`:''}
-        ${id===3?`
-        // A distant floor fragment and the sky above it must sample the
-        // same ray. Keep the waterfront at its traced depth across gaps.
-        float farBank=smoothstep(11.,14.,-originalRay.z);
-        if(ray.z<-.001){
-          vec3 bankPoint=cameraPosition+ray*((-12.5-cameraPosition.z)/ray.z);
-          registration=mix(originalRay,bankPoint,farBank);
-        }`:''}
+        // Keep the original pigment fixed on walls and roofs. The sky
+        // follows the viewing direction at infinity.
+        vec3 registration=isSky?paintEye+ray:originalRay;
         vec4 initial=opening*vec4(registration,1.);
         vec2 uv=.5+.5*initial.xy/max(.001,initial.w);
         float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
@@ -678,36 +665,23 @@ export function createVillage(art,id,study,panorama) {
         }
         vec3 original=texture2D(artSource,uv).rgb;
         float blend=pigmentWeight(registration,paintEye,initial,uv);
-        blend=max(blend,step(.0,initial.w)*smoothstep(.0,.065,edge)*
-          (1.-smoothstep(.18,.53,length(cameraPosition-paintEye)/printRange)));
-        ${id===3?`
-        // Match the complete source at the lens, including its outer pixels.
-        float travel=length(cameraPosition-paintEye);
-        float valid=step(0.,initial.w)*step(0.,edge);
-        // Keep distant roofs and the sky opaque at the same depth.
-        // Otherwise procedural trees show through the clouds on approach.
-        float front=smoothstep(.03,.26,-normalize(ray).z);
-        float coverage=valid*smoothstep(0.,.025,edge)*front;
-        float facing=dot(normalize(ray),normalize(registration-paintEye));
-        blend=coverage*smoothstep(.38,.87,facing)*(1.-smoothstep(8.,12.,travel));
-        blend=mix(valid,blend,smoothstep(.01,1.8,travel));
-        if(isSky||distanceFade>0.){
-          vec2 clouds=vec2(.5+.45*sin(atan(ray.x,-ray.z)),.54+.43*max(0.,normalize(ray).y));
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(artSource,clouds).rgb,isSky?1.:distanceFade);
-        }`:''}
-        float flightDistance=length(cameraPosition-paintEye)/(printRange/2.4);
-        blend*=1.-smoothstep(.02,.23,flightDistance);
-        blend*=smoothstep(.0,.008+.17*smoothstep(.0,.13,flightDistance),edge);
+        if(isSky){
+          float high=smoothstep(1.-lens.z+.02,1.-lens.z+.19,uv.y);
+          if(movingSky)high*=smoothstep(.34,.46,uv.x);
+          blend*=mix(1.,high,smoothstep(.0,.24,length(cameraPosition-paintEye)/printRange));
+        }
+        float baseline=length(cameraPosition-paintEye)/printRange;
+        blend*=smoothstep(0.,.002+.22*smoothstep(.0,.23,baseline),edge);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
       `).replace('#include <fog_fragment>',`
         vec3 unfogged=gl_FragColor.rgb;
         #include <fog_fragment>
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,unfogged,${id===3?"max(distanceFade,blend)":"distanceFade"});
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,unfogged,max(distanceFade,blend));
       `);
     };
   }
-  const nearBank=id===5||id===10;
+
   const elevated=id===0||id===2;
   const start=V(0,eye,0);
   const ratio=art.width/art.height;
@@ -774,7 +748,7 @@ export function createVillage(art,id,study,panorama) {
     const fit=Math.max(1,ratio/camera.aspect);
     camera.position.lerp(start,1-u);
     camera.quaternion.slerp(level,1-u);
-    const reveal=smoothstep(t,.27,.52);
+    const reveal=smoothstep(t,.19,.58);
     const endHalf=.56;
     const half=lerp(fit*h/(2*focal),Math.max(.43,endHalf),u);
     camera.fov=2*Math.atan(half)*180/Math.PI;

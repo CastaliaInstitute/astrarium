@@ -1,4 +1,4 @@
-import {registerPaint} from './painted-projection.js?v=volume1'
+import {registerPaint} from './painted-projection.js?v=continuity1'
 // Linear shallow-water continuity and momentum on a staggered 2D grid.
 // One metre cells. The boundaries drive opposing swells toward the break.
 export function swell(){

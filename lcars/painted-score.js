@@ -1,39 +1,37 @@
-// Holst, The Planets, Op. 32. Each cue uses the viewer's orchestral
-// MIDI performance (see planets/README.md). Keys are image IDs, not order.
-// Movement, first bar (one-based), seconds from planets/suite.json.
+// Art MIDI selections. Each cue begins at the indicated score bar.
 export const cues = {
-  0: ['mercury', 1, 0.0],
-  1: ['venus', 37, 144.2044],
-  2: ['saturn', 64, 219.7578],
-  3: ['jupiter', 166, 186.5338],
-  4: ['saturn', 22, 78.75],
-  5: ['venus', 58, 206.2674],
-  6: ['jupiter', 149, 166.3699],
-  7: ['jupiter', 191, 211.1239],
-  8: ['jupiter', 211, 248.4245],
-  9: ['mars', 151, 368.8523],
-  10: ['venus', 1, 0.0],
-  11: ['neptune', 40, 190.2586],
-  12: ['venus', 81, 281.0784],
-  15: ['mars', 110, 268.0326],
-  16: ['jupiter', 229, 284.4245],
-  17: ['saturn', 1, 0.0],
-  18: ['venus', 17, 66.0482],
-  19: ['mars', 26, 61.4754],
-  20: ['mercury', 196, 161.5017],
-  21: ['neptune', 1, 0.0],
-  22: ['mercury', 148, 120.7592],
-  23: ['mercury', 84, 65.9022],
-  24: ['uranus', 112, 155.0596],
-  25: ['venus', 98, 354.272],
-  26: ['jupiter', 248, 308.6965],
-  27: ['venus', 109, 393.2972],
-  28: ['mars', 91, 221.3114],
-  29: ['saturn', 93, 310.568],
-  30: ['jupiter', 260, 321.1103],
-  31: ['jupiter', 333, 395.8006],
-  32: ['venus', 123, 445.2013],
-  33: ['neptune', 65, 319.3953],
+  0: ["J. S. Bach · Keyboard Concerto, BWV 1052", 1, 0.0],
+  1: ["J. S. Bach · Cello Suite No. 1 · Prelude", 1, 0.0],
+  2: ["Rimsky-Korsakov · Capriccio espagnol", 1, 0.0],
+  3: ["Mozart · Clarinet Concerto", 360, 718.0],
+  4: ["Beethoven · Eroica · Funeral March", 1, 0.0],
+  5: ["Handel · Organ Concerto, Op. 4 No. 6 · Larghetto", 1, 0.0],
+  6: ["Mozart · Symphony No. 40", 1, 0.0],
+  7: ["Dvořák · New World Symphony · Largo", 7, 36.0],
+  8: ["Rossini · William Tell Overture", 176, 298.889],
+  9: ["Wagner · Das Rheingold · Prelude", 91, 187.2501],
+  10: ["Debussy · The Girl with the Flaxen Hair", 1, 0.0],
+  11: ["Debussy · Clair de lune", 2, 2.25],
+  12: ["Tchaikovsky · Violin Concerto · Canzonetta", 13, 29.3462],
+  15: ["Mendelssohn · The Hebrides", 1, 0.0],
+  16: ["Beethoven · Symphony No. 7 · Poco sostenuto", 1, 0.0],
+  17: ["Wagner · Forest Murmurs", 12, 22.0],
+  18: ["Tchaikovsky · Swan Lake · Scène", 1, 0.0],
+  19: ["Vivaldi · Winter", 1, 0.0],
+  20: ["Rossini · The Barber of Seville", 26, 103.125],
+  21: ["Fauré · Pavane", 5, 9.6],
+  22: ["Mozart · The Marriage of Figaro", 1, 0.0],
+  23: ["Beethoven · Symphony No. 1", 13, 75.5245],
+  24: ["Dvořák · Slavonic Dance, Op. 72 No. 1", 1, 0.0],
+  25: ["Handel · Organ Concerto, Op. 4 No. 6 · Andante allegro", 1, 0.0],
+  26: ["Mozart · Jupiter Symphony", 1, 0.0],
+  27: ["Grieg · Piano Concerto · Adagio", 1, 0.0],
+  28: ["Beethoven · Coriolan Overture", 1, 0.0],
+  29: ["Wagner · Parsifal · Prelude", 5, 45.3],
+  30: ["Mozart · Masonic Funeral Music", 1, 0.0],
+  31: ["Johann Strauss II · Artists’ Life", 17, 45.7143],
+  32: ["Tchaikovsky · Waltz of the Snowflakes", 9, 8.0833],
+  33: ["Tchaikovsky · Pathétique · Finale", 1, 0.0],
 };
 
 // Each sampled cue starts at its selected score bar. A blocked deep link can be
@@ -85,11 +83,11 @@ export function installArtScore(bar) {
       cue=cues[id];
       if(!cue)return;
       const [name,barNumber]=cue;
-      button.title='Holst · '+name[0].toUpperCase()+name.slice(1)+' · bar '+barNumber;
+      button.title=name+' · bar '+barNumber;
       // Android asset interception and simple servers return the whole
       // cue. A blob URL permits accurate seeks without HTTP ranges.
       const controller=request=new AbortController();
-      fetch('./art-flight/audio/'+id+'.m4a',{signal:controller.signal})
+      fetch('./art-flight/audio/'+id+'.m4a?v=gallery32',{signal:controller.signal})
         .then(response=>{
           if(!response.ok)throw Error('Missing art cue');
           return response.blob();

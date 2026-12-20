@@ -6,14 +6,19 @@ export const pigmentWeight=`
   uniform float printRange;
   float pigmentWeight(vec3 point,vec3 origin,vec4 clip,vec2 coord){
     vec3 fromEye=point-cameraPosition,fromPrint=point-origin;
-    float facing=dot(normalize(fromEye),normalize(fromPrint));
-    float scale=length(fromEye)/max(.001,length(fromPrint));
+    // The angle and fractional change in viewing distance are local to
+    // each fragment. Receding hills keep their pigment longer than railings.
+    float d=max(.001,length(fromPrint));
+    float scale=length(fromEye)/d;
+    float cosine=dot(fromEye,fromPrint)/max(.000001,d*length(fromEye));
+    float baseline=length(cameraPosition-origin);
+    float drift=baseline/min(d,printRange*2.8);
+    float alignment=smoothstep(.72,.9999,cosine);
     vec2 edge=min(coord,1.-coord);
-    float travel=length(cameraPosition-origin)/printRange;
-    float parallax=1.-smoothstep(.0,1.,travel);
-    return parallax*step(0.,clip.w)*smoothstep(.0,.018+.085*travel,min(edge.x,edge.y))
-      *smoothstep(.64,.999,facing)*smoothstep(.22,.89,scale)
-      *(1.-smoothstep(1.2,2.6,scale));
+    float border=smoothstep(0.,.001+.16*smoothstep(0.,.42,drift),min(edge.x,edge.y));
+    return step(.001,clip.w)*border*alignment
+      *smoothstep(.19,.97,scale)*(1.-smoothstep(1.,1.98,scale))
+      /(1.+3.2*drift*drift);
   }
 `
 
