@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js'
-import {registerPaint} from './painted-projection.js?v=volume1'
+import {registerPaint} from './painted-projection.js?v=continuity1'
 
 // Stage coordinates: the opening eye is at z=12, the channel follows -Z.
 // The original print supplies the opening colour, never the collision surface.
@@ -214,7 +214,7 @@ export function createImmersivePrint(art,id){
   }
   const skyMesh=new T.Mesh(new T.SphereGeometry(75,36,20),new T.MeshBasicMaterial({side:T.BackSide,color:sky,fog:false}))
   root.add(skyMesh)
-  const {opening,origin}=registerPaint(root,ink,5.3)
+  const {opening,origin}=registerPaint(root,ink,6.2)
   // Reuse the work's paper grain and local marks on the exposed sides of
   // buildings, hills and trees. The sampling coordinates stay in world space.
   for(const mat of new Set(root.children.map(o=>o.material))){
@@ -231,6 +231,7 @@ export function createImmersivePrint(art,id){
         vec3 wash=texture2D(printMap,paperUV,3.).rgb;
         vec3 paint=gl_FragColor.rgb;
         ${isSky?`
+          weight*=mix(1.,smoothstep(.61,.85,coord.y),smoothstep(.0,5.,length(cameraPosition-paintEye)));
           vec2 cloud=vec2(.48+.27*ray.x,.75+.07*clamp(ray.y*1.7,0.,1.));
           paint=mix(paint,texture2D(printMap,cloud).rgb,${forest?'.18':'.74'});
         `:`
@@ -238,8 +239,10 @@ export function createImmersivePrint(art,id){
           paint=mix(paint,paint*vec3(.35+.95*dot(wash,vec3(.333))),.28);
           paint=mix(paint,vec3(.07,.063,.055),.105);
         `}
+
+
         float margin=min(min(coord.x,coord.y),min(1.-coord.x,1.-coord.y));
-        weight*=smoothstep(.0,.012+.12*smoothstep(.2,4.,length(cameraPosition-paintEye)),margin);
+        weight*=smoothstep(.0,.002+.19*smoothstep(.0,2.7,length(cameraPosition-paintEye)),margin);
         gl_FragColor.rgb=mix(paint,texture2D(printMap,coord).rgb,weight);
       `)
     }
@@ -285,7 +288,7 @@ export function createImmersivePrint(art,id){
   }
   function beforeRender(camera,t,renderer,manual){
     if(manual)return
-    const u=smoothstep(t,0,.31),fit=Math.max(1,ratio/camera.aspect)
+    const u=smoothstep(t,.06,.48),fit=Math.max(1,ratio/camera.aspect)
     camera.fov=lerp(2*Math.atan(.48*fit)*180/Math.PI,61,u)
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
     if(u<1){

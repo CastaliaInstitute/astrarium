@@ -1,4 +1,4 @@
-import {pigmentWeight} from './painted-projection.js?v=11';
+import {pigmentWeight} from './painted-projection.js?v=continuity1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
@@ -37,18 +37,17 @@ const hasStudy=id=>Object.hasOwn(west,id)||id===1||id===6||id===12;
 export const hasMountain=id=>Object.hasOwn(ranges,id);
 
 export async function loadMountain(id,loadImage){
-  const [response,sky,relief]=await Promise.all([
+  const [response,sky]=await Promise.all([
     fetch('./landscapes/terrain/'+({7:'oxbow',26:25,30:29,33:31}[id]??id)+'.i16'),
     id===6||id===1?loadImage('./landscapes/horizons/'+id+'.webp').catch(()=>null):null,
-    hasStudy(id)?loadImage('./landscapes/depth/'+id+'.png'):null
   ]);
   if(!response.ok)throw Error('Elevation unavailable');
   const samples=new Int16Array(await response.arrayBuffer());
   if(samples.length!==ranges[id][0]**2)throw Error('Incomplete elevation grid');
-  return {samples,sky,relief};
+  return {samples,sky};
 }
 
-export function createMountain(art,id,{samples,sky,relief}) {
+export function createMountain(art,id,{samples,sky}) {
   const [n,datum,range,height,offset,skyCrop,...patches]=ranges[id];
   const peak=[6,8,16,18,27,29,30,32].includes(id);
   const ratio=art.width/art.height;
@@ -178,19 +177,17 @@ export function createMountain(art,id,{samples,sky,relief}) {
   const focus=new THREE.Vector3(0,measured?height*.90:peak?height*.58:height*.23,measured?-3:0);
   const original=new THREE.PerspectiveCamera(48,ratio,.025,160);
   original.position.copy(start);
-  original.lookAt(focus);
+  // Match Fuji’s off-centre summit before the chase camera takes over.
+  original.lookAt(id===6?new THREE.Vector3(-4.95,1.85,-3):focus);
   original.updateMatrixWorld();
   original.projectionMatrix.elements[8]=measured?0:-offset;
   const projection=new THREE.Matrix4().multiplyMatrices(original.projectionMatrix,original.matrixWorldInverse);
   const paintEye=start.clone();
   const waterClock={value:0},waterStart=performance.now();
   const reducedWater=matchMedia('(prefers-reduced-motion: reduce)');
-  const depthMap=relief?new THREE.Texture(relief):null;
-  if(depthMap)depthMap.needsUpdate=true;
   const uniforms={
-    reliefMap:{value:depthMap},
     source:{value:source},horizon:{value:horizon},opening:{value:projection},
-    printRange:{value:Object.hasOwn(west,id)?5.2:id===6?1.2:id===7?1.6:9.8},paintEye:{value:paintEye},maxHeight:{value:height},skyCrop:{value:sky?1:skyCrop},
+    printRange:{value:Object.hasOwn(west,id)?5.2:id===6?4.6:id===7?1.6:9.8},paintEye:{value:paintEye},maxHeight:{value:height},skyCrop:{value:sky?1:skyCrop},
     samples:{value:patches.map(rect=>new THREE.Vector4(...rect))},waterClock
   };
   if(woodland){
@@ -239,7 +236,7 @@ export function createMountain(art,id,{samples,sky,relief}) {
   const fragmentShader=`
     #include <common>
     #include <logdepthbuf_pars_fragment>
-    uniform sampler2D source,horizon,reliefMap;
+    uniform sampler2D source,horizon;
     uniform mat4 opening;
     uniform float maxHeight,skyCrop,waterClock;
     uniform vec3 paintEye;
@@ -413,26 +410,11 @@ export function createMountain(art,id,{samples,sky,relief}) {
         float haze=smoothstep(5.,23.,distance(world,cameraPosition))*.39;
         color=mix(terrainColor(),sky,max(haze,smoothstep(12.6,15.9,border)));
       #endif
+      // Use the actual terrain intersection. A second depth field would
+      // move the brushwork independently of the surveyed relief.
       vec3 samplePoint=world;
-      #ifdef STUDY
-        // Reproject each sightline through the painted depth field. These
-        // depths describe the composition, separate from DEM clearance.
-        // Keep angular motion continuous where terrain meets the sky.
-        vec3 ray=world-cameraPosition;
-        float depth=max(.001,-ray.z);
-        vec3 direction=ray/depth;
-        float zTravel=paintEye.z-cameraPosition.z;
-        float z=23.;
-        for(int pass=0;pass<3;pass++){
-          samplePoint=cameraPosition+direction*(z-zTravel);
-          vec4 hit=opening*vec4(samplePoint,1.);
-          vec2 ref=.5+.5*hit.xy/max(.001,hit.w);
-          // The depth maps contain a narrow scan border. Avoid sampling
-          // this border as a near wall at the edges of the painting.
-          float nearField=textureLod(reliefMap,clamp(ref,.028,.972),1.).r;
-          float local=clamp(depth+zTravel-16.,-4.,4.);
-          z=1./mix(1./32.,1./13.,nearField)+.18*local*nearField;
-        }
+      #ifdef SKY
+        samplePoint=paintEye+(world-cameraPosition);
       #endif
       vec4 initial=opening*vec4(samplePoint,1.);
       vec2 uv=initial.xy/max(.001,initial.w)*.5+.5;
@@ -453,17 +435,19 @@ export function createMountain(art,id,{samples,sky,relief}) {
       #endif
       float ink=pigmentWeight(samplePoint,paintEye,initial,uv);
       #ifdef STUDY
-        // Keep distant sky and slopes on the same source projection.
-        // Let off-axis views reveal the underlying shaded relief.
-        float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
-        float facing=dot(normalize(samplePoint-cameraPosition),normalize(samplePoint-paintEye));
-        ink=max(ink,step(.001,initial.w)*smoothstep(.0,.015+.19*smoothstep(.05,2.,distance(cameraPosition,paintEye)),edge)
-          *smoothstep(.58,.95,facing)*(1.-smoothstep(1.5,6.8,distance(cameraPosition,paintEye))));
-      #endif
-      #ifdef STUDY
-        // Release the print before its edges enter the camera frustum.
-        ink*=1.-smoothstep(.07,2.14,distance(cameraPosition,paintEye));
-        ink*=smoothstep(0.,.008+.22*smoothstep(.0,1.1,distance(cameraPosition,paintEye)),edge);
+        float base=length(cameraPosition-paintEye);
+        float margin=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
+        float openingCoverage=smoothstep(.0,.002+.23*smoothstep(.0,1.65,base),margin);
+        ink*=openingCoverage;
+        #ifdef SKY
+          // The paper skyline may sit above the DEM. Only keep high
+          // clouds on the sky dome as the ship crosses the first ridge.
+          float clouds=smoothstep(.76,.97,uv.y);
+          #if WORK == 6 || WORK == 24 || WORK == 18
+            clouds=0.;
+          #endif
+          ink*=mix(1.,clouds,smoothstep(.03,2.95,base));
+        #endif
       #endif
       vec3 wash=texture2D(source,pigmentUV).rgb;
       #if defined(STUDY) && !defined(SKY)
@@ -562,10 +546,10 @@ export function createMountain(art,id,{samples,sky,relief}) {
     }
     if(!measured)return;
     const u=smoothstep(t,.07,.43);
-    const reveal=smoothstep(t,ratio<1?.13:.27,.44);
+    const reveal=smoothstep(t,.19,.62);
     camera.position.lerp(start,1-u);
     // A shallow turn retains the painted horizon and both river banks.
-    camera.quaternion.slerp(original.quaternion,1-reveal);
+    camera.quaternion.slerp(original.quaternion,1-(id===6?smoothstep(t,.09,.45):reveal));
     camera.rotateX(-.105*reveal);
     // The waterline sits in the bottom quarter of these three views.
     if(id===25||id===27||id===16)camera.rotateX(-.073*reveal);
@@ -591,7 +575,6 @@ export function createMountain(art,id,{samples,sky,relief}) {
       woodland.dispose();
     }
     falls?.dispose();
-    depthMap?.dispose();
     source.dispose();
     if(sky)horizon.dispose();
   }

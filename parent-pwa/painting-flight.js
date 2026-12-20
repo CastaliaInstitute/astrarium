@@ -1,11 +1,11 @@
-import {installFilm} from './art-flight/film.js?v=volume3';
-import {installArtScore} from './painted-score.js?v=volume3';
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=volume3';
-import { createPaintingLaunch } from './painting-launch.js?v=volume3';
+import {installFilm} from './art-flight/film.js?v=continuity1';
+import {installArtScore} from './painted-score.js?v=continuity1';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=continuity1';
+import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=1';
-import { makeLandscape,studies } from './painted-terrain.js?v=volume3';
-import {createImmersivePrint} from './painted-immersive.js?v=volume3';
-import { createVillage } from './painted-village.js?v=volume3';
+import { makeLandscape,studies } from './painted-terrain.js?v=continuity1';
+import {createImmersivePrint} from './painted-immersive.js?v=continuity1';
+import { createVillage } from './painted-village.js?v=continuity1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -233,7 +233,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=!mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        immersive ? null : id===15 ? import('./kanagawa.js?v=volume3') : id===9 ? import("./niagara.js?v=volume3").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        immersive ? null : id===15 ? import('./kanagawa.js?v=continuity1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
