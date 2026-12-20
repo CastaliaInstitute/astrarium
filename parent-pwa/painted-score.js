@@ -32,6 +32,13 @@ export const cues = {
   31: ["Johann Strauss II · Artists’ Life", 17, 45.7143],
   32: ["Tchaikovsky · Waltz of the Snowflakes", 9, 8.0833],
   33: ["Tchaikovsky · Pathétique · Finale", 1, 0.0],
+  34: ["Bizet · The Pearl Fishers · Prelude", 1, 0],
+  35: ["Brahms · Symphony No. 1 · Andante sostenuto", 1, 0],
+  36: ["Handel · Organ Concerto, Op. 4 No. 6 · Allegro moderato", 1, 0],
+  37: ["Elgar · Enigma Variations · Dorabella", 1, 0],
+  38: ["Saint-Saëns · Aquarium", 1, 0],
+  39: ["Mozart · Oboe Concerto, K. 314", 1, 0],
+  40: ["Elgar · Enigma Variations · Nimrod", 1, 0],
 };
 
 // Each sampled cue starts at its selected score bar. A blocked deep link can be
@@ -87,7 +94,7 @@ export function installArtScore(bar) {
       // Android asset interception and simple servers return the whole
       // cue. A blob URL permits accurate seeks without HTTP ranges.
       const controller=request=new AbortController();
-      fetch('./art-flight/audio/'+id+'.m4a?v=gallery32',{signal:controller.signal})
+      fetch('./art-flight/audio/'+id+'.m4a?v=gallery39',{signal:controller.signal})
         .then(response=>{
           if(!response.ok)throw Error('Missing art cue');
           return response.blob();

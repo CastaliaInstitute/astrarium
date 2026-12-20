@@ -382,5 +382,89 @@
     "start": 2.25,
     "composer": "Debussy",
     "score": "5976494"
+  },
+  {
+    "id": 34,
+    "title": "Mont Sainte-Victoire and the Viaduct of the Arc River Valley",
+    "artist": "Paul Cézanne",
+    "date": "1882–85",
+    "key": "art-mont-sainte-victoire-and-the-viaduct",
+    "composer": "Bizet",
+    "name": "The Pearl Fishers · Prelude",
+    "bar": 1,
+    "start": 0,
+    "score": "4365656"
+  },
+  {
+    "id": 35,
+    "title": "Wheat Field with Cypresses",
+    "artist": "Vincent van Gogh",
+    "date": "1889",
+    "key": "art-wheat-field-with-cypresses",
+    "composer": "Brahms",
+    "name": "Symphony No. 1 · Andante sostenuto",
+    "bar": 1,
+    "start": 0,
+    "score": "81435"
+  },
+  {
+    "id": 36,
+    "title": "The Harvesters",
+    "artist": "Pieter Bruegel the Elder",
+    "date": "1565",
+    "key": "art-the-harvesters",
+    "composer": "Handel",
+    "name": "Organ Concerto, Op. 4 No. 6 · Allegro moderato",
+    "bar": 1,
+    "start": 0,
+    "score": "5796555"
+  },
+  {
+    "id": 37,
+    "title": "Ville-d'Avray",
+    "artist": "Camille Corot",
+    "date": "1870",
+    "key": "art-ville-davray",
+    "composer": "Elgar",
+    "name": "Enigma Variations · Dorabella",
+    "bar": 1,
+    "start": 0,
+    "score": "5829546"
+  },
+  {
+    "id": 38,
+    "title": "The Seine at Bougival",
+    "artist": "Alfred Sisley",
+    "date": "1876",
+    "key": "art-the-seine-at-bougival",
+    "composer": "Saint-Saëns",
+    "name": "Aquarium",
+    "bar": 1,
+    "start": 0,
+    "score": "5270247"
+  },
+  {
+    "id": 39,
+    "title": "A Washerwoman at Eragny",
+    "artist": "Camille Pissarro",
+    "date": "1893",
+    "key": "art-a-washerwoman-at-eragny",
+    "composer": "Mozart",
+    "name": "Oboe Concerto, K. 314",
+    "bar": 1,
+    "start": 0,
+    "score": "5903197"
+  },
+  {
+    "id": 40,
+    "title": "River Wye (Liber Studiorum, part X, plate 48)",
+    "artist": "Joseph Mallord William Turner",
+    "date": "May 23, 1812",
+    "key": "art-river-wye-liber-studiorum",
+    "composer": "Elgar",
+    "name": "Enigma Variations · Nimrod",
+    "bar": 1,
+    "start": 0,
+    "score": "5925819"
   }
 ]

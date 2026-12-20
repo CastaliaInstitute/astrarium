@@ -672,6 +672,153 @@ const atlas = {
         "imageSource": "https://ids.si.edu/ids/iiif/SAAM-1930.12.2_1/full/1600,/0/default.jpg",
         "image": "images/33.jpg"
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          5.45,
+          43.53
+        ]
+      },
+      "properties": {
+        "title": "Mont Sainte-Victoire and the Viaduct of the Arc River Valley",
+        "artist": "Paul Cézanne",
+        "date": "1882–85",
+        "place": "Mont Sainte-Victoire, Provence, France",
+        "locationType": "Landmark",
+        "note": "Cézanne’s view across the Arc valley includes the railway viaduct and foreground pines.",
+        "source": "https://www.metmuseum.org/art/collection/search/435877",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DP-20099-001.jpg",
+        "image": "images/34.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          4.83,
+          43.79
+        ]
+      },
+      "properties": {
+        "title": "Wheat Field with Cypresses",
+        "artist": "Vincent van Gogh",
+        "date": "1889",
+        "place": "Saint-Rémy-de-Provence, France",
+        "locationType": "Regional inspiration",
+        "note": "Cypresses rise above the wheat fields and the Alpilles.",
+        "source": "https://www.metmuseum.org/art/collection/search/436535",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg",
+        "image": "images/35.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          4.4,
+          51.22
+        ]
+      },
+      "properties": {
+        "title": "The Harvesters",
+        "artist": "Pieter Bruegel the Elder",
+        "date": "1565",
+        "place": "Flanders, Belgium",
+        "locationType": "Regional inspiration",
+        "note": "A late-summer harvest landscape from Bruegel’s cycle of the seasons.",
+        "source": "https://www.metmuseum.org/art/collection/search/435809",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
+        "image": "images/36.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.18,
+          48.82
+        ]
+      },
+      "properties": {
+        "title": "Ville-d'Avray",
+        "artist": "Camille Corot",
+        "date": "1870",
+        "place": "Ville-d’Avray, France",
+        "locationType": "Site",
+        "note": "The pond and its silvery trees were a recurring subject for Corot.",
+        "source": "https://www.metmuseum.org/art/collection/search/435988",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DP-19283-001.jpg",
+        "image": "images/37.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.14,
+          48.86
+        ]
+      },
+      "properties": {
+        "title": "The Seine at Bougival",
+        "artist": "Alfred Sisley",
+        "date": "1876",
+        "place": "Bougival, France",
+        "locationType": "Site",
+        "note": "A stand of trees leads the eye along the Seine.",
+        "source": "https://www.metmuseum.org/art/collection/search/901617",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DP323410.jpg",
+        "image": "images/38.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          1.9,
+          49.08
+        ]
+      },
+      "properties": {
+        "title": "A Washerwoman at Eragny",
+        "artist": "Camille Pissarro",
+        "date": "1893",
+        "place": "Éragny-sur-Epte, France",
+        "locationType": "Site",
+        "note": "Dappled vegetation surrounds a washerwoman in the garden.",
+        "source": "https://www.metmuseum.org/art/collection/search/437305",
+        "imageSource": "https://images.metmuseum.org/CRDImages/ep/original/DT1867.jpg",
+        "image": "images/39.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.68,
+          51.64
+        ]
+      },
+      "properties": {
+        "title": "River Wye (Liber Studiorum, part X, plate 48)",
+        "artist": "Joseph Mallord William Turner",
+        "date": "May 23, 1812",
+        "place": "River Wye, Wales",
+        "locationType": "Regional inspiration",
+        "note": "Turner’s Liber Studiorum print imagines the river and Chepstow Castle.",
+        "source": "https://www.metmuseum.org/art/collection/search/383022",
+        "imageSource": "https://images.metmuseum.org/CRDImages/dp/original/DP821484.jpg",
+        "image": "images/40.jpg"
+      }
     }
   ]
 };

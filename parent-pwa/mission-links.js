@@ -11,7 +11,13 @@ const paintings={
   22:'sunshower-at-nihonbashi',23:'sudden-shower-over-shin-ohashi-bridge',
   24:'nevada-falls-yosemite',25:'merced-river-yosemite-valley',
   26:'view-of-yosemite-valley',27:'canadian-rockies-lake-louise',
-  28:'grand-canyon-of-the-yellowstone'
+  28:'grand-canyon-of-the-yellowstone',
+  29:'mountain-of-the-holy-cross',30:'holy-cross-colorado-etching',
+  31:'mountains-in-colorado',32:'colorado-grays-and-torreys-peaks',
+  33:'mountain-gorge-colorado',
+  34:'mont-sainte-victoire-and-the-viaduct',35:'wheat-field-with-cypresses',
+  36:'the-harvesters',37:'ville-davray',38:'the-seine-at-bougival',
+  39:'a-washerwoman-at-eragny',40:'river-wye-liber-studiorum'
 };
 const params=new URLSearchParams(location.search);
 export const requested=params.has('projection')?'':params.get('mission')||'';
