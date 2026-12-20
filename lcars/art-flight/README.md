@@ -4,6 +4,8 @@ The scores are adaptations of public-domain compositions, using CC0 MusicXML tra
 
 The stereo performances use recorded orchestral instruments from the [VS Chamber Orchestra Community Edition](https://github.com/sgossner/VSCO-2-CE) by Sam Gossner and Simon Dalzell, CC0. The rendering chooses articulations and velocity layers, seats sections in stereo and adds hall reverberation. FluidSynth and MS Basic supply additional instruments including percussion and keyboards. Some reduced ensemble and wind arrangements redistribute or double existing lines across orchestral sections. The MIDI files preserve the source parts and may sound different on other players.
 
+The Aquarium and Mozart transcriptions include arrangements by Josh Combs and Carson Weichers respectively.
+
 The film uses a 16-second excerpt per scene. Open **Full orchestra** in the Reality View film controls to listen to the corresponding full MIDI performance.
 
 | Artwork | Composer | Score | First bar | PDMX ID |
@@ -40,5 +42,12 @@ The film uses a 16-second excerpt per scene. Open **Full orchestra** in the Real
 | Colorado, Gray’s and Torrey’s Peaks | Tchaikovsky | Waltz of the Snowflakes | 9 | 4982042 |
 | Mountain Gorge, Colorado | Tchaikovsky | Pathétique · Finale | 1 | 1578536 |
 | The Starry Night | Debussy | Clair de lune | 2 | 5976494 |
+| Mont Sainte-Victoire and the Viaduct of the Arc River Valley | Bizet | The Pearl Fishers · Prelude | 1 | 4365656 |
+| Wheat Field with Cypresses | Brahms | Symphony No. 1 · Andante sostenuto | 1 | 81435 |
+| The Harvesters | Handel | Organ Concerto, Op. 4 No. 6 · Allegro moderato | 1 | 5796555 |
+| Ville-d'Avray | Elgar | Enigma Variations · Dorabella | 1 | 5829546 |
+| The Seine at Bougival | Saint-Saëns | Aquarium | 1 | 5270247 |
+| A Washerwoman at Eragny | Mozart | Oboe Concerto, K. 314 | 1 | 5903197 |
+| River Wye (Liber Studiorum, part X, plate 48) | Elgar | Enigma Variations · Nimrod | 1 | 5925819 |
 
 The geometry uses artistic reconstructions and [elevation data](../landscapes/terrain/credits.html).

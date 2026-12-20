@@ -1,4 +1,4 @@
-import { artKey, requested } from './mission-links.js?v=1';
+import { artKey, requested } from './mission-links.js?v=gallery39';
 // Retain the existing form nodes and event handlers in both the drawer and kiosk.
 const navigationDrawer=document.getElementById('navigationDrawer')
 const flightDrawer=document.getElementById('flightDrawer')
@@ -233,7 +233,7 @@ async function showArt(){
   if(art.childElementCount) return
   art.textContent='Loading paintings…'
   try {
-    const {default:works}=await import('./landscapes/works.js')
+    const {default:works}=await import('./landscapes/works.js?v=gallery39')
     art.replaceChildren()
     let linked
     works.forEach(({properties:p})=>{
