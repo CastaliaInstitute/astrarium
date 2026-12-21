@@ -42,8 +42,24 @@ function check(t) {
   const expectedPlate=assembly.parent.matrixWorld.clone().multiply(rotation)
     .multiply(assembly.matrix).multiply(ventral.matrix);
   plate.matrixWorld.elements.forEach((v,i)=>assert.ok(Math.abs(v-expectedPlate.elements[i])<1e-8,'plate at '+t));
-  if(t<=33.2 || t>=43.95) assert.ok(Math.abs(hinge.rotation.z)<1e-8);
-  if(t>=35.65 && t<=41.45) assert.ok(hinge.rotation.z>1.2);
+  if(t<=33.2 || t>=48.95) assert.ok(Math.abs(hinge.rotation.z)<1e-8);
+  if(t>=35.65 && t<=46.45) assert.ok(hinge.rotation.z>1.2);
+  if(t>=41 && t<=46){
+    const pods=new Set(),legs=[];
+    root.traverseVisible(node=>{
+      if(node.name==='Vectored exhaust' && node.material.opacity>0){
+        pods.add(node.parent);
+        // Local -X is the plume direction. Both nozzles must point down.
+        const axis=node.matrixWorld.elements;
+        assert.ok(axis[1]>.9*Math.hypot(axis[0],axis[1],axis[2]),'jet direction at '+t);
+      }
+      if(node.name.endsWith('hind leg')) legs.push(node);
+    });
+    assert.equal(pods.size,2,'lit jetpack pods at '+t);
+    assert.equal(legs.length,2);
+    assert.ok(legs.every(leg=>leg.scale.x>.99),'premature leg fold at '+t);
+    assert.equal(path.conversion,0);
+  }
   assert.equal(assembly.children.length,original.length);
   original.forEach((part,i)=>{
     const copy=assembly.children[i];
@@ -71,6 +87,10 @@ for(const t of [31,33,36,39]){
   assert.ok(Math.abs(stance.y-.95-stance.floor(stance.x))<1e-8);
 }
 assert.ok(shore.update(57).origin.y>landing.y+10);
+const takeoff=shore.update(41).origin.clone();
+const airborne=shore.update(46).origin;
+assert.ok(airborne.y>takeoff.y+6 && airborne.x>takeoff.x+12);
+console.log('Twin-jet humanoid flight verified before conversion.');
 
 // Check the actual submerged canopy and the mesh under each boot, rather
 // than relying only on the vehicle origin or the phase label.

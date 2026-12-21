@@ -4,6 +4,7 @@ import {hullLengthScale} from '../nautilus-engine.js';
 
 const {smoothstep:s,lerp}=T.MathUtils;
 export const beachHeight=x=>Math.max(-4,Math.min(1.1,(6-x)*.18))-6*s(x,14,24);
+export const conversionStart=46;
 const walkStart=35.8, walkEnd=40.6, walkSteps=4, stepLength=1.35, walkHeading=2.62;
 // Insert a longer walk and a swimming interval without stretching the strokes.
 export function shorePose(t){
@@ -203,7 +204,7 @@ export function createShore(){
    const dive=diveAt(t);
    const pitch=Math.atan2(-5.6*(diveAt(t+.02)-diveAt(t-.02))/.04,cruise)*.74;
    const swim=s(t,9.5,13.5), rise=s(t,29,36), launch=s(t,41,46);
-   const flight=Math.max(0,t-41), run=Math.min(flight,4);
+   const flight=Math.max(0,t-41), run=T.MathUtils.clamp(flight-1.7,0,4);
    // Float on open water, then let the rising beach take the weight.
    const floor=beachHeight(x);
    const beaching=s(t,23.6,26.8);
@@ -211,14 +212,14 @@ export function createShore(){
       -.15*s(t,25.4,26.4)*(1-s(t,26.4,28.5));
    const wet=s(t,5,9)*(1-s(t,24,26.4))*(1-s(dive,.03,.35));
    const burst=s(t,24,25)*(1-s(t,25,26));
-   const course=x+run*run*1.35+Math.max(0,flight-4)*10.8;
+   const course=x+run*run*1.35+Math.max(0,flight-5.7)*10.8;
    const bank=launch*Math.sin(flight*.83);
    const ascent=launch*8+Math.max(0,flight-4)*.63+bank*1.2;
    const depart=s(t,52,57);
    const crossTrack=z+bank*3.1;
    origin.set(course,base+ascent,crossTrack);
-   focus.set(course-9*s(t,43,46)-30*depart,Math.max(.45,base+.48)+rise*3.4+
-     3.25*s(t,40,43)+ascent+launch*1.7-depart*5,z+bank*2);
+   focus.set(course-9*s(t,conversionStart+1,conversionStart+4)-30*depart,Math.max(.45,base+.48)+rise*3.4+
+     2.65*s(t,41,44)+ascent+2.3*s(t,conversionStart,conversionStart+3)-depart*5,z+bank*2);
    focus.y-=5.6*dive;
    const submerged=s(dive,.38,.79);
    reef.visible=dive>0;
@@ -257,7 +258,7 @@ export function createShore(){
    const strokeDelay=drift*drift/7.4+Math.max(0,t-28.5);
    const walkTime=T.MathUtils.clamp((t-walkStart)/(walkEnd-walkStart),0,1);
    const walkSpeed=walkSteps*stepLength*6*walkTime*(1-walkTime)/(walkEnd-walkStart);
-   return {origin,focus,swim,flight,walk,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
+   return {origin,focus,swim,flight,conversion:Math.max(0,t-conversionStart),walk,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
      speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):walkSpeed+run*2.7};
  }
  function place(rig,state,t){
@@ -267,7 +268,7 @@ export function createShore(){
    const stroke=swim*(1-s(t,24,28));
    rig.rotation.set(.055*stroke*Math.sin(t*4),heading+.09*Math.sin(t*Math.PI)*stroke,0,'YXZ');
    rig.rotateY(-.12*s(flight,1,4)*Math.cos(flight*.83));
-   rig.rotateZ(state.pitch-.19*Math.sin(Math.PI*s(flight,0,4)));
+   rig.rotateZ(state.pitch-.32*(s(flight,2,4)-s(flight,5,7)));
    scene.add(rig);
  }
  return {scene,focus,update,place};
