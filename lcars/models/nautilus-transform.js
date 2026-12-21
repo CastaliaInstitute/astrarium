@@ -128,7 +128,7 @@ function createAxolotl(parts,parent) {
 
 // The pressure hull, glazing, ridge, mast and lamps are a single rigid unit.
 // Counteract the parent's longitudinal stretch before turning the entire unit.
-function cockpit(parent,parts) {
+function cockpit(parent,parts,boarding) {
   const frame=new T.Group(), pivot=new T.Group(), assembly=new T.Group();
   frame.scale.x=1/hullLengthScale;
   assembly.scale.x=hullLengthScale;
@@ -141,8 +141,22 @@ function cockpit(parent,parts) {
   plate.scale.x=hullLengthScale;
   pivot.add(hinge);
   hinge.add(plate);
+  // Keep the actual boarding skin latched to the belly as it becomes armor.
+  // Share the finish only between these clones, leaving the flight model alone.
+  const silver=new T.MeshStandardMaterial({name:'Satin silver',color:0xe1e8ef,
+    metalness:.41,roughness:.32,emissive:0x536477,emissiveIntensity:.6});
   for(const part of [...parts.shell,...parts.face]){
-    (part.name==='Ventral hull' ? plate : assembly).add(part.clone());
+    const copy=part.clone();
+    if(part.name==='Ventral hull'){
+      copy.material=silver;
+      plate.add(copy);
+    } else assembly.add(copy);
+  }
+  const hatch=boarding?.assembly.getObjectByName('Curved underside boarding hatch')?.clone();
+  if(hatch){
+    hatch.position.copy(boarding.sill);
+    hatch.material=silver;
+    plate.add(hatch);
   }
   const seal=new T.Group();
   hinge.add(seal);
@@ -159,11 +173,11 @@ function cockpit(parent,parts) {
 
 // Build once, sharing the flight model's geometry and paint. The flight rig
 // keeps its own matrices so navigation, boarding and gimbals never need a reset.
-export function createTransformation({transformationParts: parts}) {
+export function createTransformation({transformationParts: parts,boarding}) {
   const {paint, metal, trim, joint} = parts;
   const outer = new T.Group();
   outer.name = 'Nautilus transformation';
-  const head = cockpit(outer,parts);
+  const head = cockpit(outer,parts,boarding);
   let serpent;
   const root = new T.Group();
   outer.add(root);
@@ -183,10 +197,36 @@ export function createTransformation({transformationParts: parts}) {
   }
   const body = group(root);
   const chest=head.getObjectByName('Ventral hinge');
-  let chestAngle=0;
+  const [skin,seal]=chest.children;
+  const pin=chest.position.clone(), badge=seal.position.clone();
+  const up=new T.Vector3(0,1,0);
+  let opening=0;
+  function seatHull(amount){
+    // As the keel swings down, draw its ends in and spread the sides
+    // into the shoulder sockets. Keep the sun disk circular.
+    const seat=T.MathUtils.smoothstep(amount,.16,1);
+    const length=1-.56*seat, depth=1+.78*seat;
+    skin.scale.set(hullLengthScale*length,depth,1+.30*seat);
+    skin.position.set(-pin.x*length,-pin.y*depth,0);
+    seal.position.set(badge.x*length,badge.y*depth,0);
+    seal.scale.setScalar(1-.22*seat);
+    // Once seated, the breastbone tracks the rib cage through cockpit turns.
+    const yaw=-head.rotation.y*seat;
+    chest.position.copy(pin);
+    chest.position.x-=1.47*seat;
+    chest.position.y-=.99*seat;
+    chest.position.applyAxisAngle(up,yaw);
+    chest.rotation.set(0,yaw,amount*Math.PI/2,'YXZ');
+  }
   const core=group(body);
   shell(core,paint,0,.03,0,.56,.64,.72);
   shell(core,paint,0,0,0,.54,.39,.61);
+  // The red flank panels close over the lower edges of the silver shell.
+  const ribs=[-1,1].map(side=>{
+    const rib=shell(core,paint,.37,-.18,side*.52,.34,.40,.10);
+    rib.rotation.x=side*.54;
+    return {rib,size:rib.scale.clone()};
+  });
   shell(body,metal,0,.46,0,.16,.55,.2);
   shell(body,joint,0,-.43,0,.29,.48,.4);
   for (let i=0;i<3;i++) shell(body,trim,0,-.39-i*.105,0,.31,.06,.41);
@@ -259,6 +299,8 @@ export function createTransformation({transformationParts: parts}) {
     body.scale.x*=1-.38*T.MathUtils.smootherstep(t,1,2.5);
     // Leave room for the plate to pass before expanding the shoulder casing.
     core.scale.setScalar(1-.78*ease(.6,1.9)*(1-ease(2.7,3.65)));
+    core.scale.x*=1-.36*ease(2.7,3.65);
+    for(const {rib,size} of ribs) rib.scale.copy(size).multiplyScalar(ease(2.1,3.45));
     body.visible=open>0;
     // Extend the body about the soles. The cockpit only translates and turns.
     const growth=1+1.1*unfold;
@@ -266,9 +308,9 @@ export function createTransformation({transformationParts: parts}) {
     root.position.y=.95*(growth-1);
     head.position.y=root.position.y+growth*(y-.06+1.1*unfold);
     // As the legs lift the cabin, swing the aft edge down over the sternum.
-    chestAngle=1.28*T.MathUtils.smootherstep(t,1.2,3.65);
-    chest.rotation.z=chestAngle;
+    opening=T.MathUtils.smootherstep(t,1.2,3.65);
     head.rotation.y=1.35*pack*(1-.81*land);
+    seatHull(opening);
     for(const {shoulder} of arms.arms) shoulder.rotation.z=0;
     for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel} of sides){
       const kick=phase-side*Math.PI/2;
@@ -362,7 +404,7 @@ export function createTransformation({transformationParts: parts}) {
     if(spine>0) serpent ??= featheredSerpent(head);
     serpent?.(spine,seconds);
     head.rotation.y*=1-ease(.15,1.65);
-    chest.rotation.z=chestAngle*(1-ease(.45,2.95));
+    seatHull(opening*(1-ease(.45,2.95)));
     root.visible=align<1;
     if(seconds<=0) return;
     // Fold into the torso before it pivots behind the cockpit as a collar.
@@ -395,12 +437,12 @@ export function createTransformation({transformationParts: parts}) {
   return {root:outer,pose,limbs,flight};
 }
 
-export function createXolotl({transformationParts: parts}) {
+export function createXolotl({transformationParts: parts,boarding}) {
   const {paint,trim,metal,joint} = parts;
   const {group} = primitives();
   const root = new T.Group();
   root.name = 'Xolotl';
-  const hull = cockpit(root,parts);
+  const hull = cockpit(root,parts,boarding);
   const jade = new T.MeshStandardMaterial({color:0x11bec3,emissive:0x035a65,metalness:.35});
   const gold = new T.MeshStandardMaterial({color:0xfcb54a,metalness:.54,roughness:.32});
   const graphite = new T.MeshStandardMaterial({color:0x202c38,metalness:.5,roughness:.36});
