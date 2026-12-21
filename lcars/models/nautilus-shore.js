@@ -1,4 +1,4 @@
-import {applyPilot} from './nautilus-pilot.js?v=1';
+import {applyPilot} from './nautilus-pilot.js?v=6';
 import {buildSanctuaries} from './xolotl-regalia.js?v=18';
 import * as T from '../vendor/three.module.js';
 import {hullLengthScale} from '../nautilus-engine.js';
@@ -209,7 +209,7 @@ export function createShore(){
    const heading=turn-(Math.PI-crawlHeading)*s(t,26,28.5)
      +(walkHeading-crawlHeading)*s(t,31.55,35.8)-walkHeading*s(t,41,44.5);
    const diveAt=time=>s(time,13,16.4)*(1-s(time,19.2,22.8));
-   const dive=diveAt(t);
+   const dive=manual ? manual.dive : diveAt(t);
    const pitch=Math.atan2(-5.6*(diveAt(t+.02)-diveAt(t-.02))/.04,cruise)*.74;
    const swim=s(t,9.5,13.5), rise=s(t,29,36), launch=s(t,41,46);
    const flight=Math.max(0,t-41), run=T.MathUtils.clamp(flight-1.7,0,4);
@@ -236,15 +236,17 @@ export function createShore(){
    key.color.set(0xffdfb0).lerp(new T.Color(0xb5faff),submerged);
    bubbles.visible=dive>.08;
    if(reef.visible){
+     const clock=manual?.clock ?? t;
+     const yaw=manual?.heading ?? turn;
      for(const [j,f] of school.entries()){
-       f.fish.position.set(f.x+1.46*(t-14),f.y+.3*Math.sin(j+t*2),f.z+.4*Math.cos(j+t));
-       f.tail.rotation.y=.49*Math.sin(t*12+j);
+       f.fish.position.set(f.x+1.46*(manual ? 4*Math.sin(clock*.35) : t-14),f.y+.3*Math.sin(j+clock*2),f.z+.4*Math.cos(j+clock));
+       f.tail.rotation.y=.49*Math.sin(clock*12+j);
      }
      for(let i=0;i<90;i++){
-       const age=(t*.64+i*.618)%1;
+       const age=(clock*.64+i*.618)%1;
        const aft=1.5+age*4;
-       bubblePose.position.set(x-aft*Math.cos(turn)+.27*Math.sin(i*25+t*2),
-         base+age*4.7,z+aft*Math.sin(turn)+.42*Math.cos(i*31)+((i%2)*2-1)*1.18);
+       bubblePose.position.set((manual?.x??x)-aft*Math.cos(yaw)+.27*Math.sin(i*25+clock*2),
+         (manual ? -.06-5.6*dive : base)+age*4.7,(manual?.z??z)+aft*Math.sin(yaw)+.42*Math.cos(i*31)+((i%2)*2-1)*1.18);
        bubblePose.scale.setScalar(bubblePose.position.y<0 ? (.022+.046*(i%7)/7)*dive : 0);
        bubblePose.updateMatrix();
        bubbles.setMatrixAt(i,bubblePose.matrix);
@@ -272,18 +274,20 @@ export function createShore(){
      speed:t<3.5?0:t<11?2.15:t<28.5?cruise*(1-braking):crawlSpeed+walkSpeed+run*2.7};
    if(!manual) return state;
    applyPilot(state,manual);
+   uniforms.wet.value=manual.boat*manual.water*s(Math.abs(manual.speed),.2,4);
    uniforms.t.value=manual.clock;
    uniforms.course.value=manual.x;
    uniforms.crossTrack.value=manual.z;
    uniforms.heading.value=manual.heading;
-   uniforms.shadow.value=1-s(manual.form,3.2,3.55);
+   uniforms.shadow.value=1-manual.weights[4];
    return state;
  }
  function place(rig,state,t){
    const {origin,swim,flight,heading}=state;
    rig.position.copy(origin);
    rig.scale.set(hullLengthScale,1,1);
-   const stroke=swim*(1-s(t,24,28));
+   if(state.manual) t=state.manual.clock;
+   const stroke=swim*(state.manual?1:1-s(t,24,28));
    rig.rotation.set(.055*stroke*Math.sin(t*4),heading+.09*Math.sin(t*Math.PI)*stroke,0,'YXZ');
    rig.rotateY(-.12*s(flight,1,4)*Math.cos(flight*.83));
    rig.rotateZ(state.pitch-.32*(s(flight,2,4)-s(flight,5,7)));

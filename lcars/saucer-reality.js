@@ -399,11 +399,16 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
       let range=(10.6+1.6*smoothstep(t,8,13)-1.65*beachWalk+8*smoothstep(t,31,36)
         +7.4*smoothstep(t,46,50))*zoom*Math.max(1,1.14/camera.aspect);
       if(s.shorePilot){
-        const {form,heading,chase}=s.shorePilot;
-        const air=smoothstep(form,3.2,4);
-        az=heading-1.02-1.74*chase+yaw;
+        const {weights,heading,chase}=s.shorePilot;
+        const air=weights[4];
+        // View a dive broadside so the chase camera clears the sloping beach.
+        const submerged=smoothstep(s.shoreDive ?? 0,0,.34);
+        // Show both hands as the jetpack lifts off, retaining the pilot's orbit offset.
+        const jetLift=smoothstep(s.shorePilot.jet,0,1);
+        const viewAngle=lerp(1.02+1.74*chase,.46+2.42*chase,jetLift);
+        az=heading-lerp(viewAngle,Math.PI/2,submerged)+yaw;
         el=clamp(.24+.12*chase+.14*air-tilt,.1,1.48);
-        range=(11.7+9*smoothstep(form,2.3,2.95)+6*air)*zoom*Math.max(1,1.09/camera.aspect);
+        range=(11.7+9*s.shorePilot.cameraRise+6*air+2.8*s.shorePilot.water)*zoom*Math.max(1,1.09/camera.aspect);
       }
       offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
       camera.position.copy(origin).add(offset);

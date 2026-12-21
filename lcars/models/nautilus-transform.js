@@ -137,6 +137,7 @@ export function axolotlBlend(seconds) {
 function createAxolotl(parts,parent) {
   const {group,shell} = primitives();
   const crest = group(parent);
+  crest.name = 'Axolotl gills and tail';
   const coral = new T.MeshStandardMaterial({color:0xff5277,emissive:0x641226,roughness:.38});
   const fronds = [];
   for(const side of [-1,1]) for(let i=0;i<3;i++){
@@ -313,24 +314,33 @@ export function createTransformation({transformationParts: parts,boarding}) {
     const boot = group(knee,0,-.92);
     shell(boot,paint,.09,0,0,.32,.2,.3);
     shell(boot,trim,.09,-.13,0,.33,.08,.31);
+    const socket=shell(hip,paint,0,0,0,.21,.20,.21);
+    const link=shell(hip,metal,0,0,0,.15,.2,.15);
+    link.name=hip.name+' hull link';
     const panel = shell(body,paint,0,-.77,side*.55,.49,.52,.105);
-    return {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel};
+    return {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,socket,link,panel};
   });
   function pose(time, initialReach=0, motionTime=time,land=0,path=null) {
-    const ax = axolotlBlend(time);
     const manual=path?.manual;
+    const ax=manual ? manual.weights[2] : axolotlBlend(time);
+    const human=manual?.weights[3] ?? 0;
     // The stopped swimming pose establishes the axolotl's four ground contacts.
-    const phase = (manual && path.crawl ? 20.65 : motionTime)*Math.PI;
+    const phase = (manual && path.crawl ? 20.65+manual.stroke : motionTime)*Math.PI;
     const t = Math.max(0,time-7);
     const ease=(a,b)=>T.MathUtils.smootherstep(t,a,b);
-    const deploy=T.MathUtils.smootherstep(time,2.15,3.65);
+    const deploy=manual ? ax+human : T.MathUtils.smootherstep(time,2.15,3.65);
     const open=T.MathUtils.smootherstep(time,6,9.6);
     const walk=path?.walk, crawl=path?.crawl;
     // On shore the body finishes standing while the engines are still packing.
     const rise=t+(path ? 3.9*ease(0,3.5) : 0);
     const unfold=T.MathUtils.smootherstep(rise,1.3,5);
     const stand=T.MathUtils.smootherstep(rise,5.4,7.7);
-    const pack=ease(5.1,8.6), fire=path ? ease(8.68,9.18) : ease(9,9.65), fly=ease(9.4,11.7);
+    const jet=manual?.jet ?? 0;
+    const armSpread=T.MathUtils.smoothstep(jet,0,.68);
+    const pack=ease(5.1,8.6), fly=ease(9.4,11.7);
+    const fire=Math.max(path ? ease(8.68,9.18) : ease(9,9.65),T.MathUtils.smoothstep(jet,0,.2));
+    // Rotate the nozzles as the torso rises. The pods can finish drawing in for flight later.
+    const jetpackTilt=ease(3, path ? 3.8 : 7.7);
     const fan=ease(5.4,8.25), span=path ? ease(8.6,9.65) : ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
     const takeoff=fly*(1.42+.075*Math.sin(t*3));
@@ -341,9 +351,9 @@ export function createTransformation({transformationParts: parts,boarding}) {
     // Solve the body height from their vertical projection and boot thickness.
     const drop=.92*Math.cos(flex)*(1+Math.cos(splay));
     const hipOffset=.8*open;
-    const crouch=walk ? .16*(manual?.gait ?? Math.sin(Math.PI*walk.progress/walk.steps)) : 0;
+    const crouch=walk ? .16*(manual?.gait ?? Math.sin(Math.PI*walk.progress/walk.steps))*(1-jet) : 0;
     const y=.06+hipOffset+drop-.92*(1+Math.cos(1.44))+.095*open+lift-crouch;
-    const reach = T.MathUtils.lerp(initialReach,1,T.MathUtils.smootherstep(time,.4,2.15));
+    const reach=manual ? deploy : T.MathUtils.lerp(initialReach,1,T.MathUtils.smootherstep(time,.4,2.15));
     arms.pose(reach,0,y,unfold,stand,fly,ax,phase);
     axolotl(ax,phase,y-.06);
     body.position.set(0,y,0);
@@ -368,7 +378,7 @@ export function createTransformation({transformationParts: parts,boarding}) {
       const flatPalm=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2);
       for(const {side,shoulder,elbow,wrist} of arms.arms){
         const step=footfall(crawl,side<0 ? 0 : 1,.23,manual,side);
-        const target=new T.Vector3(1.12+step.stride/hullLengthScale,-.80+step.lift,side*1.65);
+        const target=new T.Vector3(1.12+step.stride/hullLengthScale,-.80+step.lift,side*(manual?1.48:1.65));
         if(manual){
           const footX=path.x+hullLengthScale*target.x*Math.cos(path.heading)+target.z*Math.sin(path.heading);
           target.y+=path.floor(footX)-path.floor(path.x);
@@ -381,7 +391,8 @@ export function createTransformation({transformationParts: parts,boarding}) {
         plantLimb(shoulder,elbow,wrist,target,palm.slerp(flatPalm,crawl.support));
       }
     }
-    for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel} of sides){
+    const shipBlend=manual ? 1-deploy : 0;
+    for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,socket,link,panel} of sides){
       const kick=phase-side*Math.PI/2;
       const sweep=ax*(.89+.31*Math.sin(kick));
       hip.visible=deploy>0;
@@ -395,10 +406,10 @@ export function createTransformation({transformationParts: parts,boarding}) {
       let socketSlope=0;
       if(walk){
         const step=footfall(walk,side<0 ? 0 : 1,.45,manual,side);
-        const stride=step.stride/(growth*hullLengthScale);
+        const stride=step.stride*(1-jet)/(growth*hullLengthScale);
         const footX=path.x+growth*((stride+.09)*hullLengthScale*Math.cos(path.heading)
           +hip.position.z*Math.sin(path.heading));
-        const slope=(path.floor(footX)-path.floor(path.x))/growth;
+        const slope=(path.floor(footX)-path.floor(path.x))*(1-jet)*(1-(manual?.water ?? 0))/growth;
         // Keep the initial stance's uphill/downhill socket offset until
         // the knees have bent far enough to accommodate the slope.
         socketSlope=slope*(1-T.MathUtils.smoothstep(crouch,0,.06));
@@ -406,7 +417,14 @@ export function createTransformation({transformationParts: parts,boarding}) {
         const bend=Math.acos(T.MathUtils.clamp(Math.hypot(stride,vertical)/1.84,0,1));
         hip.rotation.z=Math.atan2(stride,vertical)+bend;
         knee.rotation.z=-2*bend;
-        arms.arms[side<0 ? 0 : 1].shoulder.rotation.z=-stride*1.25;
+        // Trail both boots in flight instead of cycling through walking steps.
+        hip.rotation.z=T.MathUtils.lerp(hip.rotation.z,.13,jet);
+        knee.rotation.z=T.MathUtils.lerp(knee.rotation.z,-.61,jet);
+        const {shoulder,elbow}=arms.arms[side<0 ? 0 : 1];
+        // Reach out to either side as thrust builds, then lower on landing.
+        shoulder.rotation.x=T.MathUtils.lerp(shoulder.rotation.x,-side*(Math.PI/2-.12),armSpread);
+        shoulder.rotation.z=T.MathUtils.lerp(-stride*1.25,-.06,armSpread);
+        elbow.rotation.z=T.MathUtils.lerp(elbow.rotation.z,.10,armSpread);
       }
       boot.quaternion.copy(hip.quaternion).multiply(knee.quaternion).invert();
       boot.rotateY(-side*ax*.38);
@@ -435,13 +453,21 @@ export function createTransformation({transformationParts: parts,boarding}) {
         hip.position.y-=.09*crawl.support;
         plantLimb(hip,knee,boot,target,bootTurn);
       }
+      // Follow the planted hip back to a point inside the rigid rear rim.
+      const anchor=new T.Vector3(-1.02,y-.19,side*.76)
+        .sub(hip.position).applyQuaternion(hip.quaternion.clone().invert());
+      const width=1-open;
+      socket.scale.setScalar(.21*width);
+      link.position.copy(anchor).multiplyScalar(.5);
+      link.scale.set(.155*width,(anchor.length()*.5+.09)*width,.155*width);
+      link.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),anchor.normalize());
       panel.rotation.x=side*(.84-.65*stand);
       panel.position.z=side*(.51+.19*(1-stand));
       const spread=Math.sin(pack*Math.PI);
       engine.scale.setScalar(1/growth);
       engine.position.set(hullLengthScale*(-2.30+1.72*unfold-.03*pack),y+.13+.28*spread,
         side*(1.26-.32*unfold+.26*spread-.72*pack+.2*fire));
-      engine.rotation.z=pack*Math.PI/2;
+      engine.rotation.z=jetpackTilt*Math.PI/2;
       hinge.rotation.x=side*fan*Math.PI/2;
       feathers.visible=span>0;
       feathers.scale.setScalar(span);
@@ -458,9 +484,13 @@ export function createTransformation({transformationParts: parts,boarding}) {
       wing.position.z=engine.position.z*.55;
       wing.position.y=y+.03+.28*spread;
       wing.scale.set(.54-.30*unfold,.21-.07*unfold,.70-.16*unfold+.10*spread-.35*pack);
+      if(shipBlend){
+        wing.position.lerp(new T.Vector3(-1.82,.09,side*.73),shipBlend);
+        wing.scale.lerp(mount.scale,shipBlend);
+      }
       for(const jet of jets){
         jet.visible=fire>0;
-        jet.scale.set(fire*(2.45+.15*Math.sin(39*(path?.flight ?? t))),1,1);
+        jet.scale.set(fire*(2.45+.15*Math.sin(39*(manual?.clock ?? path?.flight ?? t))),1,1);
         jet.material.opacity=.94*fire;
       }
     }
@@ -469,12 +499,12 @@ export function createTransformation({transformationParts: parts,boarding}) {
     const {shoulder,elbow,wrist}=arms.arms[i];
     return {side,front:[shoulder,elbow,wrist],rear:[hip,knee,boot]};
   });
-  function flight(seconds,wave=0){
+  function flight(seconds,wave=0,plumage=null){
     const ease=(a,b)=>T.MathUtils.smootherstep(seconds,a,b);
     const fold=ease(.15,1.85), tuck=ease(.95,2.45), align=ease(1.6,3.1);
-    const spine=ease(1.15,4.45);
+    const spine=plumage ?? ease(1.15,4.45);
     if(spine>0) serpent ??= featheredSerpent(head);
-    serpent?.(spine,seconds+wave*spine);
+    serpent?.(spine,(plumage==null?seconds:5*spine)+wave*spine);
     head.rotation.y*=1-ease(.15,1.65);
     seatHull(opening*(1-ease(.45,2.95)));
     root.visible=align<1;
@@ -506,7 +536,7 @@ export function createTransformation({transformationParts: parts,boarding}) {
     body.position.x=-.62*align;
     body.position.y+=.83*align;
   }
-  return {root:outer,pose,limbs,flight};
+  return {root:outer,pose,limbs,flight,head,sides};
 }
 
 export function createXolotl({transformationParts: parts,boarding}) {
@@ -641,7 +671,83 @@ export function createXolotl({transformationParts: parts,boarding}) {
       paw.rotation.z=-hip.rotation.z-knee.rotation.z;
     }
   }
-  return {root,pose,legs,hull};
+  return {root,pose,legs,hull,motors};
+}
+
+function createMarineGear(parent,{paint,metal,trim,joint},motors) {
+  const {group,shell}=primitives();
+  const boat=group(parent);
+  boat.name='Nautilus boat';
+  const submarine=group(parent);
+  submarine.name='Nautilus submarine';
+  const pontoons=[], tanks=[];
+  // The clamshell has a broad stern and a tapered bow along the +X axis.
+  const profile=new T.SplineCurve([
+    new T.Vector2(0,-1),new T.Vector2(.69,-.95),new T.Vector2(.96,-.68),
+    new T.Vector2(1,-.2),new T.Vector2(.87,.44),new T.Vector2(.56,.79),
+    new T.Vector2(0,1)
+  ]).getPoints(36);
+  for(const side of [-1,1]){
+    const pontoon=group(boat);
+    pontoon.name=side<0 ? 'Port pontoon' : 'Starboard pontoon';
+    for(const [material,angle] of [[metal,0],[paint,Math.PI]]){
+      const geometry=new T.LatheGeometry(profile,32,angle,Math.PI);
+      geometry.rotateZ(-Math.PI/2);
+      geometry.scale(2.24,.35,.38);
+      pontoon.add(new T.Mesh(geometry,material));
+    }
+    for(const x of [-.83,.76]){
+      const strut=shell(pontoon,trim,x,.2,-side*.24,.17,.10,.48);
+      strut.rotation.x=-side*.29;
+    }
+    pontoons.push({side,pontoon});
+
+    const tank=group(submarine);
+    tank.name=side<0 ? 'Port ballast tank' : 'Starboard ballast tank';
+    shell(tank,metal,0,0,0,1.65,.32,.33);
+    shell(tank,paint,.09,.17,0,1.46,.20,.29);
+    for(const x of [-.74,.73]) shell(tank,joint,x,.01,0,.08,.32,.33);
+    const plane=group(tank,-.84,.02,side*.12);
+    plane.name=side<0 ? 'Port dive plane' : 'Starboard dive plane';
+    shell(plane,paint,-.04,0,side*.35,.52,.067,.65);
+    shell(plane,trim,-.095,0,side*.81,.31,.05,.18);
+    tanks.push({side,tank,plane});
+  }
+  const periscope=group(submarine,-.89,1.09,.39);
+  periscope.name='Periscope';
+  shell(periscope,paint,0,.03,0,.15,.19,.13);
+  const tube=new T.Mesh(new T.CylinderGeometry(.058,.067,.77,20),metal);
+  tube.position.y=.52;
+  periscope.add(tube);
+  const visor=new T.Mesh(new T.CylinderGeometry(.091,.091,.29,20),trim);
+  visor.position.set(.085,.91,0);
+  visor.rotation.z=Math.PI/2;
+  periscope.add(visor);
+  shell(periscope,joint,.24,.91,0,.025,.061,.061);
+  boat.visible=submarine.visible=false;
+  return function poseMarine(boatWeight,subWeight,pitch){
+    const extend=boatWeight+subWeight;
+    boat.visible=boatWeight>0;
+    submarine.visible=subWeight>0;
+    for(const {side,pontoon} of pontoons){
+      pontoon.position.set(.22*boatWeight,-.5+.42*boatWeight,side*(.76+.72*boatWeight));
+      pontoon.scale.set(boatWeight,boatWeight,boatWeight);
+    }
+    for(const {side,tank,plane} of tanks){
+      tank.position.set(-.25,-.56,side*(.51+.39*subWeight));
+      tank.scale.setScalar(subWeight);
+      plane.rotation.x=-side*(1-subWeight)*1.34;
+      plane.rotation.z=-pitch*.45;
+    }
+    periscope.scale.set(1,subWeight,1);
+    // Move the existing propulsion pods toward water level on their mounts.
+    if(extend) for(const {motor,wing,side} of motors){
+      motor.position.y-=.33*boatWeight+.58*subWeight;
+      motor.position.z+=side*(.22*boatWeight-.30*subWeight);
+      wing.position.y-=.16*boatWeight+.29*subWeight;
+      wing.position.z+=side*(.11*boatWeight-.15*subWeight);
+    }
+  };
 }
 
 // Match corresponding joints in local space. The dog shell expands as the
@@ -651,6 +757,12 @@ export function createSequence(vehicle) {
   const root=new T.Group();
   root.add(dog.root,swimmer.root);
   const crest=createAxolotl(vehicle.transformationParts,dog.root);
+  // The live dial keeps one rigid cockpit. Dog fittings move with its underside,
+  // while the existing pods slide between their marine, flight and land mounts.
+  const marine=new T.Group();
+  root.add(marine);
+  const poseMarine=createMarineGear(marine,vehicle.transformationParts,
+    swimmer.sides.map(({engine,wing,side})=>({motor:engine,wing,side})));
   const pairs=dog.legs.map(({side,end,hip,knee,paw})=>{
     const source=[hip,knee,paw];
     const limbs=swimmer.limbs.find(pair=>pair.side===side);
@@ -671,12 +783,62 @@ export function createSequence(vehicle) {
     });
     return {source,target,rest,shells};
   });
+  function poseManual(time,clock,path){
+    const p=path.manual;
+    const [,hound,,,serpent]=p.weights;
+    dog.root.visible=hound>0;
+    swimmer.root.visible=true;
+    swimmer.pose(time,0,clock-6,path.land,path);
+    swimmer.flight(0,p.wave,serpent);
+    const {head}=swimmer;
+    // Stow the quadruped carriage independently of the other limb sets.
+    let lift=0;
+    if(hound>0){
+      dog.hull.visible=false;
+      for(const {motor,wing} of dog.motors) motor.visible=wing.visible=false;
+      crest(0,0,0);
+      for(const {source,rest,shells} of pairs){
+        source.forEach((joint,i)=>{
+          joint.position.copy(rest[i].position);
+          joint.rotation.copy(rest[i].rotation);
+          joint.scale.setScalar(1);
+        });
+        for(const {mesh,original,scale} of shells){
+          mesh.visible=!original;
+          if(!original) mesh.scale.copy(scale);
+        }
+      }
+      dog.pose(4,0,clock,0,path);
+      lift=dog.hull.position.y*hound;
+      dog.root.scale.setScalar(hound);
+      dog.root.position.y=head.position.y;
+    }
+    swimmer.root.position.y=lift;
+    marine.visible=p.boat+p.submarine>0;
+    marine.position.y=head.position.y+lift;
+    poseMarine(p.boat,p.submarine,path.pitch);
+    for(const {engine,wing,side} of swimmer.sides){
+      engine.position.x+=.52*hullLengthScale*hound;
+      engine.position.z-=side*.44*hound;
+      wing.position.x+=.32*hound;
+      engine.scale.multiplyScalar(1-serpent);
+      wing.scale.multiplyScalar(1-serpent);
+    }
+  }
   function pose(time,reach,clock=time,path=null) {
+    if(path?.manual) return poseManual(time,clock,path);
+    // Restore the movie rigs after manual control or scrubbing.
+    marine.visible=false;
+    swimmer.root.position.y=0;
+    dog.root.position.y=0;
+    dog.root.scale.setScalar(1);
+    dog.hull.visible=true;
+    for(const {motor,wing} of dog.motors) motor.visible=wing.visible=true;
     const blend=T.MathUtils.smootherstep(time,6,10);
     const phase=clock-6;
     dog.root.visible=time<10;
-    swimmer.root.visible=time>=10;
-    if(time>=10){
+    swimmer.root.visible=!dog.root.visible;
+    if(swimmer.root.visible){
       swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land,path);
       swimmer.flight(path?.conversion ?? 0,path?.manual?.wave);
       return;
@@ -686,9 +848,8 @@ export function createSequence(vehicle) {
       joint.rotation.copy(rest[i].rotation); joint.scale.setScalar(1);
     });
     dog.pose(time,reach,clock,blend,path);
-    if(path?.manual) dog.hull.position.y=T.MathUtils.lerp(dog.hull.position.y,.14+.30*(path.crawl?.support??0),blend);
     crest(blend,phase*Math.PI,dog.hull.position.y);
-    if(time>6) swimmer.pose(4,reach,phase,path?.manual ? path.land : 0,path?.manual ? path : null);
+    if(time>6) swimmer.pose(4,reach,phase,0,null);
     const fins=T.MathUtils.smootherstep(time,7.6,9.6);
     for(const {source,target,shells} of pairs){
       for(const {mesh,original,scale} of shells){
