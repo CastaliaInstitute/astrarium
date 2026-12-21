@@ -1,7 +1,7 @@
-import {advancePilot,createPilot,pilotPose} from './models/nautilus-pilot.js?v=1';
-import {installTransformDial} from './transform-dial.js?v=2';
-import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=28';
-import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=28';
+import {advancePilot,createPilot,pilotPose,selectPilotForm,toggleJetpack} from './models/nautilus-pilot.js?v=6';
+import {installTransformDial} from './transform-dial.js?v=3';
+import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=35';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=35';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -48,7 +48,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=transform28';
+import { createReality } from './saucer-reality.js?v=transform35';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';
@@ -575,6 +575,11 @@ async function start() {
   let shore, shoreState;
   let pilot=null,stickX=0,stickY=0;
   const heldKeys=new Set();
+  $('shoreDive').onclick=()=>{
+    if(!pilot) return;
+    if(pilot.form===3) toggleJetpack(pilot);
+    else if(pilot.canDive) pilot.diving=!pilot.diving;
+  };
   const resetStick=bindThumbstick($('shoreStick'),{onMove:(x,y)=>{stickX=x;stickY=y;}});
   const clearPilotInput=()=>{resetStick();heldKeys.clear();};
   window.addEventListener('blur',clearPilotInput);
@@ -584,11 +589,28 @@ async function start() {
     if(dogMode)return 1;
     return [0,1.2,9.5,31,conversionStart+1.4].findLastIndex(start=>elapsed>=start);
   }
+  function leaveEarthGlobe(){
+    if(atlasTarget?.name==='Earth'){
+      atlasTarget=atlasNormal=freeAnchor=null;
+      atlas.orbitMode(false);
+      domain='earth';
+      updateViewScene();
+      activateEarth(defaultSite.latitude,defaultSite.longitude);
+      reality.chase();
+    }
+  }
+  $('blastoffDial').onclick=()=>{
+    leaveEarthGlobe();
+    $('start').click();
+  };
   function selectForm(index){
+    leaveEarthGlobe();
     const start=transforming?currentForm():0;
     if(!transforming || axMode || dogMode) toggleTransform(true);
     pilot??=createPilot(start);
-    pilot.target=index;
+    selectPilotForm(pilot,index);
+    transformBar.hidden=true;
+    $('leaveShore').hidden=false;
     setPlayback(false);
     play.textContent='Movie';
   }
@@ -602,6 +624,7 @@ async function start() {
   window.addEventListener('keyup',event=>heldKeys.delete(event.code));
   function leavePilot(){
     pilot=null;
+    $('leaveShore').hidden=true;
     clearPilotInput();
   }
   function toggleTransform(active,mode='1') {
@@ -637,6 +660,10 @@ async function start() {
     timeline.parentElement.hidden = false;
     $('axContinue').hidden = true;
     setPlayback(true);
+  };
+  $('leaveShore').onclick=()=>{
+    $('flightDrawer').open=false;
+    toggleTransform(false);
   };
   $('transformExit').onclick = () => toggleTransform(false);
   play.onclick = () => {
@@ -1100,7 +1127,7 @@ async function start() {
   let launchSiteRevision = 0;
   let homeSite;
   let parkingRequest;
-  let launchLift=0;
+  let launchLift=0, launchClearance=false;
   let pitch = 0, bank = 0, speed = 0, vertical = 0;
   let isFlying = false, driving = false, levelHold = true, medium = 'air';
   let waterManeuver = null;
@@ -1958,6 +1985,7 @@ async function start() {
     $('terrainTourTitle').hidden = true;
     cancelLocationRequest();
     launchLift=0;
+    launchClearance=false;
     const parking = monumentDriveway.parking(lat,lon,earthRadius*radians);
     if(parking){lat=parking.latitude;lon=parking.longitude;}
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
@@ -2821,6 +2849,8 @@ async function start() {
       $('power').value = 0;
       cues?.play('brake');
     } else {
+      if(transforming) toggleTransform(false);
+      if(realitySelected) reality.chase();
       sealHatch();
       const fromWater = medium === 'surface';
       if(driving){
@@ -2834,6 +2864,7 @@ async function start() {
       // Accelerate from the actual parked pose. Provide powered lift until
       // the wings carry the vehicle, without changing terrain or camera.
       launchLift=fromWater?0:3;
+      launchClearance=!fromWater && realitySelected;
       if(fromWater)speed=Math.max(speed,48);
       vertical=fromWater?8:0;
       if (+$('power').value < 32) $('power').value = 55;
@@ -3027,6 +3058,10 @@ async function start() {
 
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
+    if(!transforming && isFlying && !$('shoreControls').hidden){
+      const dial=plus==='right' ? stickX : stickY;
+      if(dial) return dial;
+    }
     const touch = plus === 'right' ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
     const stick = plus === 'right' ? hotas.yaw : hotas.pitch;
@@ -3233,6 +3268,14 @@ async function start() {
     longitude = nextLon;
     courseDistance += distance;
     altitude += vertical * dt;
+    // On an uphill departure, gain clearance relative to the rising terrain.
+    // Release assistance as soon as the pilot descends or clears the ridge.
+    if(launchClearance){
+      const gap=altitude-floorHere-landingClearance;
+      if(!isFlying || medium!=='air' || !power || pitchInput<0 || vertical<0 ||
+         floor<0 || gap>=35 || orbitAscent || following) launchClearance=false;
+      else altitude+=Math.max(0,floor-floorHere);
+    }
     if (driving) {
       if (floor < 0) {
         if (floor < -minimumFloatingDepth) settleOnWater($('power').valueAsNumber);
@@ -3563,12 +3606,12 @@ async function start() {
         shoreState=shore.update(elapsed,pilot);
       } else shoreState=null;
       const pathTime=fullSequence ? shorePose(elapsed) : elapsed;
-      const dogBlend = fullSequence ? 1-smooth(pathTime,6,10) : Number(dogMode);
+      const dogBlend = pilot ? pilot.weights[1] : fullSequence ? 1-smooth(pathTime,6,10) : Number(dogMode);
       const poseTime = fullSequence ? pathTime-6 : elapsed;
       reality.update({
         shorePilot:pilot, shoreTime:fullSequence ? elapsed : null, shoreDive:shoreState?.dive,
-        phase: fullSequence ? (pilot && pilot.form!==pilot.target ? 'Transforming' : $('transformStage').textContent.split(' · ')[1]) : swimming ? 'Swimming' : undefined, depth: shoreState?.dive ? 5.6*shoreState.dive : swimming ? 0 : undefined,
-        xolotl:dogBlend, axolotl:swimming ? 1 : fullSequence && pathTime<10 ? 1-dogBlend :
+        phase: fullSequence ? (pilot?.changing ? 'Transforming' : $('transformStage').textContent.split(' · ')[1]) : swimming ? 'Swimming' : undefined, depth: shoreState?.dive ? 5.6*shoreState.dive : swimming ? 0 : undefined,
+        xolotl:dogBlend, axolotl:pilot ? pilot.weights[2] : swimming ? 1 : fullSequence && pathTime<10 ? 1-dogBlend :
           transforming && !dogMode ? axolotlBlend(poseTime) : 0,
         axTime:swimming ? 5 : dogBlend===1 ? elapsed : poseTime,
         transformTime:swimming ? 0 : transforming ? Math.max(0,poseTime-7) : null, hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: $('power').valueAsNumber,
@@ -4429,7 +4472,8 @@ async function start() {
     }
     const canUseArms = exterior && medium === 'air';
     const canTransform = canUseArms && !driving && !isFlying;
-    $('formDial').hidden=!canTransform || projectionMode || $('hudToggle').getAttribute('aria-pressed')==='false';
+    const earthGlobe=realitySelected && atlasTarget?.name==='Earth' && !bodyActive && !scienceView;
+    $('formDial').hidden=!(canTransform || earthGlobe) || projectionMode || $('hudToggle').getAttribute('aria-pressed')==='false';
     $('shipTools').hidden = (!canUseArms && !inWater) || transforming;
     deploy.hidden = !canUseArms;
     $('armReachLabel').hidden = grip.hidden = !canUseArms || !extended;
@@ -4447,7 +4491,17 @@ async function start() {
       toggleTransform(true,route.get('transform'));
       if(route.get('dial')==='1') selectForm(0);
     }
-    $('shoreControls').hidden=!transforming || $('formDial').hidden;
+    const normalShip=!transforming || (pilot?.form===0 && !pilot.changing && !pilot.dive);
+    const worldFlight=canUseArms && isFlying && !orbitAscent &&
+      $('hudToggle').getAttribute('aria-pressed')!=='false';
+    if(!transforming && !worldFlight && (stickX || stickY)) resetStick();
+    $('shoreControls').hidden=$('formDial').hidden && !worldFlight;
+    $('shoreControls').classList.toggle('parked',!transforming && !worldFlight);
+    $('blastoffDial').hidden=!normalShip || worldFlight;
+    if(!transforming){
+      $('shoreDive').hidden=true;
+      if(worldFlight) $('shoreAction').textContent='Pitch / turn';
+    }
     if (transforming) {
       const forward=stickY || Number(heldKeys.has('KeyW'))-Number(heldKeys.has('KeyS')) || demand('up','down');
       const steer=stickX || Number(heldKeys.has('KeyD'))-Number(heldKeys.has('KeyA')) || demand('right','left');
@@ -4455,9 +4509,8 @@ async function start() {
       if(pilot){
         const step=clamp((now-last)/1000,0,.08);
         advancePilot(pilot,step,forward,steer);
-        const i=Math.floor(pilot.form);
-        elapsed=THREE.MathUtils.lerp(formDial.time(i),formDial.time(Math.min(4,i+1)),pilot.form-i);
-        motionTime=26.65;
+        elapsed=formDial.time(pilot.destination);
+        motionTime=26.65+pilot.stroke;
       }
       if (playing) {
         const advance = clamp((now-last)/1000,0,.25);
@@ -4466,11 +4519,16 @@ async function start() {
       }
       if (playing && elapsed >= duration) setPlayback(false);
       timeline.value = elapsed;
-      const stage=pilot ? pilot.target : currentForm();
+      const stage=pilot ? pilot.destination : currentForm();
       formDial.sync(stage);
-      const changing=pilot && pilot.form!==pilot.target;
-      $('shoreAction').textContent=changing?'Transforming':['Drive','Run','Crawl','Walk','Fly'][stage];
-      $('transformStage').textContent=(stage+1)+' / 5 · '+(changing?'→ ':'')+formDial.name(stage);
+      const changing=pilot?.changing;
+      const jetpack=pilot?.form===3 && !changing;
+      $('shoreDive').hidden=!jetpack && !pilot?.canDive;
+      $('shoreDive').textContent=jetpack ? (pilot.flying?'Land':'Fly') : pilot?.diving?'Surface':'Dive';
+      const afloat=pilot && pilot.water>.45;
+      $('shoreAction').textContent=changing?'Transforming':pilot?.flying?'Fly':afloat && stage===2?'Swim':
+        afloat && stage===3?'Wade':afloat && stage===0?'Cruise':['Drive','Run','Crawl','Walk','Fly',afloat?'Sail':'Launch',pilot?.dive?'Dive':afloat?'Cruise':'Launch'][stage];
+      $('transformStage').textContent=(stage+1)+' / '+formDial.count+' · '+(changing?'→ ':'')+formDial.name(stage);
     }
     const approachDt=clamp((now-last)/1000,0,.5)
     const dt = clamp((now - last) / 1000, 0, .08);

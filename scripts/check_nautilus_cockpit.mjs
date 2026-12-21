@@ -14,6 +14,22 @@ root.scale.x=hullLengthScale;
 vehicle.ship.scale.x=hullLengthScale;
 vehicle.ship.updateMatrixWorld(true);
 
+function checkJetpackDown(label){
+  const pods=new Set();
+  // Compare with the rig's vertical so the whole body can lean in flight.
+  const rigInverse=root.matrixWorld.clone().invert();
+  root.traverseVisible(node=>{
+    // An unlit plume is hidden. Its parent still carries the nozzle's axis.
+    for(const plume of node.children){
+      if(plume.name!=='Vectored exhaust') continue;
+      pods.add(node);
+      const axis=rigInverse.clone().multiply(node.matrixWorld).elements;
+      assert.ok(axis[1]>.99*Math.hypot(axis[0],axis[1],axis[2]),'nozzle direction at '+label);
+    }
+  });
+  assert.equal(pods.size,2,'jetpack pods at '+label);
+}
+
 // Only a rigid world transform may separate the assembled cockpit from the
 // original ship. Check the part matrices as well as the overall dimensions.
 function check(t) {
@@ -21,6 +37,7 @@ function check(t) {
   pose(shorePose(t),0,t,path);
   shore.place(root,path,t);
   root.updateMatrixWorld(true);
+  if(t>=35.8 && t<=46) checkJetpackDown(t);
   const visible=[];
   root.traverseVisible(node=>{
     if(node.name==='Nautilus cockpit assembly') visible.push(node);
@@ -198,17 +215,18 @@ console.log('Dive, surfacing and humanoid footfalls verified.',feet.map(f=>f.ste
 import {createPilot,advancePilot,pilotPose} from '../parent-pwa/models/nautilus-pilot.js';
 const pilot=createPilot();
 function tickPilot(throttle=0,steer=0){
-  const before=pilot.form;
+  const before=pilot.weights.slice();
   advancePilot(pilot,1/60,throttle,steer);
-  assert.ok(Math.abs(pilot.form-before)<.013,'form snapped');
+  assert.ok(pilot.weights.every((w,i)=>Math.abs(w-before[i])<.018),'form snapped');
   const path=shore.update(0,pilot);
   pose(pilotPose(pilot),0,26.65,path);
   shore.place(root,path,0);
   root.updateMatrixWorld(true);
+  if(pilot.weights[3]===1) checkJetpackDown('manual humanoid');
   let cabins=0;
   root.traverseVisible(node=>{
     if(node.name==='Nautilus cockpit assembly') cabins++;
-    if(node.name==='Chest emblem') assert.ok(pilot.form>2 && pilot.form<4);
+    if(node.name==='Chest emblem') assert.ok(pilot.weights[3]>0);
     assert.ok(node.matrixWorld.elements.every(Number.isFinite));
   });
   assert.equal(cabins,1);
@@ -232,3 +250,19 @@ for(const target of [4,0,1,2,3]){
   assert.equal(pilot.gait,0);
 }
 console.log('In-place changes, drive, reverse, steering and idle verified.');
+
+// A new selection reverses the motion in place, without completing the old route.
+const reversal=createPilot();
+for(const target of [3,0]){
+  reversal.target=target;
+  for(let i=0;i<300;i++){
+    const previous=reversal.weights.slice();
+    advancePilot(reversal,1/60,0,0);
+    assert.ok(reversal.weights.every((w,i)=>Math.abs(w-previous[i])<.018));
+    assert.ok(reversal.weights[0]+reversal.weights[3]>.99999);
+    if(target===3 && reversal.weights[3]>.55) break;
+    if(!reversal.changing) break;
+  }
+}
+assert.equal(reversal.weights[0],1);
+console.log('Direct dial reversal verified.');
