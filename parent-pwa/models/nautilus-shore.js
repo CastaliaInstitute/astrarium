@@ -4,6 +4,7 @@ import {hullLengthScale} from '../nautilus-engine.js';
 
 const {smoothstep:s,lerp}=T.MathUtils;
 export const beachHeight=x=>Math.max(-4,Math.min(1.1,(6-x)*.18))-6*s(x,14,24);
+const walkStart=35.8, walkEnd=40.6, walkSteps=4, stepLength=1.35, walkHeading=2.62;
 // Insert a longer walk and a swimming interval without stretching the strokes.
 export function shorePose(t){
   if(t<6) return t;
@@ -192,9 +193,12 @@ export function createShore(){
    const outward=2.15*Math.max(0,outbound-3.5)+1.3*Math.max(0,outbound-11);
    const braking=T.MathUtils.clamp(t-27.5,0,1);
    const inbound=Math.max(0,Math.min(t,28.5)-19)-.5*braking*braking;
-   const x=outward+radius*Math.sin(turn)-cruise*inbound;
-   const z=radius*(Math.cos(turn)-1);
-   const heading=turn-1.06*s(t,26,30)-(Math.PI-1.06)*s(t,41,44.5);
+   const walkProgress=s(t,walkStart,walkEnd);
+   const walked=walkSteps*stepLength*walkProgress;
+   const walk=t>walkStart && t<walkEnd ? {steps:walkSteps,stepLength,progress:walkSteps*walkProgress} : null;
+   const x=outward+radius*Math.sin(turn)-cruise*inbound+walked*Math.cos(walkHeading);
+   const z=radius*(Math.cos(turn)-1)-walked*Math.sin(walkHeading);
+   const heading=turn-(Math.PI-walkHeading)*s(t,26,30)-walkHeading*s(t,41,44.5);
    const diveAt=time=>s(time,13,16.4)*(1-s(time,19.2,22.8));
    const dive=diveAt(t);
    const pitch=Math.atan2(-5.6*(diveAt(t+.02)-diveAt(t-.02))/.04,cruise)*.74;
@@ -251,8 +255,10 @@ export function createShore(){
    // Integrate a linear slowdown so the paddle cycle stops without reversing.
    const drift=T.MathUtils.clamp(t-24.8,0,3.7);
    const strokeDelay=drift*drift/7.4+Math.max(0,t-28.5);
-   return {origin,focus,swim,flight,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
-     speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):run*2.7};
+   const walkTime=T.MathUtils.clamp((t-walkStart)/(walkEnd-walkStart),0,1);
+   const walkSpeed=walkSteps*stepLength*6*walkTime*(1-walkTime)/(walkEnd-walkStart);
+   return {origin,focus,swim,flight,walk,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
+     speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):walkSpeed+run*2.7};
  }
  function place(rig,state,t){
    const {origin,swim,flight,heading}=state;

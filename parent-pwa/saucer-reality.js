@@ -390,6 +390,7 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
       const t=s.shoreTime;
       const az=.7+.55*smoothstep(t,2,9)+.81*smoothstep(t,15,23)
         -.42*smoothstep(t,26,34)+.31*smoothstep(t,34,41)
+        +.78*(smoothstep(t,33,38)-smoothstep(t,40,43))
         -.68*smoothstep(t,42,48)+1.54*smoothstep(t,50,57)+yaw;
       const el=clamp(.23+.61*smoothstep(t,9,16)-.55*smoothstep(t,19,25)
         -.14*smoothstep(t,26,32)+.28*smoothstep(t,42,48)-.26*smoothstep(t,49,55)-tilt,.09,1.48);

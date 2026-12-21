@@ -8,7 +8,8 @@ const shore=createShore();
 const vehicle=createNautilus();
 const {root,pose}=createSequence(vehicle);
 const {shell,face}=vehicle.transformationParts;
-const original=[...shell,...face];
+const ventral=shell.find(part=>part.name==='Ventral hull');
+const original=[...shell.filter(part=>part!==ventral),...face];
 root.scale.x=hullLengthScale;
 vehicle.ship.scale.x=hullLengthScale;
 vehicle.ship.updateMatrixWorld(true);
@@ -31,6 +32,18 @@ function check(t) {
   assert.ok(Math.abs(identity.determinant()-1)<1e-8,'volume at '+t);
   identity.multiply(identity.clone().transpose());
   identity.elements.forEach((v,i)=>assert.ok(Math.abs(v-(i%5===0?1:0))<1e-8,'scale or shear at '+t));
+  const hinge=assembly.parent.getObjectByName('Ventral hinge');
+  const plate=hinge.getObjectByName('Ventral hull');
+  assert.equal(plate.geometry,ventral.geometry);
+  assert.ok(plate.visible && hinge.visible);
+  // Rotate the original skin about the transverse pin in unscaled cabin space.
+  const rotation=hinge.matrix.clone();
+  rotation.multiply(rotation.clone().makeTranslation(-hinge.position.x,-hinge.position.y,0));
+  const expectedPlate=assembly.parent.matrixWorld.clone().multiply(rotation)
+    .multiply(assembly.matrix).multiply(ventral.matrix);
+  plate.matrixWorld.elements.forEach((v,i)=>assert.ok(Math.abs(v-expectedPlate.elements[i])<1e-8,'plate at '+t));
+  if(t<=33.2 || t>=43.95) assert.ok(Math.abs(hinge.rotation.z)<1e-8);
+  if(t>=35.65 && t<=41.45) assert.ok(hinge.rotation.z>1.2);
   assert.equal(assembly.children.length,original.length);
   original.forEach((part,i)=>{
     const copy=assembly.children[i];
@@ -68,18 +81,39 @@ for(const t of [16.5,17,18,19]){
   assert.equal(state.dive,1);
 }
 assert.equal(shore.update(23).dive,0);
-const planted=[];
-for(const t of [28.5,31,33,36,38,39,40,41]){
+// Sample the soles in world space so a sliding stance foot fails even if
+// the rig has a convincing local leg swing.
+const feet=['Port hind leg','Starboard hind leg'].map(name=>({name,steps:0,raised:false}));
+const start=shore.update(35.8).origin.clone();
+assert.ok(shore.update(40.6).origin.distanceTo(start)>5,'walk must cover ground');
+for(let frame=2850;frame<=4100;frame++){
+  const t=frame/100;
   check(t);
-  for(const [i,name] of ['Port hind leg','Starboard hind leg'].entries()){
-    const hip=root.getObjectByName(name);
+  const state=shore.update(t);
+  let contacts=0;
+  for(const foot of feet){
+    const hip=root.getObjectByName(foot.name);
     const knee=hip.children.find(node=>node.isGroup);
     const boot=knee.children.find(node=>node.isGroup);
     const sole=boot.children[1].matrixWorld.elements;
-    const gap=sole[13]-Math.hypot(sole[1],sole[5],sole[9])-shore.update(t).floor(sole[12]);
-    assert.ok(Math.abs(gap)<.015,name+' clearance at '+t+': '+gap);
-    if(t===38) planted[i]=[sole[12],sole[14]];
-    if(t>38) assert.ok(Math.hypot(sole[12]-planted[i][0],sole[14]-planted[i][1])<.01);
+    const gap=sole[13]-Math.hypot(sole[1],sole[5],sole[9])-state.floor(sole[12]);
+    assert.ok(gap>-.015,foot.name+' below sand at '+t+': '+gap);
+    const swinging=state.walk && feet.indexOf(foot)===Math.floor(state.walk.progress)%2;
+    if(!swinging) assert.ok(Math.abs(gap)<(t<35.8 ? .015 : .0001),foot.name+' lost contact at '+t+': '+gap);
+    if(gap>.12) foot.raised=true;
+    if(gap<.015){
+      contacts++;
+      if(foot.raised) foot.steps++;
+      foot.raised=false;
+      if(t<35.8 || swinging){ foot.anchor=null; continue; }
+      if(foot.anchor){
+        const slip=Math.hypot(sole[12]-foot.anchor[0],sole[14]-foot.anchor[1]);
+        assert.ok(slip<.001,foot.name+' slid at '+t+': '+slip);
+      } else foot.anchor=[sole[12],sole[14]];
+    } else foot.anchor=null;
   }
+  assert.ok(contacts>=1,'lost ground contact at '+t);
+  if(t===41) assert.equal(contacts,2);
 }
-console.log('Dive, surfacing and planted boots verified.');
+for(const foot of feet) assert.ok(foot.steps>=2,foot.name+' steps: '+foot.steps);
+console.log('Dive, surfacing and humanoid footfalls verified.',feet.map(f=>f.steps));

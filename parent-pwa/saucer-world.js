@@ -1,5 +1,5 @@
-import {createShore,shorePose} from './models/nautilus-shore.js?v=21';
-import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=21';
+import {createShore,shorePose} from './models/nautilus-shore.js?v=22';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=23';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -46,7 +46,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=transform21';
+import { createReality } from './saucer-reality.js?v=transform23';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';

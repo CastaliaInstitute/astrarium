@@ -133,7 +133,22 @@ function cockpit(parent,parts) {
   frame.scale.x=1/hullLengthScale;
   assembly.scale.x=hullLengthScale;
   assembly.name='Nautilus cockpit assembly';
-  for(const part of [...parts.shell,...parts.face]) assembly.add(part.clone());
+  // The belly pivots in physical units, outside the stretched cabin frame.
+  const hinge=new T.Group(), plate=new T.Group();
+  hinge.name='Ventral hinge';
+  hinge.position.set(1.85,-.42,0);
+  plate.position.copy(hinge.position).negate();
+  plate.scale.x=hullLengthScale;
+  pivot.add(hinge);
+  hinge.add(plate);
+  for(const part of [...parts.shell,...parts.face]){
+    (part.name==='Ventral hull' ? plate : assembly).add(part.clone());
+  }
+  const seal=new T.Group();
+  hinge.add(seal);
+  seal.position.set(.46*hullLengthScale-hinge.position.x,-.73-hinge.position.y,0);
+  seal.rotation.x=Math.PI/2;
+  sunDisk(seal,0,0,0,.69);
   assembly.children[0].visible=true;
   parent.add(frame);
   frame.add(pivot);
@@ -167,9 +182,11 @@ export function createTransformation({transformationParts: parts}) {
     return pivot;
   }
   const body = group(root);
-  sunDisk(body,.55,.03,0,.36,Math.PI/2);
-  shell(body,paint,0,.03,0,.56,.64,.72);
-  shell(body,paint,0,0,0,.54,.39,.61);
+  const chest=head.getObjectByName('Ventral hinge');
+  let chestAngle=0;
+  const core=group(body);
+  shell(core,paint,0,.03,0,.56,.64,.72);
+  shell(core,paint,0,0,0,.54,.39,.61);
   shell(body,metal,0,.46,0,.16,.55,.2);
   shell(body,joint,0,-.43,0,.29,.48,.4);
   for (let i=0;i<3;i++) shell(body,trim,0,-.39-i*.105,0,.31,.06,.41);
@@ -216,9 +233,13 @@ export function createTransformation({transformationParts: parts}) {
     const ease=(a,b)=>T.MathUtils.smootherstep(t,a,b);
     const deploy=T.MathUtils.smootherstep(time,2.15,3.65);
     const open=T.MathUtils.smootherstep(time,6,9.6);
-    const unfold=ease(1.3,5), stand=ease(5.4,7.7);
+    const walk=path?.walk;
+    // On shore the body finishes standing while the engines are still packing.
+    const rise=t+(path ? 3.9*ease(0,3.5) : 0);
+    const unfold=T.MathUtils.smootherstep(rise,1.3,5);
+    const stand=T.MathUtils.smootherstep(rise,5.4,7.7);
     const pack=ease(5.1,8.6), fire=ease(9,9.65), fly=ease(9.4,11.7);
-    const fan=ease(5.4,8.25), span=ease(6.6,9.25);
+    const fan=ease(5.4,8.25), span=path ? ease(8.6,9.65) : ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
     const takeoff=fly*(1.42+.075*Math.sin(t*3));
     const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+takeoff;
@@ -228,19 +249,27 @@ export function createTransformation({transformationParts: parts}) {
     // Solve the body height from their vertical projection and boot thickness.
     const drop=.92*Math.cos(flex)*(1+Math.cos(splay));
     const hipOffset=.8*open;
-    const y=.06+hipOffset+drop-.92*(1+Math.cos(1.44))+.095*open+lift;
+    const crouch=walk ? .16*Math.sin(Math.PI*walk.progress/walk.steps) : 0;
+    const y=.06+hipOffset+drop-.92*(1+Math.cos(1.44))+.095*open+lift-crouch;
     const reach = T.MathUtils.lerp(initialReach,1,T.MathUtils.smootherstep(time,.4,2.15));
     arms.pose(reach,0,y,unfold,stand,fly,ax,phase);
     axolotl(ax,phase,y-.06);
     body.position.set(0,y,0);
     body.scale.setScalar(.01+.99*open);
+    body.scale.x*=1-.38*T.MathUtils.smootherstep(t,1,2.5);
+    // Leave room for the plate to pass before expanding the shoulder casing.
+    core.scale.setScalar(1-.78*ease(.6,1.9)*(1-ease(2.7,3.65)));
     body.visible=open>0;
     // Extend the body about the soles. The cockpit only translates and turns.
     const growth=1+1.1*unfold;
     root.scale.setScalar(growth);
     root.position.y=.95*(growth-1);
     head.position.y=root.position.y+growth*(y-.06+1.1*unfold);
+    // As the legs lift the cabin, swing the aft edge down over the sternum.
+    chestAngle=1.28*T.MathUtils.smootherstep(t,1.2,3.65);
+    chest.rotation.z=chestAngle;
     head.rotation.y=1.35*pack*(1-.81*land);
+    for(const {shoulder} of arms.arms) shoulder.rotation.z=0;
     for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel} of sides){
       const kick=phase-side*Math.PI/2;
       const sweep=ax*(.89+.31*Math.sin(kick));
@@ -252,14 +281,40 @@ export function createTransformation({transformationParts: parts}) {
       hip.position.set(-.98*(1-open),0,side*(.96-.60*open));
       hip.rotation.set(-side*angle,-side*sweep,flex,'YXZ');
       knee.rotation.set(side*angle*(1-.85*ax),0,-2*flex-.48*ax,'ZXY');
+      let socketSlope=0;
+      if(walk){
+        const {progress,steps,stepLength}=walk;
+        const first=side<0 ? 0 : 1;
+        const cycle=T.MathUtils.clamp(Math.floor((progress-first)/2),0,steps/2-1);
+        const start=2*cycle+first;
+        const swing=T.MathUtils.clamp(progress-start,0,1);
+        const from=cycle===0 ? 0 : start-.5;
+        const to=start>=steps-2 ? steps : start+1.5;
+        // A planted sole holds its last contact point while the body moves past it.
+        const contact=T.MathUtils.lerp(from,to,T.MathUtils.smootherstep(swing,0,1));
+        const stride=(contact-progress)*stepLength/(growth*hullLengthScale);
+        const footX=path.x+growth*((stride+.09)*hullLengthScale*Math.cos(path.heading)
+          +hip.position.z*Math.sin(path.heading));
+        const slope=(path.floor(footX)-path.floor(path.x))/growth;
+        const step=.45*Math.sin(Math.PI*swing)**2/growth;
+        // Keep the initial stance's uphill/downhill socket offset until
+        // the knees have bent far enough to accommodate the slope.
+        socketSlope=slope*(1-T.MathUtils.smoothstep(crouch,0,.06));
+        const vertical=drop-crouch+socketSlope-slope-step;
+        const bend=Math.acos(T.MathUtils.clamp(Math.hypot(stride,vertical)/1.84,0,1));
+        hip.rotation.z=Math.atan2(stride,vertical)+bend;
+        knee.rotation.z=-2*bend;
+        arms.arms[side<0 ? 0 : 1].shoulder.rotation.z=-stride*1.25;
+      }
       boot.quaternion.copy(hip.quaternion).multiply(knee.quaternion).invert();
       boot.rotateY(-side*ax*.38);
       boot.scale.set(1+.18*ax,1-.58*ax,1-.22*ax);
       // Derive the socket height from the posed boot, blending to free kicks in water.
       const sole=boot.position.clone().applyQuaternion(knee.quaternion)
         .add(knee.position).applyQuaternion(hip.quaternion);
-      hip.position.y=T.MathUtils.lerp(-.95+.21*boot.scale.y+takeoff-sole.y,y-.13,ax*(1-land))*deploy;
-      if(path && land && !fly){
+      hip.position.y=walk ? -.95+.21+drop-crouch+socketSlope :
+        T.MathUtils.lerp(-.95+.21*boot.scale.y+takeoff-sole.y,y-.13,ax*(1-land))*deploy;
+      if(path && land && !fly && !walk){
         const pad=new T.Vector3(.09*boot.scale.x,0,0).applyQuaternion(boot.quaternion);
         const dx=hullLengthScale*growth*(hip.position.x+sole.x+pad.x);
         const dz=growth*(hip.position.z+sole.z+pad.z);
@@ -307,6 +362,7 @@ export function createTransformation({transformationParts: parts}) {
     if(spine>0) serpent ??= featheredSerpent(head);
     serpent?.(spine,seconds);
     head.rotation.y*=1-ease(.15,1.65);
+    chest.rotation.z=chestAngle*(1-ease(.45,2.95));
     root.visible=align<1;
     if(seconds<=0) return;
     // Fold into the torso before it pivots behind the cockpit as a collar.
