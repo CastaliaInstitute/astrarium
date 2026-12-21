@@ -1,3 +1,5 @@
+import {createStudy,hasStudy} from './painted-scenes.js?v=1';
+import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=3';
 import {createFuchun} from './painted-fuchun.js?v=1';
 import {createEuropeanRelief} from './painted-europe.js?v=2';
 import {installFilm} from './art-flight/film.js?v=fullframe1';
@@ -235,11 +237,13 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const european=id>=34&&id<=40;
       const immersive=id===10||(id>=19&&id<=23);
       const village=studies[id]?.buildings;
-      const mountain=id!==1&&id!==18&&hasMountain(id);
-      credit.hidden=!mountain && id!==9;
+      const study=hasStudy(id);
+      const valley=id!==7&&hasPaintedValley(id);
+      const mountain=!valley&&id!==1&&id!==18&&hasMountain(id);
+      credit.hidden=study || !mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===1 || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=1') : id===9 ? import("./niagara.js?v=continuity1").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -249,7 +253,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       ]);
       if (saved!==session) return;
       world.artFlight={art,work,progress:0};
-      current=id===1 ? {world:createFuchun(art,vehicle.ship)} : european ? {world:createEuropeanRelief(art,id)} : immersive ? {world:createImmersivePrint(art,id)} : (id===15||id===18) ? {world:environment.hokusai(art,id,vehicle.ship)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
+      current=id===1 ? {world:createFuchun(art,vehicle.ship)} : study ? {world:createStudy(art,id,vehicle.ship)} : valley ? {world:createPaintedValley(art,id,vehicle.ship)} : european ? {world:createEuropeanRelief(art,id,vehicle.ship)} : immersive ? {world:createImmersivePrint(art,id)} : (id===15||id===18) ? {world:environment.hokusai(art,id,vehicle.ship)} : id===9 ? {world:environment.module.createNiagara(art,environment.dem)} : environment?.samples
         ? {world:createMountain(art,id,environment)}
         : village ? {world:createVillage(art,id,studies[id],environment)}
         : makeLandscape(art,environment,id);

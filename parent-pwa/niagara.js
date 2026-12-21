@@ -259,9 +259,9 @@ export function createNiagara(art,{dem}){
       if(flow.time!==clock.value){clock.value=flow.time;update()}
     }
     last=now
-    const a=-.52+t*.52+x*.7
-    camera.position.set(sin(a)*1.85,1.39+.16*t+y, -.50+.64*t)
-    camera.lookAt(focus.x+.85*sin(a),.58+.22*y,focus.z+2.4)
+    const a=-.52+t*.93+x*.7
+    camera.position.set(sin(a)*1.85,1.39-.16*t+y, -.50+1.09*t)
+    camera.lookAt(focus.x+.85*sin(a),.58-.23*t+.22*y,focus.z+2.4)
     camera.fov=58;camera.near=.018;camera.far=100;camera.updateProjectionMatrix()
   }
   function dispose(){
@@ -269,5 +269,5 @@ export function createNiagara(art,{dem}){
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
     ink.dispose();noise.dispose()
   }
-  return {scene,focus,cascade:.42,reach:1.8,draw,dispose,...projection}
+  return {scene,focus,cascade:.62,reach:1.8,draw,dispose,...projection}
 }
