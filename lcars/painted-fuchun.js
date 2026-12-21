@@ -47,7 +47,7 @@ export function createFuchun(art,ship){
   const opening=new T.Matrix4().makePerspective(-aspect*lens,aspect*lens,lens,-lens,1,160)
   function draw(guide,t){
     const u=smoothstep(t,0,1)
-    guide.position.set(-3.2*Math.sin(u*2.3),.85*u,-11*u)
+    guide.position.set(-5.2*Math.sin(u*2.6),.55*u,-12*u)
     guide.lookAt(guide.position.x-6+9*u,guide.position.y+1,guide.position.z-28)
     guide.far=180
     guide.updateProjectionMatrix()
@@ -56,11 +56,11 @@ export function createFuchun(art,ship){
     if(manual)return
     const u=smoothstep(t,0,1)
     // Keep the horizon level and follow the ship through the river bend.
-    const yaw=-.055*u
+    const yaw=-.094*u
     camera.position.set(0,.33,2.08).applyAxisAngle(camera.up,yaw).add(ship.position)
     camera.quaternion.identity()
     camera.rotateY(yaw)
-    camera.rotateX(.058*u)
+    camera.rotateX(.031*u)
     camera.fov=2*Math.atan(lens*Math.min(1,aspect/camera.aspect)*(.976-.07*u))*180/Math.PI
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)

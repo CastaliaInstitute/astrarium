@@ -470,7 +470,7 @@ export function createMountain(art,id,{samples,sky}) {
         float skyEdge=1.-smoothstep(.99,1.32,ref.y);
         vec2 safe=clamp(ref,vec2(.01),vec2(.99));
         safe.y-=max(.0,ref.y-.99)*.24;
-        float horizonMask=smoothstep(0.,.06,min(ref.x,1.-ref.x))*smoothstep(.0,.10,ref.y)*skyEdge;
+        float horizonMask=smoothstep(0.,.17,min(ref.x,1.-ref.x))*smoothstep(.0,.10,ref.y)*skyEdge;
         wash=mix(wash,texture2D(source,safe).rgb,farView*horizonMask);
         ink=max(ink,farView*horizonMask);
       #endif
@@ -513,7 +513,7 @@ export function createMountain(art,id,{samples,sky}) {
       falls.step();
       // Fly along the stream toward the lip at (0.88, 1.96, 9.38).
       const u=smoothstep(t,0,1);
-      camera.position.set(-.36+.86*u,3.14-.67*u,13-.77*u);
+      camera.position.set(-.36+.48*u,3.14-.46*u,13-.77*u);
       constrain(camera.position,.46);
       camera.lookAt(.24+.36*u,2.86-.89*u,9.38);
       camera.far=160;camera.fov=58;camera.updateProjectionMatrix();
@@ -540,7 +540,7 @@ export function createMountain(art,id,{samples,sky}) {
     }
     if(falls){
       // Look down the channel as the ship clears the upper ledge.
-      camera.rotateX(-.185*smoothstep(t,0,.72));
+      camera.rotateX(-.22*smoothstep(t,0,.72));
       camera.updateMatrixWorld(true);
       return;
     }
@@ -578,7 +578,7 @@ export function createMountain(art,id,{samples,sky}) {
     source.dispose();
     if(sky)horizon.dispose();
   }
-  return {scene,focus,reach,cascade:falls?-.37:0,draw,dispose,constrain,beforeRender,fixedPrint:measured,opening:projection,origin:paintEye};
+  return {scene,focus,reach,cascade:falls?-.16:0,draw,dispose,constrain,beforeRender,fixedPrint:measured,opening:projection,origin:paintEye};
 }
 
 // Church combined several landscapes. Fit a local channel to the painted

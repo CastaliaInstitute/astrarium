@@ -12,10 +12,18 @@ const profiles={
   40:[.27,.30,.32,.29,.23,.12,.10,.18,.24]
 }
 
-export function createEuropeanRelief(art,id){
+// Each route supplies the opening center, turn, penetration and lateral
+// clearance of the hull. Coordinates below are in the painter's frame.
+const approaches={
+  34:[.52,-1,3.3,.13],35:[.49,-1,2.75,0],36:[.65,1,3.6,-.21],
+  37:[.625,-1,2.9,0],38:[.55,-1,3.7,0],39:[.43,1,2.8,.42],
+  40:[.56,1,3.35,-.12]
+}
+export function createEuropeanRelief(art,id,ship){
+  const [center,turn,travel,bias]=approaches[id]
   const ridge=profiles[id],ratio=art.naturalWidth/art.naturalHeight
   const {clamp,lerp,smoothstep}=T.MathUtils
-  const scene=new T.Scene(),objects=[]
+  const scene=new T.Scene()
   scene.userData.levelEntry=true
   scene.userData.chaseLift=.13
   const ink=new T.Texture(art)
@@ -25,83 +33,86 @@ export function createEuropeanRelief(art,id){
     const s=clamp(u,0,.999999)*(ridge.length-1),i=Math.floor(s)
     return lerp(ridge[i],ridge[i+1],s-i)
   }
-  function point(u,v,d){
-    return new T.Vector3((2*u-1)*ratio*k*d,(1-2*v)*k*d,-d)
+  // Rounded transverse sections for trunks, crowns, the harvesting
+  // party and the headland. The back of the valley recedes independently.
+  function depth(u,v){
+    const ell=(x,y,w,h)=>1-smoothstep(((u-x)/w)**2+((v-y)/h)**2,.18,1)
+    const trunk=(foot,top,w,y)=>1-smoothstep(Math.abs(u-lerp(top,foot,clamp(v/y,0,1))),w*.18,w)
+    const ground=smoothstep(v,skyline(u),1.08)
+    let d=lerp(38,11,ground)+.55*Math.sin(u*16+v*8)*Math.sin(ground*Math.PI)
+    function near(distance,weight){d=lerp(d,distance,weight)}
+    switch(id){
+      case 34:{
+        // The long arcade sits behind both pine stands.
+        near(23,smoothstep(v,.38,.47)*(1-smoothstep(v,.52,.6)))
+        near(13,ell(.05,.49,.26,.58))
+        near(16,Math.max(ell(.51,.19,.25,.26),trunk(.46,.53,.067,.86)*(1-smoothstep(v,.81,.93))))
+        break
+      }
+      case 35:
+        near(21,ell(.30,.65,.27,.19))
+        near(16,Math.max(ell(.87,.49,.15,.29),ell(.93,.35,.083,.36)))
+        near(10,smoothstep(v,.76,1))
+        break
+      case 36:
+        near(18,smoothstep(u,.41,.64)*smoothstep(v,.38,.61))
+        near(10.5,Math.max(ell(.63,.16,.31,.32),trunk(.615,.69,.14,.88)))
+        near(13.6,ell(.79,.84,.19,.16))
+        break
+      case 37:
+        near(15,ell(.94,.21,.39,.42))
+        near(17,trunk(.34,.31,.16,.87))
+        near(15,trunk(.94,.89,.145,.89))
+        break
+      case 38:
+        for(const x of [.02,.19,.57,.71,.90]){
+          const z=20-10*Math.abs(2*x-1)
+          near(z,Math.max(ell(x,.36,.16,.21),trunk(x,x-.02,.047,.83)*(1-smoothstep(v,.76,.92))))
+        }
+        break
+      case 39:
+        near(16,Math.max(ell(.50,.33,.21,.17),ell(.54,.55,.19,.30)))
+        near(11,ell(.23,.67,.22,.16))
+        break
+      case 40:
+        near(20,smoothstep(u,.39,.56)*smoothstep(v,skyline(u)-.03,skyline(u)+.06))
+        near(14,smoothstep(v,.54,.81)*(1-smoothstep(u,.39,.66)))
+        break
+    }
+    return d
   }
-  function distance(u,v){
-    const f=clamp((v-skyline(u))/(1-skyline(u)),0,1)
-    const rolling=Math.sin(u*19+v*8)*Math.sin(u*9-v*12)
-    return lerp(13,3.7,smoothstep(f,0,.94))+rolling*.48*Math.sin(f*Math.PI)
-  }
-  const geometry=new T.PlaneGeometry(1,1,300,150)
+  const geometry=new T.PlaneGeometry(1,1,384,216)
   const pos=geometry.attributes.position,uv=geometry.attributes.uv
-  for(let j=0;j<=150;j++)for(let i=0;i<=300;i++){
-    const n=j*301+i,u=lerp(-1.5,2.5,i/300)
-    const v=lerp(skyline(u),2.6,j/150),d=distance(u,v)
-    const p=point(u,v,d)
-    pos.setXYZ(n,p.x,p.y,p.z)
-    // Reflect the peripheral pigments to avoid stretched edge pixels.
-    const reflect=x=>1-Math.abs(((x%2)+2)%2-1)
-    const texU=reflect(u),texV=reflect(v)
-    uv.setXY(n,texU,1-texV)
+  for(let i=0;i<pos.count;i++){
+    const u=uv.getX(i),v=1-uv.getY(i),d=depth(u,v)
+    pos.setXYZ(i,(2*u-1)*ratio*k*d,2*(center-v)*k*d,-d)
   }
+  ink.anisotropy=4
   geometry.computeVertexNormals()
   const surface=new T.Mesh(geometry,new T.MeshBasicMaterial({map:ink,
     side:T.DoubleSide,toneMapped:false}))
-  scene.add(surface);objects.push(surface)
-  const skyMaterial=new T.ShaderMaterial({
-    side:T.BackSide,toneMapped:false,uniforms:{ink:{value:ink},ratio:{value:ratio},lens:{value:k}},
-    vertexShader:`varying vec3 direction;
-      void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D ink;uniform float ratio,lens;varying vec3 direction;
-      void main(){
-        vec3 d=normalize(direction);
-        vec2 uv=vec2(.5+.5*d.x/(max(.0001,-d.z)*ratio*lens),
-                     .5+.5*d.y/(max(.0001,-d.z)*lens));
-        float edge=1.-smoothstep(.0,.45,max(max(-uv.x,uv.x-1.),max(-uv.y,uv.y-1.)));
-        vec3 top=textureLod(ink,clamp(uv,vec2(.01,.78),vec2(.99,.99)),3.).rgb;
-        vec3 exact=texture2D(ink,clamp(uv,vec2(.001),vec2(.999))).rgb;
-        vec3 col=mix(top,exact,edge*step(.0,-d.z));
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
-      }`
-  })
-  const sky=new T.Mesh(new T.SphereGeometry(110,48,28),skyMaterial)
-  scene.add(sky);objects.push(sky)
-  // Cypress trunks and tapered crowns provide a separate foreground volume.
-  if(id===35){
-    const bark=new T.MeshBasicMaterial({color:0x493a24})
-    const leaf=new T.MeshBasicMaterial({color:0x304b35})
-    const trunk=new T.Mesh(new T.CylinderGeometry(.055,.09,1,8),bark)
-    const crown=new T.Mesh(new T.IcosahedronGeometry(1,2),leaf)
-    const base=point(.80,.77,5.4)
-    trunk.position.copy(base).add(new T.Vector3(0,.35,0))
-    trunk.scale.y=.7
-    crown.position.copy(base).add(new T.Vector3(0,1.15,0))
-    crown.scale.set(.31,1.08,.32)
-    scene.add(trunk,crown);objects.push(trunk,crown)
-  }
-  const focus=new T.Vector3(0,0,-8)
+  scene.add(surface)
+  const focus=new T.Vector3(0,0,-20)
+  const opening=new T.Matrix4().makePerspective(-ratio*k,ratio*k,2*center*k,2*(center-1)*k,1,160)
+  const aperture=aspect=>.94*Math.min(ratio/aspect,2*center,2*(1-center))
   function draw(camera,t){
     const u=smoothstep(t,0,1)
-    camera.position.set(.42*Math.sin(u*Math.PI),.13*Math.sin(u*Math.PI),-.85*u)
-    camera.lookAt(0,0,-8)
-    camera.fov=58;camera.far=160;camera.updateProjectionMatrix()
+    const boom=.858/aperture(camera.aspect)
+    camera.position.set(turn*(id===36?2.15:1.1)*Math.sin(u*2.55),0,.858-boom-travel*u)
+    camera.lookAt(camera.position.x+turn*(.28-.52*u),0,camera.position.z-1)
+    camera.far=160;camera.updateProjectionMatrix()
   }
-  const zero=new T.Vector3(),identity=new T.Quaternion()
   function beforeRender(camera,t,renderer,manual){
     if(manual)return
-    const u=smoothstep(t,.045,.72)
-    camera.position.lerp(zero,1-u)
-    camera.quaternion.slerp(identity,1-u)
-    camera.fov=2*Math.atan(k*Math.min(1,ratio/camera.aspect)*(.99-.08*u))*180/Math.PI;camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
+    const u=smoothstep(t,0,1),half=aperture(camera.aspect)
+    const yaw=turn*.065*u
+    camera.position.set(-bias*.858*camera.aspect*k,.137,.858/half)
+      .applyAxisAngle(camera.up,yaw).add(ship.position)
+    camera.rotation.set(0,yaw,0)
+    camera.fov=2*Math.atan(k*half)*180/Math.PI
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
   }
-  function constrain(p){
-    p.x=clamp(p.x,-2.2,2.2);p.y=clamp(p.y,-1,1);p.z=clamp(p.z,-2,5)
-  }
-  function dispose(){
-    for(const obj of objects){obj.geometry.dispose();obj.material.dispose()}
-    ink.dispose()
-  }
-  return {scene,focus,reach:1.65,draw,beforeRender,constrain,dispose}
+  function constrain(p){p.z=Math.max(-7.7,p.z)}
+  function dispose(){geometry.dispose();surface.material.dispose();ink.dispose()}
+  return {scene,focus,reach:1.65,draw,beforeRender,constrain,dispose,opening,framed:true,paintedValley:true}
 }

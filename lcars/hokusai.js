@@ -41,7 +41,7 @@ export function hokusai(art,id,ship){
       const bank=smoothstep(Math.abs(u-channel),.08,.21)
       const slope=smoothstep(v,.48-.14*bank,1)
       const ridge=Math.exp(-((u-.73)**2/.045+(v-.26)**2/.04))
-      const depth=98-22*ridge-lerp(0,76,slope)-bank*9*Math.sin(slope*Math.PI)
+      const depth=98-22*ridge-lerp(0,76,slope)-bank*15*Math.sin(slope*Math.PI)
       return [u,v,depth]
     })
   }else{
@@ -61,6 +61,7 @@ export function hokusai(art,id,ship){
       const x=500*u,y=336*v
       const side=Math.max(0,.6-u)
       const back=u+side*(1.55-.79*smoothstep(v,.49,.62))
+      if(u<0&&v<.327)return [u,v,105,.80-.22*u,Math.abs(v)]
       const signature=u<.114&&v<.327?1:0
       const sea=Math.max(signature,smoothstep(v,.61,.705))
       return [u,v,105,lerp(back,Math.abs(u),sea),Math.abs(v)+(1-signature)*side*.011*Math.sin(85*u+13*v)*smoothstep(v,.32,.5)]
@@ -112,15 +113,15 @@ export function hokusai(art,id,ship){
   let last=performance.now()
   function draw(guide,t){
     const u=smoothstep(t,0,1)
-    guide.position.set(wave?9*u:2*Math.sin(Math.PI*u),wave?3*u:-u,-(wave?14:11)*u)
-    guide.lookAt(guide.position.x+(wave?18-31*smoothstep(u,.55,1):0),guide.position.y+(wave?5:0),guide.position.z-30)
+    guide.position.set(wave?10.5*u:5.3*Math.sin(2.5*u),wave?3*u:-u,-(wave?13:14)*u)
+    guide.lookAt(guide.position.x+(wave?14-27*smoothstep(u,.45,1):7-12*u),guide.position.y+(wave?5:0),guide.position.z-30)
     guide.far=250
     guide.updateProjectionMatrix()
   }
   function beforeRender(camera,t,renderer,manual){
     const u=smoothstep(t,0,1)
     if(!manual){
-      const yaw=wave ? .285*u : 0
+      const yaw=wave ? .271*u : .066*u
       camera.position.set(0,.36,2.6).applyAxisAngle(camera.up,yaw).add(ship.position)
       camera.quaternion.identity()
       camera.rotateY(yaw)

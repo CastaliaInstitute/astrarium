@@ -671,6 +671,9 @@ export function createVillage(art,id,study,panorama) {
           blend*=mix(1.,high,smoothstep(.0,.24,length(cameraPosition-paintEye)/printRange));
         }
         float baseline=length(cameraPosition-paintEye)/printRange;
+        // The modeled cypress already owns this silhouette. Remove its
+        // projection from the ground as the hull passes the tree.
+        ${swirl?'if(onGround)blend*=mix(1.,smoothstep(.28,.40,uv.x),smoothstep(.01,.15,baseline));':''}
         blend*=smoothstep(0.,.002+.22*smoothstep(.0,.23,baseline),edge);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,original,blend);
         #include <colorspace_fragment>
@@ -701,11 +704,12 @@ export function createVillage(art,id,study,panorama) {
     if(elevated)scene.userData.chaseLift=.19+.63*smoothstep(t,.18,.44)
     const arc=Math.sin(Math.PI*u)
     const lateral=(focus.x>0?-1:1)*Math.min(baseDepth*.21,2.8)
-    const z=id===5?(bank+1.45)*smoothstep(u,0,.67):-(baseDepth+Math.max(2,extent*.5))*u
-    const x=id===5?-4.8*u*u:focus.x*u+lateral*arc
-    const y=lerp(eye,id===5?2.0:cruiseHeight,rise)
+    const z=swirl?-baseDepth*.225*u:id===5?(bank+1.45)*smoothstep(u,0,.67):-(baseDepth+Math.max(2,extent*.5))*u
+    const x=swirl?focus.x*.21*u+lateral*.41*arc:id===5?-4.8*u*u:focus.x*u+lateral*arc
+    const y=lerp(eye,swirl?eye+.42:id===5?2.0:cruiseHeight,rise)
     camera.position.set(x,y,z)
-    if(id===5)camera.lookAt(x-3.6*u,y-.25,z-4+3.9*u)
+    if(swirl)camera.lookAt(x+.3*(focus.x-x)*u,y+.17*u,z-5)
+    else if(id===5)camera.lookAt(x-3.6*u,y-.25,z-4+3.9*u)
     else camera.lookAt(x+.18*(focus.x-x)*rise,y-.82*rise,z-4)
     camera.far=240
   }
@@ -755,7 +759,7 @@ export function createVillage(art,id,study,panorama) {
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9]=-offset/fit*(1-u);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.rotateX(id===5?.045*reveal:elevated?-.31*smoothstep(t,.17,.39):-.115*smoothstep(t,.32,.76))
+    camera.rotateX(swirl?.056*reveal-.078*smoothstep(t,.50,1):id===5?.045*reveal:elevated?-.31*smoothstep(t,.17,.39):-.115*smoothstep(t,.32,.76))
     camera.updateMatrixWorld(true);
     if(reveal<1){
       const cw=rendererSize.x,ch=rendererSize.y;
