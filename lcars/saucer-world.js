@@ -1,5 +1,7 @@
-import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=24';
-import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=26';
+import {advancePilot,createPilot,pilotPose} from './models/nautilus-pilot.js?v=1';
+import {installTransformDial} from './transform-dial.js?v=2';
+import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=28';
+import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=28';
 import {installPlanets} from './planets/tour.js?v=1';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
@@ -46,7 +48,7 @@ import { createLandmarkScenery } from './saucer-landmarks.js?v=xib1';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
 import { bindMissions } from './saucer-missions.js?v=links1';
 import * as THREE from './vendor/three.module.js';
-import { createReality } from './saucer-reality.js?v=transform24';
+import { createReality } from './saucer-reality.js?v=transform28';
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
 import { watchStationCommands } from './saucer-crew.js?v=285';
 import { bindSaucerPaint } from './saucer-paint.js?v=444';
@@ -571,7 +573,39 @@ async function start() {
     play.textContent = active ? 'Pause' : elapsed >= duration ? 'Replay' : 'Play';
   }
   let shore, shoreState;
+  let pilot=null,stickX=0,stickY=0;
+  const heldKeys=new Set();
+  const resetStick=bindThumbstick($('shoreStick'),{onMove:(x,y)=>{stickX=x;stickY=y;}});
+  const clearPilotInput=()=>{resetStick();heldKeys.clear();};
+  window.addEventListener('blur',clearPilotInput);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPilotInput();});
+  function currentForm(){
+    if(axMode)return 2;
+    if(dogMode)return 1;
+    return [0,1.2,9.5,31,conversionStart+1.4].findLastIndex(start=>elapsed>=start);
+  }
+  function selectForm(index){
+    const start=transforming?currentForm():0;
+    if(!transforming || axMode || dogMode) toggleTransform(true);
+    pilot??=createPilot(start);
+    pilot.target=index;
+    setPlayback(false);
+    play.textContent='Movie';
+  }
+  const formDial=installTransformDial($('formDial'),selectForm);
+  window.addEventListener('keydown',event=>{
+    if(!transforming || !/^Key[WASD]$/.test(event.code) || event.ctrlKey || event.metaKey || event.altKey ||
+       event.target.closest('input,textarea,select,[contenteditable]'))return;
+    heldKeys.add(event.code);
+    event.preventDefault();
+  });
+  window.addEventListener('keyup',event=>heldKeys.delete(event.code));
+  function leavePilot(){
+    pilot=null;
+    clearPilotInput();
+  }
   function toggleTransform(active,mode='1') {
+    leavePilot();
     shoreState = null;
     axMode = active && mode==='axolotl';
     dogMode = active && mode==='xolotl';
@@ -579,6 +613,7 @@ async function start() {
     timeline.parentElement.hidden = axMode || dogMode;
     $('axContinue').hidden = !axMode && !dogMode;
     transforming = active;
+    formDial.sync(axMode?2:dogMode?1:0,true);
     transformBar.hidden = !active;
     elapsed = 0;
     setPlayback(active);
@@ -605,10 +640,13 @@ async function start() {
   };
   $('transformExit').onclick = () => toggleTransform(false);
   play.onclick = () => {
+    if(pilot) motionTime=elapsed;
+    leavePilot();
     if (elapsed >= duration) motionTime = elapsed = 0;
     setPlayback(!playing);
   };
   timeline.oninput = () => {
+    leavePilot();
     motionTime = timeline.valueAsNumber;
     elapsed = dogMode ? Math.min(5,motionTime) : motionTime;
     setPlayback(false);
@@ -3522,14 +3560,14 @@ async function start() {
       const fullSequence = transforming && !axMode && !dogMode;
       if(fullSequence) {
         shore ??= createShore();
-        shoreState=shore.update(elapsed);
+        shoreState=shore.update(elapsed,pilot);
       } else shoreState=null;
       const pathTime=fullSequence ? shorePose(elapsed) : elapsed;
       const dogBlend = fullSequence ? 1-smooth(pathTime,6,10) : Number(dogMode);
       const poseTime = fullSequence ? pathTime-6 : elapsed;
       reality.update({
-        shoreTime:fullSequence ? elapsed : null, shoreDive:shoreState?.dive,
-        phase: fullSequence ? $('transformStage').textContent.split(' · ')[1] : swimming ? 'Swimming' : undefined, depth: shoreState?.dive ? 5.6*shoreState.dive : swimming ? 0 : undefined,
+        shorePilot:pilot, shoreTime:fullSequence ? elapsed : null, shoreDive:shoreState?.dive,
+        phase: fullSequence ? (pilot && pilot.form!==pilot.target ? 'Transforming' : $('transformStage').textContent.split(' · ')[1]) : swimming ? 'Swimming' : undefined, depth: shoreState?.dive ? 5.6*shoreState.dive : swimming ? 0 : undefined,
         xolotl:dogBlend, axolotl:swimming ? 1 : fullSequence && pathTime<10 ? 1-dogBlend :
           transforming && !dogMode ? axolotlBlend(poseTime) : 0,
         axTime:swimming ? 5 : dogBlend===1 ? elapsed : poseTime,
@@ -4391,6 +4429,7 @@ async function start() {
     }
     const canUseArms = exterior && medium === 'air';
     const canTransform = canUseArms && !driving && !isFlying;
+    $('formDial').hidden=!canTransform || projectionMode || $('hudToggle').getAttribute('aria-pressed')==='false';
     $('shipTools').hidden = (!canUseArms && !inWater) || transforming;
     deploy.hidden = !canUseArms;
     $('armReachLabel').hidden = grip.hidden = !canUseArms || !extended;
@@ -4406,8 +4445,20 @@ async function start() {
     if (canTransform && autoTransform) {
       autoTransform = false;
       toggleTransform(true,route.get('transform'));
+      if(route.get('dial')==='1') selectForm(0);
     }
+    $('shoreControls').hidden=!transforming || $('formDial').hidden;
     if (transforming) {
+      const forward=stickY || Number(heldKeys.has('KeyW'))-Number(heldKeys.has('KeyS')) || demand('up','down');
+      const steer=stickX || Number(heldKeys.has('KeyD'))-Number(heldKeys.has('KeyA')) || demand('right','left');
+      if(!pilot && (Math.abs(forward)>.08 || Math.abs(steer)>.08)) selectForm(currentForm());
+      if(pilot){
+        const step=clamp((now-last)/1000,0,.08);
+        advancePilot(pilot,step,forward,steer);
+        const i=Math.floor(pilot.form);
+        elapsed=THREE.MathUtils.lerp(formDial.time(i),formDial.time(Math.min(4,i+1)),pilot.form-i);
+        motionTime=26.65;
+      }
       if (playing) {
         const advance = clamp((now-last)/1000,0,.25);
         motionTime += advance;
@@ -4415,9 +4466,11 @@ async function start() {
       }
       if (playing && elapsed >= duration) setPlayback(false);
       timeline.value = elapsed;
-      const stage = [0,1.2,9.5,31,conversionStart+1.4].findLastIndex(start => elapsed >= start);
-      $('transformStage').textContent = (stage+1) + ' / 5 · ' +
-        ['Nautilus','Xolotl','Axolotl','Humanoid','Quetzalcoatl'][stage];
+      const stage=pilot ? pilot.target : currentForm();
+      formDial.sync(stage);
+      const changing=pilot && pilot.form!==pilot.target;
+      $('shoreAction').textContent=changing?'Transforming':['Drive','Run','Crawl','Walk','Fly'][stage];
+      $('transformStage').textContent=(stage+1)+' / 5 · '+(changing?'→ ':'')+formDial.name(stage);
     }
     const approachDt=clamp((now-last)/1000,0,.5)
     const dt = clamp((now - last) / 1000, 0, .08);
@@ -4726,7 +4779,7 @@ async function start() {
     if (showRig) {
       if (swimming && medium === 'water') activeRig.root.add(swimFill);
       if (swimming) activeRig.pose(4,0,swimClock);
-      else if(shoreState) activeRig.pose(shorePose(elapsed),armReach,motionTime,shoreState);
+      else if(shoreState) activeRig.pose(pilot ? pilotPose(pilot) : shorePose(elapsed),armReach,motionTime,shoreState);
       else activeRig.pose(elapsed,armReach,motionTime);
       activeRig.root.position.copy(ship.position);
       activeRig.root.scale.copy(ship.scale);

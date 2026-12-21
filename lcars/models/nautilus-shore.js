@@ -1,3 +1,4 @@
+import {applyPilot} from './nautilus-pilot.js?v=1';
 import {buildSanctuaries} from './xolotl-regalia.js?v=18';
 import * as T from '../vendor/three.module.js';
 import {hullLengthScale} from '../nautilus-engine.js';
@@ -6,6 +7,7 @@ const {smoothstep:s,lerp}=T.MathUtils;
 export const beachHeight=x=>Math.max(-4,Math.min(1.1,(6-x)*.18))-6*s(x,14,24);
 export const conversionStart=46;
 const walkStart=35.8, walkEnd=40.6, walkSteps=4, stepLength=1.35, walkHeading=2.62;
+const crawlStart=28.8, crawlEnd=30.9, crawlSteps=4, crawlLength=2.05, crawlHeading=2.78;
 // Insert a longer walk and a swimming interval without stretching the strokes.
 export function shorePose(t){
   if(t<6) return t;
@@ -186,7 +188,8 @@ export function createShore(){
  spray.frustumCulled=false;
  scene.add(spray);
  const seeds=Array.from({length:drops.count},()=>[rand(),rand()*6.283,rand()]);
- function update(t){
+ function update(t,manual=null){
+   if(manual) t=0;
    // A constant-speed half circle connects the outbound and inbound lanes.
    const cruise=3.45, radius=4*cruise/Math.PI;
    const turn=T.MathUtils.clamp((t-15)/4,0,1)*Math.PI;
@@ -197,9 +200,14 @@ export function createShore(){
    const walkProgress=s(t,walkStart,walkEnd);
    const walked=walkSteps*stepLength*walkProgress;
    const walk=t>walkStart && t<walkEnd ? {steps:walkSteps,stepLength,progress:walkSteps*walkProgress} : null;
-   const x=outward+radius*Math.sin(turn)-cruise*inbound+walked*Math.cos(walkHeading);
-   const z=radius*(Math.cos(turn)-1)-walked*Math.sin(walkHeading);
-   const heading=turn-(Math.PI-walkHeading)*s(t,26,30)-walkHeading*s(t,41,44.5);
+   const crawlProgress=s(t,crawlStart,crawlEnd);
+   const crawled=crawlLength*crawlProgress;
+   const crawlSupport=s(t,28.5,crawlStart)*(1-s(t,crawlEnd,31.55));
+   const crawl=crawlSupport>0 ? {steps:crawlSteps,stepLength:crawlLength/crawlSteps,progress:crawlSteps*crawlProgress,support:crawlSupport} : null;
+   const x=outward+radius*Math.sin(turn)-cruise*inbound+crawled*Math.cos(crawlHeading)+walked*Math.cos(walkHeading);
+   const z=radius*(Math.cos(turn)-1)-crawled*Math.sin(crawlHeading)-walked*Math.sin(walkHeading);
+   const heading=turn-(Math.PI-crawlHeading)*s(t,26,28.5)
+     +(walkHeading-crawlHeading)*s(t,31.55,35.8)-walkHeading*s(t,41,44.5);
    const diveAt=time=>s(time,13,16.4)*(1-s(time,19.2,22.8));
    const dive=diveAt(t);
    const pitch=Math.atan2(-5.6*(diveAt(t+.02)-diveAt(t-.02))/.04,cruise)*.74;
@@ -258,8 +266,18 @@ export function createShore(){
    const strokeDelay=drift*drift/7.4+Math.max(0,t-28.5);
    const walkTime=T.MathUtils.clamp((t-walkStart)/(walkEnd-walkStart),0,1);
    const walkSpeed=walkSteps*stepLength*6*walkTime*(1-walkTime)/(walkEnd-walkStart);
-   return {origin,focus,swim,flight,conversion:Math.max(0,t-conversionStart),walk,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
-     speed:t<3.5?0:t<11?2.15:t<29?cruise*(1-braking):walkSpeed+run*2.7};
+   const crawlTime=T.MathUtils.clamp((t-crawlStart)/(crawlEnd-crawlStart),0,1);
+   const crawlSpeed=crawlLength*6*crawlTime*(1-crawlTime)/(crawlEnd-crawlStart);
+   const state={origin,focus,swim,flight,conversion:Math.max(0,t-conversionStart),walk,crawl,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
+     speed:t<3.5?0:t<11?2.15:t<28.5?cruise*(1-braking):crawlSpeed+walkSpeed+run*2.7};
+   if(!manual) return state;
+   applyPilot(state,manual);
+   uniforms.t.value=manual.clock;
+   uniforms.course.value=manual.x;
+   uniforms.crossTrack.value=manual.z;
+   uniforms.heading.value=manual.heading;
+   uniforms.shadow.value=1-s(manual.form,3.2,3.55);
+   return state;
  }
  function place(rig,state,t){
    const {origin,swim,flight,heading}=state;
