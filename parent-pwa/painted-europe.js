@@ -15,7 +15,7 @@ const profiles={
 // Each route supplies the opening center, turn, penetration and lateral
 // clearance of the hull. Coordinates below are in the painter's frame.
 const approaches={
-  34:[.52,-1,3.3,.13],35:[.49,-1,2.75,0],36:[.65,1,2.45,-.14],
+  34:[.52,-1,3.3,.13],35:[.49,-1,2.75,0],36:[.65,1,3.6,-.21],
   37:[.625,-1,2.9,0],38:[.55,-1,3.7,0],39:[.43,1,2.8,.42],
   40:[.56,1,3.35,-.12]
 }
@@ -55,9 +55,9 @@ export function createEuropeanRelief(art,id,ship){
         near(10,smoothstep(v,.76,1))
         break
       case 36:
-        near(16,smoothstep(u,.41,.64)*smoothstep(v,.38,.61))
-        near(14,Math.max(ell(.63,.16,.31,.32),trunk(.615,.69,.077,.88)))
-        near(14,ell(.79,.84,.19,.16))
+        near(18,smoothstep(u,.41,.64)*smoothstep(v,.38,.61))
+        near(10.5,Math.max(ell(.63,.16,.31,.32),trunk(.615,.69,.14,.88)))
+        near(13.6,ell(.79,.84,.19,.16))
         break
       case 37:
         near(15,ell(.94,.21,.39,.42))
@@ -98,7 +98,7 @@ export function createEuropeanRelief(art,id,ship){
   function draw(camera,t){
     const u=smoothstep(t,0,1)
     const boom=.858/aperture(camera.aspect)
-    camera.position.set(turn*1.1*Math.sin(u*2.55),0,.858-boom-travel*u)
+    camera.position.set(turn*(id===36?2.15:1.1)*Math.sin(u*2.55),0,.858-boom-travel*u)
     camera.lookAt(camera.position.x+turn*(.28-.52*u),0,camera.position.z-1)
     camera.far=160;camera.updateProjectionMatrix()
   }

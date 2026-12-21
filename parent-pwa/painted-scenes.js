@@ -13,7 +13,7 @@ const studies={
     [27,16,0,[273,175,310,172,347,155,347,139,373,113,400,96,400,219,278,204]],
     [16,14,1,[136,210,158,201,161,164,169,140,175,103,183,144,197,165,188,170,193,203,216,214,198,232,167,238,141,229]],
     [10,12,1,[235,218,251,213,261,216,278,212,287,224,311,234,302,242,258,238,240,229]]]],
-  10:[[0,0,400,300],.536,-1,[
+  10:[[0,0,400,300],.552,-1,[
     [19,20,0,[95,180,119,179,130,183,145,194,118,195,98,189]],
     [11,12,1,[169,211,177,209,181,195,187,197,187,209,193,201,198,211,211,213,206,226,174,224]]]],
   5:[[0,0,400,300],.556,1,[
@@ -47,10 +47,99 @@ const studies={
 }
 export const hasStudy=id=>Object.hasOwn(studies,id)
 
+// Waterline and horizon determine the perspective of each harbor floor.
+// Hull paths are in the same 400 x 300 plate coordinates as the banks.
+const harbors={
+  10:{line:157,horizon:121,run:3.1,bias:.205,hulls:[
+    [190,[97,183,106,183,107,176,111,176,111,182,118,182,120,177,123,181,135,185,137,189,130,193,107,193]],
+    [225,[171,217,174,211,179,210,183,196,187,198,186,211,191,212,193,204,197,205,199,212,210,213,209,221,204,226,177,224]]]},
+  20:{line:205,horizon:181,run:3.2,bias:-.19,hulls:[
+    [237,[236,224,245,224,249,218,256,218,259,215,272,215,282,220,283,230,303,234,311,229,308,237,296,239,260,235,243,230]]]},
+  3:{line:226,horizon:207,run:3.8,bias:.13,hulls:[]},
+  5:{line:213,horizon:180,run:3.4,bias:-.23,hulls:[]}
+}
+function launchHull(scene,art,plate,outline,project,depth){
+  const shape=new T.Shape()
+  const path=new Path2D()
+  for(let i=0;i<outline.length;i+=2){
+    const x=outline[i],y=outline[i+1]
+    for(const pen of [shape,path])if(i)pen.lineTo(x,y);else pen.moveTo(x,y)
+  }
+  path.closePath()
+  // Continue neighboring water into the small occluded area as the boat
+  // pulls away. The hull retains its own original, unmodified pigment.
+  const ctx=plate.getContext('2d')
+  ctx.save();ctx.scale(plate.width/400,plate.height/300);ctx.clip(path)
+  const xs=outline.filter((_,i)=>i%2===0)
+  const left=Math.min(...xs),right=Math.max(...xs)
+  ctx.drawImage(art,(left-(right-left)-2)*plate.width/400,0,(right-left)*plate.width/400,plate.height,left,0,right-left,300)
+  ctx.restore()
+  const geometry=new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false})
+  const {position,uv}=geometry.attributes
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    const u=(x-left)/(right-left)
+    // Taper the bow and stern and rotate the waterline into the channel.
+    const d=depth*(.93+.09*u)
+    const p=project(x,y,d)
+    position.setXYZ(i,p.x,p.y,p.z-z*depth*(.006+.025*Math.sin(Math.PI*u)))
+    uv.setXY(i,x/400,1-y/300)
+  }
+  geometry.computeVertexNormals()
+  const map=new T.Texture(art)
+  map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+  const material=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false})
+  scene.add(new T.Mesh(geometry,material))
+  return ()=>{geometry.dispose();material.dispose();map.dispose()}
+}
+// Guide the ship along the projected ground rather than directly at the
+// subject. Values are run, lateral excursion, boom offset and downward travel.
+const passes={
+  0:[3.6,1.75,-.21,-.31],2:[4.45,2.25,-.15,.26],19:[2.8,1.88,.13,.58],
+  21:[2.55,2.15,.17,.16],22:[3.1,1.8,-.23,.47]
+}
+function sculpt(id,x,y,d){
+  const {lerp,smoothstep}=T.MathUtils
+  const rise=(a,b)=>smoothstep(y,a,b)
+  switch(id){
+    case 19:{
+      // The porters occupy the inclined road. Their feet define its plane.
+      const foot=167+.36*x
+      const path=20-.024*x-.046*Math.max(0,y-foot)
+      return lerp(42,path,rise(foot-123,foot-54))
+    }
+    case 22:{
+      // Round the bridge deck over its span, with a separate bank behind.
+      const arch=183+.00067*(x-67)**2
+      const deck=1/lerp(1/23,1/12,x/400)
+      const rail=lerp(41,28,rise(105,171))
+      return lerp(rail,deck-1.7*rise(arch+26,arch+87),rise(arch-23,arch+37))
+    }
+    case 2:{
+      // The ravine drops behind the two hills. Keep the cathedral upright
+      // and distant while the left hillside passes under the ship.
+      const gorge=1-smoothstep(Math.abs(x-161-.3*(y-220)),8,89)
+      const near=lerp(10,23,gorge)+1.6*Math.cos(x*.032)
+      return lerp(lerp(42,d,rise(52,148)),near,rise(153+gorge*36,253))
+    }
+    case 21:{
+      const trees=smoothstep(Math.abs(x-185),13,124)
+      return lerp(lerp(d,43,1-trees),10.4,rise(196,292))
+    }
+    case 0:{
+      // Give the watchtower a receding side wall and a road through the gate.
+      const wall=lerp(15,26,smoothstep(x,161,244))
+      const gate=smoothstep(x,171,214)*(1-smoothstep(x,236,285))*rise(99,170)
+      return lerp(lerp(wall,27,gate),10.7,rise(190,300))
+    }
+    default:return d
+  }
+}
 export function createStudy(art,id,ship){
   const [[l,t,r,b],center,side,landmarks]=studies[id]
   const scene=new T.Scene()
   scene.userData.levelEntry=true
+  const harbor=harbors[id]
   const w=r-l,h=b-t,ratio=art.naturalWidth*w/400/(art.naturalHeight*h/300)
   const lens=Math.tan(29*Math.PI/180)
   const {lerp,smoothstep,clamp}=T.MathUtils
@@ -68,7 +157,9 @@ export function createStudy(art,id,ship){
     depths[i]=33-16*smoothstep(y,126,314)
     uv.setXY(i,x/400,1-y/300)
   }
+  const waterDepth=y=>28*(harbor.line-harbor.horizon)/Math.max(harbor.line-harbor.horizon,y-harbor.horizon)
   for(const [left,right,slope,points] of landmarks){
+    if(harbor?.hulls.length && (id===10 || left<=10))continue
     const path=new Path2D(),xs=[],ys=[]
     for(let i=0;i<points.length;i+=2){
       const x=points[i],y=points[i+1]
@@ -91,11 +182,36 @@ export function createStudy(art,id,ship){
       depths[i]=1/lerp(1/depths[i],1/Math.max(10,d),.93*mask[4*i+3]/255)
     }
   }
+  const pass=passes[id]
+  if(pass){
+    for(let i=0;i<position.count;i++){
+      depths[i]=sculpt(id,uv.getX(i)*400,300*(1-uv.getY(i)),depths[i])
+    }
+  }
+  const disposers=[]
+  let pigment=art
+  const project=(x,y,d)=>new T.Vector3((2*(x-l)/w-1)*ratio*lens*d,2*(center-(y-t)/h)*lens*d,-d)
+  if(harbor){
+    pigment=document.createElement('canvas')
+    pigment.width=art.naturalWidth; pigment.height=art.naturalHeight
+    pigment.getContext('2d').drawImage(art,0,0)
+    for(const [base,outline] of harbor.hulls){
+      disposers.push(launchHull(scene,art,pigment,outline,project,waterDepth(base)*.93))
+    }
+    for(let i=0;i<position.count;i++){
+      const x=uv.getX(i)*400,y=(1-uv.getY(i))*300
+      let wet=smoothstep(y,harbor.line-3,harbor.line+9)
+      if(id===5)wet*=1-smoothstep(y,205,228)*smoothstep(x,180,212)*(1-smoothstep(x,290,322))
+      if(id===20)wet*=1-smoothstep(y,187,220)*smoothstep(x,112,143)*(1-smoothstep(x,200,230))
+      if(id===3)wet*=1-smoothstep(y,243+.10*x,253+.10*x)
+      depths[i]=1/lerp(1/depths[i],1/waterDepth(y),wet)
+    }
+  }
   for(let i=0;i<position.count;i++){
     const u=(400*uv.getX(i)-l)/w,v=(300*(1-uv.getY(i))-t)/h,d=depths[i]
     position.setXYZ(i,(2*u-1)*ratio*lens*d,2*(center-v)*lens*d,-d)
   }
-  const map=new T.Texture(art)
+  const map=new T.Texture(pigment)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true
   const material=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false})
   scene.add(new T.Mesh(geometry,material))
@@ -105,17 +221,18 @@ export function createStudy(art,id,ship){
   const reach=1.65
   function draw(camera,time){
     const u=smoothstep(time,0,1),boom=.858/halfFor(camera.aspect)
-    const run=id===21?1.95:id===23?3.4:2.6
-    camera.position.set(side*1.2*Math.sin(2.55*u),0,.858-boom-run*u)
-    camera.lookAt(camera.position.x+side*(.24-.43*u),0,camera.position.z-1)
+    const run=pass?.[0]??harbor?.run??(id===21?1.95:id===23?3.4:2.6)
+    const descent=pass?.[3]??(({10:.42,5:.31,20:.21})[id]||0)
+    camera.position.set(side*(pass?.[1]??(harbor?1.85:1.2))*Math.sin(2.55*u),-descent*u,.858-boom-run*u)
+    camera.lookAt(camera.position.x+side*(.24-.43*u),camera.position.y-descent*.1,camera.position.z-1)
     camera.far=120;camera.updateProjectionMatrix()
   }
   function beforeRender(camera,time,renderer,manual){
     if(manual)return
     const half=halfFor(camera.aspect),boom=.858/half
-    const yaw=side*.044*smoothstep(time,0,1)
+    const yaw=side*(pass ? .081 : harbor ? .072 : .044)*smoothstep(time,0,1)
     camera.position.copy(ship.position)
-    camera.position.x+=boom*Math.sin(yaw)
+    camera.position.x+=boom*Math.sin(yaw)-(pass?.[2]??harbor?.bias??0)*lens*.858*camera.aspect
     camera.position.y+=.137
     camera.position.z+=boom*Math.cos(yaw)
     camera.rotation.set(0,yaw,0)
@@ -123,6 +240,6 @@ export function createStudy(art,id,ship){
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
   }
   function constrain(p){p.z=Math.max(-6.5,p.z)}
-  function dispose(){geometry.dispose();material.dispose();map.dispose()}
+  function dispose(){disposers.forEach(fn=>fn());geometry.dispose();material.dispose();map.dispose()}
   return {scene,focus,opening,reach,draw,beforeRender,constrain,dispose,framed:true,paintedValley:true}
 }
