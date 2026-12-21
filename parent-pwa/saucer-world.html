@@ -283,6 +283,42 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #shipTools:not([hidden]){flex-wrap:wrap;justify-content:center;width:max-content;max-width:95vw}
 @media(max-width:440px){#shipTools button{padding:9px 5px}#shipTools:not([hidden]){gap:3px;font-size:12px}}
 </style>
+<style>
+#shoreControls:not([hidden]){position:absolute;z-index:43;right:calc(18px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:4px;text-shadow:0 1px 4px #000;color:white;font:600 12px system-ui;user-select:none;-webkit-user-select:none}
+#shoreControls span,#shoreControls small{background:#061225db;padding:3px 9px;border-radius:12px;color:#99efde}
+#shoreStick{width:clamp(82px,11vw,130px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1px solid #81d8d3;box-shadow:0 2px 12px #0006;background:linear-gradient(#93dedb55,#93dedb55) center/1px 84% no-repeat,linear-gradient(#93dedb55,#93dedb55) center/84% 1px no-repeat,radial-gradient(#1a4059,#07192de0);touch-action:none;cursor:grab}
+#shoreStick i{width:35%;aspect-ratio:1;border-radius:50%;background:#91ebdb;box-shadow:inset 0 -5px 9px #23658688,0 2px 6px #0008;pointer-events:none}
+#shoreStick[data-active] i{background:#ffd195}
+@media(pointer:coarse),(max-height:540px){#shoreControls small{display:none}}
+@media(max-width:600px) and (orientation:portrait){#shoreControls:not([hidden]){right:8px;top:65%}}
+#formDial:not([hidden]){
+  --d:clamp(112px,min(15vw,29vh),190px);
+  position:absolute;z-index:44;top:50%;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);
+  width:var(--d);height:var(--d);border-radius:50%;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;isolation:isolate;
+  color:#effaff;background:radial-gradient(circle,#10283e,#061225 72%);
+  border:1px solid #508392;box-shadow:0 3px 15px #00152c88,inset 0 0 0 4px #061020;
+  font:600 max(8.5px,calc(var(--d)*.067)) system-ui;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#formDial::before,#formDial::after{content:"";position:absolute;inset:4%;border-radius:50%;pointer-events:none}
+#formDial::before{background:repeating-conic-gradient(#5595a9 0 1deg,transparent 1deg 6deg);mask:radial-gradient(transparent 66%,black 67%)}
+#formDial::after{background:conic-gradient(from -8deg,#81f4dc 16deg,transparent 16deg);mask:radial-gradient(transparent 64%,black 65%);transform:rotate(var(--angle));transition:transform .2s}
+#formDial span{position:absolute;top:14%;color:#ffcf91;text-transform:uppercase;letter-spacing:.12em;font-size:.81em;pointer-events:none}
+#formDial button{background:none;border:none;color:#85eddd;font:inherit;cursor:pointer;padding:0;touch-action:none;display:grid;place-items:center;position:absolute;height:49%;width:23%;font-size:2.2em}
+#formDial [data-prev]{left:0} #formDial [data-next]{right:0}
+#formDial [data-select]{font-size:1em;width:54%;height:58%;top:25%;grid-template-rows:52% 26% 22%}
+#formDial svg{height:100%;width:75%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#formDial strong{color:white;font-size:1.06em} #formDial small{font-size:.84em;letter-spacing:.04em;white-space:nowrap}
+#formDial button:hover,#formDial button:focus-visible{color:#ffd399}
+@media(max-width:600px){#formDial:not([hidden]){--d:106px;left:6px;top:33%}}
+@media(max-height:540px){#formDial:not([hidden]){--d:98px;top:50%;left:6px}
+  #transformBar:not([hidden]){bottom:calc(76px + env(safe-area-inset-bottom));padding:3px 8px;font-size:11px}
+  #transformBar button{padding:7px}
+  #transformBar label:not([hidden]){display:flex;align-items:center;gap:6px}
+  #transformStage{white-space:nowrap}
+  #transformTime{min-width:0}
+}
+</style>
 </head><body>
 <main id="world">
   <div id="shipTools" hidden role="group" aria-label="Nautilus controls">
@@ -294,6 +330,20 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <label id="armReachLabel" hidden>Reach <input id="armReach" type="range" min="0" max="100" value="100"></label>
     <button type="button" id="armGrip" hidden aria-pressed="false">Grip</button>
   </div>
+  <div id="shoreControls" hidden>
+    <span id="shoreAction">Drive</span>
+    <div id="shoreStick" aria-label="Drag to steer and move" title="Drag to steer and move"><i></i></div>
+    <small>WASD · ↑ ↓ ← →</small>
+  </div>
+  <section id="formDial" hidden aria-label="Transform Nautilus" aria-roledescription="carousel">
+    <span>Transform</span>
+    <button type="button" data-prev aria-label="Previous form">‹</button>
+    <button type="button" data-select aria-live="polite">
+      <svg viewBox="0 0 48 34" aria-hidden="true"><path/></svg>
+      <strong></strong><small></small>
+    </button>
+    <button type="button" data-next aria-label="Next form">›</button>
+  </section>
   <div id="transformBar" hidden role="group" aria-label="Nautilus transformation">
     <button id="transformPlay" type="button">Pause</button>
     <label><span id="transformStage"></span><input id="transformTime" type="range" min="0" max="57" step=".01" value="0" aria-label="Transformation time"></label>
@@ -970,5 +1020,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=transform26"></script>
+<script type="module" src="./saucer-world.js?v=transform28"></script>
 </body></html>

@@ -388,14 +388,23 @@ export function createReality(scene, camera, root, floor, compactGpu=false) {
     if(s.shoreTime!=null){
       // The local shoreline is in hull units, with travel along +X.
       const t=s.shoreTime;
-      const az=.7+.55*smoothstep(t,2,9)+.81*smoothstep(t,15,23)
-        -.42*smoothstep(t,26,34)+.31*smoothstep(t,34,41)
+      // A low three-quarter view exposes the near pair of feet on the sand.
+      const beachWalk=smoothstep(t,25,28.5)-smoothstep(t,31,34);
+      let az=.7+.55*smoothstep(t,2,9)+.81*smoothstep(t,15,23)
+        -.34*beachWalk-.42*smoothstep(t,26,34)+.31*smoothstep(t,34,41)
         +.78*(smoothstep(t,33,38)-smoothstep(t,40,43))
         +.57*(smoothstep(t,42,44)-smoothstep(t,46,49))-.68*smoothstep(t,46,50)+1.54*smoothstep(t,50,57)+yaw;
-      const el=clamp(.23+.61*smoothstep(t,9,16)-.55*smoothstep(t,19,25)
-        -.14*smoothstep(t,26,32)+.28*smoothstep(t,42,48)-.26*smoothstep(t,49,55)-tilt,.09,1.48);
-      const range=(10.6+1.6*smoothstep(t,8,13)+8*smoothstep(t,29,36)
+      let el=clamp(.23+.61*smoothstep(t,9,16)-.55*smoothstep(t,19,25)
+        -.095*beachWalk-.14*smoothstep(t,26,32)+.28*smoothstep(t,42,48)-.26*smoothstep(t,49,55)-tilt,.09,1.48);
+      let range=(10.6+1.6*smoothstep(t,8,13)-1.65*beachWalk+8*smoothstep(t,31,36)
         +7.4*smoothstep(t,46,50))*zoom*Math.max(1,1.14/camera.aspect);
+      if(s.shorePilot){
+        const {form,heading,chase}=s.shorePilot;
+        const air=smoothstep(form,3.2,4);
+        az=heading-1.02-1.74*chase+yaw;
+        el=clamp(.24+.12*chase+.14*air-tilt,.1,1.48);
+        range=(11.7+9*smoothstep(form,2.3,2.95)+6*air)*zoom*Math.max(1,1.09/camera.aspect);
+      }
       offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
       camera.position.copy(origin).add(offset);
       const dive=s.shoreDive ?? 0;

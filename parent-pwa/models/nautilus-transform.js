@@ -20,6 +20,50 @@ function primitives() {
   return {group,shell};
 }
 
+function footfall({progress,steps,stepLength},first,height,manual,side){
+  if(manual){
+    const distance=manual.stride;
+    const cycle=T.MathUtils.euclideanModulo(distance/stepLength-first,2);
+    const swing=Math.min(cycle,1);
+    const turn=1.3*manual.turn;
+    const speed=manual.speed;
+    const rate=Math.abs(speed)+Math.abs(turn);
+    const direction=rate ? (speed+side*turn)/rate : 1;
+    const stride=(-.5-cycle+2*T.MathUtils.smootherstep(swing,0,1))*stepLength;
+    return {stride:manual.gait*stride*direction,lift:manual.gait*height*Math.sin(Math.PI*swing)**2};
+  }
+  const cycle=T.MathUtils.clamp(Math.floor((progress-first)/2),0,steps/2-1);
+  const start=2*cycle+first;
+  const swing=T.MathUtils.clamp(progress-start,0,1);
+  const from=cycle===0 ? 0 : start-.5;
+  const to=start>=steps-2 ? steps : start+1.5;
+  // A planted sole holds its last contact point while the body moves past it.
+  const contact=T.MathUtils.lerp(from,to,T.MathUtils.smootherstep(swing,0,1));
+  return {stride:(contact-progress)*stepLength,lift:height*Math.sin(Math.PI*swing)**2};
+}
+
+function plantLimb(top,middle,end,target,orientation){
+  const upper=middle.position.clone().applyQuaternion(top.quaternion);
+  const lowerRotation=top.quaternion.clone().multiply(middle.quaternion);
+  const lower=end.position.clone().applyQuaternion(lowerRotation);
+  const aim=target.clone().sub(top.position);
+  const a=upper.length(), b=lower.length();
+  const distance=T.MathUtils.clamp(aim.length(),Math.abs(a-b)+.001,a+b);
+  aim.normalize();
+  // Keep the existing bend plane as the endpoint moves between contacts.
+  const bend=upper.clone().addScaledVector(aim,-upper.dot(aim)).normalize();
+  const along=(a*a-b*b+distance*distance)/(2*distance);
+  const first=bend.multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(aim,along);
+  const second=aim.multiplyScalar(distance).sub(first);
+  const upperTurn=new T.Quaternion().setFromUnitVectors(upper.normalize(),first.normalize()).multiply(top.quaternion);
+  const lowerTurn=new T.Quaternion().setFromUnitVectors(lower.normalize(),second.normalize()).multiply(lowerRotation);
+  const wristTurn=lowerTurn.clone().invert().multiply(orientation);
+  lowerTurn.premultiply(upperTurn.clone().invert());
+  top.quaternion.copy(upperTurn);
+  middle.quaternion.copy(lowerTurn);
+  end.quaternion.copy(wristTurn);
+}
+
 // The same sliding shoulder, telescoping links and fingers work in both modes.
 // Local -Y follows each link. Rotating the shoulder makes it extend outboard.
 export function createArms({paint, metal, trim, joint}) {
@@ -36,6 +80,7 @@ export function createArms({paint, metal, trim, joint}) {
     shell(elbow,joint,0,0,0,.15,.18,.18);
     const sleeve = shell(elbow,paint,0,0,0,.18,1,.21);
     const wrist = group(elbow);
+    wrist.name=side<0 ? 'Port forefoot' : 'Starboard forefoot';
     shell(wrist,trim,0,.14,0,.15,.08,.18);
     shell(wrist,metal,0,0,0,.14,.17,.11);
     const fingers = [-1,0,1].map(j=>{
@@ -71,8 +116,9 @@ export function createArms({paint, metal, trim, joint}) {
       shoulder.rotation.y = side*ax*(-.53+.74*Math.cos(stroke));
       shoulder.rotation.x += side*ax*(.22+.21*Math.sin(stroke));
       elbow.rotation.x = side*ax*(.18+.19*Math.cos(stroke));
+      elbow.rotation.y = 0;
       elbow.rotation.z = T.MathUtils.lerp(elbow.rotation.z,-.42+.38*Math.sin(stroke),ax);
-      wrist.rotation.z = -.24*ax;
+      wrist.rotation.set(0,0,-.24*ax);
       for(const finger of fingers) {
         finger.rotation.x=-side*grip*1.55;
         finger.rotation.y=(finger.position.x*5)*ax;
@@ -159,6 +205,8 @@ function cockpit(parent,parts,boarding) {
     plate.add(hatch);
   }
   const seal=new T.Group();
+  seal.name='Chest emblem';
+  seal.visible=false;
   hinge.add(seal);
   seal.position.set(.46*hullLengthScale-hinge.position.x,-.73-hinge.position.y,0);
   seal.rotation.x=Math.PI/2;
@@ -209,7 +257,9 @@ export function createTransformation({transformationParts: parts,boarding}) {
     skin.scale.set(hullLengthScale*length,depth,1+.30*seat);
     skin.position.set(-pin.x*length,-pin.y*depth,0);
     seal.position.set(badge.x*length,badge.y*depth,0);
-    seal.scale.setScalar(1-.22*seat);
+    const reveal=T.MathUtils.smootherstep(amount,.89,1);
+    seal.visible=reveal>0;
+    seal.scale.setScalar(.78*reveal);
     // Once seated, the breastbone tracks the rib cage through cockpit turns.
     const yaw=-head.rotation.y*seat;
     chest.position.copy(pin);
@@ -268,12 +318,14 @@ export function createTransformation({transformationParts: parts,boarding}) {
   });
   function pose(time, initialReach=0, motionTime=time,land=0,path=null) {
     const ax = axolotlBlend(time);
-    const phase = motionTime*Math.PI;
+    const manual=path?.manual;
+    // The stopped swimming pose establishes the axolotl's four ground contacts.
+    const phase = (manual && path.crawl ? 20.65 : motionTime)*Math.PI;
     const t = Math.max(0,time-7);
     const ease=(a,b)=>T.MathUtils.smootherstep(t,a,b);
     const deploy=T.MathUtils.smootherstep(time,2.15,3.65);
     const open=T.MathUtils.smootherstep(time,6,9.6);
-    const walk=path?.walk;
+    const walk=path?.walk, crawl=path?.crawl;
     // On shore the body finishes standing while the engines are still packing.
     const rise=t+(path ? 3.9*ease(0,3.5) : 0);
     const unfold=T.MathUtils.smootherstep(rise,1.3,5);
@@ -282,14 +334,14 @@ export function createTransformation({transformationParts: parts,boarding}) {
     const fan=ease(5.4,8.25), span=path ? ease(8.6,9.65) : ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
     const takeoff=fly*(1.42+.075*Math.sin(t*3));
-    const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+takeoff;
+    const lift=ax*(.14+.085*(1-land)*Math.sin(2*phase))+takeoff+.30*(crawl?.support ?? 0);
     const splay=1.44*(1-open);
     const flex=bend*open;
     // Both links pivot in the same plane as the hips move beneath the hull.
     // Solve the body height from their vertical projection and boot thickness.
     const drop=.92*Math.cos(flex)*(1+Math.cos(splay));
     const hipOffset=.8*open;
-    const crouch=walk ? .16*Math.sin(Math.PI*walk.progress/walk.steps) : 0;
+    const crouch=walk ? .16*(manual?.gait ?? Math.sin(Math.PI*walk.progress/walk.steps)) : 0;
     const y=.06+hipOffset+drop-.92*(1+Math.cos(1.44))+.095*open+lift-crouch;
     const reach = T.MathUtils.lerp(initialReach,1,T.MathUtils.smootherstep(time,.4,2.15));
     arms.pose(reach,0,y,unfold,stand,fly,ax,phase);
@@ -312,6 +364,23 @@ export function createTransformation({transformationParts: parts,boarding}) {
     head.rotation.y=1.35*pack*(1-.81*land);
     seatHull(opening);
     for(const {shoulder} of arms.arms) shoulder.rotation.z=0;
+    if(crawl){
+      const flatPalm=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2);
+      for(const {side,shoulder,elbow,wrist} of arms.arms){
+        const step=footfall(crawl,side<0 ? 0 : 1,.23,manual,side);
+        const target=new T.Vector3(1.12+step.stride/hullLengthScale,-.80+step.lift,side*1.65);
+        if(manual){
+          const footX=path.x+hullLengthScale*target.x*Math.cos(path.heading)+target.z*Math.sin(path.heading);
+          target.y+=path.floor(footX)-path.floor(path.x);
+        }
+        const swimmingWrist=wrist.position.clone().applyQuaternion(elbow.quaternion)
+          .add(elbow.position).applyQuaternion(shoulder.quaternion).add(shoulder.position);
+        const palm=shoulder.quaternion.clone().multiply(elbow.quaternion).multiply(wrist.quaternion);
+        target.lerp(swimmingWrist,1-crawl.support);
+        target.y+=.10*Math.sin(Math.PI*crawl.support);
+        plantLimb(shoulder,elbow,wrist,target,palm.slerp(flatPalm,crawl.support));
+      }
+    }
     for(const {side,mount,engine,hinge,blade,feathers,jets,wing,hip,knee,boot,panel} of sides){
       const kick=phase-side*Math.PI/2;
       const sweep=ax*(.89+.31*Math.sin(kick));
@@ -325,24 +394,15 @@ export function createTransformation({transformationParts: parts,boarding}) {
       knee.rotation.set(side*angle*(1-.85*ax),0,-2*flex-.48*ax,'ZXY');
       let socketSlope=0;
       if(walk){
-        const {progress,steps,stepLength}=walk;
-        const first=side<0 ? 0 : 1;
-        const cycle=T.MathUtils.clamp(Math.floor((progress-first)/2),0,steps/2-1);
-        const start=2*cycle+first;
-        const swing=T.MathUtils.clamp(progress-start,0,1);
-        const from=cycle===0 ? 0 : start-.5;
-        const to=start>=steps-2 ? steps : start+1.5;
-        // A planted sole holds its last contact point while the body moves past it.
-        const contact=T.MathUtils.lerp(from,to,T.MathUtils.smootherstep(swing,0,1));
-        const stride=(contact-progress)*stepLength/(growth*hullLengthScale);
+        const step=footfall(walk,side<0 ? 0 : 1,.45,manual,side);
+        const stride=step.stride/(growth*hullLengthScale);
         const footX=path.x+growth*((stride+.09)*hullLengthScale*Math.cos(path.heading)
           +hip.position.z*Math.sin(path.heading));
         const slope=(path.floor(footX)-path.floor(path.x))/growth;
-        const step=.45*Math.sin(Math.PI*swing)**2/growth;
         // Keep the initial stance's uphill/downhill socket offset until
         // the knees have bent far enough to accommodate the slope.
         socketSlope=slope*(1-T.MathUtils.smoothstep(crouch,0,.06));
-        const vertical=drop-crouch+socketSlope-slope-step;
+        const vertical=drop-crouch+socketSlope-slope-step.lift/growth;
         const bend=Math.acos(T.MathUtils.clamp(Math.hypot(stride,vertical)/1.84,0,1));
         hip.rotation.z=Math.atan2(stride,vertical)+bend;
         knee.rotation.z=-2*bend;
@@ -362,6 +422,18 @@ export function createTransformation({transformationParts: parts,boarding}) {
         const dz=growth*(hip.position.z+sole.z+pad.z);
         const footX=path.x+dx*Math.cos(path.heading)+dz*Math.sin(path.heading);
         hip.position.y+=land*(path.floor(footX)-path.floor(path.x))/growth;
+      }
+      if(crawl){
+        const step=footfall(crawl,side<0 ? 1 : 0,.23,manual,side);
+        const target=sole.add(hip.position);
+        target.x+=step.stride/hullLengthScale;
+        const bootTurn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-side*ax*.38);
+        const pad=new T.Vector3(.09*boot.scale.x,0,0).applyQuaternion(bootTurn).add(target);
+        const footX=path.x+hullLengthScale*pad.x*Math.cos(path.heading)+pad.z*Math.sin(path.heading);
+        target.y=-.95+.21*boot.scale.y+path.floor(footX)-path.floor(path.x)+step.lift;
+        hip.position.x-=.32*crawl.support;
+        hip.position.y-=.09*crawl.support;
+        plantLimb(hip,knee,boot,target,bootTurn);
       }
       panel.rotation.x=side*(.84-.65*stand);
       panel.position.z=side*(.51+.19*(1-stand));
@@ -397,12 +469,12 @@ export function createTransformation({transformationParts: parts,boarding}) {
     const {shoulder,elbow,wrist}=arms.arms[i];
     return {side,front:[shoulder,elbow,wrist],rear:[hip,knee,boot]};
   });
-  function flight(seconds){
+  function flight(seconds,wave=0){
     const ease=(a,b)=>T.MathUtils.smootherstep(seconds,a,b);
     const fold=ease(.15,1.85), tuck=ease(.95,2.45), align=ease(1.6,3.1);
     const spine=ease(1.15,4.45);
     if(spine>0) serpent ??= featheredSerpent(head);
-    serpent?.(spine,seconds);
+    serpent?.(spine,seconds+wave*spine);
     head.rotation.y*=1-ease(.15,1.65);
     seatHull(opening*(1-ease(.45,2.95)));
     root.visible=align<1;
@@ -515,8 +587,9 @@ export function createXolotl({transformationParts: parts,boarding}) {
   function pose(time,reach,clock=time,swim=0,path=null){
     const ease=(a,b)=>T.MathUtils.smootherstep(time,a,b);
     const deploy=ease(.35,2.35), form=ease(1.2,3.5)*(1-swim);
-    const phase=clock*Math.PI*2.3;
-    const trot=path ? ease(3,3.5) : ease(3.5,4.5)*(.5-.5*Math.cos((clock-3.5)*1.4));
+    const manual=path?.manual;
+    const phase=(manual ? manual.stride/1.05 : clock*2.3)*Math.PI;
+    const trot=manual?.gait ?? (path ? ease(3,3.5) : ease(3.5,4.5)*(.5-.5*Math.cos((clock-3.5)*1.4)));
     const height=T.MathUtils.lerp(.69*deploy+.032*trot*Math.cos(2*phase),
       .14+.085*Math.sin(2*Math.PI*clock),swim);
     const legScale=1+.47*form;
@@ -544,7 +617,14 @@ export function createXolotl({transformationParts: parts,boarding}) {
       let x=.37*trot*stride*Math.cos(phase)+.045*end;
       let step=.21*trot*Math.max(0,stride*Math.sin(phase))**2;
       let slope=0;
-      if(path && trot){
+      if(manual){
+        const gait=footfall({stepLength:1.05},stride<0 ? 0 : 1,.45,manual,side);
+        x=(gait.stride/(hullLengthScale*extension))+.045*end;
+        step=gait.lift/extension;
+        const footX=path.x+hullLengthScale*(hip.position.x+x*extension)*Math.cos(path.heading)
+          +hip.position.z*Math.sin(path.heading);
+        slope=path.floor(footX)-path.floor(path.x);
+      }else if(path && trot){
         // The stance foot travels backward at exactly the ground speed.
         const cycle=((path.x/2.1+(stride<0?.5:0))%1);
         const swing=Math.max(0,cycle*2-1);
@@ -598,7 +678,7 @@ export function createSequence(vehicle) {
     swimmer.root.visible=time>=10;
     if(time>=10){
       swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land,path);
-      swimmer.flight(path?.conversion ?? 0);
+      swimmer.flight(path?.conversion ?? 0,path?.manual?.wave);
       return;
     }
     for(const {source,rest} of pairs) source.forEach((joint,i)=>{
@@ -606,8 +686,9 @@ export function createSequence(vehicle) {
       joint.rotation.copy(rest[i].rotation); joint.scale.setScalar(1);
     });
     dog.pose(time,reach,clock,blend,path);
+    if(path?.manual) dog.hull.position.y=T.MathUtils.lerp(dog.hull.position.y,.14+.30*(path.crawl?.support??0),blend);
     crest(blend,phase*Math.PI,dog.hull.position.y);
-    if(time>6) swimmer.pose(4,reach,phase);
+    if(time>6) swimmer.pose(4,reach,phase,path?.manual ? path.land : 0,path?.manual ? path : null);
     const fins=T.MathUtils.smootherstep(time,7.6,9.6);
     for(const {source,target,shells} of pairs){
       for(const {mesh,original,scale} of shells){

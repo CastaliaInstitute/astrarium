@@ -33,6 +33,9 @@ function check(t) {
   identity.multiply(identity.clone().transpose());
   identity.elements.forEach((v,i)=>assert.ok(Math.abs(v-(i%5===0?1:0))<1e-8,'scale or shear at '+t));
   const hinge=assembly.parent.getObjectByName('Ventral hinge');
+  const emblem=hinge.getObjectByName('Chest emblem');
+  if(t<=33.2 || t>=48.95) assert.equal(emblem.visible,false,'exposed underside disk at '+t);
+  if(t>=35.65 && t<=46.45) assert.equal(emblem.visible,true);
   const plate=hinge.getObjectByName('Ventral hull');
   assert.equal(plate.geometry,ventral.geometry);
   const hatch=hinge.getObjectByName('Curved underside boarding hatch');
@@ -129,7 +132,36 @@ assert.equal(shore.update(23).dive,0);
 const feet=['Port hind leg','Starboard hind leg'].map(name=>({name,steps:0,raised:false}));
 const start=shore.update(35.8).origin.clone();
 assert.ok(shore.update(40.6).origin.distanceTo(start)>5,'walk must cover ground');
-for(let frame=2850;frame<=4100;frame++){
+// The axolotl advances on diagonal pairs, keeping the supporting pads still.
+const pads=['Port forefoot','Starboard forefoot','Starboard hind leg','Port hind leg'];
+const anchors=new Map(),lifts=new Set();
+const beachStart=shore.update(28.8).origin.clone();
+for(let frame=2880;frame<=3090;frame++){
+  const t=frame/100;
+  check(t);
+  const {crawl,floor}=shore.update(t);
+  assert.equal(crawl.support,1);
+  for(const [i,name] of pads.entries()){
+    let foot=root.getObjectByName(name);
+    if(i>=2) for(let j=0;j<2;j++) foot=foot.children.find(n=>n.isGroup);
+    const m=foot.children[i<2?0:1].matrixWorld.elements;
+    const gap=m[13]-Math.hypot(m[1],m[5],m[9])-floor(m[12]);
+    assert.ok(gap>-.001,name+' below beach at '+t);
+    if(Math.floor(crawl.progress)%2===i%2){
+      anchors.delete(name);
+      if(gap>.2) lifts.add(name);
+    }else{
+      assert.ok(Math.abs(gap)<.001,name+' not grounded at '+t);
+      const [x,z]=anchors.get(name)??[m[12],m[14]];
+      assert.ok(Math.hypot(m[12]-x,m[14]-z)<.001,name+' slipped at '+t);
+      anchors.set(name,[x,z]);
+    }
+  }
+}
+assert.equal(lifts.size,4);
+assert.ok(shore.update(30.9).origin.distanceTo(beachStart)>2);
+console.log('Axolotl diagonal steps and all four contact pads verified.');
+for(let frame=3090;frame<=4100;frame++){
   const t=frame/100;
   check(t);
   const state=shore.update(t);
@@ -160,3 +192,43 @@ for(let frame=2850;frame<=4100;frame++){
 }
 for(const foot of feet) assert.ok(foot.steps>=2,foot.name+' steps: '+foot.steps);
 console.log('Dive, surfacing and humanoid footfalls verified.',feet.map(f=>f.steps));
+
+// The free pilot must traverse the rig, including on reversal, without
+// borrowing a destination position from the prerecorded shoreline route.
+import {createPilot,advancePilot,pilotPose} from '../parent-pwa/models/nautilus-pilot.js';
+const pilot=createPilot();
+function tickPilot(throttle=0,steer=0){
+  const before=pilot.form;
+  advancePilot(pilot,1/60,throttle,steer);
+  assert.ok(Math.abs(pilot.form-before)<.013,'form snapped');
+  const path=shore.update(0,pilot);
+  pose(pilotPose(pilot),0,26.65,path);
+  shore.place(root,path,0);
+  root.updateMatrixWorld(true);
+  let cabins=0;
+  root.traverseVisible(node=>{
+    if(node.name==='Nautilus cockpit assembly') cabins++;
+    if(node.name==='Chest emblem') assert.ok(pilot.form>2 && pilot.form<4);
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite));
+  });
+  assert.equal(cabins,1);
+  assert.equal(root.position.x,pilot.x);
+  assert.equal(root.position.z,pilot.z);
+}
+for(const target of [4,0,1,2,3]){
+  const {x,z,heading}=pilot;
+  pilot.target=target;
+  for(let i=0;pilot.form!==target && i<600;i++)tickPilot();
+  assert.equal(pilot.form,target);
+  assert.deepEqual([pilot.x,pilot.z,pilot.heading],[x,z,heading]);
+  for(let i=0;i<60;i++)tickPilot(1);
+  assert.ok(Math.hypot(pilot.x-x,pilot.z-z)>1);
+  for(let i=0;i<60;i++)tickPilot(-1);
+  assert.ok(pilot.speed<0);
+  for(let i=0;i<24;i++)tickPilot(0,.35);
+  assert.ok(pilot.heading<heading);
+  for(let i=0;i<70;i++)tickPilot();
+  assert.equal(pilot.speed,0);
+  assert.equal(pilot.gait,0);
+}
+console.log('In-place changes, drive, reverse, steering and idle verified.');
