@@ -14,7 +14,7 @@ import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=painted39c';
+import { installPaintingFlight } from './painting-flight.js?v=oxbow40';
 import {islandWeather} from './atlantis-weather.js'
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
@@ -4477,7 +4477,7 @@ async function start() {
     last = now;
     if (paintings.active) {
       last=now;
-      paintings.step(dt);
+      paintings.step(dt, Math.min(approachDt, .2));
       recordFrame();
       return;
     }
