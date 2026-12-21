@@ -1,15 +1,15 @@
-import {createStudy,hasStudy} from './painted-scenes.js?v=painted39c';
-import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=painted39c';
-import {createFuchun} from './painted-fuchun.js?v=painted39c';
-import {createEuropeanRelief} from './painted-europe.js?v=painted39c';
-import {installFilm} from './art-flight/film.js?v=painted39c';
+import {createStudy,hasStudy} from './painted-scenes.js?v=oxbow40';
+import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=oxbow40';
+import {createFuchun} from './painted-fuchun.js?v=oxbow40';
+import {createEuropeanRelief} from './painted-europe.js?v=oxbow40';
+import {installFilm} from './art-flight/film.js?v=oxbow40';
 import {installArtScore} from './painted-score.js?v=regional1';
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=painted39c';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=oxbow40';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=gallery39';
 import { makeLandscape,studies } from './painted-terrain.js?v=continuity1';
 import {createImmersivePrint} from './painted-immersive.js?v=continuity1';
-import { createVillage } from './painted-village.js?v=painted39c';
+import { createVillage } from './painted-village.js?v=oxbow40';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -243,7 +243,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=study || !mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=painted39c') : id===9 ? import("./niagara.js?v=painted39c").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=oxbow40') : id===9 ? import("./niagara.js?v=oxbow40").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -315,7 +315,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     },true);
   }
   window.dispatchEvent(new Event('painting-ready'));
-  return {get active(){return Boolean(saved)}, step(dt){
+  return {get active(){return Boolean(saved)}, step(dt,wallDt=dt){
     if (!current || film.active) return;
     world.artFlight.progress=t;
     vehicle.progress(t,auto);
@@ -333,8 +333,11 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
     const climb=clamp(demand('up','down')+y,-1,1);
     x*=Math.exp(-4*dt);y*=Math.exp(-4*dt);
     const drive=auto?throttle:0;
+    // Match the 16-second film chapter with the same 24 seconds of guided
+    // physics. Input and free flight keep their real-time response.
+    const flightDt=!manual && drive ? wallDt*duration/16 : dt;
     if(!manual && drive){
-      elapsed=Math.min(duration,elapsed+dt*drive/.65);
+      elapsed=Math.min(duration,elapsed+flightDt*drive/.65);
       t=elapsed/duration;
       if(t>=1)pause();
     }
@@ -354,7 +357,10 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       guide.lookAt(current.center.x*.28*travel,current.center.y*.34*travel,-7);
     }
     const scene=env?.scene||current.scene;
-    launch.fly(scene,guide,env?.reach||1.65,dt,drive,turn,climb,manual,env?.constrain);
+    const steps=Math.max(1,Math.ceil(flightDt/.05));
+    for(let i=0;i<steps;i++){
+      launch.fly(scene,guide,env?.reach||1.65,flightDt/steps,drive,turn,climb,manual,env?.constrain);
+    }
     if((!env || env.print) && !manual && !inspecting && vehicle.lens()==='follow'){
       const u=smoothstep(t,0,.55);
       const ratio=env?.ratio||current.ratio;

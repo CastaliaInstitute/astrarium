@@ -434,6 +434,10 @@ export function createMountain(art,id,{samples,sky}) {
           river*vec2(.001,.0018)*sin(175.*q.y+12.*q.x-9.*waterClock));
       #endif
       float ink=pigmentWeight(samplePoint,paintEye,initial,uv);
+      #if WORK == 7
+        // Let the surveyed banks take over before parallax separates them.
+        ink*=1.-smoothstep(1.25,2.55,length(cameraPosition-paintEye));
+      #endif
       #ifdef STUDY
         float base=length(cameraPosition-paintEye);
         float margin=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
@@ -490,6 +494,12 @@ export function createMountain(art,id,{samples,sky}) {
     if(r>13.2){pos.x*=13.2/r;pos.z*=13.2/r;}
     pos.y=clamp(pos.y,ground(pos.x,pos.z)+margin,13);
   }
+  // Align the surveyed meander with Cole’s painted river at departure.
+  // Both the guide and the chase camera turn downriver together.
+  function aimOxbow(camera,t,drop){
+    const remaining=1-smoothstep(t,.12,.8);
+    camera.lookAt(-.65,3.73*remaining-drop,3.45+3.10*remaining);
+  }
   function draw(camera,t,x,y,renderer){
     if(id===29||id===24)waterClock.value=reducedWater.matches?0:(performance.now()-waterStart)*.001;
     if(measured){
@@ -525,7 +535,7 @@ export function createMountain(art,id,{samples,sky}) {
       const u=smoothstep(t,0,1);
       camera.position.set(9.6-4.8*u,3.8-.23*Math.sin(Math.PI*u),7.2-1.55*u);
       constrain(camera.position,.46);
-      camera.lookAt(-.65,0,3.45);
+      aimOxbow(camera,t,0);
       camera.far=160;camera.fov=58;camera.updateProjectionMatrix();
       return;
     }
@@ -534,7 +544,7 @@ export function createMountain(art,id,{samples,sky}) {
   function beforeRender(camera,t,renderer,manual){
     if(manual)return;
     if(id===7){
-      camera.lookAt(-.65,-.56,3.45);
+      aimOxbow(camera,t,.56);
       camera.updateMatrixWorld(true);
       return;
     }
