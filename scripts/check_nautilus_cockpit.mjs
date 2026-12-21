@@ -35,15 +35,38 @@ function check(t) {
   const hinge=assembly.parent.getObjectByName('Ventral hinge');
   const plate=hinge.getObjectByName('Ventral hull');
   assert.equal(plate.geometry,ventral.geometry);
+  const hatch=hinge.getObjectByName('Curved underside boarding hatch');
+  assert.equal(hatch.parent,plate.parent);
+  assert.ok(hatch.position.equals(vehicle.boarding.sill));
+  assert.equal(hatch.material,plate.material);
+  assert.equal(plate.material.name,'Satin silver');
+  assert.notEqual(plate.material,ventral.material);
   assert.ok(plate.visible && hinge.visible);
-  // Rotate the original skin about the transverse pin in unscaled cabin space.
-  const rotation=hinge.matrix.clone();
-  rotation.multiply(rotation.clone().makeTranslation(-hinge.position.x,-hinge.position.y,0));
-  const expectedPlate=assembly.parent.matrixWorld.clone().multiply(rotation)
-    .multiply(assembly.matrix).multiply(ventral.matrix);
-  plate.matrixWorld.elements.forEach((v,i)=>assert.ok(Math.abs(v-expectedPlate.elements[i])<1e-8,'plate at '+t));
-  if(t<=33.2 || t>=48.95) assert.ok(Math.abs(hinge.rotation.z)<1e-8);
-  if(t>=35.65 && t<=46.45) assert.ok(hinge.rotation.z>1.2);
+  if(t<=33.2 || t>=48.95){
+    // The skin must return to the exact ship geometry after flight.
+    const expected=motion.clone().multiply(ventral.matrixWorld);
+    plate.matrixWorld.elements.forEach((v,i)=>assert.ok(Math.abs(v-expected.elements[i])<1e-8,'closed hull at '+t));
+  }
+  if(t>=35.65 && t<=46.45){
+    // Measure in the torso frame so that camera motion, lean and head yaw
+    // cannot disguise a projecting plate or an edge hanging past the waist.
+    const torso=assembly.parent.parent.matrixWorld.clone().invert();
+    const skin=torso.clone().multiply(plate.matrixWorld);
+    const arms=assembly.parent.parent.parent.getObjectByName('Nautilus manipulators');
+    const shoulder=torso.clone().multiply(arms.children[0].matrixWorld).elements;
+    const point=root.position.clone();
+    const vertices=plate.geometry.attributes.position;
+    let front=-Infinity,low=Infinity,wide=0;
+    for(let i=0;i<vertices.count;i++){
+      point.fromBufferAttribute(vertices,i).applyMatrix4(skin);
+      front=Math.max(front,point.x-shoulder[12]);
+      low=Math.min(low,point.y-shoulder[13]);
+      wide=Math.max(wide,Math.abs(point.z));
+    }
+    assert.ok(front>.8 && front<1.05 && low>-1.5,'breastplate fit at '+t);
+    assert.ok(Math.abs(wide-Math.abs(shoulder[14]))<.25,'shoulder coverage at '+t);
+    assert.ok(Math.abs(skin.elements[2])<1e-8 && Math.abs(skin.elements[6])<1e-8,'torso yaw at '+t);
+  }
   if(t>=41 && t<=46){
     const pods=new Set(),legs=[];
     root.traverseVisible(node=>{
