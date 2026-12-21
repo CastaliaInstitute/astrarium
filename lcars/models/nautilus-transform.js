@@ -238,7 +238,7 @@ export function createTransformation({transformationParts: parts}) {
     const rise=t+(path ? 3.9*ease(0,3.5) : 0);
     const unfold=T.MathUtils.smootherstep(rise,1.3,5);
     const stand=T.MathUtils.smootherstep(rise,5.4,7.7);
-    const pack=ease(5.1,8.6), fire=ease(9,9.65), fly=ease(9.4,11.7);
+    const pack=ease(5.1,8.6), fire=path ? ease(8.68,9.18) : ease(9,9.65), fly=ease(9.4,11.7);
     const fan=ease(5.4,8.25), span=path ? ease(8.6,9.65) : ease(6.6,9.25);
     const bend=1.04-.25*unfold-.75*stand+.37*fly;
     const takeoff=fly*(1.42+.075*Math.sin(t*3));
@@ -326,7 +326,7 @@ export function createTransformation({transformationParts: parts}) {
       const spread=Math.sin(pack*Math.PI);
       engine.scale.setScalar(1/growth);
       engine.position.set(hullLengthScale*(-2.30+1.72*unfold-.03*pack),y+.13+.28*spread,
-        side*(1.26-.32*unfold+.26*spread-.72*pack));
+        side*(1.26-.32*unfold+.26*spread-.72*pack+.2*fire));
       engine.rotation.z=pack*Math.PI/2;
       hinge.rotation.x=side*fan*Math.PI/2;
       feathers.visible=span>0;
@@ -346,8 +346,8 @@ export function createTransformation({transformationParts: parts}) {
       wing.scale.set(.54-.30*unfold,.21-.07*unfold,.70-.16*unfold+.10*spread-.35*pack);
       for(const jet of jets){
         jet.visible=fire>0;
-        jet.scale.set(fire*(1.6+.09*Math.sin(39*t)),1,1);
-        jet.material.opacity=.73*fire;
+        jet.scale.set(fire*(2.45+.15*Math.sin(39*(path?.flight ?? t))),1,1);
+        jet.material.opacity=.94*fire;
       }
     }
   }
@@ -556,7 +556,7 @@ export function createSequence(vehicle) {
     swimmer.root.visible=time>=10;
     if(time>=10){
       swimmer.pose(time-6,reach,phase-(path?.strokeDelay ?? 0),path?.land,path);
-      swimmer.flight(path?.flight ?? 0);
+      swimmer.flight(path?.conversion ?? 0);
       return;
     }
     for(const {source,rest} of pairs) source.forEach((joint,i)=>{
