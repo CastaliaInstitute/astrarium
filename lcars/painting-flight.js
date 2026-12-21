@@ -1,15 +1,15 @@
-import {createStudy,hasStudy} from './painted-scenes.js?v=painted39b';
-import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=painted39b';
-import {createFuchun} from './painted-fuchun.js?v=painted39b';
-import {createEuropeanRelief} from './painted-europe.js?v=painted39b';
-import {installFilm} from './art-flight/film.js?v=painted39b';
+import {createStudy,hasStudy} from './painted-scenes.js?v=painted39c';
+import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=painted39c';
+import {createFuchun} from './painted-fuchun.js?v=painted39c';
+import {createEuropeanRelief} from './painted-europe.js?v=painted39c';
+import {installFilm} from './art-flight/film.js?v=painted39c';
 import {installArtScore} from './painted-score.js?v=regional1';
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=painted39b';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=painted39c';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=gallery39';
 import { makeLandscape,studies } from './painted-terrain.js?v=continuity1';
 import {createImmersivePrint} from './painted-immersive.js?v=continuity1';
-import { createVillage } from './painted-village.js?v=painted39b';
+import { createVillage } from './painted-village.js?v=painted39c';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -243,7 +243,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=study || !mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=painted39b') : id===9 ? import("./niagara.js?v=painted39b").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=painted39c') : id===9 ? import("./niagara.js?v=painted39c").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);

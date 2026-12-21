@@ -1,3 +1,4 @@
+import {paintedSolids} from './painted-solids.js?v=1'
 import * as T from './vendor/three.module.js'
 
 // Skyline traces use normalized image coordinates, measured from the top.
@@ -44,7 +45,8 @@ export function createEuropeanRelief(art,id,ship){
     switch(id){
       case 34:{
         // The long arcade sits behind both pine stands.
-        near(23,smoothstep(v,.38,.47)*(1-smoothstep(v,.52,.6)))
+        const foot=17+.017*(u*600-300)
+        near(foot+.82,smoothstep(v,.36,.477)*(1-smoothstep(v,.56,.70)))
         near(13,ell(.05,.49,.26,.58))
         near(16,Math.max(ell(.51,.19,.25,.26),trunk(.46,.53,.067,.86)*(1-smoothstep(v,.81,.93))))
         break
@@ -92,6 +94,21 @@ export function createEuropeanRelief(art,id,ship){
   const surface=new T.Mesh(geometry,new T.MeshBasicMaterial({map:ink,
     side:T.DoubleSide,toneMapped:false}))
   scene.add(surface)
+  const arcade=paintedSolids(scene,ink,(x,y,d)=>new T.Vector3(
+    (x/300-1)*ratio*k*d,2*(center-y/300)*k*d,-d),600,300)
+  if(id===34){
+    const front=x=>17+.017*(x-300)
+    for(let i=0;i<12;i++){
+      const x=297+9.85*i,y=147+i*.31
+      const outline=[[x,y],[x+9.85,y+.31],[x+9.85,y+10]]
+      for(let j=0;j<=12;j++){
+        const a=Math.PI*j/12
+        outline.push([x+4.92+3.75*Math.cos(a),y+10-5.7*Math.sin(a)])
+      }
+      outline.push([x,y+10])
+      arcade.solid(outline,front,.42,(x,y)=>[x+1.8,y-2.8])
+    }
+  }
   const focus=new T.Vector3(0,0,-20)
   const opening=new T.Matrix4().makePerspective(-ratio*k,ratio*k,2*center*k,2*(center-1)*k,1,160)
   const aperture=aspect=>.94*Math.min(ratio/aspect,2*center,2*(1-center))
@@ -113,6 +130,6 @@ export function createEuropeanRelief(art,id,ship){
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
   }
   function constrain(p){p.z=Math.max(-7.7,p.z)}
-  function dispose(){geometry.dispose();surface.material.dispose();ink.dispose()}
+  function dispose(){arcade.dispose();geometry.dispose();surface.material.dispose();ink.dispose()}
   return {scene,focus,reach:1.65,draw,beforeRender,constrain,dispose,opening,framed:true,paintedValley:true}
 }

@@ -90,7 +90,7 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=painted39b';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=painted39c';
     if(items) return;
     try {
       items = await fetch('./art-flight/items.json?v=regional1').then(r=>r.json());

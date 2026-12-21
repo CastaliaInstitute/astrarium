@@ -1,3 +1,4 @@
+import {buildForeground} from './painted-solids.js?v=1'
 import * as T from './vendor/three.module.js'
 
 // Landmarks measured on a 400 by 300 reference grid. Each solid has a
@@ -113,7 +114,10 @@ function sculpt(id,x,y,d){
       const arch=183+.00067*(x-67)**2
       const deck=1/lerp(1/23,1/12,x/400)
       const rail=lerp(41,28,rise(105,171))
-      return lerp(rail,deck-1.7*rise(arch+26,arch+87),rise(arch-23,arch+37))
+      const deckZ=lerp(rail,deck-1.7*rise(arch+26,arch+87),rise(arch-23,arch+37))
+      const railZ=1/(.047+.000098*x)+.52
+      const contact=rise(arch-34,arch-4)*(1-rise(arch+24,arch+54))*(1-smoothstep(x,197,231))
+      return lerp(deckZ,railZ,contact)
     }
     case 2:{
       // The ravine drops behind the two hills. Keep the cathedral upright
@@ -215,6 +219,7 @@ export function createStudy(art,id,ship){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true
   const material=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false})
   scene.add(new T.Mesh(geometry,material))
+  if([0,19,22].includes(id))disposers.push(buildForeground(scene,id,map,project))
   const focus=new T.Vector3(0,0,-19)
   const opening=new T.Matrix4().makePerspective(-ratio*lens,ratio*lens,2*center*lens,2*(center-1)*lens,1,120)
   const halfFor=a=>.94*Math.min(ratio/a,2*center,2*(1-center))
