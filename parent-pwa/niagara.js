@@ -250,6 +250,7 @@ export function createNiagara(art,{dem}){
     shelf.setMatrixAt(i,stone.matrix)
   }
   scene.add(shelf)
+  scene.userData.levelEntry=true
   const projection=registerPaint(scene,ink,1.25)
   let last=performance.now()
   function draw(camera,t,x,y){
@@ -259,7 +260,7 @@ export function createNiagara(art,{dem}){
       if(flow.time!==clock.value){clock.value=flow.time;update()}
     }
     last=now
-    const a=-.52+t*.93+x*.7
+    const a=-.52+t*t*(3-2*t)*.93+x*.7
     camera.position.set(sin(a)*1.85,1.39-.16*t+y, -.50+1.09*t)
     camera.lookAt(focus.x+.85*sin(a),.58-.23*t+.22*y,focus.z+2.4)
     camera.fov=58;camera.near=.018;camera.far=100;camera.updateProjectionMatrix()
