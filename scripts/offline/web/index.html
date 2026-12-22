@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astrarium · Local library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#143247,transparent 60%),#061322;color:#f5f6ec;font:17px/1.45 system-ui;min-height:100vh}
+main{width:min(1000px,91%);margin:auto;padding:6vh 0}header,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+small,footer{font-size:.85rem;color:#95c6ce}h1{font-size:clamp(32px,5vw,65px);margin:1em 0 .4em;letter-spacing:-.045em;font-weight:550}a{color:inherit}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:15px;margin:0 auto 2em}
+nav a{border:1px solid #3f6174;border-radius:15px;overflow:hidden;text-decoration:none;background:#10283b;transition:background .2s}nav a:hover,nav a:focus-visible{outline:3px solid #ffc271;background:#18415e}
+img{width:100%;height:clamp(95px,15vh,180px);object-fit:cover;display:block}strong,span{display:block;margin:.65rem 1rem}strong{font-size:1.2rem}span{font-size:.88rem;color:#b9d4de;margin-top:-.4rem;margin-bottom:1rem}header b{font-weight:600;letter-spacing:.18em;color:#ffcd87}footer{justify-content:start;border-top:1px solid #264660;padding-top:1.5em}footer a{padding:.3em}
+</style>
+<main><header><b>ASTRARIUM</b><small id="status">Local library</small></header>
+<h1>Where shall we go?</h1>
+<nav>
+<a href="/saucer-world.html?camera=reality&amp;atlas=earth&amp;dimension=reality"><img alt="" src="/observations/earth-blue-marble.webp"><strong>Reality View</strong><span>Explore Earth and the sky</span></a>
+<a href="/saucer-world.html?camera=reality&amp;episode=lula"><img alt="" src="/limestone.png"><strong>Finn &amp; Aleia</strong><span>Play Lula in Xibalba live</span></a>
+<a href="/heritage/"><img alt="" src="/unesco/483.jpg"><strong>World Heritage</strong><span>Browse the UNESCO collection</span></a>
+<a href="/saucer-world.html?camera=reality&amp;atlas=art&amp;mission=art-the-great-wave-off-kanagawa"><img alt="" src="/landscapes/images/15.jpg"><strong>Art flights</strong><span>Begin with The Great Wave</span></a>
+<a href="/saucer-world.html?camera=reality&amp;dimension=fae&amp;landmark=xibalba"><img alt="" src="/xibalba/310364.jpg"><strong>Xibalba</strong><span>Visit Chichén Itzá</span></a>
+<a href="/music.html"><img alt="" src="/landscapes/images/11.jpg"><strong>Conduct the journey</strong><span>Play the destination scores</span></a>
+</nav>
+<footer><a href="/Astrarium.apk">Android launcher</a><a href="/midi-missions.html">Musical missions</a><a href="/manifest.json">Pack manifest</a><a href="/music.csv">Music assignments</a><a href="/unesco/route.json">Tour route</a><a href="/missing-models.json">Unavailable models</a></footer>
+</main><script>
+fetch('/manifest.json').then(r=>r.json()).then(m=>document.getElementById('status').textContent='Local Wi-Fi  ·  '+m.files.toLocaleString()+' files  ·  '+(m.bytes/1e9).toFixed(1)+' GB')
+</script></html>

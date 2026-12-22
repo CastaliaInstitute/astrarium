@@ -1,0 +1,118 @@
+# 26 Home | A dancing partner
+p Aleia, will you dance with me?|wings a|b Yes! Look who's dancing too!
+b My shadow! Up goes my hand.|raise aleia|p Can yours go up too?
+m Look down by Finn's feet.|feet finn|p My shadow's dancing on the grass!
+b Lula wants a turn!|fly lula|m Look at those tiny wings.
+b Oh, Lula. I can't see your shadow.|hide -|p What if we made it bigger?
+m My torch could help.|torch mimo|b Let's find somewhere to put on a show!
+# 26 Home | Meet the players
+p If we get separated, listen for me.|solo finn|b That's my big brother!
+b Here's my sound. Hold the last note.|solo aleia|p Can you stretch it with Aleia?
+m My sound comes in little pairs.|solo mimo|b Wiggle your fingers with Mimo.
+p Lula's wings are so tiny. Listen.|fly lula|b Can you flutter your fingers like that?
+b I hear somebody! Who is it?|guess mimo|m It's me! Mimo!
+m And whose sound is this?|guess finn|p You found me! Let's get our ship.
+# 35 Yard | The sleeping ship
+b Shh. Our ship is asleep!|sleep -|m Wake her with my drum pad!
+p Watch me. Two little taps.|tap ship|b She wiggled!
+m Your turn! Tap twice, then lift your hands.|pat a|b She's floating!
+b Oops! Down she goes!|sink -|p Let's help her together.
+b Ready? Two taps, then reach up!|nod b|m Engines awake!
+p Two taps. Wings out wide!|wings a|b Let's fly!
+# 49 Sky | The cloud dance
+p We're flying above the clouds!|wings a|b There's a cloud like a pillow.
+b Can you find two fluffy clouds?|cloud -|m One. Two. A pair!
+m One's going up. Follow it with your hand.|raise aleia|p Look how high it goes!
+p Now follow it down, down, down.|sink b|b It's right beside us!
+m The wind is blowing us sideways.|lean c|p Lean with me. This way!
+b And gently back the other way.|sway c|m We're flying straight again.
+# 49 Sky | A tune for the journey
+b Finn, does our ship know my song?|listen ship|p She knows Mozart too!
+p Let's fly with the music. Hands ready?|wings a|b Now let them float down.
+b Listen to how this part ends.|lower b|m It feels like landing.
+m A cloud is covering the window!|fog -|p Which sound will guide us?
+p Who do you hear? Me, or Nautilus?|guess ship|b Our ship! Follow that sound!
+m The clouds are opening. Look below!|clear a|p I can see the land!
+# 62 Pool | A circle in the trees
+b It's so quiet here.|pool -|p Stay with me. Let's watch the water.
+p A leaf! Where will it land?|leaf b|b Plip! A little ring.
+m Watch the ring grow. Start small.|ring c|b Wider and wider!
+b I can draw a circle with my finger.|circle aleia|p Can you draw one too?
+p Lula's flying all the way round.|orbit lula|m Back where she started!
+m Wait! Who's that down there?|mirror -|b Two Lulas?
+# 62 Pool | The upside-down friend
+p Look! The other one's upside down.|mirror lula|m It's Lula's reflection.
+b When Lula goes left, where does it go?|lean -|p Left too!
+m What happens if the water wiggles?|ripple c|b Her reflection wiggles!
+p Let's freeze and see what happens.|still -|b I can see her again!
+b Lula, is that your shadow?|mirror -|m It has blue wings. It's a reflection.
+p Let's look for a shadow on dry land.|fly lula|b To the ball court!
+# 70 Court | The bouncing ball
+m The ball has a little sound too.|bounce ball|p Listen for it when it lands.
+p Ready, Aleia? Catch!|roll ball|b Got it!
+b I'll send it back. Slowly.|back ball|p I can catch a slow one.
+m Can you follow the ball with your eyes?|pass c|b It went right past me!
+b Tap your knees when it bounces.|bounce ball|m Let's try it again.
+p Up it goes. When will it land?|toss ball|b There!
+# 70 Court | The shape that follows
+b There's a dark spot under the ball.|float -|m Look at it on the ground.
+m Up goes the ball. The spot stays down.|toss aleia|p That's a shadow!
+p Let's move the ball sideways.|roll ball|b Its shadow comes along!
+b Shall we give Lula this shadow?|orbit lula|p It rolls! It can't flap.
+m Lula needs a shadow with wings.|lower b|b Let's try those steps.
+p Let's find a big flat screen.|march a|m I'll bring my torch.
+# 78 Plaza | Steps in the music
+p This pyramid is called El Castillo.|look -|b How will we get up there?
+b Let's make steps with our hands.|steps a|m A low step. A higher step.
+m One step. Can you find the next one?|one ship|p Two!
+b Three! Look how high we got!|three aleia|p We did it together.
+p Now walk your fingers back down.|lower b|b Wait. I see something!
+b Look near the bottom. A little doorway!|door door|p I wonder where it goes.
+# 86 Passage | The echo
+p Stay close. I'll call out.|echo finn|b I heard you twice!
+m My sound can bounce too!|echo mimo|p That's an echo.
+b Listen for my long note.|echo aleia|m There it is again.
+p Your turn. Call out if you like.|listen -|b I like listening with you.
+b Wait! Where did Lula go?|hide lula|p Listen. I know that sound.
+b Can you hear her wings?|seek lula|p There she is! We're together.
+# 100 Cave | What makes a shadow
+m Ready for my torch?|torch mimo|b There's a patch of light!
+b Roll the ball into the light.|block ball|p Look! A round shadow.
+p What if we roll it away?|away -|m The shadow went too.
+m Now try a pair of hands.|raise a|b A butterfly!
+b The wall makes the wings look wiggly.|look -|p A smooth screen would help.
+p Our ship carries a golden screen.|ship ship|b I hear her! Where is she?
+# 137 Cave | Unpacking the theatre
+b Look what's under our ship!|rollout ship|p A roll of golden cloth!
+p Aleia, could you hold that end?|stretch a|b I've got it. Pull with me!
+m Pull gently when you hear the music.|spread b|p Look how far it stretches!
+b Oops! It's slipping!|lift aleia|m There. I clipped it in.
+p Lula, are you ready for your show?|fly lula|b I think she's ready.
+m I'll stand here. Lula goes in the middle.|place mimo|p The screen goes behind her.
+# 145 Screen | Big and little
+b Do you see the wings?|wings lula|p Lula found her dancing partner!
+m Lula, come closer to my torch.|grow c|b Her shadow grew!
+p Open your hands as big as her shadow.|big a|m That's enormous!
+b What if she flies back to the screen?|shrink b|p A tiny dancer!
+p Can you make tiny wings too?|tiny lula|b I can do it with my thumbs.
+b Finn, can I lead the dance?|grow c|p Of course. We'll follow you!
+# 165 Screen | The audience conducts
+b Will you help me lead?|listen -|p We're ready, Aleia.
+b When you open them, we'll open ours.|open a|m Wide, wide wings!
+m Freeze when the music stops.|freeze b|b Even Finn froze!
+b Now try one wing.|solo finn|p I've tucked the other one away.
+b Let's sway together, nice and slowly.|sway c|m Even the shadow is swaying.
+b And a tiny bow.|bow b|p You did it, Aleia!
+# 186 Plaza | The curtain call
+b Listen. Who had this little tune?|guess aleia|p Aleia! Take a bow.
+p And who made this sound?|guess mimo|b Our friend Mimo!
+m Who's singing?|guess finn|b Finn, take a bow!
+b Who had the tiniest wings?|guess lula|p Lula and her dancing shadow!
+p Who else helped us find that shadow?|thank -|b You did! This bow's for you.
+# 208 Home | One more dance
+b Back home! Look by our feet.|look -|p Our shadows came too!
+b I remember the pool. Can you make a ring?|circle aleia|m Round and round.
+m I remember the ball. Ready to bounce?|bounce ball|p Up and down!
+p I remember the echo. Listen.|echo finn|b It came back!
+b Remember when I led the dance?|big lula|p Will you lead us again?
+b This time, let's all lead together.|bow ship|p Here we go!

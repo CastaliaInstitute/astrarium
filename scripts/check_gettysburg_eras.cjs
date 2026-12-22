@@ -1,0 +1,92 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const page=await browser.newPage({reducedMotion:'reduce'})
+  page.setDefaultTimeout(180000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
+  await page.goto(process.argv.find(v=>v.startsWith('http'))||'http://127.0.0.1:8764/battles/')
+  await page.click('#plan')
+  const position=()=>page.textContent('#position')
+  for(const i of [0,1,2,3,4,6,5]){
+   await page.selectOption('#place',String(i))
+   assert.equal(await page.inputValue('#place'),String(i))
+   await page.waitForFunction(()=>document.querySelector('#layer').textContent.includes('1863'))
+   const shot=async year=>page.locator('section').screenshot(process.argv.includes('--capture')?
+    {path:path.resolve(__dirname,'../artifacts/gettysburg/plan-'+i+'-'+year+'.jpg'),quality:93}:{})
+   const a=await shot(1863)
+   const pos=await position()
+   await page.click('#dates button:first-child')
+   await page.waitForFunction(()=>document.querySelector('#layer').textContent.includes('2024'))
+   const b=await shot(2024)
+   assert(!a.equals(b))
+   assert.equal(await position(),pos)
+   await page.click('#dates button:nth-child(3)')
+   await page.waitForFunction(()=>document.querySelector('#layer').textContent.includes('1863'))
+   assert.equal(await position(),pos)
+   assert.equal(await page.getAttribute('#plan','aria-pressed'),'true')
+  }
+  assert.equal(new URL(page.url()).searchParams.get('view'),'plan')
+  async function compare(width){
+    await page.click('#splitEras')
+    const dialog=page.locator('#eraPair')
+    await dialog.waitFor()
+    assert(await dialog.evaluate(async el=>{
+      const [a,b]=el.querySelectorAll('img')
+      await Promise.all([a.decode(),b.decode()])
+      return a.src!==b.src && a.naturalWidth===b.naturalWidth && a.naturalHeight===b.naturalHeight && el.scrollWidth<=el.clientWidth
+    }))
+    if(process.argv.includes('--capture'))await page.screenshot({path:path.resolve(__dirname,'../artifacts/gettysburg/split-'+width+'.jpg'),quality:95})
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.inputValue('#eraWipe'),'51')
+    for(const percent of [0,100,50]){
+      await dialog.locator('[data-percent="'+percent+'"]').click()
+      assert.equal(await page.inputValue('#eraWipe'),String(percent))
+    }
+    const aerial=await page.getAttribute('#todayPlan','src')
+    const model=await page.getAttribute('#pastPlan','src')
+    await page.click('#compareTroops')
+    await page.waitForSelector('#compareTroops[aria-pressed=true]')
+    const plate=await page.getAttribute('#todayPlan','src')
+    assert(plate!==aerial && plate!==model)
+    assert.equal(await page.getAttribute('#pastPlan','src'),model)
+    assert.equal(await page.inputValue('#eraWipe'),'50')
+    assert.match(await page.getAttribute('#eraWipe','aria-valuetext'),/50% troop map/)
+    assert(await dialog.evaluate(async el=>{
+      const [a,b]=el.querySelectorAll('img')
+      await Promise.all([a.decode(),b.decode()])
+      return a.naturalWidth===b.naturalWidth && a.naturalHeight===b.naturalHeight && el.scrollWidth<=el.clientWidth
+    }))
+    if(process.argv.includes('--capture'))await page.screenshot({path:path.resolve(__dirname,'../artifacts/gettysburg/split-troops-'+width+'.jpg'),quality:95})
+    await page.click('#compareAerial')
+    assert.equal(await page.getAttribute('#todayPlan','src'),aerial)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.inputValue('#era'),'37')
+    assert.equal(new URL(page.url()).searchParams.get('blend'),'37')
+  }
+  await page.locator('#era').evaluate(e=>{e.value=37;e.dispatchEvent(new Event('input'))})
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('blend')==='37')
+  await compare(1280)
+  await page.reload()
+  await page.waitForSelector('#plan[aria-pressed=true]')
+  assert.equal(await page.inputValue('#place'),'5')
+  await page.setViewportSize({width:320,height:700})
+  assert.equal(await page.inputValue('#era'),'37')
+  await compare(320)
+  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth && document.querySelector('#era').offsetWidth>100))
+  await page.click('#view')
+  assert.equal(await page.getAttribute('#plan','aria-pressed'),'false')
+  assert(!new URL(page.url()).searchParams.has('view'))
+  assert.deepEqual(errors,[])
+  console.log('Seven fixed comparisons, split views, saved blend and mobile controls passed')
+ }finally{
+    await Promise.race([browser.close(),new Promise((resolve,reject)=>setTimeout(()=>{
+      if(browser.isConnected())reject(Error('Chrome did not disconnect'))
+      else resolve()
+    },10000))])
+  }
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

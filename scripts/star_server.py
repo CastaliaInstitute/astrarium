@@ -15,15 +15,14 @@ import json
 import os
 import re
 import sys
-import threading
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CATALOG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "astrarium-stars")
-PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8900
+CATALOG = os.path.join(HERE, "..", "astrarium-stars")
 
 
 class LevelIndex:
@@ -37,7 +36,6 @@ class LevelIndex:
             self.keys = raw[:, 0:8].copy().view(np.uint64).ravel()
             self.offsets = raw[:, 8:12].copy().view(np.uint32).ravel()
             self.counts = raw[:, 12:16].copy().view(np.uint32).ravel()
-            self.keys = np.sort(self.keys)  # ensure sorted
             order = np.argsort(self.keys)
             self.keys = self.keys[order]
             self.offsets = self.offsets[order]
@@ -83,20 +81,44 @@ def load_catalog():
     global MANIFEST
     with open(os.path.join(CATALOG, "manifest.json")) as fh:
         MANIFEST = json.load(fh)
-    for lvl in MANIFEST["levels"]:
-        d = os.path.join(CATALOG, lvl)
-        LEVELS[lvl] = LevelIndex(d)
-        SHELL[lvl] = ZoneIndex(d, "shell_index.bin")
-        SKY[lvl] = ZoneIndex(d, "sky_index.bin")
+    if MANIFEST.get("layout") != "sharded-v1":
+        for lvl in MANIFEST["levels"]:
+            d = os.path.join(CATALOG, lvl)
+            LEVELS[lvl] = LevelIndex(d)
+            SHELL[lvl] = ZoneIndex(d, "shell_index.bin")
+            SKY[lvl] = ZoneIndex(d, "sky_index.bin")
     print(f"catalog loaded: {list(MANIFEST['levels'])}", flush=True)
 
 
-def read_records(level, kind, offset, count):
-    fname = {"space": "space.bin", "shell": "shell.bin", "sky": "sky.bin"}[kind]
-    rec_bytes = 12 if kind in ("space", "sky") else 8
-    with open(os.path.join(CATALOG, level, fname), "rb") as fh:
+@lru_cache(maxsize=24)
+def shard_index(folder):
+    return ZoneIndex(folder, "index.bin")
+
+
+def read_tile(level, kind, key):
+    if level not in MANIFEST["levels"] or kind not in ("space", "shell", "sky"):
+        return None
+    folder = os.path.join(CATALOG, level)
+    if MANIFEST.get("layout") == "sharded-v1":
+        group = key >> MANIFEST["shard_bits"][kind]
+        folder = os.path.join(folder, kind, f"{group:03x}")
+        index = shard_index(folder)
+        filename = "data.bin"
+    else:
+        index = {"space": LEVELS, "shell": SHELL, "sky": SKY}[kind].get(level)
+        filename = f"{kind}.bin"
+    hit = index.lookup(key) if index else None
+    if not hit:
+        return None
+    offset, count = hit
+    record_bytes = 8 if kind == "shell" else 12
+    length = count * record_bytes
+    with open(os.path.join(folder, filename), "rb") as fh:
         fh.seek(offset)
-        return fh.read(count * rec_bytes)
+        records = fh.read(length)
+    if len(records) != length:
+        raise ValueError("catalog tile is truncated")
+    return records
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -121,20 +143,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if u[:3] == ["api", "v1", "tiles"] and len(u) == 6:
                 _, _, _, kind, level, key_s = u
-                key = int(key_s, 0)
-                if kind == "space":
-                    hit = LEVELS.get(level, LevelIndex.__new__(LevelIndex)).lookup(key)
-                elif kind == "shell":
-                    hit = SHELL.get(level, ZoneIndex.__new__(ZoneIndex)).lookup(key)
-                elif kind == "sky":
-                    hit = SKY.get(level, ZoneIndex.__new__(ZoneIndex)).lookup(key)
-                else:
-                    hit = None
-                if hit is None:
+                if not re.fullmatch(r"(?:0[xX][0-9a-fA-F]+|[0-9]+)", key_s):
+                    self._send(400, b'{"error":"invalid tile key"}')
+                    return
+                key = int(key_s, 16 if key_s.lower().startswith("0x") else 10)
+                if key >= 2**64:
+                    self._send(400, b'{"error":"invalid tile key"}')
+                    return
+                recs = read_tile(level, kind, key)
+                if recs is None:
                     self._send(404, b'{"error":"no such tile"}')
                     return
-                off, cnt = hit
-                recs = read_records(level, kind, off, cnt)
                 gz = gzip.compress(recs, 6)
                 self._send(200, gz, "application/octet-stream")
                 return
@@ -162,9 +181,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    global CATALOG
+    if len(sys.argv) > 1:
+        CATALOG = sys.argv[1]
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else 8900
     load_catalog()
-    srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"star server on :{PORT} serving {CATALOG}", flush=True)
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print(f"star server on :{port} serving {CATALOG}", flush=True)
     srv.serve_forever()
 
 

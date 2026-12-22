@@ -1,0 +1,40 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+async function check(){
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+try{
+ const p=await browser.newPage({viewport:{width:1340,height:800},ignoreHTTPSErrors:true})
+ p.setDefaultTimeout(150000)
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ p.on('response',r=>{if(r.status()>=400&&r.url().includes('astrarium.'))console.log(r.status(),r.url().slice(0,140))})
+ if(process.env.STAGE)await p.route('**/lcars/**',r=>{
+   const f=process.env.STAGE+new URL(r.request().url()).pathname
+   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})
+   return r.continue()
+ })
+ await p.goto('https://astrarium.castalia.institute/lcars/saucer-world.html?camera=reality&atlas=earth&display=navigation&v=508',{waitUntil:'domcontentloaded'})
+ await p.waitForSelector('#atlasHits button')
+ console.log('menu',await p.locator('#atlasHits button').allTextContents())
+ const size=await p.evaluate(()=>['#navigationDrawer .display-panel','.lcarsBody','.lcarsSide','.lcarsMap','#atlasHits'].map(s=>{const e=document.querySelector(s);return [s,e.clientWidth,e.clientHeight,e.scrollWidth,e.scrollHeight]}))
+ console.log(size)
+ await p.waitForFunction(()=>document.getElementById('layer-satellite').parentNode.textContent.includes('19,787'))
+ assert.equal(await p.locator('.movingPoint.satellite').count(),0)
+ console.log('Satellite layer ready')
+ await p.screenshot({path:'/tmp/lcars-menu.png'})
+ await p.evaluate(()=>document.querySelector('#navigationDrawer .dialTools button:last-child').click())
+ await p.setViewportSize({width:800,height:520})
+ await p.waitForTimeout(600)
+ await p.screenshot({path:'/tmp/lcars-earth.png'})
+ await p.evaluate(()=>{for(let i=0;i<10;i++)document.querySelector('#view').dispatchEvent(new WheelEvent('wheel',{deltaY:320,cancelable:true}))})
+ await p.waitForTimeout(800)
+ console.log('zoom',await p.innerText('#realityHud'))
+ await p.evaluate(()=>{document.querySelector('#dockSearch').click();document.querySelector('#atlasHits button').click()})
+ await p.waitForFunction(()=>document.getElementById('sceneTitle').textContent==='Isla Nublar')
+ console.log('scene',await p.innerText('#sceneDock'))
+ await p.screenshot({path:'/tmp/lcars-nublar.png'})
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1})

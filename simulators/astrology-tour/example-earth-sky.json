@@ -1,0 +1,41 @@
+{
+  "chartMode": "earthSky",
+  "person": {
+    "displayName": "Astrarium sky preview",
+    "profileId": "demo"
+  },
+  "chart": {
+    "label": "Live sky demonstration",
+    "birthTimeStatus": "not_applicable"
+  },
+  "placements": [
+    {
+      "planet": "Jupiter",
+      "sign": "Leo",
+      "source": "Astrarium live sky status"
+    }
+  ],
+  "availableSkyTargets": [
+    {
+      "planet": "Jupiter",
+      "constellation": "Leo",
+      "skyEpochMs": 1794308408608
+    }
+  ],
+  "scenes": [
+    {
+      "tag": "EARTH VIEW",
+      "title": "Jupiter among the stars of Leo",
+      "narration": "At this sky epoch, Jupiter appears in the constellation Leo as seen from Earth. Astrarium first shows the surrounding star pattern, then turns its live sky camera toward Jupiter and magnifies the planet.",
+      "transit": "Sky camera demonstration only; this is not a personalized natal reading.",
+      "focusPlanet": "Jupiter",
+      "focusConstellation": "Leo",
+      "skyEpochMs": 1794308408608,
+      "camera": {
+        "zoom": 12,
+        "moveSeconds": 2.5
+      },
+      "durationSeconds": 12
+    }
+  ]
+}

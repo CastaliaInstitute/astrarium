@@ -243,19 +243,39 @@ function parseKey(value: string): bigint | null {
   }
 }
 
+const shardBits: Record<TileKind, bigint> = { space: 10n, shell: 17n, sky: 17n };
+const catalogPrefixes = new WeakMap<R2Bucket, { prefix: string; expires: number }>();
+
+async function catalogPrefix(bucket: R2Bucket): Promise<string> {
+  const cached = catalogPrefixes.get(bucket);
+  if (cached && cached.expires > Date.now()) return cached.prefix;
+  const pointer = await bucket.get("active-catalog.json");
+  const publication = pointer ? await pointer.json<{ prefix?: string }>() : null;
+  const prefix = publication?.prefix ?? "";
+  if (pointer && !/^catalogs\/[a-z0-9-]+$/.test(prefix)) {
+    throw new Error("invalid active catalog prefix");
+  }
+  catalogPrefixes.set(bucket, { prefix, expires: Date.now() + 30_000 });
+  return prefix;
+}
+
 async function serveTile(env: Env, kind: TileKind, level: string, keyText: string): Promise<Response> {
   if (!/^L(?:[0-9]|1[01])$/.test(level)) return json({ error: "invalid level" }, 400);
   const key = parseKey(keyText);
   if (key === null) return json({ error: "invalid tile key" }, 400);
   const indexName = kind === "space" ? "space_index.bin" : `${kind}_index.bin`;
   const dataName = kind === "space" ? "space.bin" : `${kind}.bin`;
-  const indexKey = `${level}/${indexName}`;
+  const prefix = await catalogPrefix(env.CATALOG);
+  const shard = (key >> shardBits[kind]).toString(16).padStart(3, "0");
+  const directory = prefix ? `${prefix}/${level}/${kind}/${shard}` : level;
+  const indexKey = `${directory}/${prefix ? "index.bin" : indexName}`;
+  const dataKey = `${directory}/${prefix ? "data.bin" : dataName}`;
   const index = await indexBytes(env, indexKey);
   if (!index) return json({ error: "unknown tile" }, 404);
   const hit = lookup(index, key);
   if (!hit) return json({ error: "unknown tile" }, 404);
   const recordBytes = kind === "shell" ? 8 : 12;
-  const object = await env.CATALOG.get(`${level}/${dataName}`, {
+  const object = await env.CATALOG.get(dataKey, {
     range: { offset: hit.offset, length: hit.count * recordBytes },
   });
   if (!object) return json({ error: "catalog data missing" }, 502);
@@ -280,7 +300,8 @@ export default {
     if (parts.length === 4 && parts[2] === "earth-terrain") return earthTerrain(request, env, parts[3]);
 
     if (parts.length === 3 && parts[2] === "manifest") {
-      const object = await env.CATALOG.get("manifest.json");
+      const prefix = await catalogPrefix(env.CATALOG);
+      const object = await env.CATALOG.get(prefix ? `${prefix}/manifest.json` : "manifest.json");
       if (!object) return json({ error: "catalog manifest missing" }, 503);
       return new Response(request.method === "HEAD" ? null : object.body, {
         headers: {
@@ -303,7 +324,9 @@ export default {
       if (!/^L[0-3]$/.test(level) || !allowedCoreFiles.has(filename)) {
         return json({ error: "unknown core file" }, 404);
       }
-      const object = await env.CATALOG.get(`${level}/${filename}`);
+      const prefix = await catalogPrefix(env.CATALOG);
+      const path = `${level}/${filename}`;
+      const object = await env.CATALOG.get(prefix ? `${prefix}/${path}` : path);
       if (!object) return json({ error: "unknown core file" }, 404);
       return binary(request.method === "HEAD" ? null : object.body, object.size, 86400);
     }

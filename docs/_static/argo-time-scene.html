@@ -24,7 +24,8 @@
   input[type=range] { width: 100%; accent-color: #7de8df; }
   #viewButtons { display: flex; gap: 8px; }
   #viewButtons button[aria-pressed="true"] { border-color: #7de8df; color: #7de8df; }
-  #status { grid-column: 1 / -1; min-height: 36px; margin: 0; color: #9caec2; font-size: 12px; line-height: 1.4; }
+  #modelNotice { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-left: 3px solid #ffbd69; background: #211b14; color: #f2d7b2; font-size: 12px; line-height: 1.4; }
+  #status { grid-column: 1 / -1; min-height: 30px; margin: 0; color: #9caec2; font-size: 12px; line-height: 1.4; }
   .hidden { display: none !important; }
   @media (max-width: 480px) {
     #app { min-height: 700px; grid-template-rows: auto auto minmax(390px, 1fr); }
@@ -37,27 +38,28 @@
 <body>
 <main id="app">
   <header>
-    <strong id="viewTitle">A.R.G.O. · computed spacetime route</strong>
-    <span id="date" aria-live="polite">Loading calculated trajectory…</span>
+    <strong id="viewTitle">Two-bubble test model · not a navigation route</strong>
+    <span id="date" aria-live="polite">Loading model samples…</span>
   </header>
   <footer>
-    <button id="play" type="button" aria-label="Play the calculated trajectory by crew proper time">Play</button>
-    <label id="progressControl" for="progress">Crew proper time along computed loop · <output id="progressLabel">Loading…</output>
+    <button id="play" type="button" aria-label="Play the two-bubble test model by traveler proper time">Play</button>
+    <label id="progressControl" for="progress">Traveler proper time in test model · <output id="progressLabel">Loading…</output>
       <input id="progress" type="range" min="0" max="1" step="1" value="0" disabled>
     </label>
-    <label id="skyYearControl" class="hidden" for="skyYear">Independent sky date · <output id="skyYearLabel">2026 CE</output>
+    <label id="skyYearControl" class="hidden" for="skyYear">Approximate planetary date · <output id="skyYearLabel">2026 CE</output>
       <input id="skyYear" type="range" min="-2999" max="2026" step="1" value="2026">
     </label>
     <nav id="viewButtons" aria-label="Scene view">
-      <button id="routeView" type="button" aria-pressed="true">Computed worldline</button>
+      <button id="routeView" type="button" aria-pressed="true">Test-model centerline</button>
       <button id="skyView" type="button" aria-pressed="false">Planetary context</button>
     </nav>
-    <p id="status" aria-live="polite">Loading calculated two-bubble trajectory…</p>
+    <p id="modelNotice">Illustrative two-bubble test worldline only; it is not the dark-matter endoscope or a solved A.R.G.O. mission. The 6 BCE October 17 epoch is a computational placeholder, not an identified historical sighting date. The loop starts, closes, and reaches its ancient test waypoint at Earth’s center, so this example includes collisions.</p>
+    <p id="status" aria-live="polite">Loading two-bubble test-model samples…</p>
   </footer>
-  <div id="viewport" role="img" aria-label="Interactive three-dimensional computed spacetime centerline or independent planetary context view">
+  <div id="viewport" role="img" aria-label="Interactive three-dimensional two-bubble test-model centerline or independent planetary context view">
     <div id="legend" aria-hidden="true">
-      <span id="routeLegend" class="key"><i class="dot" style="--c:#7de8df"></i>Computed model centerline; marker = current event</span>
-      <span id="skyLegend" class="key hidden"><i class="dot" style="--c:#e8bd74"></i>Approximate planetary orbits</span>
+      <span id="routeLegend" class="key"><i class="dot" style="--c:#7de8df"></i>Test-model centerline; marker = current event</span>
+      <span id="skyLegend" class="key hidden"><i class="dot" style="--c:#e8bd74"></i>Approximate orbits · radial scale compressed</span>
     </div>
     <noscript>This interactive scene requires JavaScript and WebGL.</noscript>
   </div>
@@ -78,6 +80,7 @@ const playButton = document.querySelector("#play");
 const routeViewButton = document.querySelector("#routeView");
 const skyViewButton = document.querySelector("#skyView");
 const viewTitle = document.querySelector("#viewTitle");
+const modelNotice = document.querySelector("#modelNotice");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const colors = { Mercury: 0xb9c2ce, Venus: 0xf1d9a5, Earth: 0x4c9be8, Mars: 0xe67b59, Jupiter: 0xe6c795, Saturn: 0xd8bf83, Uranus: 0x87d8d0, Neptune: 0x739bfa };
 const radii = { Mercury: 0.09, Venus: 0.15, Earth: 0.17, Mars: 0.12, Jupiter: 0.38, Saturn: 0.32, Uranus: 0.24, Neptune: 0.23 };
@@ -210,7 +213,7 @@ const routeLabelT=textSprite("Tₛ · years","#9eb2cc"); routeLabelT.position.se
 const routeLabelX=textSprite("x sidestep · km","#9eb2cc"); routeLabelX.position.set(0,0,51); routeGroup.add(routeLabelX);
 const routeMarker=new THREE.Mesh(new THREE.SphereGeometry(0.42,28,20),new THREE.MeshBasicMaterial({color:0xffdf83}));routeGroup.add(routeMarker);
 const targetMarker=new THREE.Mesh(new THREE.SphereGeometry(0.28,20,16),new THREE.MeshBasicMaterial({color:0xff8468}));routeGroup.add(targetMarker);
-const targetLabel=textSprite("6 BCE scenario target · Earth center","#ffd0ad");routeGroup.add(targetLabel);
+const targetLabel=textSprite("6 BCE test epoch · Earth-center collision (not a witness)","#ffd0ad");routeGroup.add(targetLabel);
 const routeSeries=[];let trajectory=null,routePoints=[],currentProgress=0,playing=false,then=0,drag=null,activeView="route";
 const baseDistance={route:52,sky:72};
 function yearText(y) { return y <= 0 ? `${1-y} BCE` : `${y} CE`; }
@@ -223,7 +226,10 @@ function setSceneView(view) {
   playButton.classList.toggle("hidden",view!=="route");
   document.querySelector("#routeLegend").classList.toggle("hidden",view!=="route");
   document.querySelector("#skyLegend").classList.toggle("hidden",view!=="sky");
-  viewTitle.textContent=view==="route"?"A.R.G.O. · computed spacetime route":"Planetary positions · independent sky date";
+  viewTitle.textContent=view==="route"?"Two-bubble test model · not a navigation route":"Approximate planetary context · not a route";
+  modelNotice.textContent=view==="route"
+    ?"Illustrative two-bubble test worldline only; it is not the dark-matter endoscope or a solved A.R.G.O. mission. The 6 BCE October 17 epoch is a computational placeholder, not an identified historical sighting date. The loop starts, closes, and reaches its ancient test waypoint at Earth’s center, so this example includes collisions."
+    :"Approximate heliocentric context only: planets use long-range approximate elements and the Moon uses a simplified Keplerian orbit. Orbital radii are compressed logarithmically for display. This is not a full ephemeris, historical-sighting reconstruction, or A.R.G.O. route.";
   distance=baseDistance[view];
   if(view==="sky") updateSky(Number(skyYearSlider.value)); else updateRoute(currentProgress);
   orient();
@@ -250,7 +256,7 @@ function updateSky(year) {
   moon.position.copy(m); moonLabel.position.copy(m).add(new THREE.Vector3(0,0.26,0));
   const mCircle=[]; for(let i=0;i<=80;i++){ const a=i/80*Math.PI*2; mCircle.push(e.clone().add(new THREE.Vector3(Math.cos(a)*0.32,0.04,Math.sin(a)*0.32))); }
   setLine(moonOrbit,mCircle);
-  status.textContent=`Approximate JPL planetary elements at ${yearText(year)}. This sky-date control is independent of the computed spacetime route.`;
+  status.textContent=`Approximate planetary positions at ${yearText(year)}; radial distances are compressed for display. This date control is independent of the two-bubble worldline and does not calculate a route.`;
 }
 
 function updateRoute(tau) {
@@ -270,9 +276,9 @@ function updateRoute(tau) {
   dateLabel.textContent=`Tₛ ${modelTimeText(event.t_years)} · ${event.segment}`;
   const atTarget=Math.abs(currentProgress-Number(trajectory.target.tau_years))<12;
   const atDeparture=currentProgress<12||Math.abs(currentProgress-Number(trajectory.summary.max_tau_years))<12;
-  if(atTarget)status.textContent="Near the selected 6 BCE Earth-center event. The computed centerline intersects Earth: this is a collision, not a safe sighting.";
+  if(atTarget){const bound=Number(trajectory.earth_site_uncertainty?.two_independent_site_endpoint_separation_bound_km??12756.274),causal=trajectory.target.flat_spacetime_causal_screen,interval=Number(causal?.interval_in_departure_frame_ly2),tau=Number(trajectory.target.tau_years),norm=trajectory.timelike_normalization_audit,side=trajectory.transverse_centerline_audit,source=trajectory.transverse_adm_source_audit,out=source?.outbound;status.textContent=`Near the selected 6 BCE Earth-center event. The centerline intersects Earth. Flat-background endpoint screen: s²=${interval.toExponential(4)} ly² (${causal?.causal_classification??"classification unavailable"}); this is not an interval computed along the two-bubble metric. The traveler proper time is τ=${tau.toLocaleString(undefined,{maximumFractionDigits:1})} years. The prescribed 1+1 tangent passes the sampled normalization check (max |g(u,u)+1|=${Number(norm?.maximum_abs_normalization_residual).toExponential(2)}). The transverse ramps pass the source's center-geodesic identity only in the initial unit-lapse windows (both fit: ${Boolean(side?.both_ramps_fit)}); the isolated initial-window slice estimate is ${Number(out?.integrated_eulerian_energy_J).toExponential(2)} J (Eulerian density integral, not ADM mass or total drive energy). The combined 3+1 metric and later transitions remain unverified. This center-to-center path is a collision, not a sighting route, and no beacon path is solved. The maximum two-site endpoint shift (${bound.toLocaleString()} km) is metadata only; no safe surface-site intercept is solved.`;}
   else if(atDeparture)status.textContent="At the loop's departure/closure event. The model origin is Earth's center, so this boundary condition is also a collision.";
-  else status.textContent=`Computed centerline sample · ${modelTimeText(event.t_years)} · traveler proper time ${currentProgress.toLocaleString(undefined,{maximumFractionDigits:0})} y. Proper time advances continuously while Tₛ reverses on parts of the loop.`;
+  else status.textContent=`Test-model centerline sample · ${modelTimeText(event.t_years)} · traveler proper time ${currentProgress.toLocaleString(undefined,{maximumFractionDigits:0})} y. Proper time advances continuously while Tₛ reverses on parts of this mathematical loop.`;
 }
 
 async function loadTrajectory(){
@@ -287,7 +293,7 @@ async function loadTrajectory(){
     const target={t_years:Number(trajectory.target.t_years),z_lightyears:Number(trajectory.target.z_lightyears),x_lightyears:0};
     targetMarker.position.copy(routePoint(target));targetLabel.position.copy(targetMarker.position).add(new THREE.Vector3(8,0.9,0));
     progressSlider.value="0";updateRoute(0);setSceneView("route");
-  } catch(error){status.textContent=`Could not load calculated trajectory: ${error.message}`;playButton.disabled=true;}
+  } catch(error){status.textContent=`Could not load test-model samples: ${error.message}`;playButton.disabled=true;}
 }
 
 const resize = () => { const w=viewport.clientWidth,h=viewport.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); };
@@ -306,7 +312,7 @@ routeViewButton.addEventListener("click",()=>setSceneView("route"));
 skyViewButton.addEventListener("click",()=>setSceneView("sky"));
 playButton.addEventListener("click",()=>{playing=!playing;playButton.textContent=playing?"Pause":"Play";playButton.setAttribute("aria-label",playing?"Pause time progression":"Play time progression");});
 if(reduceMotion.matches){playButton.disabled=true;playButton.textContent="Use proper-time slider";playButton.setAttribute("aria-label","Proper-time slider available; automatic motion disabled by reduced-motion preference");}
-function animate(now){requestAnimationFrame(animate);if(playing&&!reduceMotion.matches&&trajectory){if(now-then>180){then=now;const end=Number(trajectory.summary.max_tau_years);if(currentProgress>=end){playing=false;playButton.textContent="Arrived";playButton.disabled=true;}else updateRoute(Math.min(end,currentProgress+100));}}renderer.render(scene,camera);}
+function animate(now){requestAnimationFrame(animate);if(playing&&!reduceMotion.matches&&trajectory){if(now-then>180){then=now;const end=Number(trajectory.summary.max_tau_years);if(currentProgress>=end){playing=false;playButton.textContent="End of model";playButton.setAttribute("aria-label","End of two-bubble test model");playButton.disabled=true;}else updateRoute(Math.min(end,currentProgress+100));}}renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 loadTrajectory();
 </script>

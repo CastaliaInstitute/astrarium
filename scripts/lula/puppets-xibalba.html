@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10182c">
+<title>Lula’s Shadow Dance · Nautilus</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#fff5db;background:#10182c;--gold:#ffcd73;--teal:#65e6d2}
+body{margin:0;background:radial-gradient(ellipse at 60% 10%,#243d50,transparent 70%);min-height:100vh}
+main{width:min(1120px,94vw);margin:auto;padding:clamp(14px,3vh,36px) 0 28px}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}
+small{font-size:11px;letter-spacing:3px;color:var(--teal);font-weight:700;text-transform:uppercase}
+h1{font:normal clamp(26px,3.6vw,44px)/1.18 Georgia,serif;margin:5px 0}
+button,a{touch-action:manipulation;font:600 15px system-ui;cursor:pointer;color:inherit}
+button{padding:11px 17px;border:1px solid #ffffff38;background:#1e3045;border-radius:30px}
+button:hover,button:focus-visible{border-color:var(--gold)}
+button[aria-pressed=true]{background:#17484b;border-color:var(--teal);color:var(--teal)}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}
+.primary{color:#241727;background:var(--gold)}
+.stage{position:relative;border:1px solid #dbbb7860;border-radius:18px;overflow:hidden;box-shadow:0 18px 55px #0004;background:#080c18}
+video{width:100%;display:block;aspect-ratio:16/9}
+nav{margin-top:18px}
+a{color:var(--gold);margin-left:auto;text-underline-offset:4px}
+p{font-size:15px;line-height:1.55;color:#cedceb;margin:12px 0}
+#turn{position:absolute;inset:0 0 0 0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(0deg,#081423db,#08142352);gap:9px}
+#turn[hidden]{display:none}
+#pad{position:relative;aspect-ratio:1;width:clamp(95px,min(26vw,32vh),280px);background:radial-gradient(#71ead8,#31b4b6);border:clamp(4px,1vw,10px) solid var(--gold);box-shadow:0 9px 0 #ad6231,0 18px 0 #173440,0 20px 0 #f1af4b,0 28px 24px #0008,inset 0 0 0 4px #096770;display:flex;align-items:center;justify-content:center;gap:12%;border-radius:50%;padding:0;user-select:none;touch-action:none;-webkit-user-select:none}
+#pad i{width:22%;aspect-ratio:1;display:block;background:#0c4655;border:2px solid #fff7c1;border-radius:50%}
+#pad i.on{background:#fff59c;box-shadow:0 0 26px #fff577}
+#prompt{font:bold clamp(17px,3vw,32px) Georgia;text-shadow:0 2px 6px #000;margin-bottom:4px}
+#skip{margin-top:22px;background:#0e203cde;font-size:13px}
+#status{font-size:13px;color:var(--teal)}
+@media(max-width:600px){button,a{font-size:13px}button{padding:9px 12px}nav{gap:8px}a{margin-left:0}#turn{gap:4px}#skip{padding:5px 13px}#pad{width:26vw}p{font-size:14px}.stage{border-radius:10px}}
+
+#turn.listen{background:linear-gradient(#09121eb8,transparent 22%,transparent 80%,#09121eb8);justify-content:space-between;padding:3%}
+#turn.listen #pad,#doors[hidden]{display:none}
+#doors{display:flex;position:absolute;inset:18% 4% 20%;justify-content:space-between}
+#doors button{width:48%;background:transparent;border:2px solid #ffdf9680;border-radius:14px;display:grid;place-items:center}
+#doors button span{display:grid;place-items:center;border-radius:50%;width:clamp(36px,6vw,72px);aspect-ratio:1;background:#141529b5;border:2px solid #ffe5ae;color:#ffe5ae;font-size:clamp(18px,4vw,36px)}
+#doors button.heard{background:#ffdb6426;box-shadow:inset 0 0 34px #ffb42490;border-color:#ffcf56}
+#doors button.heard span{background:#ffce67;color:#181039}
+@media(max-width:700px){nav a{margin-left:0}#turn.listen #skip{margin:0}#turn.listen{padding:1.5%}}
+</style>
+<main>
+<header><div><small>Nautilus &nbsp; / &nbsp; Shadow theatre</small><h1>Lula’s Shadow Dance</h1></div>
+<div class="row"><button id="play" class="primary">Play episode</button><button id="jump">Drum launch · 2:59</button></div></header>
+<div class="stage" id="stage">
+<video id="movie" controls playsinline preload="metadata" src="puppets-xibalba.mp4?v=rodless1#t=0.5" aria-label="Lula’s Shadow Dance, 23 minutes 50 seconds"></video>
+<div id="turn" hidden>
+<strong id="prompt" role="status">Two little taps!</strong>
+<div id="doors" hidden><button aria-label="Listen behind the left curtain"><span aria-hidden="true">♫</span></button><button aria-label="Listen behind the right curtain"><span aria-hidden="true">♫</span></button></div>
+<button id="pad" aria-label="Tap the drum twice"><i></i><i></i></button>
+<button id="skip">Keep watching</button>
+</div></div>
+<nav><button id="join" aria-pressed="true">Play along</button><button id="watch" aria-pressed="false">Watch only</button><button id="midi">Connect MIDI pad</button><button id="puzzle">Curtains · 15:51</button><button id="big">Full screen</button><a href="puppets-xibalba.mp4?v=rodless1">Open MP4</a></nav>
+<p>Watch Finn, then tap the drum twice when it appears. Lift your hands to help the ship fly! You can also press Space twice or use a MIDI drum pad. Later, touch a curtain to hear its sound again.</p>
+<div id="status" role="status">Three drum turns and a curtain listening game. The story continues on its own after a short wait.</div>
+</main>
+<script>
+const by=id=>document.getElementById(id),movie=by('movie'),turn=by('turn'),pad=by('pad')
+const gates=[201.7,226.7,242.4,971.55,980.65]
+let enabled=true,active=-1,count=0,finished=new Set(),timer,ctx,midi,last=-Infinity
+function unlock(){
+ try{ctx??=new AudioContext();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}
+}
+function sound(velocity){
+ if(!ctx||ctx.state!=='running')return
+ const length=Math.ceil(.32*ctx.sampleRate),buffer=ctx.createBuffer(1,length,ctx.sampleRate),samples=buffer.getChannelData(0)
+ for(let i=0;i<length;i++){
+  const x=i/ctx.sampleRate
+  samples[i]=(.26+.16*velocity)*Math.min(1,x*600)*Math.min(1,(.32-x)*55)*(Math.sin(2*Math.PI*(73*x+1.9*(1-Math.exp(-36*x))))*Math.exp(-17*x)+(Math.random()-.5)*.3*Math.exp(-61*x))
+ }
+ const src=ctx.createBufferSource();src.buffer=buffer;src.connect(ctx.destination);src.start()
+}
+let replay=null
+function endReplay(){
+ if(replay){replay.stop();replay=null}
+ for(const b of by('doors').children)b.classList.remove('heard')
+}
+async function listenTo(side){
+ if(active<3)return
+ const here=active
+ unlock();endReplay();clearTimeout(timer)
+ try{
+ if(!ctx)throw Error('no sound')
+ await ctx.resume()
+ if(active!==here)return
+ endReplay()
+ const bytes=atob(soundBank[side]),buf=ctx.createBuffer(1,bytes.length/2,24000),data=buf.getChannelData(0)
+ for(let i=0;i<data.length;i++)data[i]=((bytes.charCodeAt(2*i)|(bytes.charCodeAt(2*i+1)<<8))<<16>>16)/32768
+ replay=ctx.createBufferSource();replay.buffer=buf;replay.connect(ctx.destination)
+ const key=by('doors').children[side];key.classList.add('heard')
+ const playing=replay
+ playing.onended=()=>{if(replay!==playing)return;endReplay();if(side===1||here===4)go();else timer=setTimeout(go,4400)}
+ if(side===1)finished.add(4)
+ replay.start()
+ }catch{go()}
+}
+for(const [i,b] of [...by('doors').children].entries())b.onclick=()=>listenTo(i)
+function closeTurn(){
+ endReplay();turn.classList.remove('listen');by('doors').hidden=true
+
+ clearTimeout(timer);active=-1;turn.hidden=true;movie.controls=true;count=0
+}
+async function play(){
+ try{await movie.play()}catch{by('status').textContent='Press play on the video to continue.'}
+}
+function go(){closeTurn();play()}
+function hit(v=1){
+ if(active<0||active>=3||count>=2||performance.now()-last<105)return
+ last=performance.now();unlock();sound(v)
+ pad.children[count++].classList.add('on')
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pad.animate([{transform:'translateY(6px) scale(.96)'},{transform:'none'}],{duration:180})
+ clearTimeout(timer)
+ by('prompt').textContent=count===2?(active===2?'Wings out wide!':'Lift your hands!'):'One more!'
+ timer=setTimeout(go,count===2?520:11000)
+}
+function tick(t){
+ if(!enabled||active!==-1||movie.paused||movie.seeking)return
+ const idx=gates.findIndex((g,i)=>!finished.has(i)&&t>=g&&t<g+.45)
+ if(idx<0)return
+ finished.add(idx);active=idx;count=0;last=-Infinity
+ movie.pause();movie.controls=false;turn.hidden=false
+ if(idx>=3){
+  turn.classList.add('listen');by('doors').hidden=false
+  by('prompt').textContent='Which one is our ship?'
+  timer=setTimeout(go,idx===3?9500:6000)
+  return
+ }
+ by('prompt').textContent=['Two little taps!','Two taps together!','Two taps for takeoff!'][idx]
+ for(const lamp of pad.children)lamp.classList.remove('on')
+ pad.focus({preventScroll:true});timer=setTimeout(go,14000)
+}
+if(movie.requestVideoFrameCallback){
+ function frame(_,meta){tick(meta.mediaTime);movie.requestVideoFrameCallback(frame)}
+ movie.requestVideoFrameCallback(frame)
+}
+movie.addEventListener('timeupdate',()=>tick(movie.currentTime))
+movie.addEventListener('seeking',()=>{
+ closeTurn()
+ gates.forEach((g,i)=>{if(movie.currentTime<g-.12)finished.delete(i)})
+})
+movie.onplay=()=>{unlock();if(active>=0)closeTurn();by('play').textContent='Pause'}
+movie.onpause=()=>by('play').textContent='Resume'
+movie.onended=()=>{finished.clear();by('play').textContent='Play again'}
+by('play').onclick=()=>{unlock();if(active>=0)go();else if(movie.paused)play();else movie.pause()}
+by('jump').onclick=()=>{unlock();closeTurn();finished.clear();movie.currentTime=179;play()}
+by('puzzle').onclick=()=>{unlock();closeTurn();finished.clear();movie.currentTime=951;play()}
+by('skip').onclick=go
+pad.onpointerdown=e=>{e.preventDefault();hit()}
+pad.onclick=e=>{if(!e.detail)hit()}
+document.addEventListener('keydown',e=>{
+ if(active>=3&&['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();if(!e.repeat)listenTo(e.code==='ArrowLeft'?0:1);return}
+ if(active<0||active>=3||e.code!=='Space'||e.target===by('skip'))return
+ e.preventDefault();e.stopPropagation();if(!e.repeat)hit()
+},true)
+function mode(on){
+ enabled=on;by('join').setAttribute('aria-pressed',String(on));by('watch').setAttribute('aria-pressed',String(!on))
+ if(!on&&active>=0)go()
+ by('status').textContent=on?'Play along is on. Jump to the drum launch to try it.':'Watch only. The film will play without pauses.'
+}
+by('join').onclick=()=>mode(true);by('watch').onclick=()=>mode(false)
+by('big').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await by('stage').requestFullscreen()}
+ catch{by('status').textContent='Keep this page open and turn your screen sideways to play along.'}
+}
+function receive(e){const [status,,velocity]=e.data;if((status&240)===144&&velocity>0)hit(velocity/127)}
+function ports(){
+ const devices=[...midi.inputs.values()]
+ for(const input of devices)input.onmidimessage=receive
+ by('status').textContent=devices.length?'Listening for taps on '+devices.map(i=>i.name).join(', ')+'.':'Plug in a MIDI pad, or tap the screen.'
+}
+by('midi').onclick=async()=>{
+ unlock()
+ try{
+ if(midi){midi.onstatechange=null;for(const input of midi.inputs.values())input.onmidimessage=null;midi=null;by('midi').textContent='Connect MIDI pad';by('status').textContent='MIDI disconnected.';return}
+ midi=await navigator.requestMIDIAccess({sysex:false});mode(true);ports();midi.onstatechange=ports;by('midi').textContent='Disconnect MIDI'
+ }catch{by('status').textContent='MIDI unavailable. Try Chrome with a connected pad, or use touch or Space.'}
+}
+// Same Mozart K.265 excerpts as the film, rendered from the 1878 edition.
+const soundBank=/*sounds*/[]
+</script>
+</html>

@@ -2,7 +2,7 @@ import csv
 import json
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "player", "app", "src", "main", "assets", "sky", "stars3d.json")
+OUT = os.path.join(os.path.dirname(__file__), "..", "player", "catalog-source", "stars3d.json")
 MAG_LIMIT = 9.0
 
 

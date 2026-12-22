@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plummer projected lens mass response</title>
+<style>
+:root{color-scheme:dark;--bg:#091421;--panel:#102338;--line:#29435c;--ink:#edf6ff;--muted:#adc0d3;--cyan:#68dced;--gold:#ffd17b;--red:#ff9a9a}*{box-sizing:border-box}body{margin:0;padding:16px;background:radial-gradient(ellipse at top,#193756,var(--bg) 72%);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:940px;margin:auto}h1{font-size:1.25rem;margin:.2rem 0}.muted,.fine{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}.controls{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:center}select,input{width:100%;accent-color:var(--cyan)}select{background:#0b1b2a;color:var(--ink);padding:8px;border:1px solid var(--line);border-radius:6px}output{color:var(--cyan);font-variant-numeric:tabular-nums}canvas{display:block;width:100%;height:auto;background:#07111c;border:1px solid var(--line);border-radius:8px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:#0b1b2a;border:1px solid var(--line);border-radius:8px;padding:10px}.metric b{display:block;color:var(--cyan);font-variant-numeric:tabular-nums}.metric span{font-size:.78rem;color:var(--muted)}.note{border-left:3px solid var(--gold);padding:9px 12px;background:#1e2c3e;border-radius:5px}.fine{font-size:.82rem}@media(max-width:620px){.controls,.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>Does the lensing mass profile survive a small kick?</h1>
+<p class="muted">Finite-N Newtonian comparison: Plummer equilibrium particles, with and without a 1% isotropic velocity increase. Select projected impact radius b/a and scrub time. Curves show enclosed projected mass divided by the analytic Plummer value.</p>
+<section class="panel controls"><label>Impact radius b/a<select id="impact"><option>0.1</option><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>5</option></select></label><label>Time <output id="timeOut"></output><input id="time" type="range" min="0" max="100" value="0" aria-label="Simulation time"></label></section>
+<section class="metrics"><div class="metric"><b id="baseOut">—</b><span>control projected mass / analytic Plummer mass</span></div><div class="metric"><b id="kickOut">—</b><span>kicked projected mass / analytic Plummer mass</span></div><div class="metric"><b id="particlesOut">—</b><span>expected particles inside b for analytic profile</span></div></section>
+<section class="panel"><canvas id="plot" width="900" height="430" role="img" aria-label="Control and kicked projected enclosed mass compared with the analytic Plummer lens profile over time"></canvas><p id="readout" class="fine" role="status" aria-live="polite"></p></section>
+<p class="note"><strong>Interpretation.</strong> Ratios near 1 mean the finite particle sample matches the analytic Plummer mass at the selected impact radius. The control is not an exact equilibrium of the softened finite-N force law, and both curves contain sampling noise. The plot is a sensitivity diagnostic, not a continuum stability result or a prediction of time travel.</p>
+</main><script>
+const $=s=>document.querySelector(s), impactEl=$('#impact'),timeEl=$('#time'),canvas=$('#plot'),ctx=canvas.getContext('2d');let data=null;
+const fmt=(x,n=4)=>Number.isFinite(x)?x.toFixed(n):'—';
+function draw(){if(!data)return;const q=impactEl.value, rows=data.response, idx=Math.round(Number(timeEl.value)/100*(rows.length-1)), row=rows[idx], exact=data.analytic_plummer_projected_profile_fraction[q], base=row.baseline_projected_lens_profile_fraction[q]/exact, kick=row.kicked_projected_lens_profile_fraction[q]/exact, expected=data.inputs.particles*exact;
+ $('#timeOut').textContent=`${fmt(row.time_over_tdyn,2)} t_dyn · ${fmt(row.time_over_tdyn*data.inputs.physical_dynamical_time_s*1e6,2)} μs`;
+ $('#baseOut').textContent=fmt(base);$('#kickOut').textContent=fmt(kick);$('#particlesOut').textContent=`${fmt(expected,1)} / ${data.inputs.particles}`;
+ const vals=rows.flatMap(r=>[r.baseline_projected_lens_profile_fraction[q]/exact,r.kicked_projected_lens_profile_fraction[q]/exact]);let lo=Math.min(1,...vals),hi=Math.max(1,...vals);const pad=Math.max(.04,(hi-lo)*.08);lo-=pad;hi+=pad;
+ const w=canvas.width,h=canvas.height,p={l:70,r:24,t:24,b:54},X=i=>p.l+(w-p.l-p.r)*i/(rows.length-1),Y=v=>h-p.b-(h-p.t-p.b)*(v-lo)/(hi-lo);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#07111c';ctx.fillRect(0,0,w,h);ctx.font='13px system-ui';ctx.strokeStyle='#29435c';ctx.fillStyle='#adc0d3';
+ for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5,y=Y(v);ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(w-p.r,y);ctx.stroke();ctx.fillText(v.toFixed(2),18,y+4)}
+ for(let j=0;j<=5;j++){const x=p.l+(w-p.l-p.r)*j/5;ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,h-p.b);ctx.stroke();ctx.fillText((data.inputs.duration_over_dynamical_time*j/5).toFixed(1),x-8,h-p.b+22)}
+ ctx.strokeStyle='#ffd17b';ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(p.l,Y(1));ctx.lineTo(w-p.r,Y(1));ctx.stroke();ctx.setLineDash([]);
+ function series(key,color){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();rows.forEach((r,i)=>{const v=r[key][q]/exact;i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))});ctx.stroke()}
+ series('baseline_projected_lens_profile_fraction','#68dced');series('kicked_projected_lens_profile_fraction','#ff9a9a');ctx.fillStyle='#68dced';ctx.fillText('control',p.l+8,p.t+16);ctx.fillStyle='#ff9a9a';ctx.fillText('+1% velocity',p.l+78,p.t+16);ctx.fillStyle='#ffd17b';ctx.fillText('analytic Plummer = 1',p.l+205,p.t+16);ctx.fillStyle='#adc0d3';ctx.fillText('time / dynamical time',w/2-65,h-12);
+ $('#readout').textContent=`At b/a=${q}, analytic projected mass fraction is ${fmt(exact,5)}. At this sample time, control=${fmt(row.baseline_projected_lens_profile_fraction[q],5)}M and kicked=${fmt(row.kicked_projected_lens_profile_fraction[q],5)}M (M is total halo mass). One viewing axis only; particle count is low at small b.`;
+}
+impactEl.addEventListener('change',draw);timeEl.addEventListener('input',draw);fetch('./plummer-kick-response.json').then(r=>{if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json()}).then(d=>{data=d;timeEl.max=String(d.response.length-1);draw()}).catch(e=>{$('#readout').textContent=`Could not load simulation data: ${e.message}`});
+</script></body></html>

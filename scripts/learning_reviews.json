@@ -1,0 +1,156 @@
+{
+  "1689": {
+    "fingerprint": "4278b1a9cd27cc8180c09a873f968810c7fa4aae73cbafb525e575816e5cadcb",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 4,
+      "Feedback": 4,
+      "Transfer": 3,
+      "Music": 2
+    },
+    "goal": "Find a gap and close a boundary.",
+    "evidence": "The child closes a curve or square and searches for a new gap. Recognizing the opening call suggests returning home, but the boundary can be closed in silence.",
+    "revision": "Let the returning call signal when to stop tracing and check for an opening.",
+    "probe": "Offer a new outline with a gap on the opposite side. Can the child point to the escape route and seal it without a model?"
+  },
+  "150": {
+    "fingerprint": "1c84bedd88480837b65d7f269a5711d81c0043a1ea02994f9eaf393e4de88721",
+    "marks": {
+      "Goal": 3,
+      "Investigation": 3,
+      "Feedback": 3,
+      "Transfer": 2,
+      "Music": 0
+    },
+    "goal": "Predict where a hidden object will reappear.",
+    "evidence": "Lowering the cloth reveals the path and the child gets to lead. The ship’s voice gives no location clue. Two turns only restore direction if their combined rotation is a whole turn.",
+    "revision": "Specify two half-turns and let the toy make the identifying sound at its destination.",
+    "probe": "Reverse the toy’s starting direction. Before lifting the cloth, can the child indicate where its nose will appear?"
+  },
+  "86": {
+    "fingerprint": "f75376352c8ce2adf42401fbda27aa03838ffaefaef41f3da2a95dff0b7f93a9",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 3,
+      "Feedback": 4,
+      "Transfer": 2,
+      "Music": 2
+    },
+    "goal": "Show how spreading the base lowers a peak when the sides stay the same length.",
+    "evidence": "Widening the elbows makes the change visible. The follow-up repeats the original action. The lower perch introduces height without asking the child to change the peak.",
+    "revision": "Use the sound comparison to request a taller or shorter peak while fingertips stay joined.",
+    "probe": "Begin with a tall peak. Can the child lower it without separating the fingertips, then reverse the change?"
+  },
+  "426": {
+    "fingerprint": "4bcdee64ea460af37ddc7890f35fc2a976b55374b985f45b762174a12cf8c7a9",
+    "marks": {
+      "Goal": 3,
+      "Investigation": 3,
+      "Feedback": 3,
+      "Transfer": 2,
+      "Music": 0
+    },
+    "goal": "Move one clock hand while keeping the other still.",
+    "evidence": "Sweeping one arm isolates movement and the finger retry reduces effort. Pointing both hands down can hide simultaneous movement. The speed question tests a different idea.",
+    "revision": "Let a sound designate which hand moves. Pause for the child to choose before demonstrating.",
+    "probe": "Switch the starting hand. Can the child move only the chosen hand while the other stays in place?"
+  },
+  "600": {
+    "fingerprint": "c1e47bbc2038283bc3ede680f28ec1aec886e93947f463d4af5f8faa02bf39ec",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 3,
+      "Feedback": 4,
+      "Transfer": 2,
+      "Music": 2
+    },
+    "goal": "Change the height of a tower by changing its base width.",
+    "evidence": "The child sees the peak move and can retry with fingers. The tower view shows a narrow top but does not test a new prediction. Pitch is used for a perch instead of the tower.",
+    "revision": "Ask for a prediction before widening the base. Then let the lower sound request the lower tower.",
+    "probe": "Offer two equal-length strips joined at the top. Can the child make a shorter tower by moving only the feet?"
+  },
+  "483": {
+    "fingerprint": "714ea3d27d3c2afe8200d0885445173e83b8be479c75ec4b767953a7f4e5cd6a",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 4,
+      "Feedback": 4,
+      "Transfer": 3,
+      "Music": 0
+    },
+    "goal": "Discover that changing the light can move a shadow even when the object stays still.",
+    "evidence": "The still hand and moving lamp isolate one variable. A second object extends the test, though the adult controls the lamp. Identifying the ship does not explain the shadow.",
+    "revision": "Let the child direct the adult to move or pause the lamp and predict the result before each change.",
+    "probe": "Place a new object on the cloth. Can the child indicate what to move to shift the shadow while leaving the object alone?"
+  },
+  "1466": {
+    "fingerprint": "1fdfe109f481e822d4fb6bbe0db61601da18a497714d7a8375bf2f0970cd6f4c",
+    "marks": {
+      "Goal": 3,
+      "Investigation": 3,
+      "Feedback": 3,
+      "Transfer": 2,
+      "Music": 1
+    },
+    "goal": "Choose a route around a raised obstacle.",
+    "evidence": "The cloth gives visible over and around routes. Lowering the fold makes the crossing easier but weakens the obstacle. Matching Bruno’s pace helps companions stay together without deciding the route.",
+    "revision": "Keep the fold raised and move it to a new position. Give the child a reason to keep Bruno on level ground.",
+    "probe": "Move the fold to the other side. Can the child guide Bruno around it without climbing or copying the old route?"
+  },
+  "307": {
+    "fingerprint": "2effdbb37c28bc3b332ab8aba793f6986cbf4d07a955f0bc110348dce33500d1",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 3,
+      "Feedback": 4,
+      "Transfer": 3,
+      "Music": 3
+    },
+    "goal": "Identify the higher of two positions after their relationship changes.",
+    "evidence": "Moving the empty palm tests relative height. The low sound maps directly to a low landing, but always requesting low allows a fixed answer.",
+    "revision": "Alternate high and low targets and wait for the child to choose before moving Lula.",
+    "probe": "Swap the palms and present a different target. Does the child follow the requested height instead of the previous hand?"
+  },
+  "252": {
+    "fingerprint": "b3fc7af85eedcfd80383d502ba38ca0d060e42a269100307ba028666f7c22c40",
+    "marks": {
+      "Goal": 3,
+      "Investigation": 3,
+      "Feedback": 3,
+      "Transfer": 3,
+      "Music": 1
+    },
+    "goal": "Mirror a partner’s movement and exchange roles.",
+    "evidence": "Matching height and changing leaders give a visible test. Recognizing an earlier phrase does not require matching the gesture. Two hands can also move together without mirroring.",
+    "revision": "Use a repeated call to mark a change of leader. Start with one slow sideways motion across a visible center line.",
+    "probe": "After switching leaders, can the child match a new sideways movement at the same distance across the line?"
+  },
+  "492": {
+    "fingerprint": "11b7d2e2b03a98b5bc1c0383b3627f72f42213c56521cd305da241fd4ff16379",
+    "marks": {
+      "Goal": 4,
+      "Investigation": 4,
+      "Feedback": 4,
+      "Transfer": 3,
+      "Music": 2
+    },
+    "goal": "Make two stacks equal in height even with an extra block.",
+    "evidence": "Feeling across the tops gives useful feedback. Setting aside a spare block challenges the assumption that every piece must be used. The lower sound identifies a short stack but never tests equality.",
+    "revision": "Ask which stack needs a block, then offer an equal-height choice where neither needs one.",
+    "probe": "Start with two equal stacks and one spare. Can the child show that the tops already match and leave the spare out?"
+  },
+  "438": {
+    "fingerprint": "041cf8c0653520b24e48b1b9186f6b7714755e1410ec5282be3a530c497fd86b",
+    "marks": {
+      "Goal": 3,
+      "Investigation": 3,
+      "Feedback": 3,
+      "Transfer": 2,
+      "Music": 1
+    },
+    "goal": "Trace a route around a ridge without crossing over it.",
+    "evidence": "The two paths show different outcomes. The retry lowers the ridge and the final tracing does not require a new route choice. Speed helps Bruno keep up but leaves direction undecided.",
+    "revision": "Keep the ridge high. Ask the child to lead Bruno around a second bend and adjust pace if he falls behind.",
+    "probe": "Reverse the ridge. Can the child find a level route around it? Observe pace matching separately."
+  }
+}

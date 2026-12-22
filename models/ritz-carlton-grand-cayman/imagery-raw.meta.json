@@ -1,0 +1,15 @@
+{
+ "source": "Esri World Imagery",
+ "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+ "zoom": 18,
+ "topLeft": {
+  "lat": 19.33965341949187,
+  "lon": -81.38671875
+ },
+ "tiles": {
+  "x": 71808,
+  "y": 116714,
+  "w": 10,
+  "h": 6
+ }
+}

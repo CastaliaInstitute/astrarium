@@ -1,0 +1,201 @@
+1 Hear that? It's Nautilus!
+2 That's our ship!
+3 I'm Finn. Here's my tune!
+4 I'm Aleia!
+6 Lula's got a show!
+7 A shadow show!
+8 Wanna dance, Aleia?
+9 Yes! Look who's dancing too!
+10 Mine's copying me!
+11 Can yours do that?
+13 Hey! My shadow dances too!
+14 Your turn, Lula!
+16 Where's yours, Lula?
+17 It's teeny! Can we make it big?
+19 There's a stage in Mexico!
+20 It's dark in there. Here's my tune.
+21 That's Finn! My brother!
+22 Here's mine. It's loooong!
+23 Can you hold it?
+25 Two little wiggles!
+26 Hear that? That's Lula!
+27 Do your wings go like that?
+28 I know that one! Do you?
+31 You found me! Let's go!
+32 Coming too?
+33 To Chichen Itza!
+35 Mimo, was that you?
+38 Finn! It's the ship!
+39 She's asleep!
+41 Just two. Like this.
+42 You tickled her!
+43 Your turn!
+45 It's working!
+46 She's up!
+48 She's gone back to bed!
+49 I do that.
+50 I know!
+51 Let's all do it!
+52 Tap, tap. Reach up!
+54 Wake up, sleepyhead!
+55 Tap, tap. Wings out!
+56 We did it!
+58 Finn! Your wings!
+59 Oh! Right!
+60 Up we go!
+62 We're higher than the clouds!
+63 That one's a pillow!
+64 Can you find two?
+67 It's getting away!
+68 Down it comes!
+69 It's right here!
+71 Whoa! Lean this way!
+72 Now this way!
+74 Does she know my tune?
+75 She knows Mozart!
+76 Fly it with me!
+77 Float down.
+78 Where's it taking us?
+81 I can't see! Listen!
+82 Is it me, or our ship?
+83 Our ship! This way!
+85 There's Mexico!
+86 Down we go!
+87 A pool! Is that our stage?
+88 It's round!
+89 So still.
+90 Look in the water.
+91 Here comes a leaf!
+92 Plip! A ring!
+94 Bigger! Bigger!
+95 My finger goes round too!
+96 Can you do it?
+97 Lula's drawing a circle!
+100 Two Lulas?
+101 That one's upside down!
+103 If Lula goes left...?
+104 Left too!
+106 Wiggly wings!
+107 Shh! Hold still.
+108 There she is!
+109 Can that be her shadow?
+111 We need dry ground.
+112 A ball court!
+114 My turn!
+116 Hear it bounce?
+117 Aleia! Catch!
+118 Got it!
+119 Easy does it.
+120 I can catch it!
+122 Oops! Missed it!
+123 Tap when it lands!
+125 Ready? Wait for it!
+126 Now!
+127 What's that spot?
+130 A shadow!
+131 Come this way, ball!
+132 It followed you!
+133 Can Lula borrow it?
+134 But it can't flap!
+136 What about those steps?
+137 We need a flat wall.
+140 Is the stage up there?
+141 That's El Castillo!
+142 That's a lot of steps.
+143 Let's climb with our fingers!
+147 Three! I'm so high!
+148 Can you see a stage?
+149 Let's try down here.
+150 Wait! Finn!
+151 A door down there!
+152 Maybe it's backstage!
+153 Just my size!
+154 Let's peek!
+155 Hello in there!
+156 Two Finns!
+158 It's my echo!
+159 My turn! Listen!
+161 Try calling out!
+162 Did it answer?
+163 Where's Lula?
+164 I know that tune!
+165 Little wings! Hear them?
+166 There you are!
+168 Our stage! But no shadow.
+170 Let's try the wall!
+172 A little spotlight!
+173 Try the ball first!
+174 There's that spot!
+175 Roll it away!
+178 A butterfly!
+179 The wall's all bumpy!
+180 We need something smooth.
+181 Our ship's got a curtain!
+182 Where is she?
+183 Two stages?
+184 I'll hide too!
+185 Listen for Nautilus.
+186 What about this one?
+188 Show me!
+189 You found me!
+190 So where's our ship?
+192 Look underneath!
+193 Our curtain!
+194 Grab that end!
+195 Got it! Pull!
+197 Almost there!
+198 It's slipping!
+200 Ready, Lula?
+201 She's fluttering!
+203 And the curtain goes here.
+204 Ready, Mimo?
+206 Her shadow!
+207 Look! Little wings!
+208 It's still so tiny!
+210 She's huge!
+211 Show me how big!
+213 What if she goes back?
+214 Tiny again!
+215 Can you do tiny?
+216 Just my thumbs!
+217 Can I go first?
+218 You lead. I'll copy!
+219 Little wings!
+220 Big wings!
+221 Will you help me?
+222 We're watching!
+223 You open yours first.
+226 Finn's stuck!
+227 Just one wing!
+228 Where'd mine go?
+229 Sway with me.
+231 A little bow.
+232 You did it, Aleia!
+234 One's her shadow!
+235 Let's go home!
+237 Lula got her show!
+238 Whose tune is this?
+239 Aleia! Take a bow!
+240 Who goes like this?
+241 Mimo!
+243 Your bow, Finn!
+244 Whose little wings?
+245 Lula and her shadow!
+246 Who helped us wake the ship?
+247 You! Here's your bow!
+248 Who's calling us?
+249 Nautilus!
+251 Our house!
+252 One more dance?
+253 Look by my feet!
+254 They followed us home!
+255 Remember the water? Round and round!
+258 Boing! Boing!
+259 Remember my echo?
+260 It came back!
+261 I got to lead!
+262 Can I have a turn?
+263 Let's do it together!
+264 Ready? Go!
+265 Bye, Lula!
+266 Thanks for dancing with us!

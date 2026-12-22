@@ -198,6 +198,17 @@ included in the clearance. This selection is not a census of asteroids or
 comets, and the planner keeps overall coverage incomplete even when every
 selected target is available.
 
+For bulk catalog work, run `python3 scripts/ingest_asteroids.py` from the
+repository root. It imports numbered and unnumbered asteroids from the
+[JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html)
+into `data/asteroids.sqlite`. Use `--limit 50000` for a smaller import
+ordered by SPK ID. The `asteroids` table is indexed by SPK ID, designation,
+and name. Each row stores orbital elements, the epoch in Julian days TDB,
+the reference equinox, and diameter in kilometers where available. The
+`metadata` table records the source, import time, and row counts.
+The route planner still requests date-specific Horizons vectors for its
+curated targets. The catalog elements describe orbits at their listed epochs.
+
 The dashboard can compare 2–9 evenly spaced departure candidates over a
 user-selected window (up to ±3,650 days). It ranks candidates without detected
 planetary/Earth-Moon collisions before candidates with a detected collision,

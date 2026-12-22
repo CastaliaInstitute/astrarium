@@ -1,0 +1,45 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+;(async()=>{
+  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+  try{
+    const page=await browser.newPage({viewport:{width:1160,height:910},reducedMotion:'reduce'})
+    page.setDefaultTimeout(240000)
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+    const base=process.argv.find(s=>s.startsWith('http'))||'http://127.0.0.1:8764/battles/'
+    await page.goto(base+'?place=cemetery-ridge&day=3&moment=midday&detail=carriage&at=3.1')
+    await page.waitForSelector('#moment:visible')
+    for(const [width,id] of [[390,'westernBattery'],[1200,'road'],[390,'defenders']]){
+      await page.setViewportSize({width,height:width===390?844:860})
+      const initial=page.url()
+      await page.click('#mapOpen')
+      await page.click('#troopMap')
+      await page.click('#mapEvents')
+      await page.selectOption('#eventView',id)
+      assert.equal(page.url(),initial)
+      assert.equal(await page.locator('.stopPin:visible').count(),0)
+      assert(await page.isVisible('#eventTarget'))
+      const [x,z,w]=await page.locator('.mapFrame svg').first().evaluate(el=>el.getAttribute('viewBox').split(' ').map(Number))
+      assert.equal(w,1400)
+      if(process.argv.includes('--capture'))await page.screenshot({path:path.resolve(__dirname,'../artifacts/gettysburg/map-'+id+'.jpg')})
+      const box=await page.locator('#eventVisit').boundingBox()
+      assert(box.y>=0 && box.y+box.height<=page.viewportSize().height)
+      await page.click('#mapEvents')
+      assert.equal(await page.locator('.stopPin:visible').count(),7)
+      await page.click('#mapEvents')
+      await page.selectOption('#eventView',id)
+      await page.click('#eventVisit')
+      const q=new URL(page.url()).searchParams
+      assert.equal(q.get('moment'),'midday')
+      assert.equal(await page.inputValue('#focus'),id)
+      assert.equal(q.get('detail'),id)
+      const [a,b]=q.get('orbit').split(',').map(Number)
+      assert(Math.hypot(a-x-700,b-z-700)<.1)
+    }
+    assert.deepEqual(errors,[])
+    console.log("Map targets matched all three 3D scene centers")
+  }finally{await browser.close()}
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

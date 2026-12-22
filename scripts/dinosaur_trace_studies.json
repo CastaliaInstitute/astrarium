@@ -1,0 +1,40 @@
+[
+  {
+    "site": {
+      "id": "carreras-pampa",
+      "name": "Carreras Pampa tracksite",
+      "alias": "Torotoro National Park",
+      "country": "BO",
+      "region": "Potosí",
+      "formation": "El Molino",
+      "earlyInterval": "Maastrichtian",
+      "olderMa": 72.2,
+      "youngerMa": 66,
+      "lat": -18.124,
+      "lon": -65.774,
+      "locationNote": "Approximate site location based on the published description near Torotoro."
+    },
+    "publication": "https://doi.org/10.1371/journal.pone.0335973",
+    "note": "The study describes 16,600 exposed dinosaur tracks and 1,378 swim traces, as well as tail-drag marks.",
+    "occurrences": [
+      {"id": "carreras-pampa-footprints", "taxon": "Theropoda", "group": "dinosaur", "evidence": "trace", "description": "Footprints and tail-drag traces"},
+      {"id": "carreras-pampa-swim", "taxon": "Theropoda", "group": "dinosaur", "evidence": "swim", "description": "Claw impressions interpreted as swim traces"}
+    ]
+  },
+  {
+    "collectionId": 56131,
+    "publication": "https://geology.utah.gov/map-pub/survey-notes/fishing-dinosaurs-at-johnson-farm/",
+    "note": "In the Johnson Farm sandstone, claw scratches occur in sediment interpreted as a submerged channel.",
+    "occurrences": [
+      {"id": "st-george-johnson-farm-swim", "taxon": "Characichnos", "group": "dinosaur", "evidence": "swim", "description": "Theropod swim traces"}
+    ]
+  },
+  {
+    "collectionId": 59092,
+    "publication": "https://doi.org/10.1130/G23452A.1",
+    "note": "A published interpretation identifies a sequence of 12 claw traces in lake-margin sediment as a theropod swimming trackway.",
+    "occurrences": [
+      {"id": "virgen-del-campo-swim", "taxon": "Theropoda", "group": "dinosaur", "evidence": "swim", "description": "Claw traces interpreted as a swimming trackway"}
+    ]
+  }
+]

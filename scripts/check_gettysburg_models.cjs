@@ -1,0 +1,221 @@
+const checkFrame=require('./gettysburg_frame.cjs')
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const base=process.argv.find(s=>s.startsWith('http'))||'http://127.0.0.1:8764/battles/'
+;(async()=>{
+  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+  try{
+    const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:1120,height:850}})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+    page.setDefaultTimeout(90000)
+    await page.goto(base+'?place=cemetery-ridge&day=3&moment=midday&detail=carriage&at=3.15')
+    await page.waitForSelector('#moment:visible')
+    const open=async()=>{
+      await page.click('#browseScenes')
+      await page.click('#modelsOpen')
+      await page.waitForSelector('#studio canvas')
+    }
+    const shot=async(selector='#studio canvas')=>{
+      await page.mouse.move(1,1)
+      await page.focus(selector)
+      // Use the same focus-visible state after pointer and keyboard input.
+      await page.keyboard.press("Shift")
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      return page.locator(selector).screenshot()
+    }
+    const before=await shot('section canvas'),url=page.url()
+    await open()
+    const wagon=await shot()
+    assert(wagon.length>10000)
+    await page.click('#uncover')
+    const uncovered=await shot()
+    assert(!uncovered.equals(wagon))
+    if(process.argv.includes('--capture')){
+      const {writeFile}=require('node:fs/promises')
+      await Promise.all([writeFile('artifacts/gettysburg/wagon-covered.png',wagon),
+        writeFile('artifacts/gettysburg/wagon-cargo.png',uncovered)])
+    }
+    await page.click('#uncover')
+    assert((await shot()).equals(wagon))
+    await page.keyboard.press('ArrowLeft')
+    assert(!(await shot()).equals(wagon))
+    await page.click('#modelReset')
+    assert((await shot()).equals(wagon))
+    await page.click('#modelIn')
+    assert(!(await shot()).equals(wagon))
+    await page.click('#modelOut')
+    assert((await shot()).equals(wagon))
+    await page.click('[data-kind=horse]')
+    const strideStart=await shot()
+    await page.locator('#strideTime').fill('0.65')
+    assert(!(await shot()).equals(strideStart))
+    if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/horse-view-1120.jpg',quality:95})
+    await page.click('[data-kind=soldier]')
+    const full=await shot()
+    await page.click('#portrait')
+    const portrait=await shot()
+    assert(!portrait.equals(full))
+    // A missing morph texture leaves a floating cap and eyes. Check for
+    // a continuous area of skin under the visor in the studio photograph.
+    const skin=await page.evaluate(async data=>{
+      const img=new Image()
+      img.src='data:image/png;base64,'+data
+      await img.decode()
+      const ctx=document.createElement('canvas').getContext('2d')
+      ctx.drawImage(img,0,0,200,100)
+      const pixels=ctx.getImageData(80,23,40,26).data
+      let count=0
+      for(let i=0;i<pixels.length;i+=4)
+        if(pixels[i]>pixels[i+1]*1.2 && pixels[i]>100 && pixels[i+1]>pixels[i+2])count++
+      return count
+    },portrait.toString('base64'))
+    console.log('Portrait skin pixels',skin)
+    assert(skin>150)
+    if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/model-portrait.jpg',quality:95})
+    await page.click('#packDetail')
+    const pack=await shot()
+    assert(!pack.equals(full) && !pack.equals(portrait))
+    assert.equal(await page.getAttribute('#portrait','aria-pressed'),'false')
+    if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/model-pack.jpg',quality:95})
+    await page.click('#portrait')
+    assert((await shot()).equals(portrait))
+    await page.click('#portrait')
+    assert((await shot()).equals(full))
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#studio canvas',{state:'detached'})
+    await page.keyboard.press('Escape')
+    assert.equal(page.url(),url)
+    assert.equal(await page.inputValue('#time'),'3.15')
+    assert((await shot('section canvas')).equals(before),'battlefield frame changed')
+    console.log('Cover, rotation, zoom, reset and exact frame restoration passed')
+    for(const [width,kind,detail,time] of [[1120,'rifle','climber','5.8'],[390,'carriage','carriage','2.4'],[320,'limber','limber','3.7'],[320,'team','team','3.7'],[320,'wagon','wagon','5'],[320,'horse','horse','5'],[320,'soldier','person','4'],[320,'canteen','canteen','3'],[320,'trench','trench','3'],[1120,'trench','trench','3']]){
+      await page.setViewportSize({width,height:width===320?690:850})
+      await open()
+      await page.click('[data-kind='+kind+']')
+      assert.equal(await page.isVisible('#uncover'),kind==='wagon')
+      assert(await page.evaluate(()=>['#models','#scenes'].every(s=>{
+        const el=document.querySelector(s)
+        return el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth
+      })))
+      const initial=await shot()
+      if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/model-'+kind+'.jpg',quality:94})
+      assert.equal(await page.isVisible('#recoilControl'),kind==='carriage')
+      assert.equal(await page.isVisible('#strideControl'),kind==='horse')
+      if(kind==='horse'){
+        const link=page.url(),time=await page.inputValue('#time')
+        await page.focus('#strideTime')
+        await page.keyboard.press('ArrowRight')
+        assert.equal(await page.innerText('#strideReadout'),'0.01 s')
+        await page.keyboard.press('End')
+        assert.equal(await page.innerText('#strideReadout'),'1.36 s')
+        const end=await shot()
+        assert(!end.equals(initial))
+        await page.locator('#strideTime').fill('0.65')
+        const mid=await shot()
+        assert(!mid.equals(initial) && !mid.equals(end))
+        await page.click('#modelReset')
+        assert.equal(await page.inputValue('#strideTime'),'0')
+        await checkFrame(page,initial,await shot(),'Horse stride reset')
+        assert.equal(page.url(),link)
+        assert.equal(await page.inputValue('#time'),time)
+        assert(await page.evaluate(()=>document.querySelector('#inField').getBoundingClientRect().bottom<=document.querySelector('#models').getBoundingClientRect().bottom))
+      }
+      if(kind==='carriage'){
+        const time=await page.inputValue('#time'),link=page.url()
+        await page.focus('#recoilTime')
+        await page.keyboard.press('ArrowRight')
+        assert.equal(await page.innerText('#recoilReadout'),'0.01 s')
+        await page.keyboard.press('End')
+        const end=await shot()
+        assert(!end.equals(initial))
+        assert.equal(await page.innerText('#recoilReadout'),'0.74 s')
+        if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/model-recoil.jpg',quality:95})
+        await page.locator('#recoilTime').fill('0.19')
+        const moving=await shot()
+        assert(!moving.equals(initial) && !moving.equals(end))
+        await page.click('#modelReset')
+        assert.equal(await page.inputValue('#recoilTime'),'0')
+        await checkFrame(page,initial,await shot(),'Carriage reset')
+        assert.equal(await page.inputValue('#time'),time)
+        assert.equal(page.url(),link)
+      }
+      assert.equal(await page.isVisible('#stockDetail'),kind==='rifle')
+      assert.equal(await page.isVisible('#packDetail'),kind==='soldier')
+      if(kind==='soldier'){
+        await page.click('#packDetail')
+        assert(!(await shot()).equals(initial))
+        assert.equal(await page.getAttribute('#packDetail','aria-pressed'),'true')
+        if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/model-pack-mobile.jpg',quality:95})
+        assert(await page.evaluate(()=>{
+          const bounds=id=>document.getElementById(id).getBoundingClientRect()
+          return bounds('inField').bottom<=bounds('models').bottom &&
+            bounds('packDetail').top===bounds('modelReset').top
+        }),'Pack controls wrap or the field link is clipped')
+        await page.click('#packDetail')
+        await checkFrame(page,initial,await shot(),'Pack reset')
+      }
+      if(kind==='rifle'){
+        for(const w of [width,320]){
+          await page.setViewportSize({width:w,height:w===320?690:850})
+          const fullRifle=await shot()
+          await page.click('#stockDetail')
+          assert.equal(await page.textContent('#stockDetail'),'Full rifle')
+          const closeup=await shot()
+          assert(!closeup.equals(fullRifle))
+          assert(await page.locator('#models').evaluate(m=>m.scrollWidth<=m.clientWidth))
+          if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/stock-'+w+'.jpg',quality:95})
+          await page.keyboard.press('ArrowRight')
+          assert(!(await shot()).equals(closeup))
+          await page.click(w===320?'#modelReset':'#stockDetail')
+          await checkFrame(page,fullRifle,await shot(),'Full rifle restored')
+        }
+        await page.setViewportSize({width,height:850})
+      }
+      assert.equal(await page.isVisible('#sectionView'),kind==='trench')
+      assert.equal(await page.isVisible('#sectionFigure'),kind==='trench')
+      if(kind==='trench'){
+        const stance=s=>'[data-stance='+s+']'
+        assert.equal(await page.getAttribute(stance('crouch'),'aria-pressed'),'true')
+        await page.click('#sectionView')
+        assert(!(await shot()).equals(initial))
+        assert(await page.isVisible('#gradeKey'))
+        if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/section-'+width+'.jpg',quality:94})
+        const lowered=await shot()
+        await page.click(stance('stand'))
+        const upright=await shot()
+        assert(!upright.equals(lowered))
+        assert(await page.isVisible('#gradeKey'))
+        if(process.argv.includes('--capture'))await page.screenshot({path:'artifacts/gettysburg/standing-'+width+'.jpg',quality:94})
+        await page.click(stance('empty'))
+        const empty=await shot()
+        assert(!empty.equals(upright) && !empty.equals(lowered))
+        await page.click(stance('crouch'))
+        await checkFrame(page,lowered,await shot(),'Restored crouch')
+        await page.keyboard.press('ArrowRight')
+        assert(!await page.isVisible('#gradeKey'))
+        await page.click('#modelReset')
+        const reset=await shot()
+        await checkFrame(page,initial,reset,'Cutaway reset')
+      }
+      const {x,y}=await page.locator('#studio canvas').boundingBox()
+      await page.mouse.move(x+40,y+50)
+      await page.mouse.down()
+      await page.mouse.move(x+130,y+100)
+      await page.mouse.up()
+      assert(!(await shot()).equals(initial))
+      await page.click('#inField')
+      await page.waitForSelector('#studio canvas',{state:'detached'})
+      assert.equal(await page.inputValue('#focus'),detail)
+      assert.equal(await page.inputValue('#time'),time)
+      console.log(width,kind,detail,time)
+    }
+    assert.deepEqual(errors,[])
+  }finally{
+    await Promise.race([browser.close(),new Promise((resolve,reject)=>setTimeout(()=>{
+      if(browser.isConnected())reject(Error('Chrome did not disconnect'))
+      else resolve()
+    },10000))])
+  }
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

@@ -1,0 +1,29 @@
+ASTRARIUM    /    ADVENTURES IN LISTENING
+Adult edition for shared play before age seven
+
+Extract this folder. Open Nautilus.html in a browser. It includes the lesson bank, sound comparisons, printable site plans and review form. Turn the adult screen away from the children. A teacher supplies the puppet actions, materials and voices. The website links for local review and Astrarium previews need internet access.
+
+FIRST VISIT
+Open Course and start with Rabbit. If you have a drum and a cloth animal you can teach without a screen. Try one invitation and wait. On another visit choose the pyramid lesson for an application. A child may leave or watch at any time. Prefer the real-object activity for under twos.
+
+COURSE ORDER
+1  Duration & articulation   Rabbit, then Giza
+2  Pulse & tempo             Elephants, Westminster, San Antonio, Great Wall
+3  Dynamics                  The garden, then Mammoth Cave
+4  Pitch register            The Moon, Paris, Taos Pueblo, Statue of Liberty
+5  Timbre                    The orchestra, then Chichén Itzá
+6  Phrase recognition        Shadow theatre, Taj Mahal, Hopewell
+7  Final visit               Let the child host a visitor
+
+A unit has one opening lesson and one to three field visits. Repeat or change the setting before moving on. Use the 24 subject activities and 69 episode studies as optional variations. They are teacher prompts, not episode reproductions. The 12 reference sounds are locally synthesized educational adaptations of the public-domain theme from Mozart K. 265, Breitkopf & Härtel, Leipzig 1878. Keep the examples separate from claims about music at a destination.
+
+SITE LIBRARY
+Each of the 1,273 properties in this Astrarium snapshot has its own entry. Eleven expanded stories and 1,187 field adaptations share 24 teaching patterns across the six units. A separately prepared set of 75 adult reviews retains 57 earlier holds and adds 18 editorial cautions. Each offers an independent room activity while the place itself remains off the stage. These are teacher decisions for this draft, not restrictions imposed by UNESCO.
+
+Docents are fictional. Place cues are proposed tabletop images, not surveyed models or claims of local authorization. Verify against the linked property and a local source, including access, community language and permission for any image or recording. No field testing or community approval is implied.
+
+REVIEW
+Open a site and select Review this plan. Ten criteria are worth four points each. Multiply by 2.5. Require 95 or more and no dimension below three for A+, together with documented place review, adult rehearsal, first and return visits, and an access trial. A high desk score stays provisional. The form records reviewer judgment, not independent certification. Use no child names. Click Save review file for a portable JSON copy. Reviews stored in the browser may not travel with the HTML file.
+
+PRINT AND EDIT
+Teacher-book.pdf contains the 18-visit sequence, review anchors, copyable record and 93 extensions. Unit-1.pdf through Unit-6.pdf contain one page per site in that unit. Adult-review.pdf contains the private review cards. Print selected pages only. Site-missions.csv, Extensions.csv, Rubric.csv and Core-review.csv are spreadsheet tables. Curriculum.json is the full structured edition. Changes to a table do not rewrite the PDF or web book.

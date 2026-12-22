@@ -18,8 +18,10 @@ KM_PER_AU = 149_597_870.7
 # Horizons: target 399 (Earth center), center 500@10 (Sun center),
 # VECTORS / VEC_TABLE=2 / geometric / ICRF / FRAME / TDB / KM-S.
 # Epochs: JD TDB 1719520.5 = 0006-Oct-17 B.C. (Julian calendar),
-#         JD TDB 2461330.5 = 2026-Oct-17 A.D. The files do not record why 6 BCE was chosen. Matching month/day may be a
-# computational convenience; it is not a historical inference.
+#         JD TDB 2461330.5 = 2026-Oct-17 A.D. The companion event list treats
+# 6 BCE as a candidate year associated with a proposed Jupiter-occultation
+# hypothesis; October 17 is only a computational placeholder, not that event
+# or a historical sighting date.
 HORIZONS_EARTH_SUN = {
     "target": 399,
     "center": "500@10",
@@ -135,6 +137,16 @@ def estimate() -> dict[str, object]:
     along_velocity_ly = dot(position_ly, vhat)
     cross_track = sub(position_ly, scale(vhat, along_velocity_ly))
     distance_ly = norm(position_ly)
+    target_time_departure_years = time_departure_s / SECONDS_PER_YEAR
+    interval_departure_ly2 = target_time_departure_years**2 - distance_ly**2
+    galactic_distance_ly = norm(target_delta_galactic) / KM_PER_LY
+    interval_galactic_ly2 = lookback_y**2 - galactic_distance_ly**2
+    if interval_departure_ly2 > 1e-10:
+        flat_causal_classification = "past-timelike" if target_time_departure_years < 0 else "future-timelike"
+    elif interval_departure_ly2 < -1e-10:
+        flat_causal_classification = "spacelike"
+    else:
+        flat_causal_classification = "past-null" if target_time_departure_years < 0 else "future-null"
     cosine = max(-1.0, min(1.0, along_velocity_ly / distance_ly))
 
     earth_orbit_direction = scale(earth_orbit_velocity_now, 1.0 / norm(earth_orbit_velocity_now))
@@ -143,7 +155,8 @@ def estimate() -> dict[str, object]:
     orbit_cosine = max(-1.0, min(1.0, along_orbit_ly / distance_ly))
 
     return {
-        "scenario": "illustrative Earth-center test event at 6 BCE-10-17 Julian; paired with a 2026-10-17 departure query; the reason for selecting the epoch is undocumented and it is not a historical date claim",
+        "scenario": "illustrative Earth-center test event at 6 BCE-10-17 Julian, paired with a 2026-10-17 departure query; 6 BCE is a candidate year associated in the companion event list with a proposed Jupiter-occultation hypothesis, while October 17 is only a computational placeholder, not the proposed event date or a historical sighting date",
+        "target_identity_status": "Earth-center computational event; no historical witness, observing site, or sighting date is identified",
         "source": data["source"],
         "earth_sun_state": data,
         "lookback_years_galactic": lookback_y,
@@ -151,6 +164,16 @@ def estimate() -> dict[str, object]:
         "target_position_departure_frame_icrf_lightyears": position_ly,
         "target_position_galactic_icrf_km": target_delta_galactic,
         "target_distance_lightyears": distance_ly,
+        "flat_spacetime_causal_screen": {
+            "scope": "Flat-background endpoint classification using the local Galactic kinematic approximation; not the interval along the separate two-bubble warp metric or a ray solution.",
+            "metric_signature": "+---",
+            "interval_in_departure_frame_ly2": interval_departure_ly2,
+            "interval_in_galactic_approximation_ly2": interval_galactic_ly2,
+            "frame_invariance_residual_ly2": interval_departure_ly2 - interval_galactic_ly2,
+            "causal_classification": flat_causal_classification,
+            "inertial_geodesic_proper_time_equivalent_years": sqrt(interval_departure_ly2) if interval_departure_ly2 > 0 else None,
+            "proper_time_note": "Minkowski straight-geodesic equivalent only; not elapsed proper time along Earth's accelerated worldline.",
+        },
         "departure_velocity_icrf_km_s": departure_velocity,
         "departure_speed_km_s": norm(departure_velocity),
         "target_projection_along_departure_velocity_lightyears": along_velocity_ly,

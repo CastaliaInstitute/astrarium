@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · Little Einsteins field guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4e9;color:#163e43;font:16px/1.5 system-ui}
+header{background:#123a40;color:#fff8df;padding:24px max(5vw,(100vw - 1200px)/2)}
+h1,h2,h3{font:normal 2.4rem/1.12 Georgia;margin:.3em 0}h2{font-size:2rem}h3{font-size:1.38rem}
+small,summary{font-weight:650;letter-spacing:.07em;font-size:.79rem;color:#915024}header small,header a{color:#f6cd86}
+main{width:min(1200px,92%);margin:20px auto}section{display:grid;grid-template-columns:minmax(245px,29%) 1fr;gap:4vw}
+button,input,select{font:inherit;color:inherit;border:1px solid #b6c6be;border-radius:8px;background:#fffdf8;padding:10px;max-width:100%}
+button,summary{cursor:pointer}button:hover,button[aria-pressed=true]{background:#174e53;color:white}
+aside select,aside input,nav button{width:100%;text-align:left;margin-bottom:5px}nav{max-height:57vh;overflow:auto}
+nav button{background:none;border:0;border-bottom:1px solid #d8dbd2;border-radius:0;font-size:.92rem}
+nav button span{display:block;font-size:.72rem;letter-spacing:.12em;opacity:.8}a{color:#006364}
+p{margin:6px 0 13px}.route{padding:12px 15px;border-left:4px solid #c78442;background:#efe8d8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.box{background:#fffdf7;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.grid button{font-weight:650;min-height:62px}output{display:block;background:#d9eae1;padding:15px;border-radius:10px;min-height:54px}
+details{margin-bottom:12px}article{min-width:0}#devices{margin-top:10px}#devices button{font-size:.9rem}
+#print{display:none}footer{border-top:1px solid #c7cdbf;padding-top:12px;margin-top:20px;font-size:.9rem}
+@media(max-width:760px){section,.grid{grid-template-columns:1fr;gap:10px}nav{max-height:142px}h1{font-size:1.9rem}}
+@media print{header,aside,main>details,#devices,article button,output{display:none!important}#print{display:block}section{display:block}main{width:100%}body{font-size:11pt}a{color:inherit}}
+.stage{background:#082235;color:#fff5df;margin:14px 0 8px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.stage:is(:fullscreen,.expanded){border-radius:0;margin:0;justify-content:center}
+.stage:is(:fullscreen,.expanded) .view{height:min(65svh,65vw);min-height:min(225px,43svh);font-size:clamp(20px,2vw,40px)}
+.stage:is(:fullscreen,.expanded) .branch button{font-size:clamp(18px,2vw,38px)}
+.stage.expanded{position:fixed;inset:0;z-index:9999;overflow:auto}.view{position:relative;height:clamp(215px,30vw,390px);display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.map{position:relative;width:min(100%,740px);aspect-ratio:2}
+:is(:fullscreen,.expanded) .map{width:min(100%,118vh)}
+.map img{display:block;width:100%;height:100%;opacity:.82}.map img[hidden],[hidden]{display:none!important}
+.planet{clip-path:circle(24%);background:#061321}.planet img{width:50%;margin:auto;border-radius:50%;object-fit:cover}
+.map i{position:absolute;width:16px;height:16px;transform:translate(-50%,-50%);background:#ffe68c;border:3px solid white;border-radius:50%;box-shadow:0 0 0 7px #fe984c99,0 0 26px #ffda8c}
+.studio{background:repeating-radial-gradient(circle,#11616c 0 2px,#113747 3px 23px)}
+.detail{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}.stageHeading,.cue{position:absolute;z-index:1;text-align:center;width:100%;padding:12px 5%;text-wrap:balance}
+.stageHeading{top:0;background:linear-gradient(#041628,#041628bb,transparent);font:1.15em Georgia}
+.cue{bottom:0;background:linear-gradient(transparent,#041628eb 30%);padding-top:25px;font-weight:600}
+.rail{height:4px;background:#22485c}.rail div{height:100%;background:#f4cc78;width:0}
+.toolbar,.branch{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px}
+.toolbar span{font-size:.85rem;font-variant-numeric:tabular-nums}
+.stage button{background:#16475c;color:white;border-color:#49808c;padding:8px 12px}
+.toolbar button:first-child,.stage button[aria-pressed=true]{background:#ffda8a;color:#142832}
+.branch button{flex:1;min-height:60px;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;overflow-wrap:anywhere}
+.branch button span:first-child{font:clamp(28px,3vw,44px) system-ui}
+.reveal{position:absolute;top:44%;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;width:1.65em;height:1.65em;background:#082235e0;border:2px solid #ffe099;font:clamp(42px,6vw,88px) system-ui}
+@media(max-width:520px){.branch button{flex-direction:column;gap:0;padding:6px}.view{font-size:14px}.toolbar{gap:4px}.toolbar button{padding:7px 9px}}
+@media(max-height:480px){.stage:is(.expanded,:fullscreen) .view{height:45svh;min-height:0;font-size:15px}.toolbar,.branch{padding:4px}.branch button{min-height:0}.stage:is(.expanded,:fullscreen) .branch button{font-size:18px}}
+audio{width:94%;margin:auto;height:36px}.sources{overflow-wrap:anywhere;margin-bottom:14px}.sources span,.small{font-size:.85rem}.sources div:first-of-type{font-weight:600}
+@media print{.stage,.sources select,.sources span{display:none}}
+.stage .tempo-sensor{padding:0 10px;text-align:center;margin:4px auto;width:100%}
+.stage .tempo-sensor summary{color:#9debd8;padding:4px;letter-spacing:.06em}
+.tempo-pad{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.tempo-rate{color:#ffda8a;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.tempo-lights{color:#9debd8;font-size:1.25rem;white-space:nowrap}
+.tempo-reading,.tempo-pad label{font-size:.85rem}
+.stage:is(:fullscreen,.expanded):has(.tempo-sensor[open]) .view{flex:1;min-height:100px}
+@media(max-height:540px){.stage:has(.tempo-sensor[open]) .view{display:none}.stage:is(:fullscreen,.expanded){overflow:auto;justify-content:start}}
+</style>
+<header><small>ASTRARIUM &nbsp; / &nbsp; FACILITATOR FIELD GUIDE</small><h1>Little Einsteins · 69 mission studies</h1>
+<div>Choose an episode, find a place and rehearse one decision.</div></header>
+<main>
+<details><summary>How to use these cards</summary>
+<p>We follow the local transcript index. S1E00 is the extended adventure related to S1E27 and S1E28. S2E40 is the Firebird special. Streaming catalogs may order them differently. Search by title when in doubt.</p>
+<p>The opening paragraph, selected locations, artwork or artist and featured work describe the source. The two branches below are new Astrarium facilitation ideas. Place links open independent plans from the existing 1,273-site planner. A route stop covers at least one waypoint. A regional or thematic suggestion is an alternative setting. Confirm model coverage and the proposed detail before a visit.</p>
+<p>For toddlers, show both gestures, wait for a look or reach and let an adult confirm. For older children, reverse the roles. Use arrows, two MIDI pads or the input menu. CC80 chooses a side, CC81 confirms and CC82 repeats the demonstration. Play starts the labeled selection. The screen introduces the listening goal, demonstrates a gesture, then invites a choice. A route changes stop every 12 seconds. Swipe toward a picture or tap either side at any time. Full screen keeps both controls on the projection. A related work or alternate study is explicitly labeled.</p>
+<p>Open Metronome sensor and tap three times. The T key, MIDI pads, wand downstrokes and 175C Fly touches also count. To measure claps, select Percussion tap and enable Microphone in Instruments and movement. Keep pulse continues the measured pace visually. Close the sensor to restore normal device controls.</p>
+<p>Keep the guide in artifacts/docents beside Mission-planner.html, with the parent-pwa assets in the same checkout. For Atlas USB, disconnect the separate serial bridge first. Use Fly and steer to either side. The course links open Saucer World on the local projector host at port 8900. They plot a course for the pilot. Geographic references can represent a region. Ocean rehearsals use the open Pacific. A site plan or plotted course does not guarantee a detailed 3D reconstruction.</p>
+<a href="https://en.wikipedia.org/wiki/List_of_Little_Einsteins_episodes">Episode and music reference</a> · <a href="https://littleeinsteins.fandom.com/wiki/Episodes">Episode index</a></details>
+<div id="devices"></div>
+<section><aside><input type="search" id="q" aria-label="Search episodes" placeholder="Place, title, artist or composer">
+<select id="coverage" aria-label="Location coverage"><option value="">All locations</option></select>
+<select id="midiStatus" aria-label="Local MIDI"><option value="">All MIDI statuses</option></select>
+<select id="availability" aria-label="Playback match"><option value="">All playback matches</option></select>
+<select id="skill" aria-label="Listening skill"><option value="">All listening skills</option></select>
+<p id="count"></p><nav aria-label="Episodes"></nav></aside>
+<article></article></section></main>
+<script>/*INPUTS*/</script><script>/*PLAYER*/</script>
+<script>
+const rows=/*ROWS*/;
+const $=s=>document.querySelector(s),fold=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+const filters=['coverage','midiStatus','availability','skill'];
+const node=(p,t,str='',cls='')=>{let e=document.createElement(t);e.textContent=str;e.className=cls;p.append(e);return e};
+function link(p,name,url){const a=node(p,'a',name);a.href=url;a.target='_blank';a.rel='noopener'}
+let active=rows.find(r=>r.id===location.hash.slice(1))||rows[4],last;
+/*STAGE*/
+function play(e){
+ if(!$('output'))return;
+ if(e.kind==='side')last=e.side;
+ else if(e.kind==='replay')last=undefined;
+ else if(e.kind!=='hit')return;
+ refreshStage();
+ const c=active.choices[last];
+ $('output').textContent=c?c.result:active.demo;
+ document.querySelectorAll('article .grid button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===last)));
+}
+const input=Inputs.missionMidi($('#devices'),play);
+function show(r){
+ leaveStage();active=r;last=undefined;
+ const p=$('article');p.replaceChildren();if(!r){node(p,'h2','No matches');return}
+ location.hash=r.id;
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.id===r.id));
+ node(p,'small',r.id+'   /   SOURCE EPISODE');node(p,'h2',r.title);node(p,'p',r.story);
+ node(p,'div',r.places,'route');
+ renderStage(p,r);
+ const info=node(p,'div','','grid'),a=node(info,'div','','box'),b=node(info,'div','','box');
+ node(a,'small','ART & MUSIC');node(a,'p',r.art);node(a,'div',r.featured);
+ node(b,'small','MIDI  /  '+r.midiStatus.toUpperCase());
+ if(r.midi){node(b,'p',r.localTitle+' · '+r.duration);link(b,r.midi+' · edition',r.edition)}
+ else node(b,'p','No matching MIDI in the classical bank. Check the listening selection above.');
+ node(p,'small','ASTRARIUM   /   '+r.lead.toUpperCase()+'   /   '+r.skill.toUpperCase());
+ node(p,'h3',r.question);node(p,'p',r.demo);
+ const options=node(p,'div','','grid');
+ r.choices.forEach((c,i)=>node(options,'button',(i?'→   ':'←   ')+c.label).onclick=()=>input.tap(i));
+ node(p,'output','Choose either side to reveal the next action.');node(p,'p',r.retry+' '+r.close);
+ const print=node(p,'div');print.id='print';for(const c of r.choices)node(print,'p',c.label+' — '+c.result);
+ const f=node(p,'footer');node(f,'small','PLACE PLANS   /   '+r.coverage.toUpperCase());
+ for(const x of r.anchors){
+  const line=node(f,'p');link(line,x.id+' · '+x.site,'Mission-planner.html#'+x.id);
+  node(line,'div',[x.fit,x.host,x.planStatus].join(' · '));
+ }
+ if(!r.anchors.length)node(f,'p','No UNESCO plan assigned. Use the setting as a visual prompt.');
+ if(r.courses.length){
+  node(f,'small','PLOT IN SAUCER WORLD');
+  for(const c of r.courses){
+   const line=node(f,'p');link(line,c.name,(location.protocol==='file:'?'http://127.0.0.1:8900/':'./')+'saucer-world.html?'+c.query);
+   line.append(' · '+c.kind+' ');
+   if(c.source)link(line,'Source',c.source);
+  }
+ }
+ link(f,'Transcript reference · '+r.revision,r.source);
+ node(f,'button','Repeat demonstration').onclick=()=>play({kind:'replay'});
+}
+function list(){
+ const matched=rows.filter(r=>filters.every(k=>!$('#'+k).value||$('#'+k).value===r[k])&&fold(JSON.stringify(r)).includes(fold($('#q').value.trim())));
+ $('nav').replaceChildren();$('#count').textContent=matched.length+' of '+rows.length+' studies';
+ for(const r of matched){const b=node($('nav'),'button');b.dataset.id=r.id;node(b,'span',r.id);b.append(r.title);b.onclick=()=>show(r)}
+ show(matched.includes(active)?active:matched[0])
+}
+for(const k of filters){const s=$('#'+k);for(const v of new Set(rows.map(r=>r[k])))s.add(new Option(v,v));s.onchange=list}
+$('#q').oninput=list;list();
+</script></html>

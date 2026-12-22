@@ -89,7 +89,7 @@ while len(out) < N_DISK and trials < N_DISK * 40:
     out.append([ex, ey, ez, round(am, 2), round(ci, 2)])
 
 # --- 2. farthest-star bursts ---
-root = json.load(open("player/app/src/main/assets/sky/stars3d.json"))
+root = json.load(open("player/catalog-source/stars3d.json"))
 cat = root["stars"]
 sky = json.load(open("player/app/src/main/assets/sky/stars.json"))
 

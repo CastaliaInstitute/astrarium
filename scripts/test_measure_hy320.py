@@ -2,10 +2,19 @@
 import unittest
 from itertools import accumulate
 
-from measure_hy320 import MAX_NS, report, samples
+from measure_hy320 import MAX_NS, report, samples, native_intervals
 
 
 class PresentationTiming(unittest.TestCase):
+    def test_native_draws_are_separate_from_presentations(self):
+        log='\n'.join(f'{t}.000 10 10 I RealityGL: 1920×1080 · 30 FPS draws=30 changed={n}'
+                      for t,n in enumerate([1,2,28,29,3]))
+        self.assertIsNone(native_intervals(log,0,1))
+        result=native_intervals(log,0,3)
+        self.assertEqual(result['changed_per_second'],28.5)
+        self.assertEqual(result['repeated_samples'],3)
+        self.assertEqual(result['viewports'],['1920x1080'])
+
     def test_stable_projector(self):
         frames = accumulate([0] + [33_250_000] * 300)
         result = report(frames, 16_666_666)

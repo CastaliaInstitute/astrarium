@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body,html,#view{position:fixed;inset:0;margin:0;overflow:hidden;background:transparent;touch-action:none}button[hidden]{display:none}</style></head>
+<body><div id="view" tabindex="0"></div><div hidden id="status"></div>
+<script type="module">
+import {live} from './live.js'
+import {bindRemoteFlight} from './saucer-reality.js'
+const view=document.querySelector('#view')
+const score=await (await fetch('./score.json')).json()
+const bridge=window.LulaStage
+const native={
+ score,draw(s,t){bridge.cue(score.indexOf(s),t)},
+ control(helm){bridge.pilot(helm.turn,helm.climb,helm.lookX,helm.lookY,helm.thrust,helm.lead)}
+}
+// Start the score only after the native renderer can present the opening cue.
+while(!bridge.loaded())await new Promise(resolve=>setTimeout(resolve,80))
+const step=await live({domElement:view},null,null,bindRemoteFlight,native)
+function animate(now){step(now);requestAnimationFrame(animate)}
+requestAnimationFrame(animate)
+</script></body></html>

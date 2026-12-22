@@ -5,6 +5,18 @@ an array of observation records. It does not download or scrape sighting
 websites. The bundled Colorado pair is synthetic, supplied only to exercise
 the observation and triangulation display.
 
+`observedAtUtc` means the witness's reported **reception/observation event**
+time. It is not the emission time of a distant light source or the event time
+of a traveling probe tip. For a proposed source position and a locally flat
+segment, infer its emission event from
+`t_emit = t_observed - distance(source,witness)/c`; moving endpoints require
+solving the retarded-time equation with both worldlines, and curved spacetime
+requires a future-directed null geodesic. Preserve the raw source timestamp
+and its precision: do not shift it by an assumed range during import. Store
+range and range uncertainty separately when the source actually reports them.
+If only a city-level observer location or a rounded time is available, retain
+that uncertainty rather than manufacturing a point observer event.
+
 ## Import a redistributable CSV
 
 Use [`scripts/import_ufo_sightings.py`](../scripts/import_ufo_sightings.py) with
@@ -106,10 +118,14 @@ have reported angular uncertainty, and their span is no more than ten minutes.
 Astrarium displays its altitude and ray miss residual as a derived estimate.
 Missing precision stays missing and prevents triangulation.
 
-The current propagation treats a solved point as stationary during the
-observation interval. It uses WGS-84 Earth-fixed coordinates and does not estimate a moving
-trajectory, velocity, object size, or probability distribution. The displayed
-RMS miss distance is a geometric consistency measure, not a confidence
-interval. A serious trajectory reconstruction needs synchronized observations,
-calibrated angular errors, observer elevation, Earth orientation, and a motion
-model fitted to multiple timed observations.
+The current triangulation treats reports as rays to one common stationary point
+and tags its derived position with the midpoint of the overlapping witness
+reception-time interval. It does not solve the different retarded emission
+times for observers at different ranges; that approximation is only defensible
+when source motion over the light-time differences is negligible. It uses
+WGS-84 Earth-fixed coordinates and does not estimate a moving trajectory,
+velocity, object size, or probability distribution. The displayed RMS miss
+distance is a geometric consistency measure, not a confidence interval. A
+serious trajectory reconstruction needs synchronized observations, calibrated
+angular errors, observer elevation, Earth orientation, per-observer light-time
+corrections, and a motion model fitted to multiple timed observations.

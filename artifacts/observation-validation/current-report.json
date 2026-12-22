@@ -308,7 +308,7 @@
             2000,
             2000
           ],
-          "unique_colors_sampled": 53803,
+          "unique_colors_sampled": 53804,
           "nonblack_fraction": 0.986758,
           "signal_percentiles": [
             104.0,
@@ -348,7 +348,7 @@
       },
       "registered_morphology_comparisons": [
         {
-          "highpass_correlation": 0.8224778406938594,
+          "highpass_correlation": 0.8224776380767121,
           "shift_pixels": [
             0,
             0
@@ -566,8 +566,10 @@
         "HST filter registration via FITS WCS",
         "HST WFC3/UVIS reconstruction compared to the NASA release from the same 2014 proposal and filters",
         "shared sky center and scale",
-        "observed star and nebula pixels remain intact",
-        "JWST calibrated SCI FITS filters registered with embedded FITS WCS; positive WHT quality mask applied"
+        "all displayed stellar and nebular structure originates in the selected telescope SCI planes; no generated image pixels or mattes",
+        "Per-filter HST coverage is derived from positive WHT in all six matching MAST HLA WFC3/UVIS visits, reprojected through each weight FITS WCS and applied to the Heritage SCI planes",
+        "JWST calibrated SCI FITS filters registered with embedded FITS WCS; each filter and composite use the positive WHT quality mask",
+        "Gaia DR3 overlay is a separate optional catalog layer and is disabled by default"
       ],
       "status": "PASS",
       "errors": []

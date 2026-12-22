@@ -1,0 +1,178 @@
+{
+  "morning": {
+    "seconds": 229.18,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Grieg_-_Peer_Gynt_Suite_No._1%2C_Op._46_-_I._Morning_Mood_%28Musopen_Symphony%29.flac",
+    "source": "https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1%2C_Op._46_-_I._Morning_Mood_%28Musopen_Symphony%29.flac",
+    "title": "Morning Mood",
+    "credit": "Musopen Symphony",
+    "license": "Public domain",
+    "licenseURL": "",
+    "file": "morning.flac",
+    "sha256": "b667041ee4766e81b77e062e8fb1861c8aae418b4747fb0e3fec1dc0c80e3292"
+  },
+  "dance": {
+    "seconds": 227.73,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Johannes_Brahms_-_Ungarischer_Tanz_5_g-moll.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Johannes_Brahms_-_Ungarischer_Tanz_5_g-moll.ogg",
+    "title": "Hungarian Dance No. 5 in G minor",
+    "credit": "Fulda Symphonic Orchestra, Simon Schindler",
+    "license": "(O) EFF Open Audio License 1.0",
+    "licenseURL": "https://web.archive.org/web/20070208085151/http://www.eff.org/IP/Open_licenses/20010421_eff_oal_1.0.html",
+    "file": "dance.ogg",
+    "sha256": "1a7b25aac52b12cb4e4849136b8395414880361aa3530a6f55e736f12244d7c3"
+  },
+  "brand": {
+    "seconds": 598.53,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Bach_-_Brandenburg_Concerto_5_-_1._Allegro.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Bach_-_Brandenburg_Concerto_5_-_1._Allegro.ogg",
+    "title": "Brandenburg Concerto No. 5, I. Allegro",
+    "credit": "Advent Chamber Orchestra, Roxana Pavel Goldstein, Constance Schoepflin and Matthew Ganong",
+    "license": "CC BY-SA 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "file": "brand.ogg",
+    "sha256": "e338f0e20d2251838f1d50d822c7d195e6daa6c935f354e168d50b473951a331"
+  },
+  "bee": {
+    "seconds": 79.31,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Rimsky-Korsakov_-_flight_of_the_bumblebee.oga",
+    "source": "https://commons.wikimedia.org/wiki/File:Rimsky-Korsakov_-_flight_of_the_bumblebee.oga",
+    "title": "Flight of the Bumblebee",
+    "credit": "United States Army Band",
+    "license": "Public domain",
+    "licenseURL": "",
+    "file": "bee.oga",
+    "sha256": "30830fd3e48e664f83573803337a806d422039fb2ef6c67ac07b1720c2bdcfe2"
+  },
+  "suite": {
+    "seconds": 83.29,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Bach%2C_Johann_Sebastian_-_Suite_No.2_in_B_Minor_-_X._Badinerie.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Bach%2C_Johann_Sebastian_-_Suite_No.2_in_B_Minor_-_X._Badinerie.ogg",
+    "title": "Orchestral Suite No. 2, Badinerie",
+    "credit": "European Archive via Musopen",
+    "license": "CC0 1.0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "suite.ogg",
+    "sha256": "f1458030ec0cb1c2466de6f040f58434feff52174c61ddc18db7064d2a4e8fa5"
+  },
+  "hum": {
+    "seconds": 187.99,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Dvo%C5%99%C3%A1k_-_Humoresque_Op._101_No._7.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Dvo%C5%99%C3%A1k_-_Humoresque_Op._101_No._7.ogg",
+    "title": "Humoresque No. 7, piano and viola",
+    "credit": "Elias Goldstein, arrangement and viola, Monica Pavel, piano",
+    "license": "CC BY-SA 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "file": "hum.ogg",
+    "sha256": "5a5423ee6452e0bab93d968a1a15092bb49286098a295a2ff3e2ed24bbc0c369"
+  },
+  "march": {
+    "seconds": 284.12,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/C._Gounod_-_Marche_fun%C3%A8bre_d%27une_marionnette.oga",
+    "source": "https://commons.wikimedia.org/wiki/File:C._Gounod_-_Marche_fun%C3%A8bre_d%27une_marionnette.oga",
+    "title": "Funeral March of a Marionette",
+    "credit": "Erinaceus, MuseScore realization",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "file": "march.oga",
+    "sha256": "05ce8287d03ad8309f3213296af53e82b231594e9622445021421e386f301f3b"
+  },
+  "tell": {
+    "seconds": 662.02,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/43/Gioachino_Rossini%2C_William_Tell_Overture_%28military_band_version%2C_2000%29.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gioachino_Rossini%2C_William_Tell_Overture_%28military_band_version%2C_2000%29.ogg",
+    "title": "William Tell Overture",
+    "credit": "United States Marine Band, transcription by Wenzel Sedlak, 2000",
+    "license": "Public domain",
+    "licenseURL": "",
+    "file": "tell.ogg",
+    "sha256": "a63a296eb411a3dc998c7ae5f87d2978553cd79a246da758ec8d0d161f4d5200"
+  },
+  "moldau": {
+    "seconds": 770.9,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg",
+    "title": "Vltava, The Moldau",
+    "credit": "Musopen Symphony Orchestra",
+    "license": "CC0 1.0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "moldau.ogg",
+    "sha256": "84663550a99ba8f7069cd58e0c3fcc1ca143f5ed4c6121da76f3fecd64a9f067"
+  },
+  "unfinished": {
+    "seconds": 868.85,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Schubert_Symphony_No._8_%27Unfinished%27_-_1-_Allegro_moderato_in_B_minor.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Schubert_Symphony_No._8_%27Unfinished%27_-_1-_Allegro_moderato_in_B_minor.ogg",
+    "title": "Symphony No. 8, I. Allegro moderato",
+    "credit": "Fulda Symphonic Orchestra, Simon Schindler",
+    "license": "(O) EFF Open Audio License 1.0",
+    "licenseURL": "https://web.archive.org/web/20070208085151/http://www.eff.org/IP/Open_licenses/20010421_eff_oal_1.0.html",
+    "file": "unfinished.ogg",
+    "sha256": "60b6f4018caf126a174bc8a8bb4a24c837a10b7147dbf8a7345df4ff9253abde"
+  },
+  "forty": {
+    "seconds": 493.2,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Wolfgang_Amadeus_Mozart_-_Symphony_40_g-moll_-_1._Molto_allegro.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_Symphony_40_g-moll_-_1._Molto_allegro.ogg",
+    "title": "Symphony No. 40, I. Molto allegro",
+    "credit": "Fulda Symphonic Orchestra, Simon Schindler",
+    "license": "(O) EFF Open Audio License 1.0",
+    "licenseURL": "https://web.archive.org/web/20070208085151/http://www.eff.org/IP/Open_licenses/20010421_eff_oal_1.0.html",
+    "file": "forty.ogg",
+    "sha256": "b857de4775b837469961a8cda8da3ba0de2f7ec204d5d405753bf09e8642fd44"
+  },
+  "aida": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Triumphal_March_from_Aida.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Triumphal_March_from_Aida.ogg",
+    "title": "Triumphal March from Aida",
+    "credit": "United States Marine Band, Timothy Foley, 2002",
+    "license": "Public domain",
+    "licenseURL": "",
+    "file": "aida.ogg",
+    "seconds": 307.59,
+    "sha256": "d816f37aaf07024c1827835630b5f1e8208a88071e2d719aca4ff7ce9ba1038b"
+  },
+  "nut": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Dance_of_the_Sugar_Plum_Fairies_%28ISRC_USUAN1100270%29.oga",
+    "source": "https://commons.wikimedia.org/wiki/File:Dance_of_the_Sugar_Plum_Fairies_%28ISRC_USUAN1100270%29.oga",
+    "title": "Dance of the Sugar Plum Fairies",
+    "credit": "Kevin MacLeod (incompetech.com)",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+    "file": "nut.oga",
+    "seconds": 106.32,
+    "sha256": "33e8942f39405c2d34d02d8cc520bdc2f8992b5da8f539b16522cc0e7cca5c9d"
+  },
+  "water": {
+    "seconds": 251.25,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/5-George_Frideric_Handel_-_Water_Music_Suite_in_F_major_%28Air%29_HWV348.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:5-George_Frideric_Handel_-_Water_Music_Suite_in_F_major_%28Air%29_HWV348.ogg",
+    "title": "Water Music, Suite No. 1, Air",
+    "credit": "Handel, 1981 recording via Internet Archive, performer unlisted",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "file": "water.ogg",
+    "sha256": "cf81f570c9bcdf56bb3ce566cbd31076434a1dd7a2c6c0dcefce6fe8038dcb95"
+  },
+  "overture": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Pyotr_Ilyich_Tchaikovsky_-_1812_overture.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_-_1812_overture.ogg",
+    "title": "1812 Overture",
+    "credit": "Skidmore College Orchestra via Musopen",
+    "license": "Public domain",
+    "licenseURL": "",
+    "file": "overture.ogg",
+    "seconds": 999.14,
+    "sha256": "940b0e00f02230f4db2a2732a4cae81532ab1e4a702e7d5af080d1ef846fdbd8"
+  },
+  "violin": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Hankyung_Arte_Philharmonic_-_Mendelssohn%27s_Violin_Concerto_in_E_minor%2C_Op._64%2C_MWV_O_14_-_III._Allegretto_non_troppo-Allegro_molto_vivace.ogg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hankyung_Arte_Philharmonic_-_Mendelssohn%27s_Violin_Concerto_in_E_minor%2C_Op._64%2C_MWV_O_14_-_III._Allegretto_non_troppo-Allegro_molto_vivace.ogg",
+    "title": "Violin Concerto in E minor, III",
+    "credit": "Hankyung Arte Philharmonic",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+    "file": "violin.ogg",
+    "seconds": 398.98,
+    "sha256": "6518c0fc5a9ee1d8414db78b7af0423375e3d8f8ab60c6cc763f114d69afa83a"
+  }
+}

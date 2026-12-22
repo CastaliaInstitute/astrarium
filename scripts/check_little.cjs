@@ -1,0 +1,45 @@
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd()]}))
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:512,height:288}})
+ p.on('pageerror',e=>console.log(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,140))})
+ const assert=require('node:assert/strict')
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ if(!process.argv[2])await p.context().setOffline(true)
+ await p.goto(process.argv[2]||require('url').pathToFileURL('artifacts/chichen/Little-Shadow.html').href)
+ await p.waitForSelector('[data-ready]',{timeout:90000})
+ await p.evaluate(async()=>{window.j=await window.journey})
+ const sample=t=>p.evaluate(s=>j.stage.sample(s),t)
+ const state=()=>p.evaluate(()=>j.stage.state)
+ for(const name of ['shadow','dogs','water','ball']){
+ if(name==='dogs')await p.setViewportSize({width:390,height:844})
+ assert(await p.locator('#little-menu').evaluate(d=>d.clientWidth>=d.scrollWidth))
+ await p.selectOption('#little-story',name)
+ await p.check('#little-wait')
+ if(name!=='shadow')await p.uncheck('#little-trip')
+ await p.click('#little-start')
+ await p.waitForTimeout(300)
+ assert.equal(await p.evaluate(()=>document.body.innerText.trim()),'')
+ await sample(81.95)
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>j.stage.state.time===82)
+ assert((await state()).paused)
+ if(name==='shadow'){
+ await p.mouse.move(245,145);await p.mouse.down();await p.mouse.move(350,110);await p.mouse.up()
+ assert((await state()).target.x>.6)
+ }
+ await p.mouse.click(130,155)
+ assert(!(await state()).paused)
+ if(['dogs','ball'].includes(name))assert((await state()).action)
+ if(name==='water')assert(await p.evaluate(()=>document.getAnimations().length>0))
+ await sample((await state()).end-.05)
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>j.stage.state.finished)
+ await p.keyboard.press('Escape')
+ console.log(name,'passed')
+ }
+ assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})()

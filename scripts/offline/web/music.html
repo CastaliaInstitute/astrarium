@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conduct the journey · Astrarium</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f2f7f6;background:#071622;font:17px/1.4 system-ui}main{margin:auto;width:min(920px,92%);padding:4vh 0}a{color:#93e4e5}h1{font-size:clamp(30px,5vw,55px);font-weight:550;letter-spacing:-.04em;margin:.6em 0}input,select,button{font:inherit;padding:.75em 1em;border:1px solid #527280;border-radius:12px;color:inherit;background:#102b39;min-width:0}input{flex:1}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ffd491}#play{color:#102b39;background:#ffcc79;font-weight:650}#pad{background:#144850;min-width:125px;touch-action:manipulation}#pad:active{background:#33767a}section{padding:clamp(16px,4vw,32px);background:linear-gradient(110deg,#103444,#0c2234);border-radius:20px;margin:1em 0}h2{margin:0;font-size:1.35em;font-weight:600}p,small{color:#bad5dc}p{margin:.5em 0 1em}.row{display:flex;gap:.65em;flex-wrap:wrap;align-items:center}#where{width:100%;margin-top:.7em}#stage{height:100px;position:relative}#stage>div{top:0!important;width:min(100%,630px)!important}#stage output{top:86%!important;white-space:nowrap}progress{width:100%;margin:18px 0;accent-color:#63d9ca}footer{display:flex;gap:20px;flex-wrap:wrap;font-size:.9em}img{border-radius:12px;width:100%;height:100%;object-fit:cover}
+</style>
+<main><a href="/">‹ Astrarium</a><h1>Conduct the journey</h1>
+<div class="row"><select id="group" aria-label="Collection"><option>Terrain</option><option>UNESCO</option><option>Art</option></select><input id="filter" placeholder="Find a destination or composer" aria-label="Search music"></div>
+<select id="where" aria-label="Destination"></select>
+<section><h2 id="title">Loading scores…</h2><p id="guide"></p><div id="stage"><img alt="" hidden></div><progress value="0" max="1"></progress>
+<div class="row"><button id="play" disabled>Play</button><button id="pad" disabled>Tap a beat</button><a id="download">MIDI</a></div></section>
+<footer><a href="/music.csv">Music assignments</a><a href="/missions/CREDITS.md">Edition credits</a><a href="/flight-music/GeneralUser.txt">Instrument credits</a></footer>
+</main>
+<script type="module">
+import {terrainTour} from './saucer-terrain-tour.js'
+import {createRide} from './saucer-ride.js'
+import {installWand} from './saucer-wand.js'
+import {siteThemeMidi} from './nautilus-site-themes.js'
+import {cues} from './painted-score.js'
+import {artPulse} from './saucer-art-pulse.js'
+import {regionalCues} from './regional-art-cues.js'
+import {destinationMusic} from './saucer-destination-music.js'
+const $=s=>document.querySelector(s)
+const group=$('#group'),filter=$('#filter'),where=$('#where'),play=$('#play'),pad=$('#pad'),stage=$('#stage'),progress=$('progress'),link=$('#download')
+const ride=createRide(stage)
+let playing=false,art=null,index=[],selection,frame,stamp,url
+const wand=installWand(stage,()=>playing)
+const load=p=>fetch(p).then(r=>r.json())
+const [heritage,works]=await Promise.all([load('./unesco/route.json'),load('./art-flight/items.json')])
+const lists={Terrain:terrainTour,UNESCO:heritage.map(s=>({...s,heritage:true,id:'unesco-'+s.id})),Art:works.map(w=>({...w,art:true,name:w.title}))}
+for(const list of Object.values(lists))for(const s of list)s.track=s.art?cues[s.id][0]:destinationMusic(s).name
+function stop(){
+  cancelAnimationFrame(frame)
+  playing=false;play.textContent='Play';pad.disabled=true
+  ride.stop();wand.reset();art?.pause();progress.value=0
+}
+function select(){
+  stop()
+  if(url)URL.revokeObjectURL(url)
+  const s=selection=index[where.selectedIndex]
+  art=null
+  $('img').hidden=!s?.art
+  play.disabled=!s;link.hidden=!s
+  $('#title').textContent=s?.track||'No matching places'
+  $('#guide').textContent=''
+  if(!s)return
+  if(s.art){
+    $('img').src='./landscapes/images/'+s.id+'.jpg'
+    link.href='./art-flight/'+(regionalCues[s.id]?'regional':'midi')+'/'+s.id+'.mid'
+    art=new Audio('./art-flight/audio/'+s.id+'.m4a')
+    art.onended=stop
+    $('#guide').textContent=s.artist+' · '+artPulse[s.id].pulse+' beats per minute'
+  }else{
+    const theme=destinationMusic(s)
+    if(theme.mode==='guided'){
+      play.disabled=link.hidden=true
+      $('#guide').textContent='Reserved for a quiet, adult-led visit. No music or conducting game.'
+      return
+    }
+    link.href=url=URL.createObjectURL(new Blob([siteThemeMidi(theme)],{type:'audio/midi'}))
+    $('#guide').textContent=theme.mode==='quiet'?'Quiet listening':theme.gesture+' · '+theme.pulse+' beats per minute'
+  }
+  link.download=s.track+'.mid'
+}
+function show(){
+  index=lists[group.value].filter(s=>(s.name+' '+s.track+' '+(s.country||'')).toLowerCase().includes(filter.value.toLowerCase()))
+  where.replaceChildren(...index.map(s=>new Option(s.name)))
+  select()
+}
+function tick(now){
+  if(!playing)return
+  const pace=wand.tempo()
+  if(art){
+    art.playbackRate=pace;art.volume=.72*wand.expression()
+    if(art.duration)progress.value=art.currentTime/art.duration
+  }else{
+    progress.value+=Math.min(100,now-stamp)*pace/(1000*ride.duration)
+    if(progress.value>=1)return stop()
+    ride.update(progress.value,false,true,pace,true,wand.expression())
+  }
+  stamp=now;frame=requestAnimationFrame(tick)
+}
+play.onclick=()=>{
+  if(playing)return stop()
+  const s=selection
+  if(art){art.currentTime=0;art.play().catch(stop)}
+  else ride.start(s)
+  const score=art?artPulse[s.id]:ride.theme
+  wand.setScore(score)
+  playing=true;play.textContent='Stop';pad.disabled=score.mode==='quiet'
+  stamp=performance.now();tick(stamp)
+}
+pad.onclick=()=>wand.tap()
+filter.oninput=show
+group.onchange=()=>{filter.value='';show()}
+where.onchange=select
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+show()
+</script></html>

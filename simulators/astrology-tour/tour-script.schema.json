@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castaliainstitute.org/schemas/astrarium-tour-script.schema.json",
+  "title": "Astrarium Personal Astrology Tour Script",
+  "type": "object",
+  "required": ["person", "placements", "availableSkyTargets", "scenes"],
+  "properties": {
+    "chartMode": { "const": "earthSky", "description": "Always render the real Earth-facing star field, constellations, and planets. House/sign data is narration context only." },
+    "person": {
+      "type": "object",
+      "required": ["displayName"],
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1 },
+        "profileId": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "chart": { "type": "object", "additionalProperties": true },
+    "placements": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["planet"],
+        "properties": {
+          "planet": { "type": "string", "minLength": 1 },
+          "sign": { "type": "string" },
+          "house": { "type": "integer", "minimum": 1, "maximum": 12 },
+          "glyph": { "type": "string" },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "degree": { "type": "number", "minimum": 0, "maximum": 30 },
+          "longitude": { "type": "number", "minimum": 0, "maximum": 360 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "transits": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+    "availableSkyTargets": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["planet", "constellation", "skyEpochMs"],
+        "properties": {
+          "planet": { "type": "string", "minLength": 1 },
+          "constellation": { "type": "string", "minLength": 1 },
+          "skyEpochMs": { "type": "integer", "minimum": 946684800000, "maximum": 16725225600000 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "scenes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["title", "narration"],
+        "properties": {
+          "tag": { "type": "string" },
+          "title": { "type": "string", "minLength": 1 },
+          "narration": { "type": "string", "minLength": 1 },
+          "transit": { "type": "string" },
+          "focusPlanet": { "enum": ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"] },
+          "focusConstellation": { "type": "string", "description": "The actual IAU constellation containing the focused planet at skyEpochMs." },
+          "skyEpochMs": { "type": "integer", "minimum": 946684800000, "maximum": 16725225600000 },
+          "focusHouse": { "type": "integer", "minimum": 1, "maximum": 12 },
+          "sign": { "type": "string" },
+          "durationSeconds": { "type": "number", "minimum": 3, "maximum": 90 },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "zoom": { "type": "number", "minimum": 1, "maximum": 16 },
+              "contextZoom": { "type": "number", "minimum": 1, "maximum": 5 },
+              "moveSeconds": { "type": "number", "minimum": 0.2, "maximum": 8 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

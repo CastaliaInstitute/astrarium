@@ -1,0 +1,136 @@
+{
+  "title": "Conditional scalar-actuator point-source scale audit",
+  "model_scope": "Unscreened, static, linear Yukawa point source; local start-stop repositioning bound; generic 5,000 ly range; 1 AU displacement; 3.61 m source radius. This is not the Bethlehem target separation or route.",
+  "mission_scope_note": "The 5,000 ly distance is a generic range stress test. The illustrative Bethlehem event is about 0.202422 ly in spatial coordinates and -2030.9644 years in the departure-rest frame; that frame-dependent event separation is not a static actuator range or a propagated path. A Bethlehem-specific actuator estimate requires a source worldline, target event, global metric, and retarded field solution.",
+  "reference_bethlehem_event_causal_screen": {
+    "source_artifact": "docs/_static/data/argo-computed-worldline.json",
+    "provenance_status": "validated_against_current_estimator",
+    "provenance_checks": {
+      "reference_model_and_frame_checked": true,
+      "target_coordinates_recomputed_from_estimator": true,
+      "position_mismatch_lightyears": 0.0,
+      "time_mismatch_years": 0.0,
+      "distance_mismatch_lightyears": 0.0,
+      "flat_causal_classification_matches": true
+    },
+    "event_label": "illustrative 6 BCE Earth-center placeholder; not a historical sighting date or safe site",
+    "target_time_in_departure_frame_years": -2030.964437489177,
+    "spatial_endpoint_separation_lightyears": 0.20242229139339074,
+    "flat_minkowski_interval_squared_lightyears2": 4124816.505370945,
+    "flat_causal_classification": "past-timelike",
+    "ordinary_retarded_control_reaches_target": false,
+    "interpretation": "The 0.202 light-year value is only the spatial component; the complete event pair is past-timelike in the flat-background screen. A canonical scalar in an ordinary globally hyperbolic exterior cannot send a retarded command from the present to that past event. The separate 5,000 ly static Yukawa case is a generic force-range stress test, not this target's range or route."
+  },
+  "equations": {
+    "source_charge": "|alpha q_A| >= 16 pi L D^2 / T^2",
+    "surface_field": "|delta_phi(R_A)| = |q_A| exp(-m_eff R_A)/(4 pi R_A)",
+    "dimensionless_coupling_excursion": "|alpha delta_phi(R_A)| = |delta_phi(R_A)|/M_Pl for alpha=M_Pl^-1",
+    "exterior_energy_long_range": "E_phi(r>R_A) ~= q_A^2/(8 pi R_A)",
+    "compactness": "2 G E_phi / (R_A c^4)",
+    "range_mass": "m_eff c^2 <= hbar c / D"
+  },
+  "constants": {
+    "speed_of_light_m_s": 299792458.0,
+    "newton_G_m3_kg_s2": 6.6743e-11,
+    "hbar_J_s": 1.054571817e-34,
+    "joules_per_eV": 1.602176634e-19,
+    "reduced_planck_mass_eV": 2.435e+27,
+    "astronomical_unit_m": 149597870700.0,
+    "light_year_m": 9460730472580800.0
+  },
+  "one_day_local_response": {
+    "local_response_time_s": 86400.0,
+    "assumed_actuator_radius_m": 3.61,
+    "assumed_dark_matter_range_ly": 5000.0,
+    "assumed_element_repositioning_au": 1.0,
+    "minimum_one_way_light_time_for_displacement_s": 499.00478383615643,
+    "minimum_mean_speed_fraction_of_c": 0.005775518331436995,
+    "nonrelativistic_triangular_peak_speed_fraction_of_c": 0.01155103666287399,
+    "timelike_repositioning_kinematically_possible": true,
+    "nonrelativistic_start_stop_estimate_regime_valid": true,
+    "kinematic_status": "necessary local timelike/nonrelativistic screen passes",
+    "point_source_estimate_status": "invalid_linear_weak_field_scale",
+    "conformal_coupling_alpha_eV_inverse": 4.106776180698152e-28,
+    "required_scalar_charge_dimensionless": 3.094768878203304e+59,
+    "source_surface_field_eV": 1.3461629235360085e+51,
+    "absolute_surface_field_over_reduced_planck_mass": 5.5283898297166676e+23,
+    "absolute_log_conformal_factor_change_if_C_exp_phi_over_Mpl": 5.5283898297166676e+23,
+    "exponential_conformal_coupling_order_unity_exceeded": true,
+    "exterior_scalar_field_energy_J": 3.337384493917716e+91,
+    "exterior_compactness_2GE_over_Rc4": 1.527748793814328e+47,
+    "maximum_scalar_mass_for_range_eV": 4.171495655864879e-27,
+    "corresponding_compton_angular_frequency_rad_s": 6.33761756280579e-12,
+    "compactness_exceeds_unity": true,
+    "interpretation": "Conditional point-source estimate only. The q, field, energy, and compactness values are formal extrapolations if the kinematic screen fails or the nonrelativistic profile is outside its regime. Compactness far above one invalidates the assumed linear weak-field Yukawa solution; it is not a prediction for a realizable actuator. For C(phi)=exp(phi/M_Pl), the reported Planck-normalized field is also |delta ln C| and lies far outside an order-unity perturbation. The response time starts after the force is present and excludes propagation to the cloud."
+  },
+  "five_minute_local_response": {
+    "local_response_time_s": 300.0,
+    "assumed_actuator_radius_m": 3.61,
+    "assumed_dark_matter_range_ly": 5000.0,
+    "assumed_element_repositioning_au": 1.0,
+    "minimum_one_way_light_time_for_displacement_s": 499.00478383615643,
+    "minimum_mean_speed_fraction_of_c": 1.6633492794538547,
+    "nonrelativistic_triangular_peak_speed_fraction_of_c": 3.3266985589077094,
+    "timelike_repositioning_kinematically_possible": false,
+    "nonrelativistic_start_stop_estimate_regime_valid": false,
+    "kinematic_status": "excluded: one-AU displacement exceeds the local light-time bound",
+    "point_source_estimate_status": "not_applicable_kinematically_excluded",
+    "conformal_coupling_alpha_eV_inverse": 4.106776180698152e-28,
+    "required_scalar_charge_dimensionless": 2.5669250983369486e+64,
+    "source_surface_field_eV": 1.1165613752977068e+56,
+    "absolute_surface_field_over_reduced_planck_mass": 4.585467660360192e+28,
+    "absolute_log_conformal_factor_change_if_C_exp_phi_over_Mpl": 4.585467660360192e+28,
+    "exponential_conformal_coupling_order_unity_exceeded": true,
+    "exterior_scalar_field_energy_J": 2.296022791838146e+101,
+    "exterior_compactness_2GE_over_Rc4": 1.0510464278819825e+57,
+    "maximum_scalar_mass_for_range_eV": 4.171495655864879e-27,
+    "corresponding_compton_angular_frequency_rad_s": 6.33761756280579e-12,
+    "compactness_exceeds_unity": true,
+    "interpretation": "Conditional point-source estimate only. The q, field, energy, and compactness values are formal extrapolations if the kinematic screen fails or the nonrelativistic profile is outside its regime. Compactness far above one invalidates the assumed linear weak-field Yukawa solution; it is not a prediction for a realizable actuator. For C(phi)=exp(phi/M_Pl), the reported Planck-normalized field is also |delta ln C| and lies far outside an order-unity perturbation. The response time starts after the force is present and excludes propagation to the cloud."
+  },
+  "overall_status": "The one-day point-source estimate fails its weak-field/compactness checks; the five-minute local-response case is kinematically excluded. No actuator solution exists.",
+  "five_minute_to_one_day_ratios": {
+    "charge": 82944.0,
+    "exterior_energy": 6879707135.999999,
+    "status": "formal scaling only; the 300 s, 1 AU local-response case is superluminal and physically excluded"
+  },
+  "ordinary_exterior_control_signal": {
+    "control_interval_s": 300.0,
+    "target_range_m": 4.7303652362904e+19,
+    "light_front_distance_m": 89937737400.0,
+    "light_front_distance_km": 89937737.4,
+    "target_range_light_years": 5000.0,
+    "minimum_one_way_light_time_years": 5000.0,
+    "required_endpoint_time_compression": 525960000.0,
+    "one_day_response_completion": {
+      "same_frame_approximation": "static source-cloud separation in a nearly inertial exterior; local response time treated as the same-frame duration",
+      "command_front_time_s": 157788000000.0,
+      "local_response_time_s": 86400.0,
+      "completion_lower_bound_s": 157788086400.0,
+      "completion_lower_bound_years": 5000.0027378507875,
+      "status": "conditional ordinary-exterior timing bound"
+    },
+    "five_minute_response_completion": {
+      "same_frame_approximation": "static source-cloud separation in a nearly inertial exterior; local response time treated as the same-frame duration",
+      "command_front_time_s": 157788000000.0,
+      "local_response_time_s": 300.0,
+      "completion_lower_bound_s": null,
+      "completion_lower_bound_years": null,
+      "status": "unavailable: assumed local start-stop profile fails the kinematic/nonrelativistic screen"
+    },
+    "interpretation": "Minkowski/ordinary chronology-respecting exterior only. This is a causal-front bound, not a bound on an unspecified chronology-violating metric; such a metric must be solved before it can route the actuator signal."
+  },
+  "canonical_scalar_characteristics": {
+    "principal_operator": "Box_g",
+    "wavefront_condition": "g^(mu nu) grad_mu(Sigma) grad_nu(Sigma) = 0",
+    "local_front_speed": "c in a local orthonormal frame",
+    "source_strength_changes_front": false,
+    "assumptions": [
+      "Canonical scalar kinetic term from the stated action.",
+      "Fixed Lorentzian metric for this characteristic test.",
+      "No derivative coupling that changes the principal symbol."
+    ],
+    "interpretation": "The source and coupling set amplitude and response, not the causal front. A modified principal part or chronology-changing metric requires a new global causal and hyperbolicity analysis."
+  },
+  "global_limit": "For the stated canonical scalar action, increasing source strength does not move the retarded front outside the metric light cone in an ordinary globally hyperbolic exterior. A 5,000 ly command leg is not a five-minute signal; a chronology-changing path would need its own solved characteristic, geometry, and loop consistency."
+}

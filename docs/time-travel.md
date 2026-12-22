@@ -44,6 +44,59 @@ with separate month, day, and UT-like time fields, so route screening can begin 
 BCE instant as well as at a modern date. “Use shared sky date” copies the current
 clock instant into those route fields.
 
+## Zoom is a window into time
+
+Think of **Zoom** as turning a map-globe until one place fills the window. The
+picture grows closer, and the date becomes part of the address: *where* are we
+looking, and *when* did that scene happen? Astrarium can let you move that
+window across its model of the sky. In the book's imagined A.R.G.O. mode, the
+crew uses the same gesture to choose a place and time for a journey. The
+gesture is a navigation idea; it does not itself move a ship or information.
+
+When you zoom out from Earth and point farther into space, you are also looking
+farther into the past. Light needs time to cross space. If a source is a
+distance $D$ away in a simple, nearly static scene, the light we receive now
+left it about
+
+$$
+t_{\rm lookback}\simeq \frac{D}{c}.
+$$
+
+So the Moon appears about 1.3 seconds old, and a star four light-years away
+appears as it was about four years ago. A distant galaxy is a much older
+postcard: its light began its journey long before Earth existed. Astronomers
+really do study cosmic history this way; NASA describes the idea as looking
+back in time because light takes time to reach us ([NASA Webb explainer](https://science.nasa.gov/mission/webb/science-explainers/how-does-webb-see-back-in-time/)).
+
+But a camera's **zoom** is not itself a time machine. Turning up magnification
+can enlarge detail already present in the arriving light; it does not make the
+light older, send the camera to the source, or change the source's date. The
+time connection comes from choosing a more distant source, not from the zoom
+ring. In an expanding universe, astronomers use redshift and a cosmological
+model to infer a source's lookback time, rather than simply treating every
+measured distance as $ct$.
+
+For this book, “zoom through space and time” is both a real observing idea and
+a science-fiction invitation. The real part is the past light cone: every
+image is assembled from light emitted at earlier events along paths that end
+at the observer. The navigation metaphor adds a second kind of address:
+**choose a destination event, then ask what continuous path could reach it**.
+That imagined journey is not the same as focusing a telescope, and a drawing
+of a path is not proof that a physical route exists. Astrarium's sky controls
+let us explore changing views; A.R.G.O.'s fictional drive asks what geometry,
+energy, clocks, and collision clearances a journey would require.
+
+Quantum entanglement gives the story evocative language for distant
+correlations, but known entanglement cannot send a chosen message faster than
+light ([NIST explanation](https://www.nist.gov/blogs/taking-measure/quantum-leap-forward-how-tiny-particles-can-bring-us-exciting-new-tech)).
+So A.R.G.O.'s imagined viewfinder needs an explicitly fictional ingredient:
+either a chronal channel that supplies a view, or a time-shifted spacetime
+route that carries the hull. Those are different mechanisms. A view channel
+does not make the ship visible in the past; a hull route must carry the ship
+and crew continuously and still allow any emitted light to reach witnesses.
+This distinction lets the metaphor stay vivid while the navigation remains
+clear about what has actually moved.
+
 For the Moon, the app requests geocentric vectors from JPL Horizons for the
 selected UTC day, stores the 25 hourly states in its private cache, and
 interpolates between them. Until that day is loaded or when the request fails,

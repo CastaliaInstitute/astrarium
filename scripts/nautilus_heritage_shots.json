@@ -1,0 +1,38 @@
+{
+  "1527": {
+    "filename": "hohle-fels-lgl-bw-dgm025.glb",
+    "frames": 120,
+    "angle": 1.9,
+    "displayName": "Hohle Fels cave entrance and slopes"
+  },
+  "86": {
+    "filename": "bent-pyramid-temple-photogrammetry.glb",
+    "frames": 132,
+    "angle": 1.8,
+    "displayName": "Bent Pyramid temple remains, Dahshur"
+  },
+  "483": {
+    "filename": "chichen-itza-temple-aerial.glb",
+    "frames": 132,
+    "angle": 1.95,
+    "displayName": "Temple and grounds at Chichén Itzá"
+  },
+  "857": {
+    "filename": "grand-place-brussels-urbis-lidar-2021.glb",
+    "frames": 132,
+    "angle": 2.05,
+    "displayName": "Grand-Place, Brussels"
+  },
+  "1298": {
+    "filename": "stoclet-house-brussels-urbis-lidar-2021.glb",
+    "frames": 120,
+    "angle": 2.0,
+    "displayName": "Stoclet House and gardens"
+  },
+  "75": {
+    "filename": "grand-canyon-south-rim-1m.glb",
+    "frames": 132,
+    "angle": 1.75,
+    "displayName": "Grand Canyon South Rim near Mather Point"
+  }
+}

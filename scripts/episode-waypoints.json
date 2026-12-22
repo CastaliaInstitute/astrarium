@@ -1,0 +1,92 @@
+{
+  "S1E02": [
+    "Mount St. Helens",
+    46.1912,
+    -122.1944,
+    "https://en.wikipedia.org/wiki/Mount_St._Helens"
+  ],
+  "S1E06": [
+    "Seattle",
+    47.60389,
+    -122.33,
+    "https://en.wikipedia.org/wiki/Seattle"
+  ],
+  "S1E12": [
+    "Great Salt Lake",
+    41.167,
+    -112.533,
+    "https://en.wikipedia.org/wiki/Great_Salt_Lake"
+  ],
+  "S1E20": [
+    "Alaska",
+    64.0,
+    -152.0,
+    "https://en.wikipedia.org/wiki/Alaska"
+  ],
+  "S1E22": [
+    "Lake Superior",
+    47.7,
+    -87.5,
+    "https://en.wikipedia.org/wiki/Lake_Superior"
+  ],
+  "S1E24": [
+    "Ozarks",
+    37.167,
+    -92.5,
+    "https://en.wikipedia.org/wiki/Ozarks"
+  ],
+  "S2E01": [
+    "Thar Desert",
+    27.0,
+    71.0,
+    "https://en.wikipedia.org/wiki/Thar_Desert"
+  ],
+  "S2E09": [
+    "Cremona",
+    45.13333,
+    10.02472,
+    "https://en.wikipedia.org/wiki/Cremona"
+  ],
+  "S2E11": [
+    "Circuit de Monaco",
+    43.73472,
+    7.42056,
+    "https://en.wikipedia.org/wiki/Circuit_de_Monaco"
+  ],
+  "S2E14": [
+    "Lincoln Center",
+    40.7725,
+    -73.9839,
+    "https://en.wikipedia.org/wiki/Lincoln_Center"
+  ],
+  "S2E18": [
+    "Lake Durankulak",
+    43.672,
+    28.547,
+    "https://en.wikipedia.org/wiki/Lake_Durankulak"
+  ],
+  "S2E21": [
+    "Punta Tombo",
+    -44.04,
+    -65.2,
+    "https://en.wikipedia.org/wiki/Punta_Tombo"
+  ],
+  "S2E26": [
+    "Gammage Auditorium",
+    33.4162972,
+    -111.9380778,
+    "https://en.wikipedia.org/wiki/Gammage_Auditorium"
+  ],
+  "S2E32": [
+    "Denali",
+    63.06917,
+    -151.00639,
+    "https://en.wikipedia.org/wiki/Denali"
+  ],
+  "S1E13": [
+    "Matterhorn",
+    45.97639,
+    7.65861,
+    "https://en.wikipedia.org/wiki/Matterhorn"
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "title": "Local sky direction for the five-minute Bethlehem quotient-ray screen",
+  "inputs": {
+    "earth_worldline_artifact": "earth-worldline-intercept.json",
+    "site_worldline_artifact": "bethlehem-site-worldline.json",
+    "target_event": "B.C. 0006-Oct-17 00:00:00.0000",
+    "reference_event": "A.D. 2026-Oct-17 00:00:00.0000",
+    "site_proxy": {
+      "name": "Bethlehem city-center proxy; not a recovered historical witness location",
+      "longitude_east_deg": 35.2024,
+      "latitude_deg": 31.7054,
+      "altitude_above_reference_ellipsoid_km": 0.0,
+      "coordinate_source": "https://www.capstonebible.com/place/bethlehem",
+      "assumption": "The same geodetic site is used for the present A.R.G.O. reference and the 6 BCE target solely to isolate the Earth-rotation/orientation endpoint correction."
+    },
+    "leg_seconds": 150.0
+  },
+  "route_screen": {
+    "target_minus_present_site_chord_ly": [
+      -0.764133525219337,
+      0.805370812249716,
+      -1.211884571306884
+    ],
+    "chord_length_ly": 1.643528644033796,
+    "flat_cover_ray_direction_icrf": [
+      0.4649347171363471,
+      -0.4900254188895993,
+      0.7373674780212495
+    ],
+    "one_leg_light_time_seconds": 150.0,
+    "quotient_spatial_shift_length_ly": 1.6435333972469681,
+    "quotient_time_shift_julian_years": 2030.9650971556773,
+    "quotient_ratio_delta_over_L_over_c": 1235.7309565827406
+  },
+  "flat_3plus1_point_pulse_image_support": {
+    "model": "formal method-of-images support check for a massless retarded Green function on the aligned flat translation quotient; not a globally defined propagator on the CTC quotient or a sourced dark-matter metric",
+    "covering_space_green_support": "exactly null-separated events in 3+1D Minkowski space (Huygens form); Maxwell's Lorenz-gauge potential has the same support in this flat test",
+    "integer_winding_samples": [
+      {
+        "integer_winding": 0,
+        "cover_time_from_source_years": -2030.965092402464,
+        "cover_distance_from_source_lightyears": 1.643528644033796,
+        "minkowski_interval_squared_ly2": 4124816.5053709457,
+        "classification": "past-directed image; no retarded contribution"
+      },
+      {
+        "integer_winding": 1,
+        "cover_time_from_source_years": 4.753213261210476e-06,
+        "cover_distance_from_source_lightyears": 4.753213172186568e-06,
+        "minkowski_interval_squared_ly2": 8.462992348197915e-19,
+        "classification": "future-null image; contributes to the flat retarded point-pulse kernel"
+      },
+      {
+        "integer_winding": 2,
+        "cover_time_from_source_years": 2030.9651019088906,
+        "cover_distance_from_source_lightyears": 1.6435381504601405,
+        "minkowski_interval_squared_ly2": 4124816.5439541386,
+        "classification": "future-timelike image; no flat 3+1D massless Green-function support"
+      }
+    ],
+    "second_real_null_winding": 0.9999999953230414,
+    "second_real_null_cover_time_years": -4.745526439364767e-06,
+    "second_real_null_root_direction": "past-directed non-integer root; not a retarded image",
+    "second_real_root_is_integer_image": false,
+    "all_integer_winding_classification_for_aligned_case": "n<=0 images are not future-directed; n=1 is the selected future-null ray; n>=2 are future-timelike because t_n-r_n=(n-1)(lookback-chord)>0 and therefore do not contribute to the flat 3+1D null-supported kernel",
+    "scope": "This corrects neither the 1+1D toy nor the unsolved curved-space Maxwell problem. Curvature tails, finite sources, polarization, global consistency, and the CTC quotient's lack of a unique retarded ordering remain unresolved."
+  },
+  "observer_frame_screen": {
+    "estimated_target_site_velocity_icrf_km_s": [
+      89.54083232526511,
+      -100.72217357347792,
+      186.69214786363054
+    ],
+    "beta_vector": [
+      0.000298676067178665,
+      -0.00033597300694428384,
+      0.0006227379738273153
+    ],
+    "radial_up_icrf": [
+      0.5462246524795942,
+      0.5156521051869654,
+      0.6601072151096345
+    ],
+    "reconstructed_earth_pole_icrf": [
+      -0.18793519212471432,
+      -0.04281131163778146,
+      0.9812479580396076
+    ],
+    "geodetic_up_icrf_wgs84": [
+      0.5445559220643552,
+      0.5145503479773776,
+      0.6623418959578199
+    ],
+    "geodetic_east_icrf_wgs84": [
+      -0.6267998172705869,
+      0.7743905609539585,
+      -0.08626266964900078
+    ],
+    "geodetic_north_icrf_wgs84": [
+      -0.5572977990394354,
+      -0.368180931746571,
+      0.7442190300469532
+    ],
+    "local_photon_propagation_direction_enu": {
+      "east": -0.7345584510318203,
+      "north": 0.4700116227404585,
+      "up": 0.4894006094260755
+    },
+    "apparent_source_direction_enu": {
+      "east": 0.7345584510318203,
+      "north": -0.4700116227404585,
+      "up": -0.4894006094260755
+    },
+    "apparent_source_direction_norm": 1.0,
+    "azimuth_clockwise_from_geodetic_north_deg": 122.61338901826099,
+    "local_source_up_component": -0.4894006094260755,
+    "local_photon_propagation_up_component": 0.4894006094260755,
+    "altitude_above_wgs84_geodetic_horizon_deg": -29.30119298361038,
+    "photon_propagation_altitude_above_wgs84_tangent_plane_deg": 29.30119298361038,
+    "altitude_above_geocentric_radial_horizon_deg": -29.208488342987547,
+    "geodetic_minus_radial_altitude_deg": -0.09270464062283423
+  },
+  "five_minute_axis_alignment_sensitivity": {
+    "leg_time_target_seconds": 150.0,
+    "cross_track_limit_km_with_axial_component_retuned": 44968868.7,
+    "maximum_axis_misalignment_arcsec_with_axial_component_retuned": 0.596533925682195,
+    "one_arcsecond_misalignment_minimum_leg_seconds_if_axially_retuned": 251.45258893378409,
+    "one_arcsecond_misalignment_minimum_two_way_seconds_if_axially_retuned": 502.90517786756817,
+    "assumption": "The along-axis quotient length is reoptimized to remove the parallel residual; the remaining miss is cross-track only."
+  },
+  "endpoint_constrained_axis_error_sweep": {
+    "tangent_basis": {
+      "toward_projected_local_east": [
+        -0.42042679312009884,
+        0.6107596118307009,
+        0.6709798865712452
+      ],
+      "orthogonal_tangent": [
+        -0.7791514746364114,
+        -0.621970887902709,
+        0.07794353195372478
+      ]
+    },
+    "sub_tolerance_cases": {
+      "toward_projected_local_east": [
+        {
+          "axis_misalignment_arcsec": 0.0,
+          "quotient_axis_icrf": [
+            0.4649347171363471,
+            -0.4900254188895993,
+            0.7373674780212495
+          ],
+          "cross_track_miss_km": 0.0025728266463768044,
+          "minimum_one_leg_time_seconds": 8.582025924003746e-09,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435333972469683,
+          "parallel_residual_seconds": 150.0,
+          "endpoint_residual_norm_ly": 4.753213172456318e-06,
+          "computed_one_leg_seconds": 150.00000001110752,
+          "computed_paired_round_trip_seconds": 300.00000002221503,
+          "scene_photon_propagation_direction_icrf": [
+            0.4649347171371252,
+            -0.4900254188832235,
+            0.7373674780249959
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.734558451027691,
+            "north": 0.47001162274046565,
+            "up": 0.48940060943226615
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.734558451027691,
+            "north": -0.47001162274046565,
+            "up": -0.48940060943226615
+          },
+          "apparent_source_azimuth_deg": 122.6133890184076,
+          "apparent_source_altitude_deg": -29.30119298401712,
+          "scene_ray_angle_from_quotient_axis_deg": 3.278092434115168e-09,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435333972469683,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246625417,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321510266,
+          "time_shift_over_spatial_shift_over_c": 1235.7309565827404
+        },
+        {
+          "axis_misalignment_arcsec": 0.14913348142054875,
+          "quotient_axis_icrf": [
+            0.464934413159447,
+            -0.4900249772983492,
+            0.737367963152613
+          ],
+          "cross_track_miss_km": 11242217.174281152,
+          "minimum_one_leg_time_seconds": 37.49999999760218,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435332463122307,
+          "parallel_residual_seconds": 145.23687548339723,
+          "endpoint_residual_norm_ly": 4.753213172316277e-06,
+          "computed_one_leg_seconds": 150.00000000668814,
+          "computed_paired_round_trip_seconds": 300.0000000133763,
+          "scene_photon_propagation_direction_icrf": [
+            0.34506402750828735,
+            -0.3217746525584216,
+            0.8816982986774258
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.5414335172232507,
+            "north": 0.582366544916739,
+            "up": 0.6063818547656256
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.5414335172232507,
+            "north": -0.582366544916739,
+            "up": -0.6063818547656256
+          },
+          "apparent_source_azimuth_deg": 137.08600575441366,
+          "apparent_source_altitude_deg": -37.32834479396182,
+          "scene_ray_angle_from_quotient_axis_deg": 14.477512184983988,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435332463122307,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.524663038,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321511487,
+          "time_shift_over_spatial_shift_over_c": 1235.7310700667408
+        },
+        {
+          "axis_misalignment_arcsec": 0.2982669628410975,
+          "quotient_axis_icrf": [
+            0.4649341091823038,
+            -0.4900245357068429,
+            0.7373684482835909
+          ],
+          "cross_track_miss_km": 22484434.349073205,
+          "minimum_one_leg_time_seconds": 74.99999999690854,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435327604354344,
+          "parallel_residual_seconds": 129.90381056945063,
+          "endpoint_residual_norm_ly": 4.753213172225268e-06,
+          "computed_one_leg_seconds": 150.00000000381613,
+          "computed_paired_round_trip_seconds": 300.00000000763225,
+          "scene_photon_propagation_direction_icrf": [
+            0.19243101693643722,
+            -0.11899353619079063,
+            0.9740692183133701
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.29649674055021674,
+            "north": 0.6615356194282036,
+            "up": 0.6888107919239077
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.29649674055021674,
+            "north": -0.6615356194282036,
+            "up": -0.6888107919239077
+          },
+          "apparent_source_azimuth_deg": 155.85833158453926,
+          "apparent_source_altitude_deg": -43.53604631270817,
+          "scene_ray_angle_from_quotient_axis_deg": 29.999999998636476,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435327604354344,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.524664635,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321515418,
+          "time_shift_over_spatial_shift_over_c": 1235.7314353853205
+        },
+        {
+          "axis_misalignment_arcsec": 0.44740044426164627,
+          "quotient_axis_icrf": [
+            0.46493380520491756,
+            -0.49002409411508047,
+            0.7373689334141835
+          ],
+          "cross_track_miss_km": 33726651.52548822,
+          "minimum_one_leg_time_seconds": 112.50000000162852,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435317879849254,
+          "parallel_residual_seconds": 99.21567416307556,
+          "endpoint_residual_norm_ly": 4.753213172322073e-06,
+          "computed_one_leg_seconds": 150.00000000687103,
+          "computed_paired_round_trip_seconds": 300.00000001374207,
+          "scene_photon_propagation_direction_icrf": [
+            -0.007796045010349962,
+            0.13395003365079963,
+            0.9909574209657779
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": 0.02364799656498202,
+            "north": 0.6924900192985344,
+            "up": 0.7210397668855567
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": -0.02364799656498202,
+            "north": -0.6924900192985344,
+            "up": -0.7210397668855567
+          },
+          "apparent_source_azimuth_deg": 181.95584634401206,
+          "apparent_source_altitude_deg": -46.140392368768794,
+          "scene_ray_angle_from_quotient_axis_deg": 48.5903778916696,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435317879849254,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246678316,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321523288,
+          "time_shift_over_spatial_shift_over_c": 1235.7321665471222
+        },
+        {
+          "axis_misalignment_arcsec": 0.5959373917565128,
+          "quotient_axis_icrf": [
+            0.4649335024431993,
+            -0.4900236542894305,
+            0.7373694166038706
+          ],
+          "cross_track_miss_km": 44923899.8308084,
+          "minimum_one_leg_time_seconds": 149.8499999983602,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435288565439439,
+          "parallel_residual_seconds": 6.706526708471876,
+          "endpoint_residual_norm_ly": 4.753213172036041e-06,
+          "computed_one_leg_seconds": 149.99999999784455,
+          "computed_paired_round_trip_seconds": 299.9999999956891,
+          "scene_photon_propagation_direction_icrf": [
+            -0.3992204485640486,
+            0.5882412217058848,
+            0.7032746963557611
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": 0.6456724652357843,
+            "north": 0.5289391038032988,
+            "up": 0.5507544753373396
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": -0.6456724652357843,
+            "north": -0.5289391038032988,
+            "up": -0.5507544753373396
+          },
+          "apparent_source_azimuth_deg": 230.67544171354803,
+          "apparent_source_altitude_deg": -33.41878853793353,
+          "scene_ray_angle_from_quotient_axis_deg": 87.43744125286753,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435288565439439,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246774675,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321547012,
+          "time_shift_over_spatial_shift_over_c": 1235.7343706312797
+        }
+      ],
+      "orthogonal_tangent": [
+        {
+          "axis_misalignment_arcsec": 0.0,
+          "quotient_axis_icrf": [
+            0.4649347171363471,
+            -0.4900254188895993,
+            0.7373674780212495
+          ],
+          "cross_track_miss_km": 0.0025728266463768044,
+          "minimum_one_leg_time_seconds": 8.582025924003746e-09,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435333972469683,
+          "parallel_residual_seconds": 150.0,
+          "endpoint_residual_norm_ly": 4.753213172456318e-06,
+          "computed_one_leg_seconds": 150.00000001110752,
+          "computed_paired_round_trip_seconds": 300.00000002221503,
+          "scene_photon_propagation_direction_icrf": [
+            0.4649347171371252,
+            -0.4900254188832235,
+            0.7373674780249959
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.734558451027691,
+            "north": 0.47001162274046565,
+            "up": 0.48940060943226615
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.734558451027691,
+            "north": -0.47001162274046565,
+            "up": -0.48940060943226615
+          },
+          "apparent_source_azimuth_deg": 122.6133890184076,
+          "apparent_source_altitude_deg": -29.30119298401712,
+          "scene_ray_angle_from_quotient_axis_deg": 3.278092434115168e-09,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435333972469683,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246625417,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321510266,
+          "time_shift_over_spatial_shift_over_c": 1235.7309565827404
+        },
+        {
+          "axis_misalignment_arcsec": 0.14913348142054875,
+          "quotient_axis_icrf": [
+            0.4649341537944996,
+            -0.49002586858656466,
+            0.7373675343757519
+          ],
+          "cross_track_miss_km": 11242217.174209816,
+          "minimum_one_leg_time_seconds": 37.49999999736423,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435332463122307,
+          "parallel_residual_seconds": 145.23687548345868,
+          "endpoint_residual_norm_ly": 4.753213172304744e-06,
+          "computed_one_leg_seconds": 150.0000000063242,
+          "computed_paired_round_trip_seconds": 300.0000000126484,
+          "scene_photon_propagation_direction_icrf": [
+            0.25538260602217655,
+            -0.6299581404611063,
+            0.7334387948616482
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.7112042798758954,
+            "north": 0.6355060274040945,
+            "up": 0.3005337941384885
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.7112042798758954,
+            "north": -0.6355060274040945,
+            "up": -0.3005337941384885
+          },
+          "apparent_source_azimuth_deg": 131.78280387187306,
+          "apparent_source_altitude_deg": -17.48966684888279,
+          "scene_ray_angle_from_quotient_axis_deg": 14.477512184890115,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435332463122307,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.524663038,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321511487,
+          "time_shift_over_spatial_shift_over_c": 1235.7310700667408
+        },
+        {
+          "axis_misalignment_arcsec": 0.2982669628410975,
+          "quotient_axis_icrf": [
+            0.46493359045240895,
+            -0.4900263182832739,
+            0.7373675907298688
+          ],
+          "cross_track_miss_km": 22484434.35034209,
+          "minimum_one_leg_time_seconds": 75.00000000114109,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435327604354344,
+          "parallel_residual_seconds": 129.90381056700699,
+          "endpoint_residual_norm_ly": 4.753213172289973e-06,
+          "computed_one_leg_seconds": 150.00000000585806,
+          "computed_paired_round_trip_seconds": 300.0000000117161,
+          "scene_photon_propagation_direction_icrf": [
+            0.013068226933757095,
+            -0.735360329807829,
+            0.6775502983467196
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.6360214148761303,
+            "north": 0.767804453602314,
+            "up": 0.07715621068596693
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.6360214148761303,
+            "north": -0.767804453602314,
+            "up": -0.07715621068596693
+          },
+          "apparent_source_azimuth_deg": 140.36287943714183,
+          "apparent_source_altitude_deg": -4.425123183135253,
+          "scene_ray_angle_from_quotient_axis_deg": 30.000000000503295,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435327604354344,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.524664635,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321515418,
+          "time_shift_over_spatial_shift_over_c": 1235.7314353853205
+        },
+        {
+          "axis_misalignment_arcsec": 0.44740044426164627,
+          "quotient_axis_icrf": [
+            0.46493302711007534,
+            -0.49002676797972694,
+            0.7373676470836003
+          ],
+          "cross_track_miss_km": 33726651.524323896,
+          "minimum_one_leg_time_seconds": 112.49999999774477,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435317879849254,
+          "parallel_residual_seconds": 99.21567416747934,
+          "endpoint_residual_norm_ly": 4.753213172163359e-06,
+          "computed_one_leg_seconds": 150.00000000186242,
+          "computed_paired_round_trip_seconds": 300.00000000372484,
+          "scene_photon_propagation_direction_icrf": [
+            -0.27684007079104406,
+            -0.7905996097222853,
+            0.5461793041770988
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.4855773253234633,
+            "north": 0.8518678320853085,
+            "up": -0.196305521547378
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.4855773253234633,
+            "north": -0.8518678320853085,
+            "up": 0.196305521547378
+          },
+          "apparent_source_azimuth_deg": 150.31621708322726,
+          "apparent_source_altitude_deg": 11.320998622744423,
+          "scene_ray_angle_from_quotient_axis_deg": 48.590377889426776,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435317879849254,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246678316,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321523288,
+          "time_shift_over_spatial_shift_over_c": 1235.7321665471222
+        },
+        {
+          "axis_misalignment_arcsec": 0.5959373917565128,
+          "quotient_axis_icrf": [
+            0.46493246602086946,
+            -0.4900272158771396,
+            0.7373677032115337
+          ],
+          "cross_track_miss_km": 44923899.83079994,
+          "minimum_one_leg_time_seconds": 149.84999999833195,
+          "five_minute_route_feasible": true,
+          "retuned_quotient_length_ly": 1.6435288565439439,
+          "parallel_residual_seconds": 6.706526709102588,
+          "endpoint_residual_norm_ly": 4.753213172163582e-06,
+          "computed_one_leg_seconds": 150.00000000186947,
+          "computed_paired_round_trip_seconds": 300.00000000373893,
+          "scene_photon_propagation_direction_icrf": [
+            -0.757586451721211,
+            -0.643256706754318,
+            0.11083130146332536
+          ],
+          "local_scene_photon_propagation_direction_enu": {
+            "east": -0.03233828153551482,
+            "north": 0.7411415980055185,
+            "up": -0.6705694350722795
+          },
+          "apparent_scene_source_direction_enu": {
+            "east": 0.03233828153551482,
+            "north": -0.7411415980055185,
+            "up": 0.6705694350722795
+          },
+          "apparent_source_azimuth_deg": 177.50159409383718,
+          "apparent_source_altitude_deg": 42.11102929750966,
+          "scene_ray_angle_from_quotient_axis_deg": 87.43744125262639,
+          "identification_time_shift_years": 2030.9650971556773,
+          "identification_spatial_shift_length_ly": 1.6435288565439439,
+          "identification_generator_interval_ly2_c_equals_1": -4124816.5246774675,
+          "identification_generator_timelike": true,
+          "closed_timelike_curves_everywhere_in_translation_quotient": true,
+          "proper_time_per_identification_years": 2030.9644321547012,
+          "time_shift_over_spatial_shift_over_c": 1235.7343706312797
+        }
+      ]
+    },
+    "one_arcsecond_cases": {
+      "toward_projected_local_east": {
+        "axis_misalignment_arcsec": 1.0,
+        "quotient_axis_icrf": [
+          0.464932678844271,
+          -0.49002245783768356,
+          0.7373707310148713
+        ],
+        "cross_track_miss_km": 75383589.70592184,
+        "minimum_one_leg_time_seconds": 251.45258893044544,
+        "five_minute_route_feasible": false,
+        "reason": "Cross-track distance alone exceeds the 150-second null-leg budget."
+      },
+      "orthogonal_tangent": {
+        "axis_misalignment_arcsec": 1.0,
+        "quotient_axis_icrf": [
+          0.4649309396979375,
+          -0.49002843428379744,
+          0.7373678558934902
+        ],
+        "cross_track_miss_km": 75383589.70670961,
+        "minimum_one_leg_time_seconds": 251.45258893307314,
+        "five_minute_route_feasible": false,
+        "reason": "Cross-track distance alone exceeds the 150-second null-leg budget."
+      }
+    },
+    "assumption": "For each perturbed quotient axis, retune its length so the full source-to-target residual is exactly 150 light-seconds when possible. The photon-propagation direction is the normalized endpoint residual, not the quotient-axis direction; the apparent source direction at reception is its opposite in the local observer frame."
+  },
+  "minimum_horizon_visible_retuned_axis": {
+    "status": "horizon crossing found within the 150-second timing cone",
+    "minimum_axis_misalignment_arcsec": 0.2917514107364946,
+    "maximum_timing_cone_axis_misalignment_arcsec": 0.596533925682195,
+    "fraction_of_timing_cone_radius": 0.4890776503664033,
+    "apparent_source_azimuth_deg": 122.61392659457239,
+    "apparent_source_altitude_deg": 3.1272167506971385e-10,
+    "retuned_quotient_length_ly": 1.6435327899759924,
+    "computed_one_leg_seconds": 149.99999999946655,
+    "quotient_axis_icrf": [
+      0.46493420296476795,
+      -0.49002664249737443,
+      0.7373669890605806
+    ],
+    "apparent_source_direction_enu": {
+      "east": 0.8423214158396182,
+      "north": -0.5389755397213694,
+      "up": 5.458022872318375e-12
+    },
+    "optimization": "For each axis error, maximize apparent altitude over all azimuths in the tangent plane using a 720-point periodic scan followed by golden-section refinement; bisect the error radius to the first horizon crossing.",
+    "scope": "Each retuned axis/length defines a different translation quotient while targeting the same placeholder witness event. This is a geometric feasibility result, not a steerable drive or a global source-consistency solution."
+  },
+  "flat_cover_finite_beam_scale": {
+    "path_length_m": 44968868700.0,
+    "illustrative_wavelength_m": 5.5e-07,
+    "illustrative_circular_aperture_diameter_m": 7.224,
+    "airy_first_null_half_angle_rad": 9.288482834994463e-08,
+    "airy_first_null_footprint_radius_km_without_lensing": 4.17692565029071,
+    "illustrative_witness_pupil_diameter_m": 0.005,
+    "pupil_radius_angular_acceptance_rad": 5.559401586635868e-14,
+    "pupil_radius_angular_acceptance_microarcsec": 0.011467088911172473,
+    "diffraction_limited_aperture_diameter_for_pupil_radius_m": 12069644.35908,
+    "uniform_circular_aperture_on_axis_irradiance_per_watt_w_m2_per_w": 6.700327843518402e-08,
+    "centered_2mm_pupil_power_fraction_small_pupil_airy_approx": 2.104970072984055e-13,
+    "2mm_pupil_radius_over_airy_first_null_radius": 5.985263347519747e-07,
+    "source_power_for_lab_threshold_energy_in_centered_2mm_pupil_w": 0.010244369583777727,
+    "source_energy_for_lab_threshold_stimulus_duration_j": 0.00034830856584844273,
+    "airy_first_null_half_angle_arcsec": 0.01915887112289613,
+    "apparent_angular_diameter_of_7_224m_source_arcsec": 3.313530011772398e-05,
+    "apparent_angular_diameter_of_7_224m_source_microarcsec": 33.13530011772398,
+    "idealized_eye_resolution_arcmin": 1.0,
+    "eye_resolution_to_source_diameter_ratio": 1810757.7051310956,
+    "diffraction_limited_receiver_aperture_to_resolve_source_m": 4176.925650290697,
+    "interpretation": "The 4.18 km Airy radius is the outgoing beam footprint at the target plane; the apparent 7.224 m source angle is a separate image-resolution question. A 1-arcmin eye-resolution reference cannot resolve this source; it would appear point-like even if detectable.",
+    "assumption": "Fraunhofer circular-aperture Airy scale in an otherwise flat 150-second covering-space leg. The 7.224 m aperture is only a dome-scale proxy, not an optical transmitter specification. The 5 mm pupil is an illustrative receiver aperture. Gravitational focusing, aberrations, source radiance, photon count, and a solved endoscope metric are not included."
+  },
+  "unfocused_isotropic_beacon_budget": {
+    "model": "Isotropic point source in flat space, no lensing, no extinction; solves an illustrative irradiance at the witness",
+    "target_irradiance_w_m2": 1e-06,
+    "illustrative_pupil_diameter_m": 0.005,
+    "pupil_area_m2": 1.9634954084936207e-05,
+    "received_optical_power_w": 1.9634954084936205e-11,
+    "illustrative_wavelength_m": 5.5e-07,
+    "photon_energy_j": 3.611719740270779e-19,
+    "received_photons_per_second": 54364556.21405476,
+    "required_isotropic_source_power_w": 2.5411704002058308e+16,
+    "required_isotropic_source_energy_per_150_s_leg_j": 3.811755600308746e+18,
+    "assumption": "The irradiance is a user-visible scale input, not a validated human visual threshold. This applies inverse-square spreading to an isotropic emitter; a beam, optical system, gravitational caustic, redshift, or extinction changes the transfer and must be modeled separately. No beacon power source or global time-machine metric is implied.",
+    "laboratory_cone_threshold_comparison": {
+      "study": "Koenig and Hofer (2011), The absolute threshold of cone vision, Journal of Vision 11(1):21, doi:10.1167/11.1.21",
+      "threshold_photons_at_cornea": 203.0,
+      "stimulus_wavelength_nm": 550.0,
+      "stimulus_duration_s": 0.034,
+      "stimulus_fwhm_arcmin": 1.0,
+      "experimental_artificial_pupil_diameter_m": 0.002,
+      "threshold_energy_at_cornea_j": 7.331791072749682e-17,
+      "equivalent_irradiance_at_experimental_pupil_w_m2": 6.864063476147893e-10,
+      "isotropic_source_power_at_150_second_flat_range_w": 17442754930720.969,
+      "isotropic_energy_in_threshold_duration_j": 593053667644.513,
+      "scope": "Optimized, dark-adapted laboratory detection of a tiny brief foveal cone stimulus; not a naked-eye threshold for recognition, apparent shape, outdoor background, or historical detection. The study used a 2 mm artificial pupil; the irradiance conversion is an ideal uniform-pupil estimate."
+    }
+  },
+  "one_sidereal_day_visibility_sweep": {
+    "assumed_sidereal_day_seconds": 86164.09890369035,
+    "samples": 1440,
+    "step_seconds": 59.83617979422941,
+    "fraction_above_geometric_horizon": 0.31875,
+    "hours_above_geometric_horizon_per_sidereal_day": 7.629112923764249,
+    "minimum_altitude_deg": -80.62830067014083,
+    "maximum_altitude_deg": 17.217509647881947,
+    "assumptions": "Rigid rotation of the reconstructed WGS 84 local basis and site rotational velocity around the reconstructed pole; fixed inertial ray and geocenter velocity."
+  },
+  "fixed_quotient_moving_site_intercept": {
+    "model": "Flat covering-space null condition for the same fixed n=1 deck translation and A.R.G.O. source event, intersected with a rigidly rotating, linearly translating site worldline",
+    "equation": "|d(delta_t)+L_vector| = c*(150 s + delta_t), with d(delta_t) formed from the modeled geocenter velocity and rigid site rotation",
+    "unique_future_null_intercept_in_one_sidereal_day": true,
+    "intercept_offset_from_placeholder_target_event_seconds": -6.505487704089319e-09,
+    "future_cover_flight_time_seconds": 149.9999999934945,
+    "null_condition_residual_km": 7.450580596923828e-09,
+    "apparent_source_azimuth_deg_at_intercept": 122.61338901665297,
+    "apparent_source_altitude_deg_at_intercept": -29.301192983876764,
+    "maximum_modeled_site_speed_bound_km_s": 230.9077237526509,
+    "null_condition_derivative_upper_bound_km_s": -299561.5502762473,
+    "interpretation": "The fixed quotient and fixed source event select one null reception event on this subluminal site worldline, not a multi-hour reception window. The sidereal horizon sweep is only a geometric orientation envelope; changing the target event requires re-solving or retuning the endpoint connection.",
+    "limitations": "Rigid Earth rotation and constant geocenter velocity only; no precession, nutation, Earth-orientation covariance, terrain, atmosphere, witness gaze, or sourced chronology-changing metric."
+  },
+  "limits": [
+    "The target date and 00:00 TDB local time are computational placeholders, not a recovered sighting time.",
+    "The observer is a Bethlehem city-center proxy reused at the reference and target events, not an identified A.R.G.O. site or historical witness.",
+    "The local-up axis uses a reconstructed WGS 84 ellipsoid normal; the Horizons-derived ancient Earth orientation and site solution are not validated at this epoch.",
+    "This is a flat-cover tangent calculation in an imposed translation quotient. It supplies no dark-matter source, physical metric, or Maxwell field.",
+    "Terrain, atmosphere, buildings, observer gaze, source aperture, radiance, and detection probability are not modeled.",
+    "The finite-beam figure is a flat-space optical scale comparison, not a prediction for the dark-matter endoscope or the imposed quotient's physical optics.",
+    "The daily sweep gives a geometric visibility fraction, not a historical observation time or a forecast for the uncertain Star narrative.",
+    "The horizon fraction is not an arrival-duration prediction for one fixed quotient: a moving-witness null-intercept solve yields a single reception event for the fixed source and deck map."
+  ]
+}

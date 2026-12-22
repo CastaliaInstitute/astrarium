@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Flights · Rehearsal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4eee2;color:#183b38;font:16px/1.5 system-ui,sans-serif}
+main{margin:auto;max-width:1000px;padding:clamp(12px,3vw,36px)}
+header,nav,.controls,.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}
+a{color:#28534c}
+h1,h2{font:normal clamp(26px,4vw,40px)/1.13 Georgia,serif;margin:14px 0}
+h2{font-size:27px}
+small{letter-spacing:.16em;font-size:11px;font-weight:700}
+button{border:1px solid #9bada4;border-radius:24px;padding:8px 14px;background:transparent;color:#193f3a;font:600 14px/1.45 system-ui;cursor:pointer;min-height:42px}
+button[aria-pressed=true],#play{background:#17483f;color:white;border-color:#17483f}
+nav{margin:18px 0}
+article{display:grid;grid-template-columns:1.32fr 1fr;border-radius:22px;overflow:hidden;background:#fffdf6;box-shadow:0 5px 24px #3a2d1310}
+figure{margin:0;padding:14px;background:#e2eade}
+svg{display:block;width:100%;height:clamp(300px,52vh,510px)}
+aside{padding:24px}
+input{accent-color:#175b54;min-width:90px;flex:1;width:100%;height:34px}
+.controls{margin-top:10px}
+#play{min-width:86px}
+.line{padding:7px 0;border-top:1px solid #e8e4da;font-size:15px}
+.line.active{background:#ffedbc;font-weight:700}.line.active b{outline:2px solid #173238;outline-offset:1px}
+.line b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;color:white;font-size:14px}
+p{margin:10px 0 18px}
+footer{font-size:14px;max-width:76ch;margin-top:18px}
+@media(max-width:690px){article{grid-template-columns:1fr}aside{padding:17px}svg{height:36vh;min-height:245px}nav{gap:5px}button{padding:6px 10px}figure{padding:10px}}
+</style>
+<main>
+<header><small>FIRST FLIGHTS &nbsp; / &nbsp; WORKSHOP</small><a href="START-HERE.html">Assembly guide</a></header>
+<h1>Rehearse a gesture</h1>
+<nav aria-label="Choose a puppet"></nav>
+<article>
+<figure>
+<svg viewBox="-130 -148 260 235" role="img" aria-labelledby="cue"><g id="stage" transform="scale(1 -1)"></g></svg>
+<div class="controls"><button id="play">Play</button><input id="phase" type="range" min="0" max="120" value="0" aria-label="Gesture position"><button id="home">Reset</button></div>
+</figure>
+<aside>
+<small id="name"></small>
+<h2 id="cue"></h2>
+<p id="tip"></p>
+<div id="key"></div>
+<p id="measure"></p>
+</aside>
+</article>
+<footer>Gold rows mark attachment points displaced from rest. A moving part can carry another line with it. Keep supporting lines tensioned. Slide through a pose to see the attachment points. Colours match the controller in the guide. The dark lines connect joints. The coloured dots mark where working cords attach. Each drawing uses the printable part outlines. These are suggested poses. Balance, cord travel and return under gravity need testing on a real rig.</footer>
+</main>
+<script>
+const rigs=__RIG_DATA__
+const colors=__INKS__
+const el=id=>document.getElementById(id)
+const buttons=new Map()
+const titles={pip:'Pip',mimo:'Mimo',bruno:'Bruno',lula:'Lula',mar:'Mar',sand:'Sandy dog',pied:'Pied dog'}
+const stage=el('stage'),phase=el('phase'),play=el('play')
+let active,parts,links,request,start,rows
+function halt(){
+  cancelAnimationFrame(request)
+  request=0
+  play.textContent='Play'
+}
+function show(i){
+  phase.value=i
+  const matrix=active.frames[i]
+  for(const [part,g] of parts)g.setAttribute('transform','matrix('+matrix[part].join(' ')+')')
+  // Derive highlights from the rig's actual line endpoints, including bridles.
+  const moving=new Set()
+  for(const [part,x,y,k] of active.marks){
+    const [a,b,c,d,e,f]=matrix[part].map((v,n)=>v-active.frames[0][part][n])
+    if(Math.hypot(a*x+c*y+e,b*x+d*y+f)>.25)moving.add(k)
+  }
+  rows.forEach((row,k)=>row.classList.toggle('active',moving.has(k)))
+  const joints=active.joints[i]
+  links.setAttribute('d',joints.map(([x,y,a,b])=>'M'+x+' '+y+'L'+a+' '+b).join(' '))
+}
+function select(id){
+  halt()
+  active=rigs[id]
+  for(const [name,btn] of buttons)btn.setAttribute('aria-pressed',String(id===name))
+  el('name').textContent=active.name.toUpperCase()
+  el('cue').textContent=active.cue
+  el('tip').textContent=active.tip
+  el('measure').textContent='Closest sampled gap: '+active.clearance_mm.toFixed(1)+' mm between '+active.closest.slice(0,2).map(s=>s.replaceAll('-',' ')).join(' and ')+'.'
+  el('key').innerHTML=active.labels.map((s,i)=>'<div class="line"><b style="background:'+colors[i]+'">'+'LRFB'[i]+'</b>'+s+'</div>').join('')
+  rows=[...el('key').children]
+  stage.parentNode.setAttribute('viewBox',id==='lula'||id==='sand'||id==='pied'?'-105 -84 210 168':'-120 -146 240 228')
+  stage.innerHTML='<path stroke="#213736" stroke-width="1.2" stroke-linecap="round"/>'+Object.entries(active.parts).map(([name,svg])=>{
+    const markers=active.marks.filter(m=>m[0]===name).map(([,x,y,k])=>'<circle cx="'+x+'" cy="'+y+'" r="2.35" fill="'+colors[k]+'" stroke="white" stroke-width=".5"/>').join('')
+    return '<g data-part="'+name+'">'+svg+markers+'</g>'
+  }).join('')
+  links=stage.firstElementChild
+  parts=[...stage.querySelectorAll('[data-part]')].map(g=>[g.dataset.part,g])
+  show(0)
+}
+for(const id in rigs){
+ const btn=document.createElement('button')
+ btn.textContent=titles[id]
+ btn.onclick=()=>select(id)
+ document.querySelector('nav').append(btn)
+ buttons.set(id,btn)
+}
+phase.oninput=()=>{halt();show(+phase.value)}
+el('home').onclick=()=>{halt();show(0)}
+function tick(now){
+ const step=Math.min(120,Math.round((now-start)/60))
+ show(step)
+ if(step>=120)halt()
+ else request=requestAnimationFrame(tick)
+}
+play.onclick=()=>{
+ if(request)return halt()
+ if(+phase.value===120)show(0)
+ start=performance.now()-60*phase.value
+ play.textContent='Pause'
+ request=requestAnimationFrame(tick)
+}
+select(Object.hasOwn(rigs,location.hash.slice(1))?location.hash.slice(1):'pip')
+</script>
+</html>

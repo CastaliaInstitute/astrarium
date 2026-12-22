@@ -1,0 +1,4104 @@
+{
+  "model": "paired finite-N Newtonian Plummer realizations with softened direct gravity and leapfrog integration",
+  "projection_axis": "line of sight is z; projected radius is sqrt(x^2+y^2)",
+  "inputs": {
+    "particles": 512,
+    "seed": 20261019,
+    "velocity_kick_fraction": 0.01,
+    "softening_over_scale_radius": 0.02,
+    "time_step_over_dynamical_time": 0.005,
+    "duration_over_dynamical_time": 5.0,
+    "steps": 1000,
+    "sample_every_steps": 10,
+    "physical_mass_kg": 1.66876404e+24,
+    "physical_scale_radius_m": 4.9759656,
+    "physical_dynamical_time_s": 1.0517577620648951e-06
+  },
+  "response": [
+    {
+      "time_over_tdyn": 0.0,
+      "baseline_half_mass_radius_over_a": 1.2964842844444537,
+      "kicked_half_mass_radius_over_a": 1.2964842844444537,
+      "kicked_to_baseline_half_mass_radius": 1.0,
+      "kicked_to_baseline_r10": 1.0,
+      "kicked_to_baseline_r90": 1.0,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.05859375,
+        "0.5": 0.19140625,
+        "1.0": 0.5078125,
+        "2.0": 0.791015625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.05859375,
+        "0.5": 0.19140625,
+        "1.0": 0.5078125,
+        "2.0": 0.791015625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9677447230269782,
+      "kicked_virial_ratio": 0.9871963919598205
+    },
+    {
+      "time_over_tdyn": 0.05,
+      "baseline_half_mass_radius_over_a": 1.292359857328325,
+      "kicked_half_mass_radius_over_a": 1.292610316821372,
+      "kicked_to_baseline_half_mass_radius": 1.0001938001181534,
+      "kicked_to_baseline_r10": 1.0005369230113768,
+      "kicked_to_baseline_r90": 0.9999937783338096,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.05078125,
+        "0.5": 0.1953125,
+        "1.0": 0.509765625,
+        "2.0": 0.79296875,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.05078125,
+        "0.5": 0.1953125,
+        "1.0": 0.509765625,
+        "2.0": 0.79296875,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9677732474069863,
+      "kicked_virial_ratio": 0.9872224649784423
+    },
+    {
+      "time_over_tdyn": 0.1,
+      "baseline_half_mass_radius_over_a": 1.2857787702823307,
+      "kicked_half_mass_radius_over_a": 1.2863456220723428,
+      "kicked_to_baseline_half_mass_radius": 1.0004408626142487,
+      "kicked_to_baseline_r10": 1.0004990807757173,
+      "kicked_to_baseline_r90": 0.9999878395658075,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.044921875,
+        "0.5": 0.1953125,
+        "1.0": 0.505859375,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.044921875,
+        "0.5": 0.193359375,
+        "1.0": 0.505859375,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9679719452160095,
+      "kicked_virial_ratio": 0.9873862137800667
+    },
+    {
+      "time_over_tdyn": 0.15,
+      "baseline_half_mass_radius_over_a": 1.2836340443862617,
+      "kicked_half_mass_radius_over_a": 1.284166757943076,
+      "kicked_to_baseline_half_mass_radius": 1.0004150042289264,
+      "kicked_to_baseline_r10": 1.0015847953747055,
+      "kicked_to_baseline_r90": 0.9999821843809171,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.041015625,
+        "0.5": 0.1875,
+        "1.0": 0.50390625,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.041015625,
+        "0.5": 0.1875,
+        "1.0": 0.50390625,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.968578877559937,
+      "kicked_virial_ratio": 0.9879700058969251
+    },
+    {
+      "time_over_tdyn": 0.2,
+      "baseline_half_mass_radius_over_a": 1.2745032845229458,
+      "kicked_half_mass_radius_over_a": 1.2746230638835148,
+      "kicked_to_baseline_half_mass_radius": 1.0000939812097964,
+      "kicked_to_baseline_r10": 0.999433502444763,
+      "kicked_to_baseline_r90": 0.9999768135061499,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.044921875,
+        "0.5": 0.189453125,
+        "1.0": 0.501953125,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.044921875,
+        "0.5": 0.189453125,
+        "1.0": 0.501953125,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9694375479331432,
+      "kicked_virial_ratio": 0.9887577618391231
+    },
+    {
+      "time_over_tdyn": 0.25,
+      "baseline_half_mass_radius_over_a": 1.2897904191159473,
+      "kicked_half_mass_radius_over_a": 1.2892595836733514,
+      "kicked_to_baseline_half_mass_radius": 0.9995884327913059,
+      "kicked_to_baseline_r10": 0.9993330023017891,
+      "kicked_to_baseline_r90": 0.9999717277110434,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.052734375,
+        "0.5": 0.197265625,
+        "1.0": 0.505859375,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.052734375,
+        "0.5": 0.197265625,
+        "1.0": 0.505859375,
+        "2.0": 0.7890625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.97004311750306,
+      "kicked_virial_ratio": 0.9893042886315937
+    },
+    {
+      "time_over_tdyn": 0.3,
+      "baseline_half_mass_radius_over_a": 1.275525312558558,
+      "kicked_half_mass_radius_over_a": 1.2748943373938413,
+      "kicked_to_baseline_half_mass_radius": 0.9995053213303536,
+      "kicked_to_baseline_r10": 1.0001947346424864,
+      "kicked_to_baseline_r90": 0.9999669278075122,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.0546875,
+        "0.5": 0.201171875,
+        "1.0": 0.5078125,
+        "2.0": 0.791015625,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.0546875,
+        "0.5": 0.19921875,
+        "1.0": 0.5078125,
+        "2.0": 0.791015625,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9713787693148058,
+      "kicked_virial_ratio": 0.9905890022291717
+    },
+    {
+      "time_over_tdyn": 0.35000000000000003,
+      "baseline_half_mass_radius_over_a": 1.2728948495533696,
+      "kicked_half_mass_radius_over_a": 1.2740180562119363,
+      "kicked_to_baseline_half_mass_radius": 1.0008824033335988,
+      "kicked_to_baseline_r10": 1.0038737673756577,
+      "kicked_to_baseline_r90": 0.9999624146499335,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.052734375,
+        "0.5": 0.19921875,
+        "1.0": 0.51171875,
+        "2.0": 0.794921875,
+        "5.0": 0.939453125
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.052734375,
+        "0.5": 0.19921875,
+        "1.0": 0.51171875,
+        "2.0": 0.794921875,
+        "5.0": 0.939453125
+      },
+      "baseline_virial_ratio": 0.9727456529477112,
+      "kicked_virial_ratio": 0.9918435374709729
+    },
+    {
+      "time_over_tdyn": 0.4,
+      "baseline_half_mass_radius_over_a": 1.267833354259304,
+      "kicked_half_mass_radius_over_a": 1.2664408314147448,
+      "kicked_to_baseline_half_mass_radius": 0.9989016515144667,
+      "kicked_to_baseline_r10": 0.9993736564963609,
+      "kicked_to_baseline_r90": 0.9999581891353838,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.001953125,
+        "1.0": 0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.052734375,
+        "0.5": 0.19921875,
+        "1.0": 0.517578125,
+        "2.0": 0.79296875,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.05078125,
+        "0.5": 0.197265625,
+        "1.0": 0.51953125,
+        "2.0": 0.79296875,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.975316583904891,
+      "kicked_virial_ratio": 0.994339744919132
+    },
+    {
+      "time_over_tdyn": 0.45,
+      "baseline_half_mass_radius_over_a": 1.2612555134807275,
+      "kicked_half_mass_radius_over_a": 1.2595351895814768,
+      "kicked_to_baseline_half_mass_radius": 0.9986360226925763,
+      "kicked_to_baseline_r10": 1.0035715621144976,
+      "kicked_to_baseline_r90": 0.9999542522037919,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.05078125,
+        "0.5": 0.201171875,
+        "1.0": 0.515625,
+        "2.0": 0.794921875,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.05078125,
+        "0.5": 0.201171875,
+        "1.0": 0.513671875,
+        "2.0": 0.794921875,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9772470990961216,
+      "kicked_virial_ratio": 0.9959370017591282
+    },
+    {
+      "time_over_tdyn": 0.5,
+      "baseline_half_mass_radius_over_a": 1.2359868312006848,
+      "kicked_half_mass_radius_over_a": 1.2366984923175572,
+      "kicked_to_baseline_half_mass_radius": 1.0005757837372597,
+      "kicked_to_baseline_r10": 1.001647688986204,
+      "kicked_to_baseline_r90": 0.9999506048376228,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.044921875,
+        "0.5": 0.203125,
+        "1.0": 0.51171875,
+        "2.0": 0.794921875,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.044921875,
+        "0.5": 0.203125,
+        "1.0": 0.513671875,
+        "2.0": 0.794921875,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9763088869269391,
+      "kicked_virial_ratio": 0.9948106953910815
+    },
+    {
+      "time_over_tdyn": 0.55,
+      "baseline_half_mass_radius_over_a": 1.2281867652275713,
+      "kicked_half_mass_radius_over_a": 1.2309345378362218,
+      "kicked_to_baseline_half_mass_radius": 1.0022372595817228,
+      "kicked_to_baseline_r10": 1.000227564779386,
+      "kicked_to_baseline_r90": 1.000216468476769,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.0390625,
+        "0.5": 0.19921875,
+        "1.0": 0.513671875,
+        "2.0": 0.79296875,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.0390625,
+        "0.5": 0.19921875,
+        "1.0": 0.513671875,
+        "2.0": 0.79296875,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9763153803212803,
+      "kicked_virial_ratio": 0.9947764167642779
+    },
+    {
+      "time_over_tdyn": 0.6,
+      "baseline_half_mass_radius_over_a": 1.2229704250856919,
+      "kicked_half_mass_radius_over_a": 1.221868132332191,
+      "kicked_to_baseline_half_mass_radius": 0.9990986758707401,
+      "kicked_to_baseline_r10": 1.001896418230401,
+      "kicked_to_baseline_r90": 1.0002367627538113,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.001953125,
+        "0.5": 0.001953125,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.037109375,
+        "0.5": 0.203125,
+        "1.0": 0.509765625,
+        "2.0": 0.79296875,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0390625,
+        "0.5": 0.205078125,
+        "1.0": 0.5078125,
+        "2.0": 0.791015625,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9772242609338968,
+      "kicked_virial_ratio": 0.995540776624709
+    },
+    {
+      "time_over_tdyn": 0.65,
+      "baseline_half_mass_radius_over_a": 1.223817715984349,
+      "kicked_half_mass_radius_over_a": 1.2260776659735484,
+      "kicked_to_baseline_half_mass_radius": 1.0018466393807526,
+      "kicked_to_baseline_r10": 1.002967820941335,
+      "kicked_to_baseline_r90": 1.0002571633899482,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.005859375,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.044921875,
+        "0.5": 0.205078125,
+        "1.0": 0.5078125,
+        "2.0": 0.7890625,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.04296875,
+        "0.5": 0.19921875,
+        "1.0": 0.505859375,
+        "2.0": 0.7890625,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9780066624813066,
+      "kicked_virial_ratio": 0.9960654911215187
+    },
+    {
+      "time_over_tdyn": 0.7000000000000001,
+      "baseline_half_mass_radius_over_a": 1.2210337062747472,
+      "kicked_half_mass_radius_over_a": 1.2226850727049687,
+      "kicked_to_baseline_half_mass_radius": 1.0013524331242745,
+      "kicked_to_baseline_r10": 1.0032034479570253,
+      "kicked_to_baseline_r90": 1.0002776712320556,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.04296875,
+        "0.5": 0.20703125,
+        "1.0": 0.5078125,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.04296875,
+        "0.5": 0.205078125,
+        "1.0": 0.509765625,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.978637104839875,
+      "kicked_virial_ratio": 0.9966017204001725
+    },
+    {
+      "time_over_tdyn": 0.75,
+      "baseline_half_mass_radius_over_a": 1.2263538958230333,
+      "kicked_half_mass_radius_over_a": 1.2251374997254696,
+      "kicked_to_baseline_half_mass_radius": 0.9990081198406865,
+      "kicked_to_baseline_r10": 1.008492229176557,
+      "kicked_to_baseline_r90": 1.0002982871302337,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.00390625,
+        "1.0": 0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.044921875,
+        "0.5": 0.208984375,
+        "1.0": 0.513671875,
+        "2.0": 0.79296875,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.044921875,
+        "0.5": 0.205078125,
+        "1.0": 0.515625,
+        "2.0": 0.79296875,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9802177614088751,
+      "kicked_virial_ratio": 0.9980615058418004
+    },
+    {
+      "time_over_tdyn": 0.8,
+      "baseline_half_mass_radius_over_a": 1.2201464793353451,
+      "kicked_half_mass_radius_over_a": 1.2239635956196324,
+      "kicked_to_baseline_half_mass_radius": 1.0031284082271552,
+      "kicked_to_baseline_r10": 1.0049715428905195,
+      "kicked_to_baseline_r90": 1.000319011940046,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.048828125,
+        "0.5": 0.203125,
+        "1.0": 0.517578125,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.048828125,
+        "0.5": 0.203125,
+        "1.0": 0.515625,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9822165840148391,
+      "kicked_virial_ratio": 0.9996956256620263
+    },
+    {
+      "time_over_tdyn": 0.85,
+      "baseline_half_mass_radius_over_a": 1.2305665318256187,
+      "kicked_half_mass_radius_over_a": 1.234590317972118,
+      "kicked_to_baseline_half_mass_radius": 1.0032698647675147,
+      "kicked_to_baseline_r10": 1.0092521522257043,
+      "kicked_to_baseline_r90": 0.9993777359930581,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.052734375,
+        "0.5": 0.2109375,
+        "1.0": 0.517578125,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.052734375,
+        "0.5": 0.208984375,
+        "1.0": 0.517578125,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9834538326351541,
+      "kicked_virial_ratio": 1.0005956302502639
+    },
+    {
+      "time_over_tdyn": 0.9,
+      "baseline_half_mass_radius_over_a": 1.2342369443091197,
+      "kicked_half_mass_radius_over_a": 1.233475538518971,
+      "kicked_to_baseline_half_mass_radius": 0.9993830959333544,
+      "kicked_to_baseline_r10": 1.0014144205271451,
+      "kicked_to_baseline_r90": 0.9993388435307115,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.052734375,
+        "0.5": 0.212890625,
+        "1.0": 0.525390625,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.052734375,
+        "0.5": 0.212890625,
+        "1.0": 0.5234375,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9848563952276378,
+      "kicked_virial_ratio": 1.001795114019542
+    },
+    {
+      "time_over_tdyn": 0.9500000000000001,
+      "baseline_half_mass_radius_over_a": 1.2358284636445989,
+      "kicked_half_mass_radius_over_a": 1.242060458193693,
+      "kicked_to_baseline_half_mass_radius": 1.0050427666398905,
+      "kicked_to_baseline_r10": 0.9996249951299337,
+      "kicked_to_baseline_r90": 0.9992996534402817,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.001953125,
+        "0.5": -0.005859375,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0625,
+        "0.5": 0.2109375,
+        "1.0": 0.525390625,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.064453125,
+        "0.5": 0.205078125,
+        "1.0": 0.5234375,
+        "2.0": 0.791015625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9859075997464046,
+      "kicked_virial_ratio": 1.0027446459405183
+    },
+    {
+      "time_over_tdyn": 1.0,
+      "baseline_half_mass_radius_over_a": 1.2299264480327392,
+      "kicked_half_mass_radius_over_a": 1.2295363783034532,
+      "kicked_to_baseline_half_mass_radius": 0.9996828511738162,
+      "kicked_to_baseline_r10": 1.0166565359847393,
+      "kicked_to_baseline_r90": 0.9992601579937171,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.068359375,
+        "0.5": 0.212890625,
+        "1.0": 0.53125,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.068359375,
+        "0.5": 0.2109375,
+        "1.0": 0.53125,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9872658304623786,
+      "kicked_virial_ratio": 1.0038175198751769
+    },
+    {
+      "time_over_tdyn": 1.05,
+      "baseline_half_mass_radius_over_a": 1.2254882229900987,
+      "kicked_half_mass_radius_over_a": 1.2301474949963027,
+      "kicked_to_baseline_half_mass_radius": 1.00380197207839,
+      "kicked_to_baseline_r10": 1.0087012427274502,
+      "kicked_to_baseline_r90": 0.9999299190137305,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": -0.00390625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0703125,
+        "0.5": 0.2109375,
+        "1.0": 0.537109375,
+        "2.0": 0.7890625,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0703125,
+        "0.5": 0.208984375,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9884706275901682,
+      "kicked_virial_ratio": 1.0048039996264784
+    },
+    {
+      "time_over_tdyn": 1.1,
+      "baseline_half_mass_radius_over_a": 1.2182654941507742,
+      "kicked_half_mass_radius_over_a": 1.2228309650451485,
+      "kicked_to_baseline_half_mass_radius": 1.0037475172007204,
+      "kicked_to_baseline_r10": 1.0135827793572645,
+      "kicked_to_baseline_r90": 0.9999298386717511,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.2109375,
+        "1.0": 0.533203125,
+        "2.0": 0.7890625,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.2109375,
+        "1.0": 0.53125,
+        "2.0": 0.7890625,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9895001189809813,
+      "kicked_virial_ratio": 1.0053603787457799
+    },
+    {
+      "time_over_tdyn": 1.1500000000000001,
+      "baseline_half_mass_radius_over_a": 1.2191908277443047,
+      "kicked_half_mass_radius_over_a": 1.2214901417584425,
+      "kicked_to_baseline_half_mass_radius": 1.0018859344754028,
+      "kicked_to_baseline_r10": 1.0057735451311398,
+      "kicked_to_baseline_r90": 1.0001812762879363,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.07421875,
+        "0.5": 0.212890625,
+        "1.0": 0.53515625,
+        "2.0": 0.787109375,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0703125,
+        "0.5": 0.212890625,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.9375
+      },
+      "baseline_virial_ratio": 0.9903436770565295,
+      "kicked_virial_ratio": 1.0060401930899017
+    },
+    {
+      "time_over_tdyn": 1.2,
+      "baseline_half_mass_radius_over_a": 1.2228139799502273,
+      "kicked_half_mass_radius_over_a": 1.227302878675717,
+      "kicked_to_baseline_half_mass_radius": 1.0036709579699705,
+      "kicked_to_baseline_r10": 1.000776171182847,
+      "kicked_to_baseline_r90": 1.0005761900572288,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": -0.001953125
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.0703125,
+        "0.5": 0.216796875,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.9375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.0703125,
+        "0.5": 0.21484375,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9919430430130227,
+      "kicked_virial_ratio": 1.0073229153802945
+    },
+    {
+      "time_over_tdyn": 1.25,
+      "baseline_half_mass_radius_over_a": 1.226374758596348,
+      "kicked_half_mass_radius_over_a": 1.232186263606241,
+      "kicked_to_baseline_half_mass_radius": 1.0047387676313109,
+      "kicked_to_baseline_r10": 1.0147959197872618,
+      "kicked_to_baseline_r90": 1.0013583211075854,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.21484375,
+        "1.0": 0.5390625,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.21484375,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9936403474733766,
+      "kicked_virial_ratio": 1.0088524837307267
+    },
+    {
+      "time_over_tdyn": 1.3,
+      "baseline_half_mass_radius_over_a": 1.2269162472833777,
+      "kicked_half_mass_radius_over_a": 1.226130778259391,
+      "kicked_to_baseline_half_mass_radius": 0.9993598022475244,
+      "kicked_to_baseline_r10": 1.0088488441730898,
+      "kicked_to_baseline_r90": 1.0014080450015106,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.001953125,
+        "1.0": -0.001953125,
+        "2.0": 0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.21875,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0703125,
+        "0.5": 0.216796875,
+        "1.0": 0.53515625,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9948671377462723,
+      "kicked_virial_ratio": 1.0096791399094984
+    },
+    {
+      "time_over_tdyn": 1.35,
+      "baseline_half_mass_radius_over_a": 1.2237379832706365,
+      "kicked_half_mass_radius_over_a": 1.2254888297022422,
+      "kicked_to_baseline_half_mass_radius": 1.0014307363631274,
+      "kicked_to_baseline_r10": 1.0104808008702726,
+      "kicked_to_baseline_r90": 1.0014575066187121,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": 0.0,
+        "1.0": -0.005859375,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.076171875,
+        "0.5": 0.216796875,
+        "1.0": 0.5390625,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.07421875,
+        "0.5": 0.216796875,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9967698408048236,
+      "kicked_virial_ratio": 1.01144129290142
+    },
+    {
+      "time_over_tdyn": 1.4000000000000001,
+      "baseline_half_mass_radius_over_a": 1.218719927006634,
+      "kicked_half_mass_radius_over_a": 1.2324429507988173,
+      "kicked_to_baseline_half_mass_radius": 1.0112601948061104,
+      "kicked_to_baseline_r10": 1.013065098179928,
+      "kicked_to_baseline_r90": 1.001506713576406,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.080078125,
+        "0.5": 0.220703125,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.078125,
+        "0.5": 0.220703125,
+        "1.0": 0.537109375,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9978915061918648,
+      "kicked_virial_ratio": 1.012048816052907
+    },
+    {
+      "time_over_tdyn": 1.45,
+      "baseline_half_mass_radius_over_a": 1.2275554815726821,
+      "kicked_half_mass_radius_over_a": 1.234653962314459,
+      "kicked_to_baseline_half_mass_radius": 1.0057826150005722,
+      "kicked_to_baseline_r10": 1.01120326606174,
+      "kicked_to_baseline_r90": 1.0015556732666009,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.005859375,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.076171875,
+        "0.5": 0.224609375,
+        "1.0": 0.544921875,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.076171875,
+        "0.5": 0.21875,
+        "1.0": 0.544921875,
+        "2.0": 0.7890625,
+        "5.0": 0.935546875
+      },
+      "baseline_virial_ratio": 0.9994654750117464,
+      "kicked_virial_ratio": 1.0132113064732113
+    },
+    {
+      "time_over_tdyn": 1.5,
+      "baseline_half_mass_radius_over_a": 1.2291818335929554,
+      "kicked_half_mass_radius_over_a": 1.2343747265021388,
+      "kicked_to_baseline_half_mass_radius": 1.0042246743055128,
+      "kicked_to_baseline_r10": 1.0095572412289582,
+      "kicked_to_baseline_r90": 1.0016043928716947,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": 0.0,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.08203125,
+        "0.5": 0.224609375,
+        "1.0": 0.54296875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.078125,
+        "0.5": 0.224609375,
+        "1.0": 0.541015625,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0015497140177705,
+      "kicked_virial_ratio": 1.0148289198443703
+    },
+    {
+      "time_over_tdyn": 1.55,
+      "baseline_half_mass_radius_over_a": 1.2228500267626956,
+      "kicked_half_mass_radius_over_a": 1.2284358690033306,
+      "kicked_to_baseline_half_mass_radius": 1.0045678882269993,
+      "kicked_to_baseline_r10": 1.0071396860212498,
+      "kicked_to_baseline_r90": 0.9996064314390818,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.080078125,
+        "0.5": 0.232421875,
+        "1.0": 0.54296875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.078125,
+        "0.5": 0.232421875,
+        "1.0": 0.54296875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0030007881700829,
+      "kicked_virial_ratio": 1.01600219778468
+    },
+    {
+      "time_over_tdyn": 1.6,
+      "baseline_half_mass_radius_over_a": 1.219696232281996,
+      "kicked_half_mass_radius_over_a": 1.229151896375958,
+      "kicked_to_baseline_half_mass_radius": 1.0077524746274495,
+      "kicked_to_baseline_r10": 1.0100762737566216,
+      "kicked_to_baseline_r90": 0.9989038079023153,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.083984375,
+        "0.5": 0.236328125,
+        "1.0": 0.541015625,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.080078125,
+        "0.5": 0.236328125,
+        "1.0": 0.541015625,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0051658708037505,
+      "kicked_virial_ratio": 1.017933992140056
+    },
+    {
+      "time_over_tdyn": 1.6500000000000001,
+      "baseline_half_mass_radius_over_a": 1.229566574126519,
+      "kicked_half_mass_radius_over_a": 1.241974291076014,
+      "kicked_to_baseline_half_mass_radius": 1.0100911306557838,
+      "kicked_to_baseline_r10": 1.0115519866288758,
+      "kicked_to_baseline_r90": 0.9988647359470503,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": 0.0,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.078125,
+        "0.5": 0.234375,
+        "1.0": 0.54296875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.076171875,
+        "0.5": 0.234375,
+        "1.0": 0.537109375,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.00761788716359,
+      "kicked_virial_ratio": 1.0203045545965992
+    },
+    {
+      "time_over_tdyn": 1.7,
+      "baseline_half_mass_radius_over_a": 1.2424749372571786,
+      "kicked_half_mass_radius_over_a": 1.2507398775101999,
+      "kicked_to_baseline_half_mass_radius": 1.0066519975616302,
+      "kicked_to_baseline_r10": 1.016233004332868,
+      "kicked_to_baseline_r90": 1.0014412968759978,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.0859375,
+        "0.5": 0.240234375,
+        "1.0": 0.544921875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.08203125,
+        "0.5": 0.236328125,
+        "1.0": 0.54296875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0104355254457102,
+      "kicked_virial_ratio": 1.0225820439998057
+    },
+    {
+      "time_over_tdyn": 1.75,
+      "baseline_half_mass_radius_over_a": 1.231679180742312,
+      "kicked_half_mass_radius_over_a": 1.2340543106487039,
+      "kicked_to_baseline_half_mass_radius": 1.0019283673407229,
+      "kicked_to_baseline_r10": 1.0143821796600117,
+      "kicked_to_baseline_r90": 0.9996716789902255,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.001953125,
+        "0.5": -0.00390625,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.078125,
+        "0.5": 0.2421875,
+        "1.0": 0.546875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.080078125,
+        "0.5": 0.23828125,
+        "1.0": 0.541015625,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0123455373408323,
+      "kicked_virial_ratio": 1.0241185282914949
+    },
+    {
+      "time_over_tdyn": 1.8,
+      "baseline_half_mass_radius_over_a": 1.2213611362169021,
+      "kicked_half_mass_radius_over_a": 1.2367856141360045,
+      "kicked_to_baseline_half_mass_radius": 1.0126289247804943,
+      "kicked_to_baseline_r10": 1.0094108490721931,
+      "kicked_to_baseline_r90": 1.000086015396108,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.00390625,
+        "1.0": -0.00390625,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.072265625,
+        "0.5": 0.248046875,
+        "1.0": 0.55078125,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.072265625,
+        "0.5": 0.244140625,
+        "1.0": 0.546875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0145183645280325,
+      "kicked_virial_ratio": 1.0256262433395893
+    },
+    {
+      "time_over_tdyn": 1.85,
+      "baseline_half_mass_radius_over_a": 1.2449442201672358,
+      "kicked_half_mass_radius_over_a": 1.2552082544248633,
+      "kicked_to_baseline_half_mass_radius": 1.0082445736052725,
+      "kicked_to_baseline_r10": 1.015377196794578,
+      "kicked_to_baseline_r90": 1.0009359834245297,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.068359375,
+        "0.5": 0.251953125,
+        "1.0": 0.546875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.068359375,
+        "0.5": 0.25,
+        "1.0": 0.544921875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.015387017033108,
+      "kicked_virial_ratio": 1.0263172249731418
+    },
+    {
+      "time_over_tdyn": 1.9000000000000001,
+      "baseline_half_mass_radius_over_a": 1.2319437995104476,
+      "kicked_half_mass_radius_over_a": 1.2418245201779183,
+      "kicked_to_baseline_half_mass_radius": 1.0080204313471095,
+      "kicked_to_baseline_r10": 1.0113584581804376,
+      "kicked_to_baseline_r90": 1.0009650041537652,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.001953125,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.06640625,
+        "0.5": 0.248046875,
+        "1.0": 0.548828125,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.064453125,
+        "0.5": 0.24609375,
+        "1.0": 0.546875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0168037560396177,
+      "kicked_virial_ratio": 1.0274260282563272
+    },
+    {
+      "time_over_tdyn": 1.95,
+      "baseline_half_mass_radius_over_a": 1.232198648201863,
+      "kicked_half_mass_radius_over_a": 1.2465789857968825,
+      "kicked_to_baseline_half_mass_radius": 1.0116704701924522,
+      "kicked_to_baseline_r10": 1.0096130093209679,
+      "kicked_to_baseline_r90": 1.0009942187866414,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.005859375,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.064453125,
+        "0.5": 0.25390625,
+        "1.0": 0.546875,
+        "2.0": 0.791015625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.0625,
+        "0.5": 0.248046875,
+        "1.0": 0.544921875,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.018952624125475,
+      "kicked_virial_ratio": 1.0290581109799162
+    },
+    {
+      "time_over_tdyn": 2.0,
+      "baseline_half_mass_radius_over_a": 1.2272444633914623,
+      "kicked_half_mass_radius_over_a": 1.241022170274975,
+      "kicked_to_baseline_half_mass_radius": 1.0112265382281198,
+      "kicked_to_baseline_r10": 1.0217432260161066,
+      "kicked_to_baseline_r90": 1.0010236280432108,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": 0.0,
+        "0.5": -0.005859375,
+        "1.0": -0.005859375,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.06640625,
+        "0.5": 0.255859375,
+        "1.0": 0.548828125,
+        "2.0": 0.7890625,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.06640625,
+        "0.5": 0.25,
+        "1.0": 0.54296875,
+        "2.0": 0.787109375,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0201514382436667,
+      "kicked_virial_ratio": 1.0299752176625623
+    },
+    {
+      "time_over_tdyn": 2.05,
+      "baseline_half_mass_radius_over_a": 1.2207655008355724,
+      "kicked_half_mass_radius_over_a": 1.235387415706132,
+      "kicked_to_baseline_half_mass_radius": 1.011977660624052,
+      "kicked_to_baseline_r10": 1.0158273373571673,
+      "kicked_to_baseline_r90": 1.0010532327055575,
+      "kicked_minus_baseline_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0,
+        "0.5": -0.005859375,
+        "1.0": -0.005859375,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.251953125,
+        "1.0": 0.544921875,
+        "2.0": 0.787109375,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.06640625,
+        "0.5": 0.24609375,
+        "1.0": 0.5390625,
+        "2.0": 0.78515625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.0213718594855385,
+      "kicked_virial_ratio": 1.0304789342935359
+    },
+    {
+      "time_over_tdyn": 2.1,
+      "baseline_half_mass_radius_over_a": 1.2137310208226662,
+      "kicked_half_mass_radius_over_a": 1.2289054673913142,
+      "kicked_to_baseline_half_mass_radius": 1.0125023141934386,
+      "kicked_to_baseline_r10": 1.0196196621656177,
+      "kicked_to_baseline_r90": 1.0010830336113703,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.0078125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.068359375,
+        "0.5": 0.248046875,
+        "1.0": 0.546875,
+        "2.0": 0.787109375,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.064453125,
+        "0.5": 0.244140625,
+        "1.0": 0.5390625,
+        "2.0": 0.78515625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.021462325608601,
+      "kicked_virial_ratio": 1.030316253256738
+    },
+    {
+      "time_over_tdyn": 2.15,
+      "baseline_half_mass_radius_over_a": 1.2200173970775434,
+      "kicked_half_mass_radius_over_a": 1.232917932184129,
+      "kicked_to_baseline_half_mass_radius": 1.0105740583187484,
+      "kicked_to_baseline_r10": 1.028382633346975,
+      "kicked_to_baseline_r90": 1.0011130316490304,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.0078125,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.072265625,
+        "0.5": 0.2578125,
+        "1.0": 0.54296875,
+        "2.0": 0.787109375,
+        "5.0": 0.93359375
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.068359375,
+        "0.5": 0.25,
+        "1.0": 0.541015625,
+        "2.0": 0.78515625,
+        "5.0": 0.93359375
+      },
+      "baseline_virial_ratio": 1.022260337926996,
+      "kicked_virial_ratio": 1.0304035181502467
+    },
+    {
+      "time_over_tdyn": 2.2,
+      "baseline_half_mass_radius_over_a": 1.2294545179272314,
+      "kicked_half_mass_radius_over_a": 1.2387089181178266,
+      "kicked_to_baseline_half_mass_radius": 1.00752724078496,
+      "kicked_to_baseline_r10": 1.020700760125382,
+      "kicked_to_baseline_r90": 1.0011432277484258,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.001953125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.078125,
+        "0.5": 0.255859375,
+        "1.0": 0.544921875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.07421875,
+        "0.5": 0.251953125,
+        "1.0": 0.54296875,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0225097976943585,
+      "kicked_virial_ratio": 1.030415209817648
+    },
+    {
+      "time_over_tdyn": 2.25,
+      "baseline_half_mass_radius_over_a": 1.22652085763568,
+      "kicked_half_mass_radius_over_a": 1.24285239088651,
+      "kicked_to_baseline_half_mass_radius": 1.0133153326738458,
+      "kicked_to_baseline_r10": 1.020166010031263,
+      "kicked_to_baseline_r90": 1.0006582666768322,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.001953125,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.080078125,
+        "0.5": 0.25,
+        "1.0": 0.54296875,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.076171875,
+        "0.5": 0.248046875,
+        "1.0": 0.541015625,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0239270569177645,
+      "kicked_virial_ratio": 1.0311584268405294
+    },
+    {
+      "time_over_tdyn": 2.3000000000000003,
+      "baseline_half_mass_radius_over_a": 1.2186114329763416,
+      "kicked_half_mass_radius_over_a": 1.2329515912771283,
+      "kicked_to_baseline_half_mass_radius": 1.01176762166572,
+      "kicked_to_baseline_r10": 1.01198434300457,
+      "kicked_to_baseline_r90": 1.0012042180117806,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.005859375,
+        "0.5": -0.005859375,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.083984375,
+        "0.5": 0.251953125,
+        "1.0": 0.5390625,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.078125,
+        "0.5": 0.24609375,
+        "1.0": 0.533203125,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.025290556761067,
+      "kicked_virial_ratio": 1.0323694507845287
+    },
+    {
+      "time_over_tdyn": 2.35,
+      "baseline_half_mass_radius_over_a": 1.2200741127970518,
+      "kicked_half_mass_radius_over_a": 1.235115106538861,
+      "kicked_to_baseline_half_mass_radius": 1.0123279344951654,
+      "kicked_to_baseline_r10": 1.0379177301488565,
+      "kicked_to_baseline_r90": 1.0009551510661563,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.01171875,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.08203125,
+        "0.5": 0.259765625,
+        "1.0": 0.53515625,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.078125,
+        "0.5": 0.248046875,
+        "1.0": 0.53515625,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0264347526805593,
+      "kicked_virial_ratio": 1.0331883903396961
+    },
+    {
+      "time_over_tdyn": 2.4,
+      "baseline_half_mass_radius_over_a": 1.2250834808996316,
+      "kicked_half_mass_radius_over_a": 1.2494409581805326,
+      "kicked_to_baseline_half_mass_radius": 1.019882299990703,
+      "kicked_to_baseline_r10": 1.0149084248950442,
+      "kicked_to_baseline_r90": 1.000076159990112,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.0,
+        "0.5": -0.013671875,
+        "1.0": -0.001953125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.07421875,
+        "0.5": 0.267578125,
+        "1.0": 0.53515625,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.07421875,
+        "0.5": 0.25390625,
+        "1.0": 0.533203125,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.027780468443635,
+      "kicked_virial_ratio": 1.034040590412822
+    },
+    {
+      "time_over_tdyn": 2.45,
+      "baseline_half_mass_radius_over_a": 1.2325880129970699,
+      "kicked_half_mass_radius_over_a": 1.2451098965383376,
+      "kicked_to_baseline_half_mass_radius": 1.010159017781473,
+      "kicked_to_baseline_r10": 1.0167113876372862,
+      "kicked_to_baseline_r90": 1.0000836324830005,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.005859375,
+        "0.25": -0.001953125,
+        "0.5": -0.0078125,
+        "1.0": -0.00390625,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.072265625,
+        "0.5": 0.263671875,
+        "1.0": 0.533203125,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.0703125,
+        "0.5": 0.255859375,
+        "1.0": 0.529296875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0296220131660538,
+      "kicked_virial_ratio": 1.0354493931771134
+    },
+    {
+      "time_over_tdyn": 2.5,
+      "baseline_half_mass_radius_over_a": 1.2331916590283367,
+      "kicked_half_mass_radius_over_a": 1.250250919525997,
+      "kicked_to_baseline_half_mass_radius": 1.0138334218957512,
+      "kicked_to_baseline_r10": 1.047272163696019,
+      "kicked_to_baseline_r90": 1.0000913763693249,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": 0.001953125,
+        "0.5": -0.0078125,
+        "1.0": -0.00390625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.07421875,
+        "0.5": 0.259765625,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.015625,
+        "0.25": 0.076171875,
+        "0.5": 0.251953125,
+        "1.0": 0.529296875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0314696742810296,
+      "kicked_virial_ratio": 1.0366145387751795
+    },
+    {
+      "time_over_tdyn": 2.5500000000000003,
+      "baseline_half_mass_radius_over_a": 1.2401539668855666,
+      "kicked_half_mass_radius_over_a": 1.2561783725764113,
+      "kicked_to_baseline_half_mass_radius": 1.012921303417742,
+      "kicked_to_baseline_r10": 1.0197892789519793,
+      "kicked_to_baseline_r90": 1.0000993942229486,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.009765625,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.078125,
+        "0.5": 0.26171875,
+        "1.0": 0.537109375,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.07421875,
+        "0.5": 0.251953125,
+        "1.0": 0.53125,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0337879854689256,
+      "kicked_virial_ratio": 1.038301372904832
+    },
+    {
+      "time_over_tdyn": 2.6,
+      "baseline_half_mass_radius_over_a": 1.2432746785300688,
+      "kicked_half_mass_radius_over_a": 1.2606877242209955,
+      "kicked_to_baseline_half_mass_radius": 1.0140057913119522,
+      "kicked_to_baseline_r10": 1.0322437534585855,
+      "kicked_to_baseline_r90": 1.0001076886792164,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.017578125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.013671875,
+        "1.0": -0.005859375,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.025390625,
+        "0.25": 0.080078125,
+        "0.5": 0.2734375,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.076171875,
+        "0.5": 0.259765625,
+        "1.0": 0.52734375,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0353374067308578,
+      "kicked_virial_ratio": 1.040194425281099
+    },
+    {
+      "time_over_tdyn": 2.65,
+      "baseline_half_mass_radius_over_a": 1.2426859598020628,
+      "kicked_half_mass_radius_over_a": 1.2603889765173826,
+      "kicked_to_baseline_half_mass_radius": 1.01424576867203,
+      "kicked_to_baseline_r10": 1.0247968802130747,
+      "kicked_to_baseline_r90": 1.0001162624349054,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.0078125,
+        "0.5": -0.0078125,
+        "1.0": -0.0078125,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.025390625,
+        "0.25": 0.0859375,
+        "0.5": 0.271484375,
+        "1.0": 0.533203125,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.078125,
+        "0.5": 0.263671875,
+        "1.0": 0.525390625,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0354675694821154,
+      "kicked_virial_ratio": 1.0404771438477372
+    },
+    {
+      "time_over_tdyn": 2.7,
+      "baseline_half_mass_radius_over_a": 1.2470096468808864,
+      "kicked_half_mass_radius_over_a": 1.27172128861434,
+      "kicked_to_baseline_half_mass_radius": 1.0198167205805218,
+      "kicked_to_baseline_r10": 1.015067660782877,
+      "kicked_to_baseline_r90": 1.0001251182485937,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": 0.0,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.009765625,
+        "1.0": -0.009765625,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.02734375,
+        "0.25": 0.0859375,
+        "0.5": 0.26953125,
+        "1.0": 0.525390625,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.02734375,
+        "0.25": 0.08203125,
+        "0.5": 0.259765625,
+        "1.0": 0.515625,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0358149175593006,
+      "kicked_virial_ratio": 1.0403902167155001
+    },
+    {
+      "time_over_tdyn": 2.75,
+      "baseline_half_mass_radius_over_a": 1.2496899119554792,
+      "kicked_half_mass_radius_over_a": 1.2711013364314219,
+      "kicked_to_baseline_half_mass_radius": 1.0171333898682424,
+      "kicked_to_baseline_r10": 1.030477971327291,
+      "kicked_to_baseline_r90": 1.0001342589393363,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.01171875,
+        "0.5": -0.005859375,
+        "1.0": -0.00390625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.025390625,
+        "0.25": 0.08984375,
+        "0.5": 0.271484375,
+        "1.0": 0.5234375,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.078125,
+        "0.5": 0.265625,
+        "1.0": 0.51953125,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0364908337788354,
+      "kicked_virial_ratio": 1.040726493038406
+    },
+    {
+      "time_over_tdyn": 2.8000000000000003,
+      "baseline_half_mass_radius_over_a": 1.2516307703280316,
+      "kicked_half_mass_radius_over_a": 1.2823326060537892,
+      "kicked_to_baseline_half_mass_radius": 1.0245294670389984,
+      "kicked_to_baseline_r10": 1.0426304358230334,
+      "kicked_to_baseline_r90": 1.00014368738908,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.0078125,
+        "0.5": -0.00390625,
+        "1.0": -0.0078125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.025390625,
+        "0.25": 0.087890625,
+        "0.5": 0.263671875,
+        "1.0": 0.52734375,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.080078125,
+        "0.5": 0.259765625,
+        "1.0": 0.51953125,
+        "2.0": 0.78125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0367295969389,
+      "kicked_virial_ratio": 1.041133375225378
+    },
+    {
+      "time_over_tdyn": 2.85,
+      "baseline_half_mass_radius_over_a": 1.2527735092247216,
+      "kicked_half_mass_radius_over_a": 1.2811772857413029,
+      "kicked_to_baseline_half_mass_radius": 1.0226727148262889,
+      "kicked_to_baseline_r10": 1.036723215557789,
+      "kicked_to_baseline_r90": 1.000153406541265,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.001953125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.00390625,
+        "0.25": -0.0078125,
+        "0.5": -0.005859375,
+        "1.0": -0.015625,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.095703125,
+        "0.5": 0.263671875,
+        "1.0": 0.53125,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.087890625,
+        "0.5": 0.2578125,
+        "1.0": 0.515625,
+        "2.0": 0.78125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0371354792536278,
+      "kicked_virial_ratio": 1.0409302838211165
+    },
+    {
+      "time_over_tdyn": 2.9,
+      "baseline_half_mass_radius_over_a": 1.2514566708578647,
+      "kicked_half_mass_radius_over_a": 1.2632556860590163,
+      "kicked_to_baseline_half_mass_radius": 1.0094282251043205,
+      "kicked_to_baseline_r10": 0.9939606309724703,
+      "kicked_to_baseline_r90": 1.0001634193926054,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.005859375,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.0078125,
+        "0.5": -0.0078125,
+        "1.0": -0.01171875,
+        "2.0": -0.005859375,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.1015625,
+        "0.5": 0.263671875,
+        "1.0": 0.529296875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.09375,
+        "0.5": 0.255859375,
+        "1.0": 0.517578125,
+        "2.0": 0.779296875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0367782907317344,
+      "kicked_virial_ratio": 1.0406431436135632
+    },
+    {
+      "time_over_tdyn": 2.95,
+      "baseline_half_mass_radius_over_a": 1.2418988585552022,
+      "kicked_half_mass_radius_over_a": 1.2610148380030577,
+      "kicked_to_baseline_half_mass_radius": 1.0153925412815779,
+      "kicked_to_baseline_r10": 1.0215606069035064,
+      "kicked_to_baseline_r90": 1.000173728989592,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.009765625,
+        "0.5": -0.0078125,
+        "1.0": -0.009765625,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.109375,
+        "0.5": 0.26171875,
+        "1.0": 0.53125,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.099609375,
+        "0.5": 0.25390625,
+        "1.0": 0.521484375,
+        "2.0": 0.78125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.035427482287509,
+      "kicked_virial_ratio": 1.0395919705866972
+    },
+    {
+      "time_over_tdyn": 3.0,
+      "baseline_half_mass_radius_over_a": 1.2394673000057852,
+      "kicked_half_mass_radius_over_a": 1.2673442466124691,
+      "kicked_to_baseline_half_mass_radius": 1.0224910706450696,
+      "kicked_to_baseline_r10": 1.0456835074438977,
+      "kicked_to_baseline_r90": 1.0019424535372656,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": -0.00390625,
+        "0.5": 0.0,
+        "1.0": -0.0078125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.115234375,
+        "0.5": 0.26171875,
+        "1.0": 0.52734375,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.111328125,
+        "0.5": 0.26171875,
+        "1.0": 0.51953125,
+        "2.0": 0.78125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0341271275888935,
+      "kicked_virial_ratio": 1.0377168358014774
+    },
+    {
+      "time_over_tdyn": 3.0500000000000003,
+      "baseline_half_mass_radius_over_a": 1.2366026161965118,
+      "kicked_half_mass_radius_over_a": 1.2691724983476775,
+      "kicked_to_baseline_half_mass_radius": 1.0263381960579565,
+      "kicked_to_baseline_r10": 1.0346242032696278,
+      "kicked_to_baseline_r90": 1.0044935313033347,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.01171875,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.11328125,
+        "0.5": 0.2578125,
+        "1.0": 0.529296875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.109375,
+        "0.5": 0.25390625,
+        "1.0": 0.517578125,
+        "2.0": 0.78125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0335930012933132,
+      "kicked_virial_ratio": 1.036568248483593
+    },
+    {
+      "time_over_tdyn": 3.1,
+      "baseline_half_mass_radius_over_a": 1.2387370401189066,
+      "kicked_half_mass_radius_over_a": 1.2566293275300797,
+      "kicked_to_baseline_half_mass_radius": 1.0144439754618588,
+      "kicked_to_baseline_r10": 1.0532872068653516,
+      "kicked_to_baseline_r90": 1.0045536013377463,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.001953125,
+        "0.5": -0.001953125,
+        "1.0": -0.0078125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.11328125,
+        "0.5": 0.255859375,
+        "1.0": 0.525390625,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.111328125,
+        "0.5": 0.25390625,
+        "1.0": 0.517578125,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0329281443668525,
+      "kicked_virial_ratio": 1.0352083208900213
+    },
+    {
+      "time_over_tdyn": 3.15,
+      "baseline_half_mass_radius_over_a": 1.2333409116113143,
+      "kicked_half_mass_radius_over_a": 1.25212360900425,
+      "kicked_to_baseline_half_mass_radius": 1.0152291205262922,
+      "kicked_to_baseline_r10": 1.0251015621993418,
+      "kicked_to_baseline_r90": 1.0046134928451953,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.001953125,
+        "0.5": -0.0078125,
+        "1.0": -0.01171875,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.111328125,
+        "0.5": 0.26171875,
+        "1.0": 0.52734375,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.109375,
+        "0.5": 0.25390625,
+        "1.0": 0.515625,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.031411318034326,
+      "kicked_virial_ratio": 1.0338689305399893
+    },
+    {
+      "time_over_tdyn": 3.2,
+      "baseline_half_mass_radius_over_a": 1.230820581285745,
+      "kicked_half_mass_radius_over_a": 1.2688509924650933,
+      "kicked_to_baseline_half_mass_radius": 1.0308984199302393,
+      "kicked_to_baseline_r10": 0.9980358070089477,
+      "kicked_to_baseline_r90": 1.004673213032817,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": -0.00390625,
+        "0.5": -0.001953125,
+        "1.0": -0.0078125,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.11328125,
+        "0.5": 0.251953125,
+        "1.0": 0.521484375,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.109375,
+        "0.5": 0.25,
+        "1.0": 0.513671875,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0304076322094187,
+      "kicked_virial_ratio": 1.03242371788926
+    },
+    {
+      "time_over_tdyn": 3.25,
+      "baseline_half_mass_radius_over_a": 1.2324158809673529,
+      "kicked_half_mass_radius_over_a": 1.2630851591054144,
+      "kicked_to_baseline_half_mass_radius": 1.0248854941028418,
+      "kicked_to_baseline_r10": 1.016800333761529,
+      "kicked_to_baseline_r90": 1.004732768920103,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.009765625,
+        "0.5": -0.001953125,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.11328125,
+        "0.5": 0.25390625,
+        "1.0": 0.5234375,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.103515625,
+        "0.5": 0.251953125,
+        "1.0": 0.517578125,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0301668476277153,
+      "kicked_virial_ratio": 1.0311250099591154
+    },
+    {
+      "time_over_tdyn": 3.3000000000000003,
+      "baseline_half_mass_radius_over_a": 1.2365157456970914,
+      "kicked_half_mass_radius_over_a": 1.2721899663745213,
+      "kicked_to_baseline_half_mass_radius": 1.0288505995993753,
+      "kicked_to_baseline_r10": 1.0331483148400362,
+      "kicked_to_baseline_r90": 1.0047921673467644,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.025390625,
+        "0.25": 0.10546875,
+        "0.5": 0.255859375,
+        "1.0": 0.5234375,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.1015625,
+        "0.5": 0.251953125,
+        "1.0": 0.517578125,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0292017491887668,
+      "kicked_virial_ratio": 1.030218072075448
+    },
+    {
+      "time_over_tdyn": 3.35,
+      "baseline_half_mass_radius_over_a": 1.2518861788329838,
+      "kicked_half_mass_radius_over_a": 1.2699269107748952,
+      "kicked_to_baseline_half_mass_radius": 1.0144108404158028,
+      "kicked_to_baseline_r10": 1.0567993392616266,
+      "kicked_to_baseline_r90": 0.9999711177373433,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.1015625,
+        "0.5": 0.255859375,
+        "1.0": 0.5234375,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.10546875,
+        "0.5": 0.251953125,
+        "1.0": 0.517578125,
+        "2.0": 0.7890625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.027278972360754,
+      "kicked_virial_ratio": 1.029189105714395
+    },
+    {
+      "time_over_tdyn": 3.4,
+      "baseline_half_mass_radius_over_a": 1.2494867273096382,
+      "kicked_half_mass_radius_over_a": 1.2705257753792243,
+      "kicked_to_baseline_half_mass_radius": 1.0168381525067391,
+      "kicked_to_baseline_r10": 1.0406689341221562,
+      "kicked_to_baseline_r90": 0.998315117483305,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0,
+        "0.5": -0.0078125,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.095703125,
+        "0.5": 0.255859375,
+        "1.0": 0.525390625,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.095703125,
+        "0.5": 0.248046875,
+        "1.0": 0.51953125,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.025727807942015,
+      "kicked_virial_ratio": 1.0275477092199892
+    },
+    {
+      "time_over_tdyn": 3.45,
+      "baseline_half_mass_radius_over_a": 1.2423104431517857,
+      "kicked_half_mass_radius_over_a": 1.2642282987705493,
+      "kicked_to_baseline_half_mass_radius": 1.0176428168495124,
+      "kicked_to_baseline_r10": 1.0075522230028997,
+      "kicked_to_baseline_r90": 0.9982823130991529,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.005859375,
+        "0.25": 0.001953125,
+        "0.5": -0.009765625,
+        "1.0": -0.0078125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.087890625,
+        "0.5": 0.25390625,
+        "1.0": 0.5234375,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.017578125,
+        "0.25": 0.08984375,
+        "0.5": 0.244140625,
+        "1.0": 0.515625,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0245226430401984,
+      "kicked_virial_ratio": 1.0258575460250339
+    },
+    {
+      "time_over_tdyn": 3.5,
+      "baseline_half_mass_radius_over_a": 1.2423486586211223,
+      "kicked_half_mass_radius_over_a": 1.2670476784735163,
+      "kicked_to_baseline_half_mass_radius": 1.0198809083754372,
+      "kicked_to_baseline_r10": 1.0012055264778172,
+      "kicked_to_baseline_r90": 0.9982491316987087,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": -0.001953125,
+        "0.5": -0.0078125,
+        "1.0": -0.0078125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0234375,
+        "0.25": 0.0859375,
+        "0.5": 0.248046875,
+        "1.0": 0.51953125,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.083984375,
+        "0.5": 0.240234375,
+        "1.0": 0.51171875,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.023966162331142,
+      "kicked_virial_ratio": 1.0245013679893376
+    },
+    {
+      "time_over_tdyn": 3.5500000000000003,
+      "baseline_half_mass_radius_over_a": 1.253898784895363,
+      "kicked_half_mass_radius_over_a": 1.2647644632589081,
+      "kicked_to_baseline_half_mass_radius": 1.008665514708551,
+      "kicked_to_baseline_r10": 1.003171580499734,
+      "kicked_to_baseline_r90": 1.0031521621637378,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.005859375,
+        "0.5": -0.01171875,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01953125,
+        "0.25": 0.076171875,
+        "0.5": 0.244140625,
+        "1.0": 0.515625,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.08203125,
+        "0.5": 0.232421875,
+        "1.0": 0.509765625,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0235934911258873,
+      "kicked_virial_ratio": 1.0237977566559473
+    },
+    {
+      "time_over_tdyn": 3.6,
+      "baseline_half_mass_radius_over_a": 1.2531167023910565,
+      "kicked_half_mass_radius_over_a": 1.2716369941865382,
+      "kicked_to_baseline_half_mass_radius": 1.0147793830855045,
+      "kicked_to_baseline_r10": 1.0436553463708769,
+      "kicked_to_baseline_r90": 1.003195905827072,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.00390625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.009765625,
+        "0.25": -0.00390625,
+        "0.5": -0.01171875,
+        "1.0": -0.0078125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.07421875,
+        "0.5": 0.244140625,
+        "1.0": 0.515625,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.021484375,
+        "0.25": 0.0703125,
+        "0.5": 0.232421875,
+        "1.0": 0.5078125,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.023061422314324,
+      "kicked_virial_ratio": 1.0235850293542168
+    },
+    {
+      "time_over_tdyn": 3.65,
+      "baseline_half_mass_radius_over_a": 1.2577472264485323,
+      "kicked_half_mass_radius_over_a": 1.2778198499581404,
+      "kicked_to_baseline_half_mass_radius": 1.015959187257591,
+      "kicked_to_baseline_r10": 1.0435190890555344,
+      "kicked_to_baseline_r90": 1.0032397756828084,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.005859375,
+        "0.5": -0.013671875,
+        "1.0": -0.005859375,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.24609375,
+        "1.0": 0.513671875,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.013671875,
+        "0.25": 0.072265625,
+        "0.5": 0.232421875,
+        "1.0": 0.5078125,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0231943709857116,
+      "kicked_virial_ratio": 1.023291455194287
+    },
+    {
+      "time_over_tdyn": 3.7,
+      "baseline_half_mass_radius_over_a": 1.2573997964010448,
+      "kicked_half_mass_radius_over_a": 1.2851845271184341,
+      "kicked_to_baseline_half_mass_radius": 1.0220969740864563,
+      "kicked_to_baseline_r10": 1.0371310681117087,
+      "kicked_to_baseline_r90": 1.0032837773114822,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.013671875,
+        "1.0": -0.0078125,
+        "2.0": 0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.0703125,
+        "0.5": 0.240234375,
+        "1.0": 0.51171875,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.2265625,
+        "1.0": 0.50390625,
+        "2.0": 0.794921875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.024076960532806,
+      "kicked_virial_ratio": 1.02348274841804
+    },
+    {
+      "time_over_tdyn": 3.75,
+      "baseline_half_mass_radius_over_a": 1.2632040036528203,
+      "kicked_half_mass_radius_over_a": 1.2881357002334426,
+      "kicked_to_baseline_half_mass_radius": 1.019736872673398,
+      "kicked_to_baseline_r10": 1.043241454049701,
+      "kicked_to_baseline_r90": 1.003327916280803,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.013671875,
+        "1.0": -0.0078125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0703125,
+        "0.5": 0.240234375,
+        "1.0": 0.513671875,
+        "2.0": 0.794921875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.2265625,
+        "1.0": 0.505859375,
+        "2.0": 0.794921875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0240327389288912,
+      "kicked_virial_ratio": 1.023921359369233
+    },
+    {
+      "time_over_tdyn": 3.8000000000000003,
+      "baseline_half_mass_radius_over_a": 1.2636842196131084,
+      "kicked_half_mass_radius_over_a": 1.292275143307593,
+      "kicked_to_baseline_half_mass_radius": 1.0226250539895465,
+      "kicked_to_baseline_r10": 1.0344004729597738,
+      "kicked_to_baseline_r90": 1.0033721981440844,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": -0.00390625,
+        "0.5": -0.015625,
+        "1.0": -0.01171875,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0703125,
+        "0.5": 0.244140625,
+        "1.0": 0.513671875,
+        "2.0": 0.794921875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.228515625,
+        "1.0": 0.501953125,
+        "2.0": 0.794921875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0236394393280823,
+      "kicked_virial_ratio": 1.0248800487636651
+    },
+    {
+      "time_over_tdyn": 3.85,
+      "baseline_half_mass_radius_over_a": 1.261061727123986,
+      "kicked_half_mass_radius_over_a": 1.2982599565904311,
+      "kicked_to_baseline_half_mass_radius": 1.0294975485072255,
+      "kicked_to_baseline_r10": 1.0338085395681513,
+      "kicked_to_baseline_r90": 1.0034166284369141,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.017578125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.017578125,
+        "1.0": -0.0078125,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.251953125,
+        "1.0": 0.509765625,
+        "2.0": 0.796875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.068359375,
+        "0.5": 0.234375,
+        "1.0": 0.501953125,
+        "2.0": 0.796875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.023644158568301,
+      "kicked_virial_ratio": 1.0240461383078774
+    },
+    {
+      "time_over_tdyn": 3.9,
+      "baseline_half_mass_radius_over_a": 1.2760801576254925,
+      "kicked_half_mass_radius_over_a": 1.3015888905540456,
+      "kicked_to_baseline_half_mass_radius": 1.01998991425117,
+      "kicked_to_baseline_r10": 1.0324426669514015,
+      "kicked_to_baseline_r90": 1.0034612126685325,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.00390625,
+        "0.5": -0.0078125,
+        "1.0": -0.0078125,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.06640625,
+        "0.5": 0.25,
+        "1.0": 0.505859375,
+        "2.0": 0.796875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0703125,
+        "0.5": 0.2421875,
+        "1.0": 0.498046875,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0231467550540523,
+      "kicked_virial_ratio": 1.0234429042287247
+    },
+    {
+      "time_over_tdyn": 3.95,
+      "baseline_half_mass_radius_over_a": 1.279965951023977,
+      "kicked_half_mass_radius_over_a": 1.303426927406694,
+      "kicked_to_baseline_half_mass_radius": 1.0183293753743592,
+      "kicked_to_baseline_r10": 0.9816975151210142,
+      "kicked_to_baseline_r90": 1.0035059563166235,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.009765625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.005859375,
+        "0.5": -0.001953125,
+        "1.0": -0.01171875,
+        "2.0": -0.009765625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0625,
+        "0.5": 0.244140625,
+        "1.0": 0.50390625,
+        "2.0": 0.796875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.068359375,
+        "0.5": 0.2421875,
+        "1.0": 0.4921875,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0224562514364999,
+      "kicked_virial_ratio": 1.0228598036229493
+    },
+    {
+      "time_over_tdyn": 4.0,
+      "baseline_half_mass_radius_over_a": 1.2880505530566324,
+      "kicked_half_mass_radius_over_a": 1.3124852177875022,
+      "kicked_to_baseline_half_mass_radius": 1.0189702684206645,
+      "kicked_to_baseline_r10": 0.9913538422557665,
+      "kicked_to_baseline_r90": 1.0035508648277964,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.0078125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.00390625,
+        "0.5": -0.005859375,
+        "1.0": -0.009765625,
+        "2.0": -0.0078125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0625,
+        "0.5": 0.24609375,
+        "1.0": 0.501953125,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.240234375,
+        "1.0": 0.4921875,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0225060524454033,
+      "kicked_virial_ratio": 1.02265780703846
+    },
+    {
+      "time_over_tdyn": 4.05,
+      "baseline_half_mass_radius_over_a": 1.2945244691272868,
+      "kicked_half_mass_radius_over_a": 1.322608979933408,
+      "kicked_to_baseline_half_mass_radius": 1.021694847394468,
+      "kicked_to_baseline_r10": 0.9843595444604969,
+      "kicked_to_baseline_r90": 1.0035959436137913,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.0078125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": 0.001953125,
+        "1.0": -0.01171875,
+        "2.0": -0.0078125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.06640625,
+        "0.5": 0.240234375,
+        "1.0": 0.501953125,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0625,
+        "0.5": 0.2421875,
+        "1.0": 0.490234375,
+        "2.0": 0.783203125,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0216227138254779,
+      "kicked_virial_ratio": 1.021939431660423
+    },
+    {
+      "time_over_tdyn": 4.1,
+      "baseline_half_mass_radius_over_a": 1.2911299622989694,
+      "kicked_half_mass_radius_over_a": 1.3223268594255269,
+      "kicked_to_baseline_half_mass_radius": 1.0241624763095178,
+      "kicked_to_baseline_r10": 1.0143421598913613,
+      "kicked_to_baseline_r90": 1.003641198051735,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.0078125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": -0.001953125,
+        "0.5": 0.0,
+        "1.0": -0.0078125,
+        "2.0": -0.0078125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.064453125,
+        "0.5": 0.23046875,
+        "1.0": 0.498046875,
+        "2.0": 0.79296875,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.0625,
+        "0.5": 0.23046875,
+        "1.0": 0.490234375,
+        "2.0": 0.78515625,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0205916251895348,
+      "kicked_virial_ratio": 1.0221641935358108
+    },
+    {
+      "time_over_tdyn": 4.15,
+      "baseline_half_mass_radius_over_a": 1.2960447016667478,
+      "kicked_half_mass_radius_over_a": 1.3206865910694208,
+      "kicked_to_baseline_half_mass_radius": 1.0190131477494433,
+      "kicked_to_baseline_r10": 1.0074506620648647,
+      "kicked_to_baseline_r90": 1.0036866334947152,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.0078125,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.068359375,
+        "0.5": 0.228515625,
+        "1.0": 0.49609375,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.064453125,
+        "0.5": 0.224609375,
+        "1.0": 0.48828125,
+        "2.0": 0.787109375,
+        "5.0": 0.931640625
+      },
+      "baseline_virial_ratio": 1.0206299694853789,
+      "kicked_virial_ratio": 1.0217921153893965
+    },
+    {
+      "time_over_tdyn": 4.2,
+      "baseline_half_mass_radius_over_a": 1.2875722480553455,
+      "kicked_half_mass_radius_over_a": 1.322002603801466,
+      "kicked_to_baseline_half_mass_radius": 1.0267405233361635,
+      "kicked_to_baseline_r10": 1.0380647159455363,
+      "kicked_to_baseline_r90": 1.0037322552879748,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.005859375,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.00390625,
+        "0.25": -0.013671875,
+        "0.5": -0.001953125,
+        "1.0": -0.013671875,
+        "2.0": -0.005859375,
+        "5.0": -0.001953125
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0703125,
+        "0.5": 0.224609375,
+        "1.0": 0.49609375,
+        "2.0": 0.791015625,
+        "5.0": 0.931640625
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.056640625,
+        "0.5": 0.22265625,
+        "1.0": 0.482421875,
+        "2.0": 0.78515625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0204303665125831,
+      "kicked_virial_ratio": 1.0210537599584826
+    },
+    {
+      "time_over_tdyn": 4.25,
+      "baseline_half_mass_radius_over_a": 1.3044073322091343,
+      "kicked_half_mass_radius_over_a": 1.3206870437951435,
+      "kicked_to_baseline_half_mass_radius": 1.0124805428365984,
+      "kicked_to_baseline_r10": 1.033153908852914,
+      "kicked_to_baseline_r90": 1.002390886870316,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.005859375,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.00390625,
+        "0.25": -0.0078125,
+        "0.5": -0.005859375,
+        "1.0": -0.009765625,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.06640625,
+        "0.5": 0.2265625,
+        "1.0": 0.498046875,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.05859375,
+        "0.5": 0.220703125,
+        "1.0": 0.48828125,
+        "2.0": 0.787109375,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.020308804777534,
+      "kicked_virial_ratio": 1.0202773418647504
+    },
+    {
+      "time_over_tdyn": 4.3,
+      "baseline_half_mass_radius_over_a": 1.3192987347851983,
+      "kicked_half_mass_radius_over_a": 1.3220640147570828,
+      "kicked_to_baseline_half_mass_radius": 1.0020960226057782,
+      "kicked_to_baseline_r10": 1.038538503528394,
+      "kicked_to_baseline_r90": 0.9999465059509203,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.00390625,
+        "0.25": -0.0078125,
+        "0.5": -0.00390625,
+        "1.0": -0.0078125,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.068359375,
+        "0.5": 0.2265625,
+        "1.0": 0.49609375,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.060546875,
+        "0.5": 0.22265625,
+        "1.0": 0.48828125,
+        "2.0": 0.7890625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0190555028660766,
+      "kicked_virial_ratio": 1.0191091075631393
+    },
+    {
+      "time_over_tdyn": 4.3500000000000005,
+      "baseline_half_mass_radius_over_a": 1.3124325460180972,
+      "kicked_half_mass_radius_over_a": 1.323591685570554,
+      "kicked_to_baseline_half_mass_radius": 1.008502638544216,
+      "kicked_to_baseline_r10": 1.031077642589156,
+      "kicked_to_baseline_r90": 0.9999493860372919,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.005859375,
+        "0.25": -0.001953125,
+        "0.5": 0.001953125,
+        "1.0": -0.01171875,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0703125,
+        "0.5": 0.220703125,
+        "1.0": 0.498046875,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.068359375,
+        "0.5": 0.22265625,
+        "1.0": 0.486328125,
+        "2.0": 0.7890625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0171239743351588,
+      "kicked_virial_ratio": 1.0178276647857165
+    },
+    {
+      "time_over_tdyn": 4.4,
+      "baseline_half_mass_radius_over_a": 1.3035922220885945,
+      "kicked_half_mass_radius_over_a": 1.3403009528772685,
+      "kicked_to_baseline_half_mass_radius": 1.0281596730685152,
+      "kicked_to_baseline_r10": 1.0064361292923514,
+      "kicked_to_baseline_r90": 0.9999523495434983,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0078125,
+        "0.25": -0.005859375,
+        "0.5": 0.001953125,
+        "1.0": -0.009765625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0,
+        "0.25": 0.076171875,
+        "0.5": 0.22265625,
+        "1.0": 0.490234375,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0703125,
+        "0.5": 0.224609375,
+        "1.0": 0.48046875,
+        "2.0": 0.7890625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0153053389863382,
+      "kicked_virial_ratio": 1.0159237127390899
+    },
+    {
+      "time_over_tdyn": 4.45,
+      "baseline_half_mass_radius_over_a": 1.3120196143976586,
+      "kicked_half_mass_radius_over_a": 1.3420135004005693,
+      "kicked_to_baseline_half_mass_radius": 1.0228608518300855,
+      "kicked_to_baseline_r10": 0.9918339915219588,
+      "kicked_to_baseline_r90": 0.9999553985598547,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.009765625,
+        "0.25": -0.001953125,
+        "0.5": 0.00390625,
+        "1.0": -0.015625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.076171875,
+        "0.5": 0.22265625,
+        "1.0": 0.494140625,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.07421875,
+        "0.5": 0.2265625,
+        "1.0": 0.478515625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.014043526256996,
+      "kicked_virial_ratio": 1.0151599429413818
+    },
+    {
+      "time_over_tdyn": 4.5,
+      "baseline_half_mass_radius_over_a": 1.295045330274846,
+      "kicked_half_mass_radius_over_a": 1.3432922484407084,
+      "kicked_to_baseline_half_mass_radius": 1.0372550033871193,
+      "kicked_to_baseline_r10": 1.004718645447831,
+      "kicked_to_baseline_r90": 0.9999585353728218,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.001953125,
+        "0.25": 0.0,
+        "0.5": 0.001953125,
+        "1.0": -0.01171875,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.076171875,
+        "0.5": 0.21875,
+        "1.0": 0.4921875,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.076171875,
+        "0.5": 0.220703125,
+        "1.0": 0.48046875,
+        "2.0": 0.7890625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0116296695803608,
+      "kicked_virial_ratio": 1.0141689513546743
+    },
+    {
+      "time_over_tdyn": 4.55,
+      "baseline_half_mass_radius_over_a": 1.3089182838291504,
+      "kicked_half_mass_radius_over_a": 1.3409038485837255,
+      "kicked_to_baseline_half_mass_radius": 1.0244366398955047,
+      "kicked_to_baseline_r10": 1.041700609019912,
+      "kicked_to_baseline_r90": 0.9999617624588758,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": 0.00390625,
+        "0.5": -0.00390625,
+        "1.0": -0.01171875,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.076171875,
+        "0.5": 0.21875,
+        "1.0": 0.490234375,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.080078125,
+        "0.5": 0.21484375,
+        "1.0": 0.478515625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0096747560347232,
+      "kicked_virial_ratio": 1.012490560036282
+    },
+    {
+      "time_over_tdyn": 4.6000000000000005,
+      "baseline_half_mass_radius_over_a": 1.283693621626249,
+      "kicked_half_mass_radius_over_a": 1.3326366865110044,
+      "kicked_to_baseline_half_mass_radius": 1.0381267492961068,
+      "kicked_to_baseline_r10": 1.013335461773216,
+      "kicked_to_baseline_r90": 0.9999650824755076,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": 0.0,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": 0.0,
+        "0.5": -0.001953125,
+        "1.0": -0.015625,
+        "2.0": 0.0,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.072265625,
+        "0.5": 0.21875,
+        "1.0": 0.4921875,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.072265625,
+        "0.5": 0.216796875,
+        "1.0": 0.4765625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0070522734943337,
+      "kicked_virial_ratio": 1.0105119004934122
+    },
+    {
+      "time_over_tdyn": 4.65,
+      "baseline_half_mass_radius_over_a": 1.2829572527639448,
+      "kicked_half_mass_radius_over_a": 1.3343257785357967,
+      "kicked_to_baseline_half_mass_radius": 1.0400391561458389,
+      "kicked_to_baseline_r10": 0.9966234820784109,
+      "kicked_to_baseline_r90": 0.99996849827301,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.0078125,
+        "0.25": 0.00390625,
+        "0.5": 0.00390625,
+        "1.0": -0.015625,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.072265625,
+        "0.5": 0.2109375,
+        "1.0": 0.494140625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.00390625,
+        "0.25": 0.076171875,
+        "0.5": 0.21484375,
+        "1.0": 0.478515625,
+        "2.0": 0.7890625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.00502982598556,
+      "kicked_virial_ratio": 1.008519352640371
+    },
+    {
+      "time_over_tdyn": 4.7,
+      "baseline_half_mass_radius_over_a": 1.284683720253846,
+      "kicked_half_mass_radius_over_a": 1.3228040561389542,
+      "kicked_to_baseline_half_mass_radius": 1.0296729345006224,
+      "kicked_to_baseline_r10": 0.9894592861609598,
+      "kicked_to_baseline_r90": 0.9999720129075157,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.005859375,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.013671875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.001953125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": 0.005859375,
+        "0.5": -0.00390625,
+        "1.0": -0.013671875,
+        "2.0": -0.001953125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.064453125,
+        "0.5": 0.216796875,
+        "1.0": 0.48828125,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0703125,
+        "0.5": 0.212890625,
+        "1.0": 0.474609375,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0032092454587016,
+      "kicked_virial_ratio": 1.0065055858392609
+    },
+    {
+      "time_over_tdyn": 4.75,
+      "baseline_half_mass_radius_over_a": 1.2981526025601708,
+      "kicked_half_mass_radius_over_a": 1.3187086140352355,
+      "kicked_to_baseline_half_mass_radius": 1.0158348189839352,
+      "kicked_to_baseline_r10": 1.0252724568126446,
+      "kicked_to_baseline_r90": 1.00095768666131,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.009765625,
+      "kicked_minus_baseline_mass_fraction_inside_5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.005859375,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.001953125,
+        "0.25": 0.00390625,
+        "0.5": -0.015625,
+        "1.0": -0.0078125,
+        "2.0": -0.005859375,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.0625,
+        "0.5": 0.224609375,
+        "1.0": 0.484375,
+        "2.0": 0.796875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.06640625,
+        "0.5": 0.208984375,
+        "1.0": 0.4765625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 1.0002617164879204,
+      "kicked_virial_ratio": 1.0040856037126789
+    },
+    {
+      "time_over_tdyn": 4.8,
+      "baseline_half_mass_radius_over_a": 1.3062079843976544,
+      "kicked_half_mass_radius_over_a": 1.3231986610692292,
+      "kicked_to_baseline_half_mass_radius": 1.0130076349819666,
+      "kicked_to_baseline_r10": 1.0149824586988179,
+      "kicked_to_baseline_r90": 1.0066259791006948,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.01953125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": -0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.017578125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.005859375,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.005859375,
+        "0.25": -0.001953125,
+        "0.5": -0.017578125,
+        "1.0": -0.01171875,
+        "2.0": -0.005859375,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.068359375,
+        "0.5": 0.228515625,
+        "1.0": 0.48828125,
+        "2.0": 0.796875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.01171875,
+        "0.25": 0.06640625,
+        "0.5": 0.2109375,
+        "1.0": 0.4765625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 0.9983110678380995,
+      "kicked_virial_ratio": 1.001131299297971
+    },
+    {
+      "time_over_tdyn": 4.8500000000000005,
+      "baseline_half_mass_radius_over_a": 1.3113069761520129,
+      "kicked_half_mass_radius_over_a": 1.3175025528942945,
+      "kicked_to_baseline_half_mass_radius": 1.0047247340668182,
+      "kicked_to_baseline_r10": 0.9780698673556971,
+      "kicked_to_baseline_r90": 1.0083508865465152,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.017578125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.00390625,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.001953125,
+        "0.5": -0.015625,
+        "1.0": -0.009765625,
+        "2.0": -0.00390625,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.064453125,
+        "0.5": 0.2265625,
+        "1.0": 0.48828125,
+        "2.0": 0.794921875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0625,
+        "0.5": 0.2109375,
+        "1.0": 0.478515625,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 0.9964129668334297,
+      "kicked_virial_ratio": 0.998203839914924
+    },
+    {
+      "time_over_tdyn": 4.9,
+      "baseline_half_mass_radius_over_a": 1.3102192362461742,
+      "kicked_half_mass_radius_over_a": 1.3311385289918585,
+      "kicked_to_baseline_half_mass_radius": 1.0159662537130951,
+      "kicked_to_baseline_r10": 0.9859850117840603,
+      "kicked_to_baseline_r90": 1.0084292988817785,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.013671875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.009765625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.0078125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": 0.0,
+        "0.25": -0.00390625,
+        "0.5": -0.009765625,
+        "1.0": -0.01171875,
+        "2.0": -0.0078125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.0625,
+        "0.5": 0.21875,
+        "1.0": 0.486328125,
+        "2.0": 0.794921875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.0078125,
+        "0.25": 0.05859375,
+        "0.5": 0.208984375,
+        "1.0": 0.474609375,
+        "2.0": 0.787109375,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 0.9945985307199587,
+      "kicked_virial_ratio": 0.9953195625187369
+    },
+    {
+      "time_over_tdyn": 4.95,
+      "baseline_half_mass_radius_over_a": 1.2905929726203325,
+      "kicked_half_mass_radius_over_a": 1.332950834939936,
+      "kicked_to_baseline_half_mass_radius": 1.0328204656450306,
+      "kicked_to_baseline_r10": 0.9802205689217433,
+      "kicked_to_baseline_r90": 1.008507864126119,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.0078125,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": -0.00390625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.017578125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.0078125,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": -0.0078125,
+        "0.5": -0.00390625,
+        "1.0": -0.017578125,
+        "2.0": -0.0078125,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.064453125,
+        "0.5": 0.21875,
+        "1.0": 0.490234375,
+        "2.0": 0.79296875,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.056640625,
+        "0.5": 0.21484375,
+        "1.0": 0.47265625,
+        "2.0": 0.78515625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 0.9914373471517759,
+      "kicked_virial_ratio": 0.9931539204839597
+    },
+    {
+      "time_over_tdyn": 5.0,
+      "baseline_half_mass_radius_over_a": 1.3034018666139278,
+      "kicked_half_mass_radius_over_a": 1.317073857966977,
+      "kicked_to_baseline_half_mass_radius": 1.0104894673724591,
+      "kicked_to_baseline_r10": 0.9768468615924012,
+      "kicked_to_baseline_r90": 1.0085865869599777,
+      "kicked_minus_baseline_mass_fraction_inside_1a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_2a": -0.01171875,
+      "kicked_minus_baseline_mass_fraction_inside_5a": 0.0,
+      "kicked_minus_baseline_projected_mass_fraction_inside_0p5a": 0.001953125,
+      "kicked_minus_baseline_projected_mass_fraction_inside_1a": -0.015625,
+      "kicked_minus_baseline_projected_mass_fraction_inside_2a": -0.005859375,
+      "projected_lens_profile_delta_fraction": {
+        "0.1": -0.00390625,
+        "0.25": -0.001953125,
+        "0.5": 0.001953125,
+        "1.0": -0.015625,
+        "2.0": -0.005859375,
+        "5.0": 0.0
+      },
+      "baseline_projected_lens_profile_fraction": {
+        "0.1": 0.009765625,
+        "0.25": 0.060546875,
+        "0.5": 0.21484375,
+        "1.0": 0.490234375,
+        "2.0": 0.791015625,
+        "5.0": 0.9296875
+      },
+      "kicked_projected_lens_profile_fraction": {
+        "0.1": 0.005859375,
+        "0.25": 0.05859375,
+        "0.5": 0.216796875,
+        "1.0": 0.474609375,
+        "2.0": 0.78515625,
+        "5.0": 0.9296875
+      },
+      "baseline_virial_ratio": 0.9886512790301772,
+      "kicked_virial_ratio": 0.990822261284095
+    }
+  ],
+  "analytic_plummer_projected_profile_fraction": {
+    "0.1": 0.009900990099009903,
+    "0.25": 0.058823529411764705,
+    "0.5": 0.2,
+    "1.0": 0.5,
+    "2.0": 0.8,
+    "5.0": 0.9615384615384616
+  },
+  "summary": {
+    "initial_virial_ratio_baseline": 0.9677447230269782,
+    "initial_virial_ratio_kicked": 0.9871963919598205,
+    "initial_kicked_to_baseline_half_mass_radius": 1.0,
+    "min_kicked_to_baseline_half_mass_radius": 0.9986360226925763,
+    "max_kicked_to_baseline_half_mass_radius": 1.0400391561458389,
+    "final_kicked_to_baseline_half_mass_radius": 1.0104894673724591,
+    "max_abs_kicked_to_baseline_r10_fractional_change": 0.056799339261626614,
+    "max_abs_kicked_to_baseline_r90_fractional_change": 0.008586586959977716,
+    "max_abs_kicked_minus_baseline_mass_fraction_inside_1a": 0.01953125,
+    "max_abs_kicked_minus_baseline_mass_fraction_inside_2a": 0.015625,
+    "max_abs_kicked_minus_baseline_projected_mass_fraction_inside_1a": 0.017578125,
+    "max_abs_projected_lens_profile_delta_fraction": {
+      "0.1": 0.009765625,
+      "0.25": 0.013671875,
+      "0.5": 0.017578125,
+      "1.0": 0.017578125,
+      "2.0": 0.009765625,
+      "5.0": 0.001953125
+    },
+    "baseline_relative_energy_drift": 1.009552162234434e-06,
+    "kicked_relative_energy_drift": 1.7090568594441987e-06
+  },
+  "status": {
+    "small_kick_time_evolution_computed": true,
+    "continuum_vlasov_limit_established": false,
+    "resolution_or_softening_convergence_established": false,
+    "perturbation_stability_proven": false,
+    "formation_or_actuator_modeled": false,
+    "relativistic_or_chronology_geometry_modeled": false
+  },
+  "limits": [
+    "This is a finite-N sampled Plummer realization, not a continuum Vlasov solver.",
+    "Particle noise, force softening, and integration resolution can affect the apparent breathing response.",
+    "A matched unperturbed control subtracts some sampling transients but does not prove stability; convergence across N, softening, and timestep is required.",
+    "No formation process, dark-sector actuator, general-relativistic metric, photon propagation, or past event connection is included."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "astrarium-m16-hubble-heritage-source-v1",
+  "target": "M16 / Eagle Nebula",
+  "center_icrs_deg": [
+    274.7170416667,
+    -13.8347916667
+  ],
+  "field_arcsec": 260.0,
+  "field_height_arcsec": 243.0415,
+  "position_angle_deg": 35.1,
+  "output_dimensions": [
+    1800,
+    1684
+  ],
+  "asinh_scale": 16,
+  "source": "STScI MAST Hubble Heritage HLSP, WFC3/IR drizzled calibrated SCI mosaics",
+  "filters": [
+    {
+      "filter": "F110W",
+      "display_color": "blue",
+      "display_gain": {
+        "blue": 0.82
+      },
+      "display_gamma": {
+        "blue": 0.9
+      },
+      "product_uri": "mast:HLSP/url/cgi-bin/getdata.cgi?dataset=hlsp_heritage_hst_wfc3-ir_m16_f110w_v1_drz.fits",
+      "filename": "hlsp_heritage_hst_wfc3-ir_m16_f110w_v1_drz.fits"
+    },
+    {
+      "filter": "F160W",
+      "display_color": "yellow",
+      "display_gain": {
+        "red": 1.3,
+        "green": 1.15
+      },
+      "display_gamma": {
+        "red": 0.9,
+        "green": 0.88
+      },
+      "product_uri": "mast:HLSP/url/cgi-bin/getdata.cgi?dataset=hlsp_heritage_hst_wfc3-ir_m16_f160w_v1_drz.fits",
+      "filename": "hlsp_heritage_hst_wfc3-ir_m16_f160w_v1_drz.fits"
+    }
+  ],
+  "display_calibration": {
+    "status": "reference-matched display mapping",
+    "note": "Channel gains and gamma were tuned against the published Hubble Heritage image; they change display only, not calibrated SCI values."
+  }
+}

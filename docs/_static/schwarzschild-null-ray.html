@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Computed photon path around a transparent gravitational lens</title>
+<style>
+:root{color-scheme:dark;--bg:#091421;--panel:#102338;--line:#29435c;--ink:#edf6ff;--muted:#adc0d3;--cyan:#68dced;--gold:#ffd17b;--red:#ff9a9a}*{box-sizing:border-box}body{margin:0;padding:16px;background:radial-gradient(ellipse at top,#193756,var(--bg) 72%);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto}h1{font-size:1.3rem;margin:.2rem 0}.muted,.fine{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}.control{display:grid;grid-template-columns:1fr auto;gap:5px 12px}.control input{grid-column:1/-1;width:100%;accent-color:var(--cyan)}output{color:var(--cyan);font-variant-numeric:tabular-nums}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#0b1b2a;border:1px solid var(--line);border-radius:8px;padding:10px}.metric b{display:block;color:var(--cyan);font-size:1.05rem;font-variant-numeric:tabular-nums}.metric span{font-size:.78rem;color:var(--muted)}canvas{display:block;width:100%;height:auto;background:#07111c;border:1px solid var(--line);border-radius:8px}.note{border-left:3px solid var(--gold);padding:9px 12px;background:#1e2c3e;border-radius:5px}.alert{color:var(--red)}@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr}}@media(max-width:420px){.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>A photon bends; the lens does not carry it</h1>
+<p class="muted">This interactive numerically integrates an equatorial null geodesic in the exterior Schwarzschild metric of a static compact point mass. Escaping rays pass through vacuum and are bent by curvature without being absorbed or reradiated; captured rays fall through the idealized event horizon. The model has an ordinary global time coordinate: every displayed ray moves forward in time, so it cannot reach an earlier Earth event.</p>
+<section class="panel"><label class="control"><strong>Impact parameter, in Schwarzschild radii</strong><output id="bOut"></output><input id="b" type="range" min="0" max="1000" value="360" aria-label="Impact parameter in Schwarzschild radii"></label></section>
+<section class="metrics" aria-live="polite"><div class="metric"><b id="deflection">—</b><span>integrated deflection angle</span></div><div class="metric"><b id="weak">—</b><span>leading weak-field estimate, 2 rₛ / b</span></div><div class="metric"><b id="closest">—</b><span>closest Schwarzschild-coordinate radius</span></div><div class="metric"><b id="delay">—</b><span>travel-time excess over straight chord (rₛ/c)</span></div></section>
+<section class="panel"><canvas id="plot" width="900" height="470" role="img" aria-label="Numerically integrated light ray passing a transparent point-mass gravitational lens"></canvas><p class="fine" id="readout" aria-live="polite"></p></section>
+<p class="note"><strong>Interpretation.</strong> The cyan curve is a computed null geodesic of a static point-mass metric, not a dark-matter-particle path or a photon absorbed and reradiated by the lens. A Schwarzschild horizon captures low-impact rays; escaping rays are bent without material interaction. This is a compact-object comparison, not a claim that ordinary dark matter has an event horizon. Neither outcome creates a past-directed photon. The plot is a local lensing benchmark, not the chronology-changing metric required by A.R.G.O.'s historical-sighting mission.</p>
+<p class="fine">Coordinates are Schwarzschild areal radius and azimuth in the ray's orbital plane, drawn as a polar projection. The numerical orbit equation is $u''+u=3(r_s/2)u^2$, where $u=1/r$ and primes denote azimuthal derivatives. We also integrate $dt/d\phi=r^2/[bc(1-r_s/r)]$. Fourth-order Runge–Kutta steps are capped at $\Delta\phi=5\times10^{-4}$ and at a fractional $|\Delta u|/u$ of $10^{-4}$. The displayed time excess subtracts a flat-space chord between the same large-radius endpoints; it combines geometric and gravitational delay and is reported in units of $r_s/c$. We start and stop at $r=500b$. Deflection is meaningful outside the capture threshold; close to it, finite starting radius and numerical step size become visible.</p>
+</main>
+<script>
+const bEl=document.querySelector('#b'),canvas=document.querySelector('#plot'),ctx=canvas.getContext('2d');
+const rs=1,mu=rs/2;
+function integrate(b){
+ const r0=500*b,u0=1/r0,h=.0005;let phi=0,u=u0,v=Math.sqrt(Math.max(0,1/b**2-u0**2+rs*u0**3)),t=0,minU=u,turn=false,pts=[],prevU=u,prevT=0,prevStep=h;const maxSteps=300000;
+ const f=(u,v)=>[v,-u+3*mu*u*u];
+ for(let i=0;i<maxSteps;i++){
+  const r=1/u;if(i%16===0)pts.push([r*Math.cos(phi),r*Math.sin(phi)]);minU=Math.max(minU,u);
+  if(u>0&&r<=1.5*rs){return {captured:true,pts,minR:r,phi}}
+  if(turn&&u<=u0&&v<0){const frac=Math.max(0,Math.min(1,(u0-prevU)/(u-prevU))),end=phi-prevStep+frac*prevStep,tEnd=prevT+frac*(t-prevT),flat=Math.PI-2*Math.asin(b/r0),chord=2*r0*Math.sin(end/2);return {captured:false,pts,minR:1/minU,phi:end,flat,delay:tEnd-chord}}
+  if(v<0)turn=true;
+  const step=Math.min(h,.0001*u/Math.max(Math.abs(v),1e-30)),oldU=u,oldT=t,[a1,b1]=f(u,v),[a2,b2]=f(u+step*a1/2,v+step*b1/2),[a3,b3]=f(u+step*a2/2,v+step*b2/2),[a4,b4]=f(u+step*a3,v+step*b3),g=x=>1/(b*x*x*(1-rs*x)),q1=g(u),q2=g(u+step*a1/2),q3=g(u+step*a2/2),q4=g(u+step*a3);
+  const un=u+step*(a1+2*a2+2*a3+a4)/6,vn=v+step*(b1+2*b2+2*b3+b4)/6,tn=t+step*(q1+2*q2+2*q3+q4)/6;prevU=oldU;prevT=oldT;prevStep=step;phi+=step;u=un;v=vn;t=tn;if(!Number.isFinite(u)||u<=0)break;
+ }
+ return {captured:!turn,pts,minR:1/minU,phi};
+}
+function draw(){
+ const t=Number(bEl.value)/1000,b=2.4*Math.pow(100/2.4,t),r=integrate(b),w=canvas.width,h=canvas.height,cx=w*.5,cy=h*.52,scale=205/(Math.max(20,b*1.35));
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#07111c';ctx.fillRect(0,0,w,h);
+ const rings=[10,20,40,80,160];ctx.strokeStyle='#20364b';ctx.lineWidth=1;ctx.fillStyle='#adc0d3';ctx.font='13px system-ui';rings.forEach(q=>{if(q*scale<190){ctx.beginPath();ctx.arc(cx,cy,q*scale,0,2*Math.PI);ctx.stroke();ctx.fillText(`${q} rₛ`,cx+q*scale+4,cy-3)}});
+ // Horizon and photon sphere are shown at their Schwarzschild radii.
+ ctx.fillStyle='#d77b54';ctx.beginPath();ctx.arc(cx,cy,rs*scale,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#ffd17b';ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(cx,cy,1.5*rs*scale,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#68dced';ctx.lineWidth=3;ctx.beginPath();r.pts.forEach(([x,y],i)=>i?ctx.lineTo(cx+x*scale,cy-y*scale):ctx.moveTo(cx+x*scale,cy-y*scale));ctx.stroke();
+ ctx.fillStyle='#edf6ff';ctx.beginPath();ctx.arc(cx+r.pts[0][0]*scale,cy-r.pts[0][1]*scale,5,0,2*Math.PI);ctx.fill();
+ ctx.fillStyle='#adc0d3';ctx.fillText('incoming photon',18,24);ctx.fillStyle='#68dced';ctx.fillText('computed null geodesic',18,45);ctx.fillStyle='#d77b54';ctx.fillText('event horizon',18,66);ctx.fillStyle='#ffd17b';ctx.fillText('photon sphere',18,87);
+ document.querySelector('#bOut').textContent=`${b.toFixed(2)} rₛ (critical capture value ≈ 2.60 rₛ)`;document.querySelector('#closest').textContent=`${r.minR.toFixed(3)} rₛ`;
+ if(r.captured){document.querySelector('#deflection').textContent='captured';document.querySelector('#weak').textContent=`${(2/b).toFixed(3)} rad`;document.querySelector('#delay').textContent='—';document.querySelector('#readout').textContent='The integrated ray crosses the photon sphere and falls through the event horizon. The weak-field estimate is not applicable to a captured ray.'}
+ else{const angle=(r.phi-r.flat)*180/Math.PI;document.querySelector('#deflection').textContent=`${angle.toFixed(4)}°`;document.querySelector('#weak').textContent=`${(2/b*180/Math.PI).toFixed(4)}°`;document.querySelector('#delay').textContent=`${r.delay.toFixed(3)}`;document.querySelector('#readout').textContent=`Integrated from r=500b and stopped at r=500b on the outgoing leg. The weak-field result is a comparison, not used to draw the curve. The time excess is coordinate travel time above a straight chord, in units rₛ/c; it is positive for this static lens. Coordinates are scaled by rₛ; select a physical mass to convert them to metres and seconds. The ray escapes to the future side of the static lens.`}
+}
+bEl.addEventListener('input',draw);draw();
+</script></body></html>

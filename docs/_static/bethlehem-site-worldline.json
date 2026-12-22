@@ -1,0 +1,127 @@
+{
+  "title": "Bethlehem geodetic-site endpoint correction in ICRF",
+  "source": {
+    "name": "NASA/JPL Horizons API",
+    "url": "https://ssd.jpl.nasa.gov/api/horizons.api",
+    "vector_frame": "ICRF",
+    "time_scale": "TDB",
+    "earth_orientation": "Horizons geodetic-site observer solution; ancient-epoch accuracy is not established here"
+  },
+  "site_proxy": {
+    "name": "Bethlehem city-center proxy; not a recovered historical witness location",
+    "longitude_east_deg": 35.2024,
+    "latitude_deg": 31.7054,
+    "altitude_above_reference_ellipsoid_km": 0.0,
+    "coordinate_source": "https://www.capstonebible.com/place/bethlehem",
+    "assumption": "The same geodetic site is used for the present A.R.G.O. reference and the 6 BCE target solely to isolate the Earth-rotation/orientation endpoint correction."
+  },
+  "target_event": {
+    "name": "6 BCE candidate epoch (17 October placeholder)",
+    "jd_tdb": 1719520.5,
+    "lookback_julian_years": 2030.965092402464,
+    "date_status": "17 October is a computational placeholder, not a Star-of-Bethlehem date determination."
+  },
+  "reference_event": {
+    "jd_tdb": 2461330.5,
+    "calendar_tdb": "A.D. 2026-Oct-17 00:00:00.0000"
+  },
+  "site_states": {
+    "target": {
+      "jd_tdb": 1719520.5,
+      "calendar_tdb": "B.C. 0006-Oct-17 00:00:00.0000",
+      "site_position_relative_to_geocenter_icrf_km": [
+        3480.688930377364,
+        3285.872518390417,
+        4206.378943286836
+      ],
+      "site_velocity_relative_to_geocenter_icrf_km_s": [
+        -0.24824823226891013,
+        0.30670252693719746,
+        -0.03416490347004064
+      ],
+      "site_speed_relative_to_geocenter_km_s": 0.396056644286418,
+      "estimated_geocenter_velocity_icrf_km_s": [
+        89.78908055753402,
+        -101.02887610041512,
+        186.72631276710058
+      ],
+      "estimated_site_velocity_icrf_km_s": [
+        89.54083232526511,
+        -100.72217357347792,
+        186.69214786363054
+      ],
+      "estimated_site_speed_icrf_km_s": 230.25306724732843
+    },
+    "reference": {
+      "jd_tdb": 2461330.5,
+      "calendar_tdb": "A.D. 2026-Oct-17 00:00:00.0000",
+      "site_position_relative_to_geocenter_icrf_km": [
+        2717.557919293642,
+        4707.66948594898,
+        3325.4329670593143
+      ],
+      "site_velocity_relative_to_geocenter_icrf_km_s": [
+        -0.3432800550262911,
+        0.19753170350746174,
+        0.0008929540866002839
+      ],
+      "site_speed_relative_to_geocenter_km_s": 0.3960565205073816,
+      "estimated_geocenter_velocity_icrf_km_s": [
+        100.53144105722866,
+        -93.88136207777298,
+        189.7230277402287
+      ],
+      "estimated_site_velocity_icrf_km_s": [
+        100.18816100220238,
+        -93.68383037426551,
+        189.7239206943153
+      ],
+      "estimated_site_speed_icrf_km_s": 234.11427500735664
+    }
+  },
+  "300_second_route_doppler_benchmark": {
+    "assumption": "One-winding, perfectly aligned 300 s paired photon route; source and witness use the same geodetic site proxy; flat-cover special-relativistic endpoint Doppler only.",
+    "leg_duration_seconds": 150.0,
+    "target_lookback_julian_years": 2030.965092402464,
+    "quotient_spatial_length_ly": 1.6435333972469681,
+    "quotient_time_shift_julian_years": 2030.9650971556773,
+    "ray_direction_icrf": [
+      0.4649347171363471,
+      -0.4900254188895993,
+      0.7373674780212495
+    ],
+    "outbound_frequency_ratio_witness_over_argo": 1.0000124645723385,
+    "return_frequency_ratio_argo_over_scene": 1.0000124653534015,
+    "limits": "Not a prediction for a sourced chronology-changing metric; lensing, gravitational frequency shift, pulse transfer, and source/witness uncertainties are omitted."
+  },
+  "site_position_correction_target_minus_reference_icrf_km": [
+    763.1310110837221,
+    -1421.7969675585628,
+    880.9459762275219
+  ],
+  "site_position_correction_target_minus_reference_ly": [
+    8.066301151855422e-11,
+    -1.5028405805230697e-10,
+    9.311606316031196e-11
+  ],
+  "site_position_correction_norm_km": 1838.4616857764129,
+  "surface_to_surface_bound_km": 12756.274,
+  "geocenter_chord_ly": [
+    -0.7641335253,
+    0.8053708124,
+    -1.2118845714
+  ],
+  "same_site_proxy_chord_ly": [
+    -0.764133525219337,
+    0.805370812249716,
+    -1.211884571306884
+  ],
+  "same_site_proxy_chord_norm_ly": 1.643528644033796,
+  "limits": [
+    "Uses a modern city-center coordinate and zero ellipsoidal altitude; neither is a historical observer survey.",
+    "The same site is assigned to A.R.G.O. and the witness; the actual A.R.G.O. base is unknown.",
+    "The event date/time is the existing placeholder, not a witnessed event.",
+    "Horizons returns a geodetic-site orientation at the requested BCE epoch, but this artifact does not validate the long-term orientation model accuracy.",
+    "The Galactic displacement remains the local-velocity approximation in the Earth-worldline artifact; this adds site rotation only and does not create a spacetime route."
+  ]
+}

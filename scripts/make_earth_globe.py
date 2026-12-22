@@ -52,8 +52,10 @@ def main():
     nz = np.sqrt(np.clip(1.0 - r2, 0.0, 1.0))
 
     # tilt sphere so the center of the disc shows (centerLat, centerLon)
-    gy = ny * cosT + nz * sinT
-    gz = nz * cosT - ny * sinT
+    # Screen y increases downward. Positive latitude must map toward the top
+    # of the baked globe, so rotate the view basis in the opposite direction.
+    gy = ny * cosT - nz * sinT
+    gz = nz * cosT + ny * sinT
     lat = np.arcsin(np.clip(gy, -1, 1))
     lon = np.arctan2(nx, gz) + lon0
 

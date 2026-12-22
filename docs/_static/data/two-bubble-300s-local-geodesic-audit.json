@@ -1,0 +1,61 @@
+{
+  "model_scope": "prescribed centerline in each isolated native ADM patch; global two-bubble join excluded",
+  "assumed_lapse_shape_bound": "0 <= s <= 1 with |z-Z| <= support_radius on compact support",
+  "native_time_orientation": "dt/dtau=1 on unit-lapse centerline phases and dt/dtau=lambda>0 in both rest-frame transitions",
+  "common_chart_time_reversal": "allowed and intended on the return segment; native future orientation remains positive",
+  "transition_patches": {
+    "outgoing": {
+      "coordinate_duration_seconds": 0.21222950915405178,
+      "sample_count": 100001,
+      "sampled_max_abs_b_times_support_radius": 4.869346557115713e-05,
+      "conservative_sampled_lapse_lower_bound_if_0_le_s_le_1": 0.9999513065344289,
+      "positive_lapse_bound_passed": true,
+      "max_location": {
+        "transition_fraction": 0.67098,
+        "shift_lapse_factor_a": 0.16673454434436286,
+        "lambda": 1.5116995931864226
+      },
+      "max_abs_center_tangent_norm_residual": 2.6645352591003757e-15,
+      "min_native_dt_dproper_time": 1.0,
+      "max_abs_time_euler_lagrange_residual": 8.940696716308594e-07,
+      "max_relative_time_euler_lagrange_residual": 4.420115165647677e-16,
+      "max_abs_z_euler_lagrange_residual": 9.5367431640625e-07,
+      "max_relative_z_euler_lagrange_residual": 4.019635088976417e-16,
+      "max_abs_lapse_shift_identity_residual": 0.0
+    },
+    "return_native": {
+      "coordinate_duration_seconds": 0.09231663475993498,
+      "sample_count": 100001,
+      "sampled_max_abs_b_times_support_radius": 0.00011194288357726609,
+      "conservative_sampled_lapse_lower_bound_if_0_le_s_le_1": 0.9998880571164227,
+      "positive_lapse_bound_passed": true,
+      "max_location": {
+        "transition_fraction": 0.67098,
+        "shift_lapse_factor_a": 0.16673454434436286,
+        "lambda": 1.5116995931864226
+      },
+      "max_abs_center_tangent_norm_residual": 2.6645352591003757e-15,
+      "min_native_dt_dproper_time": 1.0,
+      "max_abs_time_euler_lagrange_residual": 2.086162567138672e-06,
+      "max_relative_time_euler_lagrange_residual": 4.3349506246985254e-16,
+      "max_abs_z_euler_lagrange_residual": 2.384185791015625e-06,
+      "max_relative_z_euler_lagrange_residual": 4.2629424382863784e-16,
+      "max_abs_lapse_shift_identity_residual": 0.0
+    }
+  },
+  "proper_time_crosscheck": {
+    "target_tau_from_solver_seconds": 300.0,
+    "outgoing_tau_reintegrated_seconds": 212.5249879286158,
+    "return_initial_unit_lapse_tau_seconds": 87.4750120713842,
+    "reintegrated_target_tau_seconds": 300.0,
+    "absolute_reintegration_difference_seconds": 0.0
+  },
+  "both_isolated_transition_patches_have_positive_lapse_bound": true,
+  "global_metric_signature_certified": false,
+  "limitations": [
+    "The lapse bound assumes an unspecified compact profile s satisfies 0<=s<=1 and is supported within the quoted spherical radius.",
+    "The geodesic identity is checked on the prescribed centerline in each native patch; it does not compute a global joined metric or its Christoffel symbols.",
+    "The two-bubble metric is Lorentzian globally only if the support construction and matching conditions are valid; this local audit does not prove disjointness.",
+    "No Einstein tensor, conserved physical source, stability, hull clearance, or witness-photon path is calculated."
+  ]
+}

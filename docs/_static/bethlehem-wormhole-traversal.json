@@ -1,0 +1,415 @@
+{
+  "model": "conditional hull traversal through an Ellis-type throat with a prescribed twin-mouth clock lag",
+  "status": "kinematic toy coupled to a static analytic throat; dynamic source and full exterior solution absent",
+  "target_exit_lookback_years": 2030.965092402465,
+  "target_emission_lookback_years": 2030.965092402465,
+  "sighting_event_ledger": {
+    "control_entry_event_T_years": 0.0,
+    "hull_throat_exit_event_T_years": -2030.965092402465,
+    "hull_emission_event_T_years": -2030.965092402465,
+    "witness_reception_event_T_years": -2030.965092402464,
+    "witness_lookback_input_years": 2030.965092402464,
+    "target_exit_lookback_years_decimal": "2030.9650924024650570008340246154650543767586888737",
+    "target_emission_lookback_years_decimal": "2030.9650924024650570008340246154650543767586888737",
+    "post_exit_coordinate_duration_seconds": 0.0,
+    "continuous_emission_pulse_coordinate_duration_seconds": 0.0,
+    "continuous_emission_pulse_proper_duration_seconds": 0.0,
+    "post_exit_hull_proper_time_seconds": 0.0,
+    "emitter_to_witness_range_km": 10.0,
+    "ordinary_light_flight_time_seconds": 3.3356409519815205e-05,
+    "emission_to_witness_reception_interval_seconds": 3.3356409519815205e-05,
+    "hull_exit_to_witness_reception_interval_seconds": 3.3356409519815205e-05,
+    "photon_arrival_residual_seconds_decimal": 6.7512e-40,
+    "throat_hull_proper_time_seconds": 300.0,
+    "throat_A_clock_advance_seconds": 300.0,
+    "required_mouth_clock_lag_years": 2030.9651019088915,
+    "required_mouth_clock_lag_years_decimal": "2030.9651019088914012095190957235341090577230207621",
+    "mouth_lag_float_rounding_error_seconds": 3.117590480184795e-06,
+    "visibility_assumption": "The hull is optically detectable or emits/reflects photons at the emission event; radiative transfer is not modeled.",
+    "interpretation": "The hull exits and emits at the same event; future-directed photons reach the chosen witness event."
+  },
+  "source_emission_recoil_screen": null,
+  "source_emission_global_segment": null,
+  "post_exit_route_planning": null,
+  "destination_intercept": {
+    "status": "flat_space_null_intercept_computed",
+    "hull_exit_event": {
+      "time_coordinate_specified": true,
+      "position_in_destination_exterior_km": [
+        0.0,
+        0.0,
+        10.0
+      ],
+      "outward_normal_unit_vector_in_coordinate_frame": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "local_outward_tangent_km_s_in_exit_frame": [
+        0.0,
+        0.0,
+        3.3333333333333335e-05
+      ],
+      "exit_frame_velocity_km_s_in_coordinate_frame": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_velocity_km_s_in_coordinate_frame": [
+        0.0,
+        0.0,
+        3.3333333333333335e-05
+      ],
+      "initial_four_velocity_over_c": [
+        1.0,
+        0.0,
+        0.0,
+        1.1118803173271736e-10
+      ]
+    },
+    "coordinate_frame_contract": {
+      "frame_name": "local Bethlehem topocentric ENU frame at the 6 BCE placeholder event",
+      "post_exit_cartesian_frame": "one inertial Cartesian chart; all event positions, hazard states, velocities, and the outward-normal vector use these axes",
+      "throat_to_exterior_map": "exit position is identified directly; local tangent is Lorentz-boosted by the supplied exit-frame velocity; tetrad orientation and matching remain assumptions, not a dynamic wormhole solution",
+      "obstacle_states": "Earth center moves at its supplied constant velocity; additional spherical hazards move at their supplied constant velocities from the throat-exit event",
+      "Earth_site_transform": "no Earth-orientation or inertial-to-Earth-fixed transformation is applied"
+    },
+    "post_exit_hull_leg": null,
+    "witness_event": {
+      "time_coordinate_specified": true,
+      "worldline_model": "constant-velocity inertial line in the same flat Cartesian frame",
+      "velocity_km_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_at_hull_emission_event_km": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "null_intercept_calculation": {
+      "status": "flat_space_null_intercept_computed",
+      "flight_time_seconds": 3.3356409519815205e-05,
+      "photon_path_length_km": 10.0,
+      "initial_separation_km": 10.0,
+      "photon_direction_unit_vector": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "witness_reception_position_km": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "apparent_track_at_witness": {
+      "model": "flat-spacetime retarded null rays to a constant-velocity inertial observer",
+      "observer_frame_correction": "apparent source directions include special-relativistic aberration and frequencies use emitter/witness four-velocity Doppler shift",
+      "frequency_ratio_interpretation": "the photon energy ratio is the same frame-to-frame measurement as the frequency ratio; it is not energy created in flight",
+      "observer_proper_time_conversion": "d tau_witness = dt/gamma for this inertial observer",
+      "sample_count": 1,
+      "beam_illuminated_sample_count": 1,
+      "angular_track_metric_scope": "all sampled retarded rays; no emission-cone restriction supplied",
+      "total_sampled_angular_path_rad": 0,
+      "maximum_adjacent_sample_angular_rate_rad_s": 0.0,
+      "samples": [
+        {
+          "emission_coordinate_time_from_throat_exit_s": 0.0,
+          "reception_coordinate_time_from_throat_exit_s": 3.3356409519815205e-05,
+          "reception_proper_time_s": 3.3356409519815205e-05,
+          "photon_flight_time_s": 3.3356409519815205e-05,
+          "photon_path_length_km": 10.0,
+          "emitter_velocity_km_s": [
+            0.0,
+            0.0,
+            3.3333333333333335e-05
+          ],
+          "photon_direction_unit_vector_in_coordinate_frame": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "photon_direction_unit_vector_in_emitter_rest_frame": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "emission_beam_axis_dot_photon_direction": null,
+          "inside_emission_cone": null,
+          "frequency_ratio_observed_to_emitted": 0.999999999888812,
+          "observed_wavelength_nm_for_550nm_emission": 550.0000000611534,
+          "apparent_source_direction_unit_vector_in_witness_rest_frame": [
+            -0.0,
+            -0.0,
+            1.0
+          ]
+        }
+      ],
+      "unmodeled": [
+        "curved-spacetime photon propagation and gravitational lensing",
+        "Earth rotation/orbit and witness acceleration",
+        "finite hull surface, attitude, radiance, spectrum, and emission mechanism",
+        "local emitter recoil and four-momentum exchange with hull, chronal field, and throat",
+        "atmospheric extinction, background, detector response, and visual perception",
+        "sampling/interpolation error in the candidate emitter worldline"
+      ]
+    },
+    "collision_clearance": {
+      "name": "Earth",
+      "model": "single endpoint against a constant-velocity spherical obstacle and hull envelope; no terrain",
+      "signed_clearance_definition": "d_clear=|x_hull_center-x_obstacle|-R_obstacle-R_hull",
+      "hull_envelope_assumption": "spherical bound for a saucer planform whose two horizontal spans are each no larger than hull_width_m, with height hull_visible_height_m; buried compartment excluded",
+      "minimum_sampled_hull_clearance_km": 9.99478161164726,
+      "status": "endpoint_clear_only_path_unchecked"
+    },
+    "spherical_hazard_clearances": [
+      {
+        "name": "Earth",
+        "model": "single endpoint against a constant-velocity spherical obstacle and hull envelope; no terrain",
+        "signed_clearance_definition": "d_clear=|x_hull_center-x_obstacle|-R_obstacle-R_hull",
+        "hull_envelope_assumption": "spherical bound for a saucer planform whose two horizontal spans are each no larger than hull_width_m, with height hull_visible_height_m; buried compartment excluded",
+        "minimum_sampled_hull_clearance_km": 9.99478161164726,
+        "status": "endpoint_clear_only_path_unchecked"
+      }
+    ],
+    "collision_gate_status": "not_demonstrated",
+    "scope": "The null ray intersects a constant-velocity witness in flat space; gravity, Earth rotation/orbit, acceleration, hull attitude, and finite emitting surface remain omitted.",
+    "scalar_range_is_not_a_geometric_intercept": null,
+    "required_to_close": [
+      "gravity-aware propagation and the actual accelerated observer worldline",
+      "gravity-aware propagation and mouth-to-exterior tetrad matching",
+      "continuous post-exit hull trajectory from throat exit to emission event",
+      "obstacle clearance and control/force budget along the exterior hull segment",
+      "hull attitude and finite emitting surface geometry",
+      "predicted angular track, spectrum, flux, and duration at the witness"
+    ],
+    "zoom_interpretation": "A selected spacetime address has both place and time; this flat-space ray check tests one witness intersection but does not calculate the hull's route to the emission event."
+  },
+  "throat": {
+    "metric": "ds^2 = -c^2 dt_A^2 + dl^2 + (l^2 + r0^2) dOmega^2",
+    "shape_function": "b(r)=r0^2/r, redshift function Phi=0",
+    "radius_m": 5.0,
+    "minimum_clear_diameter_m": 10.0,
+    "matched_mouth_areal_radius_m": 7.0710678118654755,
+    "timed_path_proper_length_m": 10.0,
+    "mouth_to_mouth_proper_length_m": 10.000000000000002,
+    "matching_surface_at_l_plus_minus_throat_length_over_2": true,
+    "hull_center_worldline": {
+      "parameter": "throat proper time tau",
+      "mouth_orientation": "B entry at ell=-L/2; A exit at ell=+L/2",
+      "ell_of_tau": "ell(tau) = -L/2 + gamma*v*tau",
+      "t_A_of_tau": "t_A(tau) = gamma*tau",
+      "domain_proper_time_s": [
+        0.0,
+        300.0
+      ],
+      "domain_throat_coordinate_time_s": [
+        0.0,
+        300.0
+      ],
+      "local_radial_speed_m_s": 0.03333333333333333,
+      "lorentz_factor": 1.0,
+      "proper_time_normalization": "-c^2*(dt_A/dtau)^2 + (dell/dtau)^2 = -c^2",
+      "curve_type": "exact radial timelike geodesic in the static ultrastatic Ellis throat",
+      "scope": "local throat segment only; exterior mouth histories, their junction dynamics, and the global event-identification atlas are not joined into a complete spacetime solution"
+    },
+    "static_boundary_tangent_match": {
+      "assumption": "each exterior mouth is instantaneously at rest in a local Minkowski frame; time and outward-normal tetrads are identified with the static Ellis boundary; zero angular velocity",
+      "entry_B": {
+        "external_four_velocity_over_c_in_(time,outward_normal)": [
+          1.0,
+          -1.1118803173271735e-10
+        ],
+        "throat_four_velocity_over_c_in_(time,outward_normal)": [
+          1.0,
+          -1.1118803173271735e-10
+        ],
+        "external_radial_velocity_m_s": -0.03333333333333333,
+        "throat_dell_dtau_m_s": 0.03333333333333333,
+        "tangent_continuous_under_assumed_tetrad_map": true
+      },
+      "exit_A": {
+        "external_four_velocity_over_c_in_(time,outward_normal)": [
+          1.0,
+          1.1118803173271735e-10
+        ],
+        "throat_four_velocity_over_c_in_(time,outward_normal)": [
+          1.0,
+          1.1118803173271735e-10
+        ],
+        "external_radial_velocity_m_s": 0.03333333333333333,
+        "throat_dell_dtau_m_s": 0.03333333333333333,
+        "tangent_continuous_under_assumed_tetrad_map": true
+      },
+      "normalized_four_velocity_identity": "-(u_hat0/c)^2 + (u_hatn/c)^2 = -gamma^2 + gamma^2*(v/c)^2 = -1",
+      "mouth_profile": "c2",
+      "moving_B_endpoint_velocity_fraction_of_c": 0.0,
+      "moving_B_endpoint_acceleration_matches_static_join": true,
+      "profile_join_note": "B-mouth velocity and acceleration vanish at the static join",
+      "scope": "This verifies only local position/tangent kinematics for the static cut-and-paste benchmark. It does not match the accelerated moving-mouth metric or source, Earth-site tetrad, transverse frame twists, or post-exit trajectory."
+    },
+    "hull_visible_width_m": 7.224,
+    "hull_visible_height_m": 2.134,
+    "conservative_visible_envelope_radius_m": 3.76630229801061,
+    "centered_radial_margin_m": 1.23369770198939,
+    "buried_compartment_clearance": "unknown; the concept drawing gives no below-grade dimensions",
+    "proper_crossing_length_m": 10.0,
+    "local_hull_speed_m_s": 0.03333333333333333,
+    "hull_crossing_proper_time_s": 300.0,
+    "A_mouth_clock_advance_during_throat_s": 300.0,
+    "throat_energy_density_j_m3": -1.926181554688969e+41,
+    "throat_energy_density_mass_equivalent_kg_m3": -2.1431660147941272e+24,
+    "integrated_eulerian_source_energy_both_ends_j": -9.505324974727696e+44,
+    "integrated_energy_mass_equivalent_kg": -1.057610036593863e+28,
+    "integrated_energy_jupiter_mass_equivalent": -5.571852489523178,
+    "smooth_throat_tidal_screen": {
+      "model": "smooth static ultrastatic Ellis interior only; linearized radial tidal impulse and initially comoving Jacobi field compared with exact fixed-angle radial test-geodesic congruence; thin-shell junction impulses excluded",
+      "throat_center_transverse_tidal_gradient_s2": 4.4444444444444447e-05,
+      "formal_differential_acceleration_across_hull_width_m_s2": 0.0003210666666666667,
+      "integrated_relative_velocity_per_unit_separation_s1": 0.008569321089316323,
+      "formal_integrated_relative_velocity_across_hull_width_m_s": 0.06190477554922112,
+      "radial_geodesic_congruence_width_at_throat_center_m": 5.10813938729162,
+      "radial_geodesic_congruence_fractional_width_compression": 0.29289321881345254,
+      "radial_geodesic_congruence_max_relative_transverse_speed_m_s": 0.02408,
+      "initially_comoving_linearized_jacobi_width_at_throat_center_m": 9.120062680448624,
+      "initially_comoving_linearized_jacobi_width_at_exit_m": 18.571432664766334,
+      "initially_comoving_linearized_jacobi_exit_width_ratio": 2.5707963267948966,
+      "initially_comoving_linearized_jacobi_max_relative_speed_at_exit_m_s": 0.08598477554922111,
+      "hull_width_to_curvature_radius_ratio": 1.4448,
+      "small_body_limit_controlled": false,
+      "interpretation": "the fixed-angle congruence is an exact family of radial test geodesics but begins with relative transverse velocity; the initially comoving Jacobi field is only linearized and uncontrolled because hull width is not small compared with the throat curvature radius"
+    },
+    "static_flat_exterior_mouth_junction": {
+      "model": "static truncated Ellis interior joined at two spherical mouths to separate Minkowski exteriors",
+      "mouth_areal_radius_m": 7.0710678118654755,
+      "ellis_proper_radial_cut_coordinate_m": 5.000000000000001,
+      "induced_metric_match": "continuous; static proper time and areal sphere radius agree at each shell",
+      "interior_extrinsic_curvature_angular_per_m": 0.1,
+      "flat_exterior_extrinsic_curvature_angular_per_m": 0.1414213562373095,
+      "jump_angular_extrinsic_curvature_per_m": 0.0414213562373095,
+      "surface_energy_density_per_mouth_j_m2": -3.9892526177253216e+41,
+      "surface_tangential_pressure_per_mouth_j_m2": 1.9946263088626608e+41,
+      "surface_sigma_plus_pressure_nec_j_m2": -1.9946263088626608e+41,
+      "shell_energy_per_mouth_j": -2.506521343431945e+44,
+      "shell_energy_both_mouths_j": -5.01304268686389e+44,
+      "truncated_ellis_bulk_energy_both_sides_j": -4.752662487363848e+44,
+      "bulk_plus_shell_static_slice_energy_j": -9.765705174227738e+44,
+      "interpretation": "Israel stress required by the static jump; no shell material action, accelerated-shell dynamics, or gravitational ADM-energy calculation is supplied"
+    },
+    "thin_shell_transverse_impulse_screen": {
+      "model": "linearized transverse thin-shell impulse for a radial traveler; SI form of Delta_v_perp/Delta_x_perp = gamma*v*[K_perp_perp]",
+      "junction_curvature_jump_per_m": 0.0414213562373095,
+      "local_speed_m_s": 0.03333333333333333,
+      "lorentz_factor": 1.0,
+      "relative_velocity_impulse_per_unit_transverse_separation_s_inv": 0.0013807118745769833,
+      "formal_relative_velocity_impulse_across_visible_width_m_s": 0.009974262581944128,
+      "visible_width_to_mouth_radius_ratio": 1.0216278774583238,
+      "small_separation_approximation_controlled_below_0_1_ratio": false,
+      "peak_acceleration": "undefined in the zero-thickness shell idealization; a finite-thickness layer is required",
+      "combined_entry_exit_impulse_m_s": null,
+      "combined_impulse_limit": "requires the transverse tetrad identification and finite-body response across both mouths",
+      "interpretation": "per-mouth formal linearized kick; hull width is not small compared with mouth radius, so this extrapolation is uncontrolled"
+    },
+    "two_shell_jacobi_screen": {
+      "model": "linearized transverse Jacobi field; flat-exterior comoving entry, entry thin-shell kick, exact smooth Ellis propagation, exit thin-shell kick",
+      "transverse_frame_assumption": "same angular basis at both static cuts, with no twist across the Ellis throat; this does not specify the accelerated global mouth tetrads",
+      "mouth_areal_radius_m": 7.0710678118654755,
+      "curvature_jump_each_shell_per_m": 0.04142135623730951,
+      "initial_exterior_relative_transverse_speed_m_s": 0.0,
+      "entry_shell_kick_m_s_across_width": 0.009974262581944131,
+      "interior_jacobi_derivative_after_entry_per_ell": 0.2992278774583239,
+      "formal_transverse_width_at_throat_center_m": 10.781855719674788,
+      "formal_transverse_width_before_exit_shell_m": 23.27169317262802,
+      "formal_exit_width_to_mouth_diameter_ratio": 1.6455572052057952,
+      "formal_relative_transverse_speed_before_exit_shell_m_s": 0.11162657315737086,
+      "exit_shell_kick_m_s_across_width": 0.03213150310495962,
+      "formal_relative_transverse_speed_after_exit_shell_m_s": 0.14375807626233048,
+      "entry_width_to_mouth_radius_ratio": 1.0216278774583238,
+      "small_separation_approximation_controlled_below_0_1_ratio": false,
+      "interpretation": "conditional first-order propagation only; hull width is not small compared with mouth radius, so hull-scale values are uncontrolled and are not a pass/fail prediction"
+    },
+    "quantum_inequality_diagnostic": {
+      "scope": "local-flat Lorentzian quantum inequality for a free, massless, minimally coupled quantized scalar; not a universal source bound",
+      "sampling_function": "Lorentzian",
+      "sampling_fraction_of_throat_curvature_time": 0.01,
+      "throat_curvature_time_s": 1.6678204759907603e-08,
+      "sampling_time_s": 1.6678204759907604e-10,
+      "negative_energy_density_lower_bound_j_m3": -4.804944519170304e-23,
+      "ellis_required_density_magnitude_j_m3": 1.926181554688969e+41,
+      "ellis_to_qi_bound_magnitude_ratio": 4.008748794089246e+63
+    }
+  },
+  "mouth_clock_map": {
+    "moving_mouth_profile": "c2",
+    "relation": "tau_A(exit)=tau_B(entry)+delta_throat_A; at reunion tau_B=T-lag",
+    "exit_epoch_relation": "T_exit=T_entry-lag+delta_throat_A",
+    "required_clock_lag_years": 2030.9651019088915,
+    "histories": [
+      {
+        "model": "flat-exterior prescribed twin-mouth kinematics",
+        "velocity_profile": "c2",
+        "lookback_clock_offset_years": 2030.9651019088915,
+        "endpoint_displacement_light_years": 0.0,
+        "maximum_speed_fraction_of_c": 0.8,
+        "sinusoidal_velocity_amplitude_fraction_of_c": 0.8,
+        "profile_amplitude_parameter_fraction_of_c": 0.8,
+        "clock_lag_fraction_of_exterior_duration": 0.11642917373825389,
+        "exterior_duration_years": 17443.78180055399,
+        "moving_mouth_proper_time_years": 15412.816698645096,
+        "stationary_mouth_proper_time_years": 17443.78180055399,
+        "maximum_displacement_from_initial_site_light_years": 2961.348373092917,
+        "total_path_length_light_years": 5922.696746185816,
+        "maximum_coordinate_acceleration_m_s2": 0.003160933153952307,
+        "maximum_proper_acceleration_m_s2": 0.006020268720169898,
+        "maximum_lorentz_factor": 1.666666666666667,
+        "maximum_specific_kinetic_energy_j_kg": 5.9917011915787864e+16,
+        "ideal_positive_work_per_kg_without_regeneration_j_kg": 1.1983402383157566e+17,
+        "energy_accounting_note": "Specific energy and proper acceleration assume a rigid point mass following the prescribed flat-exterior worldline; multiply by an explicitly supplied inertial mass for a point-mass estimate. They omit the wormhole source, gravitational field, structural stresses, propulsion losses, and radiation reaction.",
+        "profile": "v/c = (D/T)*30u^2*(1-u)^2 + beta_max*sin(2*pi*u)^3",
+        "profile_smoothness": "velocity and acceleration are continuous and zero at endpoints when joined to static exterior segments",
+        "achieved_clock_lag_years_reintegrated": 2030.9651019088915,
+        "clock_lag_numeric_residual_seconds": 0.0
+      }
+    ]
+  },
+  "wormhole_formation_constraint": {
+    "model": "finite-formation synchronized zero-offset mouths; profile start is the latest allowed pair-formation event",
+    "scope": "formation-date ordering for the standard equal-clock mouth map; nonzero pre-shifted initial data assumes rather than generates the time offset",
+    "profiles": [
+      {
+        "maximum_speed_fraction_of_c": 0.8,
+        "latest_pair_formation_lookback_years_before_control": 17443.78180055399,
+        "anchor_mouth_clock_age_at_hull_exit_years_since_profile_start": 15412.816708151522,
+        "assumed_pair_formation_lookback_years_before_control": 18000.0,
+        "formation_margin_years_before_profile_start": 556.2181994460116,
+        "status": "passes date-ordering screen only; mouth trajectory and formation physics remain unsolved"
+      }
+    ],
+    "mission_candidate_status": "not_demonstrated",
+    "unmodeled": "throat formation, historical anchor-mouth trajectory, source footprint, and all other mission gates"
+  },
+  "mission_viability": {
+    "status": "not_demonstrated",
+    "gates": {
+      "formation_time": "date ordering passes for all profiles only",
+      "destination_collision_hazards": "not_demonstrated",
+      "Earth_clearance": "endpoint_clear_only_path_unchecked",
+      "post_exit_timelike": "no external leg requested",
+      "witness_intercept": "flat_space_null_intercept_computed"
+    },
+    "scope": "A sampled hull-envelope intersection with any modeled sphere rejects the candidate; a clear result only passes these local spherical screens. Formation, dynamic spacetime, unmodeled hazards, and observables remain distinct gates."
+  },
+  "limits": [
+    "The Earth-following mouth must exist and remain traversable at the historical exit event.",
+    "The moving-mouth clock histories are prescribed flat-exterior kinematics, not an Einstein-equation solution. The Israel shell output is static and does not supply the stress or dynamics of those accelerated mouths.",
+    "The Ellis source is a phantom scalar with wrong-sign kinetic energy; no stable physical source is provided.",
+    "The integrated source energy is a static-slice integral, not the spacetime ADM mass or a buildable energy budget.",
+    "The smooth-throat screen compares a fixed-angle free-geodesic width example with an initially comoving linearized Jacobi field; neither is a finite rigid-body solution, and the hull is too large relative to the default curvature radius for the linear approximation to certify passage. Structural stress, the dynamic throat junction, moving-mouth tides, full collision screening, and gravity-aware witness-light propagation remain unsolved.",
+    "The past exit and ordinary return to the entry event create a chronology loop; no global consistency rule is selected.",
+    "The optional post-exit hull segment is a flat-space quintic-Hermite candidate with zero endpoint acceleration; its timelike status is certified by bounding the full velocity curve. Optional Earth clearance uses an enclosing sphere and the visible hull envelope only; terrain, the buried compartment, other obstacles, force limits, gravity, and mouth-frame transport are not solved. The optional constant-velocity Minkowski null intercept omits actual Earth/site motion and finite hull emission geometry.",
+    "The optional finite photon-rocket pulse is integrated locally and Lorentz-boosted into the exterior flat chart; a relativistic speed-bound clearance can certify only the listed constant-velocity spheres and stated hull envelope when the lower bound is positive. No post-pulse route, throat recoil transfer, finite-body force model, or chronology-consistency condition is solved."
+  ]
+}

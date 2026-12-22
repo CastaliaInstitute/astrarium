@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="A guest introduction to Astrarium: shared sky projections, simple controls, and crew stations.">
+  <title>Astrarium · Guest Orientation</title>
+  <style>
+    :root{--orange:#ff9c00;--peach:#ffcc66;--lav:#cc99cc;--peri:#9999cc;--blue:#99ccff;--green:#69e4b5;--bg:#030309;--panel:#0c0c14;--line:#303044;--text:#f8f0e8;--dim:#a0a0b4}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0,#171229 0,transparent 48%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
+    a{color:var(--peach);text-decoration:none}button{font:inherit;cursor:pointer;color:inherit}
+    .shell{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+    aside{position:sticky;top:0;height:100vh;padding:16px 12px;background:#07070c;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+    .brand{color:#05050a;background:var(--orange);padding:11px 10px 11px 20px;border-radius:0 30px 0 22px;font-weight:900;letter-spacing:.16em;font-size:14px;margin-bottom:10px}
+    .group{font-size:10px;color:var(--blue);letter-spacing:.22em;text-transform:uppercase;padding:12px 8px 3px}
+    .menu a,.menu button{display:block;width:100%;text-align:left;padding:10px 11px;border:0;border-left:4px solid #333345;background:#171720;color:var(--peach);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:0 16px 0 16px}
+    .menu a:hover,.menu button:hover,.menu a.active{background:var(--peach);color:#09090d;border-left-color:var(--orange)}
+    .spacer{flex:1}.utility{display:grid;gap:7px}.utility button{background:#171720;border:1px solid #383847;border-radius:0 16px 0 16px;padding:9px 7px;color:var(--blue);font-size:11px;text-transform:uppercase;font-weight:800}
+    main{min-width:0;padding:18px clamp(14px,3vw,42px) 60px;max-width:1450px;width:100%;margin:0 auto}
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:15px}.topbar{height:42px;display:flex;align-items:center;gap:14px;padding:0 18px;flex:1;background:var(--peri);color:#070710;border-radius:0 0 0 24px;letter-spacing:.16em;font-size:12px;font-weight:900}.topbar strong{font-size:18px}.elbow{width:72px;height:42px;background:var(--peri);border-radius:0 40px 0 0}
+    .panel{position:relative;background:linear-gradient(145deg,#101018,#08080d 70%);border:1px solid #333344;border-left:8px solid var(--orange);border-bottom:7px solid var(--orange);border-radius:42px 0 0 0;padding:clamp(18px,3vw,32px);margin:0 0 16px;overflow:hidden}
+    .panel h1,.panel h2{margin:0 0 12px;color:var(--peach);font-size:clamp(20px,3vw,30px);letter-spacing:.12em;text-transform:uppercase}.panel h1{font-size:clamp(28px,5vw,50px);line-height:1.08;color:var(--orange)}
+    .kicker{color:var(--blue);font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:800}.copy{max-width:720px;color:#d1cbd4}.muted{color:var(--dim);font-size:13px}
+    .hero{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}.hero img{width:100%;aspect-ratio:16/10;object-fit:cover;border:1px solid #39394d;border-radius:0 32px 0 32px;box-shadow:0 18px 55px #0009}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.action{border:0;background:var(--orange);color:#050509;border-radius:0 22px 0 22px;padding:12px 18px;font-size:12px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.action.secondary{background:#171720;border:1px solid #434353;color:var(--peach)}
+    .status{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;background:#111821;color:var(--green);border-radius:0 12px 0 12px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.status:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.card{padding:16px;background:#101018;border:1px solid #343446;border-left:4px solid var(--peri);border-radius:0 18px 0 18px}.card:nth-child(2){border-left-color:var(--lav)}.card:nth-child(3){border-left-color:var(--blue)}.card h3{margin:0 0 7px;color:var(--peach);font-size:14px;letter-spacing:.1em;text-transform:uppercase}.card p{margin:0;color:#c4bfcd;font-size:14px}
+    .voice-setting{margin-top:18px;padding:12px;background:#090910;border-left:3px solid var(--blue);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.voice-setting label{font-size:12px;color:var(--blue);font-weight:800;letter-spacing:.08em;text-transform:uppercase}.voice-setting select{min-width:220px;max-width:100%;background:#171720;border:1px solid #454557;color:var(--text);padding:8px 10px;border-radius:0 12px 0 12px;font:inherit}
+    .steps{counter-reset:step;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.step{counter-increment:step;padding:16px;background:#11111a;border-radius:0 18px 0 18px;border-top:3px solid var(--lav)}.step:before{content:"0" counter(step);display:block;color:var(--orange);font-size:22px;font-weight:900;letter-spacing:.12em}.step strong{display:block;color:var(--peach);margin:5px 0}.endcap{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--dim);font-size:11px;letter-spacing:.1em}
+    @media(max-width:850px){.shell{grid-template-columns:140px minmax(0,1fr)}aside{padding:10px 7px}.hero{grid-template-columns:1fr}.hero img{max-height:350px}.cards,.steps{grid-template-columns:1fr}}
+    @media(max-width:560px){.shell{display:block}aside{position:sticky;z-index:4;top:0;width:100%;height:auto;padding:8px;display:block;border-right:0;border-bottom:1px solid var(--line)}.brand{display:block;margin:0 0 7px;border-radius:0 18px 0 14px;padding:7px 12px}.group{display:none}.menu{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}.menu a,.menu button{width:auto;min-width:max-content;padding:8px 10px;border-left:0;border-bottom:3px solid var(--peri);font-size:10px}.utility{display:flex;position:absolute;right:8px;top:8px}.utility button{padding:6px;font-size:9px}.utility #welcomeVoiceToggle{display:none}main{padding:12px 10px 34px}.topbar{height:34px;font-size:9px}.topbar strong{font-size:14px}.elbow{height:34px;width:35px}.panel{border-left-width:6px;border-bottom-width:5px;border-radius:28px 0 0 0;padding:20px 15px}.hero img{aspect-ratio:4/3}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside aria-label="Guest orientation menu">
+    <a class="brand" href="#welcome">ASTRARIUM · GUEST ORIENTATION</a>
+    <div class="group">Orientation</div>
+    <nav class="menu">
+      <a class="active" href="#welcome">Welcome</a><a href="#experience">The room</a><a href="#controls">Your controls</a><a href="#stations">Crew stations</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="utility"><button id="welcomeSound">Sound: on</button><button id="welcomeVoiceToggle" aria-pressed="false">Computer voice: off</button></div>
+  </aside>
+  <main>
+    <div class="top"><div class="topbar"><strong>ASTRARIUM</strong><span>GUEST ORIENTATION · SYSTEMS READY</span></div><div class="elbow"></div></div>
+    <section class="panel hero" id="welcome">
+      <div><div class="kicker">Welcome aboard</div><h1>Your room becomes the sky.</h1><p class="copy">Astrarium turns the walls and ceiling into a shared view of the cosmos. Look around, choose a station, and explore together. Nothing you need to begin is complicated.</p><div class="status">Projection experience ready</div><div class="actions"><a class="action" href="#experience">Start the tour</a><a class="action secondary" href="/lcars/">Open projector controls</a></div><div class="voice-setting"><label for="guestVoiceSelect">Computer voice</label><select id="guestVoiceSelect"><option value="">Automatic · device default</option></select><span class="muted">Uses installed system voices; exact character voices require separate licensed voice support.</span></div></div>
+      <img src="family-projection.png" alt="Family using tablets and flight controllers beneath star and planet projections across the walls and ceiling">
+    </section>
+    <section class="panel" id="experience"><div class="kicker">01 · The room</div><h2>Look up. Look around.</h2><p class="copy">Stars and deep-space scenes can stretch across more than one surface. When several projectors are connected, each can cover a different wall or the ceiling while sharing the same sky and timeline.</p><div class="cards"><article class="card"><h3>One shared sky</h3><p>Projectors in the same room can stay together as the scene moves.</p></article><article class="card"><h3>Explore at your pace</h3><p>Follow the guide, pause to look, or choose a destination with your controller.</p></article><article class="card"><h3>Comfort first</h3><p>Settle into a seat and enjoy the journey. Any optional vibration is a gentle effect that can be turned down or off.</p></article></div></section>
+    <section class="panel" id="controls"><div class="kicker">02 · Your controls</div><h2>Simple tools for the journey</h2><div class="steps"><div class="step"><strong>Tablet</strong><span class="muted">Browse the sky, choose what to see, and follow the shared controls.</span></div><div class="step"><strong>Flight controller</strong><span class="muted">Steer the view naturally. Release the stick to settle back into the scene.</span></div><div class="step"><strong>Just watch</strong><span class="muted">You can leave the controls aside and enjoy the projection with everyone.</span></div></div></section>
+    <section class="panel" id="stations"><div class="kicker">03 · Crew stations</div><h2>There is a place for everyone</h2><p class="copy">Stations give each person a simple role. A host can manage the room while other guests navigate, adjust the display, identify objects, or explore the science.</p><div class="cards"><article class="card"><h3>Captain</h3><p>Start the experience and keep the group together.</p></article><article class="card"><h3>Navigation</h3><p>Choose a destination and guide the route.</p></article><article class="card"><h3>Science &amp; operations</h3><p>Find objects, tune the view, and explore what is overhead.</p></article></div><div class="actions"><a class="action" href="/lcars/">Enter Astrarium controls</a><a class="action secondary" href="/">Return to the Astrarium site</a></div></section>
+    <div class="endcap"><span>ASTRARIUM · GUEST ORIENTATION</span><span>END OF BRIEFING</span></div>
+  </main>
+</div>
+<script>
+const soundButton=document.getElementById('welcomeSound');
+let soundOn=localStorage.getItem('astrarium_guest_sound')!=='0';
+let voiceOn=localStorage.getItem('astrarium_guest_voice')==='1';
+let systemVoices=[];
+function tone(freq,duration,delay=0){if(!soundOn)return;try{const ctx=tone.ctx||(tone.ctx=new(window.AudioContext||window.webkitAudioContext)());const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+delay;osc.frequency.value=freq;gain.gain.setValueAtTime(.07,start);gain.gain.exponentialRampToValueAtTime(.001,start+duration);osc.connect(gain).connect(ctx.destination);osc.start(start);osc.stop(start+duration+.02)}catch{}}
+function tap(){tone(1180,.045);tone(760,.06,.05)}
+function loadVoices(){if(!('speechSynthesis'in window))return;systemVoices=speechSynthesis.getVoices();const select=document.getElementById('guestVoiceSelect'),saved=localStorage.getItem('astrarium_guest_voice_uri')||'';select.replaceChildren(new Option('Automatic · device default',''));systemVoices.forEach(v=>select.add(new Option(`${v.name} · ${v.lang}${v.default?' · default':''}`,v.voiceURI)));select.value=saved;if(saved&&select.value!==saved)localStorage.removeItem('astrarium_guest_voice_uri')}
+function speak(message){if(!voiceOn||!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(message),chosen=systemVoices.find(v=>v.voiceURI===document.getElementById('guestVoiceSelect').value);if(chosen)u.voice=chosen;u.rate=.9;u.pitch=.88;u.volume=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function paint(){soundButton.textContent=`Sound: ${soundOn?'on':'off'}`;const b=document.getElementById('welcomeVoiceToggle');b.textContent=`Computer voice: ${voiceOn?'on':'off'}`;b.setAttribute('aria-pressed',String(voiceOn))}
+soundButton.addEventListener('click',()=>{soundOn=!soundOn;localStorage.setItem('astrarium_guest_sound',soundOn?'1':'0');paint();if(soundOn)tap()});
+document.getElementById('welcomeVoiceToggle').addEventListener('click',()=>{voiceOn=!voiceOn;localStorage.setItem('astrarium_guest_voice',voiceOn?'1':'0');paint();if(voiceOn)speak('Welcome aboard Astrarium. Your room is ready for exploration.')});
+document.getElementById('guestVoiceSelect').addEventListener('change',e=>localStorage.setItem('astrarium_guest_voice_uri',e.target.value));
+if('speechSynthesis'in window){loadVoices();speechSynthesis.addEventListener?.('voiceschanged',loadVoices)}else document.getElementById('guestVoiceSelect').disabled=true;
+document.querySelectorAll('.menu a').forEach(link=>link.addEventListener('click',()=>{tap();document.querySelectorAll('.menu a').forEach(item=>item.classList.toggle('active',item===link));speak(link.textContent.trim()+'. '+(link.hash==='#welcome'?'Welcome aboard Astrarium.':`Section ${link.textContent.trim()} selected.`))}));
+document.querySelectorAll('.action').forEach(button=>button.addEventListener('click',tap));
+paint();
+</script>
+</body>
+</html>

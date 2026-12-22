@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castaliainstitute.org/schemas/astrarium-tour-manifest.schema.json",
+  "title": "Castalia Personal Astrology Tour Asset",
+  "type": "object",
+  "required": ["schema", "tourId", "owner", "createdAt", "media", "script"],
+  "properties": {
+    "schema": { "const": "castalia.astrology-tour.v1" },
+    "tourId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,79}$" },
+    "owner": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string" },
+        "chartRevision": { "type": "string" },
+        "ephemeris": { "type": "string" },
+        "birthTimeStatus": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "media": {
+      "type": "object", "required": ["path", "mimeType", "width", "height", "shape"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^[^/].*\\.(webm|mp4)$" },
+        "mimeType": { "enum": ["video/webm", "video/mp4"] },
+        "width": { "enum": [360, 480, 720] },
+        "height": { "enum": [360, 480, 720] },
+        "shape": { "const": "circle" },
+        "audioTrack": { "type": "boolean" },
+        "captions": { "type": "string" },
+        "durationSeconds": { "type": "number", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "script": { "type": "string", "pattern": "^[^/].*\\.json$" },
+    "renditions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["path", "width", "height", "mimeType"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^[^/].*\\.mp4$" },
+          "width": { "enum": [360, 480, 720] },
+          "height": { "enum": [360, 480, 720] },
+          "mimeType": { "const": "video/mp4" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "engine": { "type": "string" },
+        "voice": { "type": "string" },
+        "modelSource": { "type": "string" },
+        "modelLicense": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "orb": {
+      "type": "object",
+      "required": ["stillImage", "sourceVideo", "preparedAvi", "durationSeconds", "width", "height", "frameRate", "frameCount", "bytes", "maxBytes", "audioTrack"],
+      "properties": {
+        "stillImage": { "type": "string", "pattern": "^[^/].*\\.(jpg|jpeg)$" },
+        "sourceVideo": { "type": "string", "pattern": "^[^/].*\\.mp4$" },
+        "preparedAvi": { "type": "string", "pattern": "^[^/].*\\.avi$" },
+        "durationSeconds": { "type": "number", "maximum": 30 },
+        "width": { "type": "integer", "maximum": 180 },
+        "height": { "type": "integer", "maximum": 180 },
+        "frameRate": { "type": "number", "maximum": 5 },
+        "frameCount": { "type": "integer", "maximum": 150 },
+        "bytes": { "type": "integer", "maximum": 51200 },
+        "maxBytes": { "const": 51200 },
+        "audioTrack": { "const": false },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "deviceTargets": { "type": "array", "items": { "enum": ["astrolabe", "lunasay", "atlas-projector", "orb", "web"] } }
+  },
+  "additionalProperties": false
+}

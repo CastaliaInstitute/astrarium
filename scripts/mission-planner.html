@@ -1,0 +1,99 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Nautilus • Mission book</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f4ea;color:#203f3b;font:16px/1.5 system-ui}main{max-width:1150px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbc7b8;padding-bottom:16px}
+small,h3{font-size:12px;text-transform:uppercase;letter-spacing:1.6px;color:#915025;font-weight:700}
+h1,h2{font-family:Georgia;font-weight:400;line-height:1.1;margin:12px 0}h1{font-size:clamp(28px,4vw,50px)}h2{font-size:28px}
+h3{margin:20px 0 3px}p{margin:5px 0 12px}
+section{display:grid;grid-template-columns:minmax(240px,29%) 1fr;gap:32px;padding-top:24px}
+input,select,button{font:inherit;color:inherit;background:#fffdf7;padding:10px;border:1px solid #c8c8ba;border-radius:8px;max-width:100%}button,summary{cursor:pointer}
+aside>*{width:100%;margin:4px 0}#list{overflow:auto;max-height:57vh}#list button{display:block;text-align:left;border:0;width:100%;background:transparent;border-bottom:1px solid #ddd9ce}#list button[aria-current=true],button[aria-pressed=true]{background:#164d45;color:white}
+.box,blockquote{padding:16px;background:#e3ede4;border-radius:12px;margin:12px 0}blockquote{font:23px Georgia;background:#f3e4c7}
+#fork{display:flex;gap:8px;flex-wrap:wrap}#fork button{flex:auto}details{margin:12px 0}a{color:inherit}#result{min-height:80px}#count{font-size:14px}summary{font-weight:600}
+@media(max-width:700px){main{padding:15px}section{display:block}#list{max-height:135px}article{margin-top:24px}header small{letter-spacing:1px}}
+@media print{aside,header,main>details,#fork,#result,article>a{display:none}section{display:block}details>*{display:block!important}body{font-size:12px;background:white}#printBranches{display:block!important}}
+</style>
+<main><header><div><small>Astrarium &nbsp; / &nbsp; Adult planning edition</small><h1>Nautilus musical missions</h1></div><button onclick="print()">Print plan</button></header>
+<details><summary>How to lead a visit</summary>
+<p>These are draft storyboards. Check the proposed detail against approved imagery and local guidance. Suggested matches come from catalog keywords. Assigned ideas have a manually chosen activity. Hand-planned stories also have a custom opening and ending. Review holds offer no automatic child activity.</p>
+<p>Keep the adult controls off the projection. Show one action at a time. Offer both possibilities by demonstration, then wait five to ten seconds. Accept a glance, reach, gesture or stillness. Watching counts. Offer another turn or let the child leave. No scores or deadlines.</p>
+<p>For ages two to three use the first demonstration and one choice. For ages four to six invite a prediction, swap roles and try the second branch. For screen-free play use the same props with a caregiver. Adults handle equipment. Use large soft props and keep cloth away from faces.</p>
+<p>Optional controls follow the action. Left and right floor pads choose the demonstrated alternatives. Two large keys can do the same silently. A drum pad can trigger a single ripple. Camera tracking can follow a hand. Always allow a seated gesture or adult cue. These are design options.</p></details>
+<div id="devices"></div><section><aside><input id=q type=search placeholder="Site, country, host or ID" aria-label="Find a mission">
+<select id=statusFilter aria-label="Editorial status"><option value="">All review stages</option></select>
+<select id=musicFilter aria-label="Musical puzzle"><option value="">All musical puzzles</option></select>
+<select id=themeFilter aria-label="Activity"><option value="">All investigations</option></select>
+<div id=count aria-live=polite></div><div id=list></div></aside><article id=plan></article></section></main>
+<script>
+/*AUDIO*/
+const rows=/*DATA*/
+const $=id=>document.getElementById(id), fold=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
+let active=rows.find(p=>p.id===location.hash.slice(1))||rows.find(p=>p.id==='483')
+function add(parent,tag,text){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function show(p){
+ quiet()
+ active=p
+ const root=$('plan');root.replaceChildren()
+ const line=(tag,text)=>add(root,tag,text),beat=(label,text)=>{line('h3',label);line('p',text)}
+ line('small',p.country+'  /  '+p.id+'  ·  '+p.status)
+ line('h2',p.site)
+ line('p',p.host+'  ·  '+p.theme)
+ if(!p.choices.length){
+ beat('Adult decision',p.focus+' '+p.opening)
+ beat('Skip','Keep the crew aboard. Let the child choose another visit or end here.')
+ beat('Prepare privately','Consult the community or site educator before choosing any imagery or language. Keep rewards and reenactments out of this visit.')
+ }else{
+ beat('01   Board together  ·  0–60 s','Let '+p.lead+' lead. Show the crew in four seats, then fly from the cockpit. Skip the flight for a short visit.')
+ beat('02   Meet '+p.host+'  ·  60–75 s',p.opening)
+ line('p','Proposed focus — '+p.focus+'.').className='box'
+ line('blockquote',p.question)
+ const puzzle=line('div','')
+ function switchPuzzle(useChallenge){
+   quiet();handleInput=null;puzzle.replaceChildren()
+   if(useChallenge)challenge(puzzle,p)
+   else listening(puzzle,p.music)
+   if(p.status==='Hand planned'&&challenges[p.id]){
+     add(puzzle,'button',useChallenge?'Practice matching instead':'Sound challenge').onclick=()=>switchPuzzle(!useChallenge)
+   }
+ }
+ switchPuzzle(p.status==='Hand planned'&&!!challenges[p.id])
+ beat('03   Try it offscreen',p.demo)
+ line('h3','04   Optional tabletop extension  ·  child paced')
+ const fork=line('div','');fork.id='fork'
+ const result=line('div','Choose a branch above to see what happens.');result.id='result';result.className='box'
+ const print=line('div','');print.id='printBranches';print.style.display='none'
+ for(const c of [...p.choices,{label:'Watch',action:'The adult demonstrates one turn slowly.',result:'Leave a quiet pause. Offer a turn or wave goodbye.'}]){
+ const b=add(fork,'button',c.label)
+ b.onclick=()=>{for(let other of fork.children)other.setAttribute('aria-pressed',String(other===b));result.replaceChildren();add(result,'strong',c.action);add(result,'p',c.result)}
+ add(print,'p',c.label+' — '+c.action+' '+c.result)
+ }
+ beat('Try again',p.retry)
+ const more=line('details','');add(more,'summary','Older children · '+p.stretch);add(more,'p',p.solution)
+ beat('05   Come home  ·  final 40 s',p.close+' Wave to '+p.host+'. Board Nautilus, find the same four seats and settle.')
+ }
+ const link=line('a','Open site in Astrarium ↗');link.href='https://astrarium.castalia.institute/unesco/?site='+p.id;link.target='_blank'
+}
+for(const k of ['status','theme','music']){
+ const filter=$(k+'Filter')
+ for(const label of [...new Set(rows.map(p=>k==="music"?p.music?.title:p[k]).filter(Boolean))].sort())filter.add(new Option(label,label))
+ filter.onchange=()=>render(true)
+}
+function render(reset){
+ const q=fold($('q').value.trim())
+ const matches=rows.filter(p=>(!$('musicFilter').value||p.music?.title===$('musicFilter').value)&&(!$('themeFilter').value||p.theme===$('themeFilter').value)&&(!$('statusFilter').value||p.status===$('statusFilter').value)&&(/^\d+$/.test(q)?p.id===q:fold([p.site,p.host,p.country,p.lead].join(' ')).includes(q)))
+ $('count').textContent=matches.length.toLocaleString()+' missions'
+ $('list').replaceChildren()
+ if(!matches.length){quiet();handleInput=null;$('plan').textContent='No matching visits. Try another search or clear the filters.';return}
+ if(!matches.includes(active))active=matches[0]
+ for(const p of matches){
+ const b=add($('list'),'button',p.site);b.setAttribute('aria-current',String(active===p))
+ b.onclick=()=>{$('list').querySelector('[aria-current=true]')?.setAttribute('aria-current','false');b.setAttribute('aria-current','true');show(p);location.hash=p.id}
+ }
+ show(active)
+ if(reset)$('list').scrollTop=0
+ else $('list').querySelector('[aria-current=true]').scrollIntoView({block:'nearest'})
+}
+$('q').oninput=()=>render(true)
+render(false)
+</script></html>
