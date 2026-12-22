@@ -1,10 +1,11 @@
-name: Sync on-board LCARS dashboard to /lcars
+name: Sync Astrarium homepage and LCARS to Pages
 
 on:
   push:
     branches: [main]
     paths:
       - 'parent-pwa/**'
+      - 'index.html'
       - '.github/workflows/sync-lcars.yml'
   workflow_dispatch:
 
@@ -27,6 +28,9 @@ jobs:
           path: pages
           fetch-depth: 0
 
+      - name: Copy homepage and projector PWA
+        run: cp index.html pages/index.html
+
       - name: Copy the projector PWA to /lcars
         run: |
           rm -rf pages/lcars
@@ -40,12 +44,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lcars art.mp4
+          git add index.html lcars art.mp4
           if git diff --cached --quiet; then
-            echo "The hosted LCARS dashboard is already synchronized."
+            echo "The hosted Astrarium homepage and LCARS are already synchronized."
             exit 0
           fi
-          git commit -m "Sync on-board LCARS dashboard"
+          git commit -m "Sync Astrarium homepage and LCARS"
           git push origin HEAD:gh-pages
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
