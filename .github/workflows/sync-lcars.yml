@@ -6,6 +6,7 @@ on:
     paths:
       - 'parent-pwa/**'
       - 'index.html'
+      - 'demos/**'
       - '.github/workflows/sync-lcars.yml'
   workflow_dispatch:
 
@@ -29,7 +30,10 @@ jobs:
           fetch-depth: 0
 
       - name: Copy homepage and projector PWA
-        run: cp index.html pages/index.html
+        run: |
+          cp index.html pages/index.html
+          mkdir -p pages/demos
+          cp -a demos/. pages/demos/
 
       - name: Copy the projector PWA to /lcars
         run: |
@@ -44,7 +48,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html lcars art.mp4
+          git add index.html demos lcars art.mp4
           if git diff --cached --quiet; then
             echo "The hosted Astrarium homepage and LCARS are already synchronized."
             exit 0
