@@ -1,0 +1,12 @@
+#tour{--display-top:max(.8rem,env(safe-area-inset-top));--display-left:0px;--display-right:0px;--handle-width:var(--grip)}
+#reality-controls{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;border:1px solid #689da5;border-radius:.7rem;padding:.65rem;margin:0;min-width:0}
+#reality-controls legend{font-weight:650;color:#9deaff;padding:0 .35rem}
+#reality-controls button{font-size:.92em}
+#reality-controls [aria-pressed=true]{color:#a5f4eb;background:#163c45}
+#tour:has(#realityHud:not([hidden])) #mode{display:none}
+#tour[data-panel] #realityHud{visibility:hidden}
+#tour:has(#field-note:not([hidden])) #realityHud .flightData{display:none}
+#tour #realityHud{z-index:2}
+@media(max-height:500px){#tour #realityHud .headingTape{display:none}#tour #realityHud .flightData{display:none}}
+@media(max-width:520px){#reality-controls{grid-template-columns:1fr}#tour #realityHud{max-width:96vw}#tour #realityHud .headingTape{width:85%}}
+#tour.at-gate #realityHud .headingTape{display:none}

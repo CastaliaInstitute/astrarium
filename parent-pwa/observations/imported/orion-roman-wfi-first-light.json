@@ -1,0 +1,90 @@
+{
+  "id": "orion-roman-wfi-first-light",
+  "label": "Orion Nebula \u00b7 Roman WFI",
+  "mission": "Roman",
+  "instrument": "WFI",
+  "filter": "F062 / F106 / F146 / F213",
+  "image": "observations/imported/orion-roman-wfi-first-light.png",
+  "metadata": "observations/imported/orion-roman-wfi-first-light.json",
+  "source_format": "ASDF",
+  "render_mode": "rgb-composite",
+  "center_icrs_deg": [
+    83.8134232525,
+    -5.3730811989
+  ],
+  "field_arcsec": 240,
+  "field_height_arcsec": 240,
+  "valid_coverage_fraction": 0.9457590277777778,
+  "reference": {
+    "image": "observations/imported/orion-roman-wfi-first-light-reference.jpg",
+    "url": "https://science.nasa.gov/asset/roman/orion-nebula/",
+    "note": "NASA's release aligned to the same 240\u2033 footprint. Atlas uses the published filter assignments and its own display stretch."
+  },
+  "program": 1083,
+  "products": [
+    {
+      "filter": "F062",
+      "product_url": "https://stpubdata.s3.amazonaws.com/roman/public/1083/L3/r01083_p_v03005001002007_083m06x40y57_f062_coadd.asdf",
+      "stretch_limits": [
+        19.112362060546875,
+        437.8060717773433
+      ],
+      "valid_coverage_fraction": 0.9799402777777778
+    },
+    {
+      "filter": "F106",
+      "product_url": "https://stpubdata.s3.amazonaws.com/roman/public/1083/L3/r01083_p_v03005001003002_083m06x40y57_f106_coadd.asdf",
+      "stretch_limits": [
+        18.43452262878418,
+        560.0964648437496
+      ],
+      "valid_coverage_fraction": 0.9879451388888889
+    },
+    {
+      "filter": "F146",
+      "product_url": "https://stpubdata.s3.amazonaws.com/roman/public/1083/L3/r01083_p_v03005001005002_083m06x40y57_f146_coadd.asdf",
+      "stretch_limits": [
+        16.941927642822264,
+        413.90953930664193
+      ],
+      "valid_coverage_fraction": 0.9831159722222222
+    },
+    {
+      "filter": "F213",
+      "product_url": "https://stpubdata.s3.amazonaws.com/roman/public/1083/L3/r01083_p_v03005001001002_083m06x40y57_f213_coadd.asdf",
+      "stretch_limits": [
+        15.182282810211182,
+        1190.2342038574097
+      ],
+      "valid_coverage_fraction": 0.9915791666666667
+    }
+  ],
+  "reference_credit": "NASA, STScI, Caltech/IPAC. Image processing: Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC).",
+  "color_mapping": {
+    "blue": "F062",
+    "green": "F106",
+    "red": "F213",
+    "luminosity": "F146"
+  },
+  "registration": {
+    "inliers": 33,
+    "median_error_release_px": 0.3707212998784856,
+    "atlas_to_release": [
+      [
+        -0.19733762125148027,
+        -0.1131132567292477,
+        3877.892017921903
+      ],
+      [
+        -0.1131132567292477,
+        0.19733762125148027,
+        3494.2250119193386
+      ]
+    ]
+  },
+  "reference_jpeg_url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/25-Res.jpg",
+  "release_input_dimensions": [
+    6915,
+    7231
+  ]
+}

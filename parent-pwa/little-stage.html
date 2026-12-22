@@ -1,0 +1,44 @@
+<dialog id="little-menu" aria-label="Adult setup">
+<style>
+#little-menu{margin:auto;padding:0;width:min(94vw,760px);max-width:none;max-height:94dvh;overflow:auto;border:0;border-radius:22px;background:#fff9eb;color:#183e39;font:16px/1.46 system-ui;box-shadow:0 12px 42px #052d3050}
+#little-menu::backdrop{background:#123637ed}
+#little-menu *{box-sizing:border-box}
+#little-menu header{background:#164944;color:#fff9eb;padding:22px 26px}
+#little-menu small{font-size:11px;letter-spacing:.17em;font-weight:650;color:#f6ce8c}
+#little-menu h1{font:normal clamp(27px,4vw,38px)/1.15 Georgia;margin:9px 0 0}
+#little-menu main{padding:20px 26px}
+#little-menu .row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#little-menu p{margin:9px 0}
+#little-menu label{display:block;font-weight:600}
+#little-menu select,#little-menu button{width:100%;font:inherit;padding:10px 9px;border:1px solid #86a199;border-radius:10px;color:inherit;margin:6px 0;background:white}
+#little-menu button{cursor:pointer;font-weight:600}
+#little-menu #little-start{color:white;background:#16544d}
+#little-menu #little-start:disabled{opacity:.6}
+#little-menu .hint{font-size:14px;color:#43635c}
+#little-menu details{padding:12px 0;border-top:1px solid #d7d6c7}
+#little-menu summary{font-weight:600;cursor:pointer}
+#little-menu a{color:inherit}
+#little-menu .activity{margin:8px 0 16px;background:#f3ebd7;border-radius:14px;padding:12px 15px}
+#little-menu input{accent-color:#164944}
+@media(max-width:610px){#little-menu .row{grid-template-columns:1fr;gap:6px}#little-menu main,#little-menu header{padding:14px 16px}}
+</style>
+<header><small>ASTRARIUM &nbsp; / &nbsp; TODDLER MODE · ADULT SETUP</small><h1>Lula and the Little Shadow</h1></header>
+<main>
+<div class="row"><div>
+<label>Story<select id="little-story"><option value="shadow">Lula and the Little Shadow</option><option value="dogs">A Paw for Bruno</option><option value="water">Mimo and the Still Water</option><option value="ball">Pip and the Rolling Ball</option></select></label>
+<label>Sound<select id="little-sound"><option value="en">English and singing</option><option value="es">Español y canto</option><option value="songs">Singing and marimba</option><option value="silent">Silence / live reader</option></select></label>
+<p id="little-note" class="hint"></p>
+</div><div>
+<label><input type="checkbox" id="little-trip" checked> Include flight and return</label>
+<label><input type="checkbox" id="little-wait"> Wait for a tap at playtime</label>
+<button id="little-start" disabled>Preparing Nautilus…</button>
+<p class="hint">Tap to pause or continue. Hold for one second or press Escape for setup. Start before revealing the projection.</p>
+</div></div>
+<div id="little-devices"></div>
+<details><summary>Optional listening turn</summary>
+<label>At playtime<select id="little-game"><option value="">Keep the original story</option><option value="voice">Find the wooden voice</option><option value="pace">Find the slow call</option><option value="strength">Find the soft call</option><option value="register">Find the low call</option><option value="phrase">Find the matching phrase</option></select></label>
+<p>Listen to the call and two replies. A glow shows which side is sounding. Tap the matching side, use the arrows or play a pad. R repeats. Space skips the turn. The show continues after a short wait unless Wait for a tap is on. Silence skips the puzzle.</p></details>
+<div class="activity"><strong>Play together</strong><p id="little-action"></p></div>
+<details><summary>Screen-free play · especially for under twos</summary><p id="little-off"></p><p>Follow the child’s lead. Watching or turning away is fine. Use a hand or a soft toy. Adult operators handle the equipment, strings and rods. Keep loose parts out of reach.</p></details>
+<details><summary>About this visit and credits</summary><p>For shared viewing around ages two to three. These short scenes leave out the carved skulls and use an illustrated equinox effect. A lamp and blocks explore shadows, not the exact geometry of the site. Mar is a fictional guide.</p><p>The crew and Nautilus use the public-domain theme of Mozart’s K. 265, Breitkopf &amp; Härtel, 1878. The sung vowels and marimba are synthesized locally.</p><div id="little-credits"></div></details>
+</main></dialog>

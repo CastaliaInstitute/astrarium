@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saurian Safari · A Nautilus Expedition</title>
+  <link rel="icon" href="../favicon-32.png">
+  <link rel="stylesheet" href="./island.css">
+  <style>
+    .reel { max-width: 1120px; }
+    .reel video { width: 100%; display: block; border: 1px solid var(--edge); border-radius: .75rem; background: #081411; }
+    .reel .credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main class="reel">
+  <nav aria-label="Astrarium navigation"><a href="./island.html">Isla Nublar park map</a><a href="./">Dinosaur Fossil Atlas</a></nav>
+  <header><div>
+    <p class="location">Isla Nublar · A Nautilus expedition</p>
+    <h1>Saurian Safari</h1>
+    <p>Follow the Nautilus in one continuous flight through Isla Nublar, with 200 dinosaurs and 9 marine reptiles moving independently in their habitats. Look for feathered Archaeopteryx and Microraptor flapping and gliding over the island.</p>
+    <p><a href="./tour.html">Start the live tour</a></p>
+  </div></header>
+  <video controls playsinline preload="metadata" poster="./isla-nublar-continuous-poster.jpg" aria-label="Continuous Nautilus flythrough of Isla Nublar">
+    <source src="./isla-nublar-continuous-flight.mp4" type="video/mp4">
+    <track kind="chapters" label="Reel chapters" srclang="en" src="./isla-nublar-chapters.vtt">
+    <a href="./isla-nublar-continuous-flight.mp4">Open the Isla Nublar demo reel</a>
+  </video>
+  <p><a href="?start=19">Jump to Canopy Basin</a> · <a href="?start=74">Jump to the lagoon dive</a> · <a href="?start=102">Jump to the front gate landing</a></p>
+  <script type="module">
+    const player = document.querySelector('video');
+    const requested = Number(new URLSearchParams(location.search).get('start'));
+    if (Number.isFinite(requested) && requested > 0) {
+      player.preload = 'auto';
+      const seek = () => {
+        if (requested < player.duration) player.currentTime = requested;
+      };
+
+      // A static development server may return the full file for a byte
+      // request. A blob URL lets the browser seek within that response.
+      const source = player.querySelector('source').src;
+      try {
+        const response = await fetch(source, { headers: { Range: 'bytes=0-0' } });
+        if (response.status === 200) {
+          player.src = URL.createObjectURL(await response.blob());
+        } else {
+          await response.body?.cancel();
+        }
+      } catch {}
+      if (player.readyState) seek();
+      else player.addEventListener('loadedmetadata', seek, { once:true });
+    }
+  </script>
+  <p class="credits"><span>John Williams · Theme from Jurassic Park · Synthesized orchestral arrangement</span>
+    <a href="./isla-nublar-continuous-flight.mp4" download>Download full MP4</a>
+  </p>
+</main>
+</body>
+</html>

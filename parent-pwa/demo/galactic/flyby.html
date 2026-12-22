@@ -22,7 +22,7 @@
   #credit a:hover, #credit a:focus-visible { text-decoration: underline; }
   #destination { position: absolute; bottom: max(38px, env(safe-area-inset-bottom)); left: max(28px, env(safe-area-inset-left)); margin: 0; font-size: clamp(18px, 2.6vw, 34px); font-weight: 650; text-shadow: 0 1px 5px #000, 0 2px 13px #000; }
 </style>
-<canvas aria-label="Nautilus flying past the Whirlpool Galaxy in telescope imagery"></canvas>
+<canvas aria-label="Nautilus flying through the Whirlpool Galaxy in telescope imagery"></canvas>
 <nav id="flight-panel" aria-label="Whirlpool flight" hidden>
   <a href="../?chapter=whirlpool-galaxy-approach">Back to reel</a>
   <div class="flight-tools">
@@ -36,11 +36,11 @@
         <option value="2">Webb mid-infrared</option>
       </select>
     </label>
-    <label>Approach <input id="flight-progress" type="range" min="0" max="6" step="0.01" value="0"></label>
+    <label>Flight progress <input id="flight-progress" type="range" min="0" max="14" step="0.01" value="0"></label>
     <button id="flight-camera-reset" type="button">Reset camera</button>
   </div>
 </nav>
 <p id="destination">Whirlpool Galaxy</p>
 <p id="credit"><a href="https://esahubble.org/images/heic0506a/"></a></p>
-<script type="module" src="./flyby.js?v=3"></script>
+<script type="module" src="./flyby.js?v=4"></script>
 </html>

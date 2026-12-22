@@ -21,6 +21,8 @@ export async function loadRidgeLandmark(landmark, localTerrain) {
 }
 
 export async function loadLandmarkModel(landmark) {
+  if (landmark.id === 'chan-hol') return (await import('./models/landmarks/chan-hol.js?v=road1')).buildChanHol();
+  if (landmark.id === 'port-royal') return (await import('./models/landmarks/port-royal.js')).buildPortRoyal();
   if (landmark.id === 'qin-estate') return new THREE.Group();
   if (landmark.id === 'atlantis') {
     const { buildAtlantis } = await import('./models/landmarks/atlantis.js');

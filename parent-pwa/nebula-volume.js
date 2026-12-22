@@ -549,8 +549,8 @@ export function createNebulaVolume({ canvas, modelStatus }) {
   );
   earth.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     icrsToScene(Math.cos(gmst), Math.sin(gmst), 0),
-    icrsToScene(0, 0, 1),
-    icrsToScene(Math.sin(gmst), -Math.cos(gmst), 0)
+    icrsToScene(0, 0, -1),
+    icrsToScene(-Math.sin(gmst), Math.cos(gmst), 0)
   ));
   earth.scale.y = WGS84_POLAR_RADIUS_KM / WGS84_EQUATORIAL_RADIUS_KM;
   earth.frustumCulled = false;

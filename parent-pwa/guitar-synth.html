@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Astrarium Guitar Synth</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #091121;
+      color: #ecf5ff;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 900px;
+      margin: auto;
+      padding: 32px 20px;
+    }
+    h1 {
+      font: 48px Georgia;
+      margin: 20px 0;
+    }
+    a {
+      color: #8fe1d3;
+    }
+    button,
+    select {
+      font: inherit;
+      background: #1b2940;
+      color: inherit;
+      border: 1px solid #415574;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    button:active,
+    .active {
+      background: #86e2d0;
+      color: #091121;
+    }
+    section {
+      background: #101d31;
+      border: 1px solid #30435e;
+      border-radius: 20px;
+      padding: 20px;
+      margin: 18px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    pre {
+      white-space: pre-wrap;
+      color: #9be3d7;
+      max-height: 200px;
+      overflow: auto;
+    }
+    label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input {
+      accent-color: #82dfce;
+    }
+  </style>
+  <main>
+    <a href="./guitar.html">‹ Guitar skies</a>
+    <h1>Guitar Synth</h1>
+    <p>
+      Play the wireless guitar or use the keyboard. Frets select notes,
+      strumming triggers MIDI notes, and the whammy bends pitch.
+    </p>
+    <div class="row">
+      <button id="start">Enable audio</button
+      ><button id="testSound">Test sound</button>
+      <button id="panic">All notes off</button
+      ><select id="voice" aria-label="Synth voice">
+        <option value="electric">Electric guitar</option>
+        <option value="plucked">Plucked guitar</option>
+        <option value="triangle">Triangle</option>
+        <option value="sine">Sine</option>
+        <option value="sawtooth">Sawtooth</option>
+        <option value="square">Square</option>
+      </select>
+    </div>
+    <section>
+      <div class="grid" id="frets"></div>
+      <div class="row"><label><input id="autoPlay" type="checkbox" checked> Play on fret press</label><span id="audioState">Audio off</span></div>
+      <div class="row" style="margin-top: 12px">
+        <button id="up">↑ Strum</button><button id="down">↓ Strum</button
+        ><label
+          >Pitch bend <input id="bend" type="range" min="0" max="100" value="0"
+        /></label>
+      </div>
+    </section>
+    <section>
+      <div class="row">
+        <label
+          >Scale
+          <select id="scale">
+          <option value="guitar">Standard guitar tuning</option>
+          <option value="custom">Custom notes</option>
+            <option value="0,2,4,7,9,12">C major pentatonic</option>
+            <option value="0,2,3,5,7,10">C minor</option>
+            <option value="0,2,4,5,7,9">C major</option>
+            <option value="0,1,2,3,4,5">Chromatic</option>
+          </select></label
+        ><label
+          >Volume <input id="volume" type="range" min="0" max="100" value="30"
+        /></label>
+      </div>
+      <div class="row"><label>Drive <input id="drive" type="range" min="0" max="100" value="35"></label><label>Tone <input id="tone" type="range" min="0" max="100" value="60"></label></div>
+      <div id="noteMapping" class="grid"></div>
+      <p id="monitor" role="status">Frets: none · Strum: idle</p>
+      <p id="status">Keyboard ready. Connect the receiver and press a fret.</p>
+      <details>
+        <summary>Controller mapping</summary>
+        <p>
+          Assign browser gamepad buttons and axes. Use B0 for button 0, A0- for
+          negative axis 0, or A0+ for positive axis 0.
+        </p>
+        <div id="mapping" class="grid"></div>
+      </details>
+    </section>
+    <section>
+      <div class="row">
+        <label
+          >MIDI output
+          <select id="midi">
+            <option value="">Local synthesizer</option>
+          </select></label
+        ><button id="enableMidi">Enable Web MIDI</button
+        ><button id="export">Download MIDI</button>
+      </div>
+      <pre id="log" aria-live="off">No MIDI events yet.</pre>
+    </section>
+  </main>
+  <script type="module" src="./guitar-synth.js"></script>
+</html>

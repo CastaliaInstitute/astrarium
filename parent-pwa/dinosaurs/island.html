@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saurian Safari · Isla Nublar</title>
+  <link rel="icon" href="../favicon-32.png">
+  <link rel="stylesheet" href="./island.css">
+  <script type="module" src="./island.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Astrarium navigation"><a href="../">Astrarium</a><a href="./">Dinosaur Fossil Atlas</a></nav>
+  <header>
+    <div>
+      <p class="location">Earth · Fae · Isla Nublar · Pacific Ocean off Costa Rica</p>
+      <h1>Saurian Safari</h1>
+      <p>Explore the habitats and meet the dinosaurs in 3D.</p>
+      <p><a href="./island-reel.html">Watch the Nautilus flythrough</a></p>
+    </div>
+    <div class="census" aria-label="Animated dinosaur collection">
+      <div><strong id="dinosaur-count"></strong> <span>of 200 dinosaurs</span></div>
+      <progress id="dinosaur-progress" max="200" aria-label="Progress toward 200 animated dinosaurs"></progress>
+      <div><strong id="marine-count"></strong> <span>marine reptiles</span></div>
+    </div>
+  </header>
+  <div class="park-grid">
+    <section class="map-section" aria-labelledby="map-title">
+      <h2 id="map-title">Habitat map</h2>
+      <div class="map">
+        <canvas id="island-map" width="960" height="660" aria-label="Topographic map of Isla Nublar with accessible habitat markers"></canvas>
+        <span class="north" aria-hidden="true">↑<br>N</span>
+        <div id="markers"></div>
+      </div>
+      <div id="habitats" class="habitats" aria-label="Browse habitats"></div>
+      <nav id="facility-views" class="facility-views" aria-label="Facility flythroughs"></nav>
+    </section>
+    <section class="roster-panel" aria-labelledby="roster-title">
+      <h2 id="roster-title">Park roster</h2>
+      <p id="habitat-description"></p>
+      <label for="park-search">Find a resident</label>
+      <input id="park-search" type="search" placeholder="Search by name">
+      <p id="result-count" role="status"></p>
+      <ul id="residents"></ul>
+    </section>
+  </div>
+  <section id="field-viewer" hidden aria-labelledby="resident-title">
+    <div class="resident-heading">
+      <div><h2 id="resident-title"></h2><p id="resident-habitat"></p></div>
+      <a id="resident-credit"></a>
+    </div>
+    <div class="animal-controls">
+      <label>Animation <select id="park-animation"></select></label>
+      <button id="park-play" type="button">Play</button>
+      <a id="resident-download" download>Download GLB</a>
+      <a id="resident-fossils">Find fossil collections</a>
+    </div>
+    <p id="field-status" role="status"></p>
+    <div id="park-viewer"></div>
+  </section>
+</main>
+</body>
+</html>

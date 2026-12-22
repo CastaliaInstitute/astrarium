@@ -1,0 +1,33 @@
+:root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; background: #101b19; color: #e8eee7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1060px, calc(100% - 2rem)); margin: 2rem auto 4rem; }
+header { margin-bottom: 2rem; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.1; }
+h1 { color: #f1d5a0; font-size: clamp(2.4rem, 6vw, 4.5rem); margin: .3em 0; }
+h2 { font-size: 2rem; }
+a { color: #a6e3ca; }
+section { margin-top: 1.25rem; padding: clamp(1rem, 3vw, 2rem); background: #172824; border: 1px solid #3a5149; border-radius: 1rem; }
+section > h2:first-child { margin-top: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; max-width: 100%; }
+input, select, button { font: inherit; color: inherit; background: #1f3630; border: 1px solid #67877b; border-radius: .4rem; padding: .45rem .65rem; }
+input, select { max-width: 100%; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button[aria-current="true"] { border-color: #f1d5a0; background: #394031; }
+#map { display: block; width: 100%; height: auto; background: #14232c; border: 1px solid #3a5149; border-radius: .5rem; cursor: crosshair; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+#results { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+#results button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#results small { display: block; color: #baccbe; }
+.pages { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .75rem; }
+#detail { padding: 0 1rem .65rem; border: 1px solid #3a5149; border-radius: .5rem; overflow-wrap: anywhere; }
+#detail ul { max-height: 18rem; overflow: auto; padding-left: 1.4rem; }
+.sources { color: #c1d0c6; font-size: .9rem; }
+#models-heading + label { width: fit-content; }
+#viewer { height: clamp(270px, 60vw, 490px); border: 1px solid #3a5149; border-radius: .5rem; overflow: hidden; }
+#viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+@media (max-width: 650px) { .columns { grid-template-columns: 1fr; } }
+
+#animation-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-bottom: .7rem; }

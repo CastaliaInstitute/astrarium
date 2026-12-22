@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#13201e">
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="./tour.css?v=edge3">
+<title>Saurian Safari · Live tour</title>
+<script type="module" src="./tour.js?v=edge3"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="island">Isla Nublar</p><h1>Saurian Safari</h1></div>
+    <nav aria-label="Park navigation"><a href="./island.html">Park map</a><a href="./island-reel.html">Watch the reel</a></nav>
+  </header>
+  <section id="tour" class="tour" aria-label="Interactive 3D park">
+    <div id="view" class="view">
+      <div id="animal-tip" class="animal-tip" role="tooltip" hidden>
+        <strong id="tip-name"></strong>
+        <span id="tip-detail"></span>
+      </div>
+    </div>
+    <div id="loading" class="loading"><p id="status" role="status">Loading Isla Nublar…</p></div>
+    <div id="controls" hidden>
+      <span id="mode" class="mode">Guided flight</span>
+      <aside id="field-note" hidden aria-live="polite" aria-atomic="true">
+        <strong id="note-label"></strong><p id="note-text"></p>
+      </aside>
+      <nav class="handles" aria-label="Nautilus drawers">
+        <button aria-expanded="false" aria-controls="warp-panel" data-edge="left" data-row="upper"><span>Warp</span></button>
+        <button aria-expanded="false" aria-controls="control-panel" data-edge="left" data-row="lower"><span>Control</span></button>
+        <button id="navigation-toggle" aria-expanded="false" aria-controls="navigation-screen" data-edge="right" data-row="upper"><span>Navigation</span></button>
+        <button aria-expanded="false" aria-controls="science-panel" data-edge="right" data-row="lower"><span>Science</span></button>
+      </nav>
+      <section data-edge="left" id="warp-panel" class="console-panel" aria-label="Warp" hidden>
+      <div class="drawer-header">
+        <h2>Warp</h2>
+        <button class="panel-close" type="button" aria-label="Close Warp">×</button>
+      </div>
+        <label>Destination <select id="chapter"></select></label>
+        <button id="warp-go">Warp here</button>
+      </section>
+      <section data-edge="left" id="control-panel" class="console-panel actions" aria-label="Control" hidden>
+      <div class="drawer-header">
+        <h2>Control</h2>
+        <button class="panel-close" type="button" aria-label="Close Control">×</button>
+      </div>
+        <button id="pilot" type="button">Take controls</button>
+        <button id="pause" type="button" title="Pause or resume the camera flight. Animals keep moving.">Pause</button>
+        <button id="notes-toggle" aria-pressed="true">Field notes on</button>
+        <button id="music-toggle" type="button" aria-pressed="false">Music</button>
+        <button id="projector" type="button" aria-pressed="false" title="Render at 1920 × 1080 in projector view">Full screen</button>
+      </section>
+    </div>
+    <section data-edge="right" id="navigation-screen" class="navigation-screen console-panel" aria-labelledby="navigation-title" hidden>
+      <div class="navigation-header drawer-header">
+        <h2 id="navigation-title">Navigation</h2>
+        <button id="navigation-close" class="panel-close" type="button" aria-label="Close navigation map">×</button>
+      </div>
+      <iframe id="navigation-map" title="Saurian Safari navigation map" data-src="./navigation/?embed=1"></iframe>
+    </section>
+    <div id="touch" class="touch" hidden aria-label="Flight controls">
+      <button type="button" data-key="a" aria-label="Move left">←</button>
+      <button type="button" data-key="w" aria-label="Move forward">↑</button>
+      <button type="button" data-key="s" aria-label="Move backward">↓</button>
+      <button type="button" data-key="d" aria-label="Move right">→</button>
+      <button type="button" data-key="e" aria-label="Climb">＋</button>
+      <button type="button" data-key="q" aria-label="Descend">−</button>
+    </div>
+    <section data-edge="right" id="science-panel" class="console-panel" aria-label="Science" hidden>
+      <div class="drawer-header">
+        <h2>Science</h2>
+        <button class="panel-close" type="button" aria-label="Close Science">×</button>
+      </div>
+    <div id="science-home">
+      <p id="park-note">This fictional island brings together animals from different places and times. Their colors and movements are reconstructions.</p>
+      <button id="start-lab">Field lab · 3 questions</button>
+    </div>
+    <section id="field-lab" aria-labelledby="lab-title" hidden>
+      <p id="lab-step" class="island"></p>
+      <h2 id="lab-title"></h2>
+      <p id="lab-clue"></p>
+      <p id="lab-question"></p>
+      <div id="lab-options" role="group" aria-labelledby="lab-question"></div>
+      <p id="lab-feedback" role="status"></p>
+      <button id="lab-next" hidden>Next</button>
+      <p id="lab-credit"></p>
+      <button id="lab-exit">Return to tour</button>
+    </section>
+    <div id="tray">
+      <label>Nearby animals <select id="nearby"><option value="">Select an animal</option></select></label>
+    </div>
+    <aside id="drawer" class="drawer" aria-labelledby="animal-name" inert>
+
+      <p id="animal-kind" class="island"></p>
+      <h2 id="animal-name"></h2>
+      <p id="animal-habitat"></p>
+      <dl id="animal-facts"></dl>
+      <p id="collection-note"></p>
+      <a id="fossil-source" target="_blank" rel="noopener" hidden></a>
+      <a id="animal-source" target="_blank" rel="noopener">Model source ↗</a>
+    </aside>
+    </section>
+  </section>
+  <audio id="tour-music" src="./tour-music.m4a" preload="none" loop></audio>
+  <p id="instructions" class="instructions">Click an animal for details. Take controls to fly with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and change altitude with <kbd>Q</kbd> / <kbd>E</kbd>. Drag or use the arrow keys to move the camera. Scroll to zoom.</p>
+</main>
+</body>
+</html>

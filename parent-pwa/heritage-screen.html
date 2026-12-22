@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · UNESCO flight</title>
+<style>
+body{margin:0;background:#04101b;color:#ffedce;font:clamp(18px,2.4vw,46px) Georgia;text-align:center}
+main{display:grid;grid-template-columns:1fr 1fr;height:80svh;gap:4px}
+figure{position:relative;margin:0;overflow:hidden}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+figcaption{position:absolute;bottom:0;width:100%;padding:1em 0 .4em;background:linear-gradient(transparent,#020710ef)}
+main.single{grid-template-columns:1fr}
+.single img{object-fit:contain}
+footer{height:20svh;display:grid;place-content:center}
+a,small{color:#99d9db;font: .56em system-ui;margin:.5em}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+canvas[hidden]{display:none} canvas:not([hidden]) ~ img{display:none}
+canvas ~ figcaption:after{content:" · Model · © OpenStreetMap contributors · Esri World Imagery · Mapzen · Copernicus DEM";font: .44em system-ui}
+output{position:fixed;top:2vh;left:2vw;border:1px solid #649d9b;border-radius:1em;background:#031220df;color:#a7ffeb;padding:.65em 1em;font:600 clamp(12px,1.2vw,24px) system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
+aside{position:fixed;top:12vh;left:50%;transform:translateX(-50%);background:#082333ec;color:#ffe9a4;font:600 clamp(20px,3vw,48px) system-ui;border-radius:1em;padding:.35em 1em}
+aside:empty{display:none}
+aside{z-index:3;max-width:90%;overflow-wrap:anywhere}
+main.study{display:grid;place-content:center;grid-template-columns:minmax(0,85%);background:radial-gradient(ellipse at 50% 10%,#163f59,#04101b)}
+article h1{font:1.45em Georgia;margin:.35em auto}article h2{font:500 .85em system-ui;color:#99d9db}
+article span{display:inline-block;margin:.25em;background:#143449;border:1px solid #71b6af;padding:.4em .75em;border-radius:1em}
+.terrainOnly figcaption{font-size:.7em}
+.terrainOnly canvas ~ figcaption:after{content:" · Esri World Imagery · Mapzen Terrarium"}
+main.globe{display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(ellipse,#133753 0%,#05131f 60%,#020a13);position:relative}
+main.globe:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9edaff88 .7px,transparent 1px),radial-gradient(#eaf4ff77 .6px,transparent 1px);background-size:67px 89px,131px 83px;background-position:13px 52px,41px 8px}
+main.globe canvas{position:relative;flex:none;width:min(100vw,96svh);height:min(100vw,96svh);touch-action:none;cursor:grab}
+main.globe canvas:active{cursor:grabbing}
+main.globe+footer div{font-size:.8em;text-wrap:balance}
+</style><body><aside></aside>
+<main></main><footer><div>Connecting…</div><a hidden target="_blank" rel="noopener">Open full UNESCO simulator ↗</a><small></small></footer><output hidden></output>
+<script>
+const room=new URLSearchParams(location.search).get('room');
+const main=document.querySelector('main'),link=document.querySelector('a');
+let scene,ride,delay=1000,loadingAt=0;
+async function steer(data){
+ document.querySelector("aside").textContent=data.callout?"Crew · "+data.callout:"";
+ const hud=document.querySelector('output'),m=data.instruments;
+ hud.hidden=!m;
+ if(m)hud.textContent='SIM   ·   '+m.speed.toFixed(1)+' m/s   ·   ALT '+m.altitude+' m   ·   TO SITE '+((m.azimuth+180)%360)+'°';
+ delay=data.siteId?140:1000;
+ if(!data.siteId)return;
+ const pose=data.pose?.mode?data.pose:{mode:'fly',height:data.siteId===274?1.12:.55,angle:.52};
+ try{
+  ride??=await import('./heritage-ride.js?v=atlas3');
+  const figure=main.querySelector('figure');
+  const live=data.fpv&&!document.hidden;
+  figure.dataset.helm=live?"on":"off";
+  const result=await ride.ride(figure,data.siteId,pose,data.location);
+  if(live&&result==="ready"){
+   const body=await ride.cockpit();
+   if(body)fetch('/api/crew-fpv',{method:'POST',headers:{'X-Room':room,'X-Scene':scene},body,signal:AbortSignal.timeout(800)}).catch(()=>{});
+  }
+  if(m&&figure.dataset.altitude)hud.textContent=hud.textContent.replace(/ALT [0-9]+ m/,'ALT '+figure.dataset.altitude+' m');
+  if(result==='loading'){
+   loadingAt ||= performance.now();
+   document.querySelector('footer small').textContent=performance.now()-loadingAt>9000?
+    'Terrain tiles unavailable · retrying':'Loading aerial imagery and elevation…';
+  }else loadingAt=0;
+ }catch(error){ride?.clear();console.warn('Terrain unavailable',error);document.querySelector('footer small').textContent='3D unavailable · showing picture';delay=1500}
+}
+async function poll(){
+ try{
+  const res=await fetch('/api/nautilus-ballot',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({room,action:'view'}),signal:AbortSignal.timeout(3000)});
+  const data=await res.json();
+  if(!res.ok||!data.pictures)throw Error();
+  document.querySelector('footer small').textContent='';
+  if(data.globe){
+   if(scene!==data.scene){ride?.clear();main.className='globe';main.replaceChildren();scene=data.scene}
+   delay=100;link.hidden=true;document.querySelector('output').hidden=true;
+   document.querySelector('aside').textContent=data.callout?'Crew · '+data.callout:'';
+   const g=data.globe;
+   document.querySelector('footer div').textContent=g.level?g.scale:g.name+' · '+g.country;
+   document.querySelector('footer small').textContent=g.level?'Illustrative scale · Spread to zoom in · NASA / JPL':'Drag to spin · Pinch to zoom · Conductor taps center to select · NASA Blue Marble';
+   await (await import('./crew-globe.js')).render(main,g,room,scene);
+   return;
+  }
+  if(main.classList.contains('globe')){main.classList.remove('globe');scene=null}
+  if(scene===data.scene){await steer(data);return}
+  ride?.clear();
+  loadingAt=0;scene=data.scene;
+  document.querySelector('div').textContent=data.prompt;
+  link.hidden=!data.siteId;
+  if(data.siteId)link.href='https://astrarium.castalia.institute/unesco/?site='+data.siteId;
+  main.classList.toggle('single',!!data.site);
+  main.replaceChildren();
+  main.classList.toggle("study",!!data.mission);
+  if(data.mission){
+   const m=data.mission,card=document.createElement('article');
+   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;card.append(el)};
+   add('small',m.code+'  /  CREW MISSION');add('h1',m.name);
+   if(m.first)add('h2',m.first.name);
+   for(const c of m.choices)if(!data.answer||data.answer===c.label)add('span',c.symbol+' '+c.label);
+   main.append(card);link.hidden=false;link.textContent='Open field guide ↗';
+   link.href='/episode-missions.html#'+m.code;
+   await steer(data);return;
+  }
+  link.textContent='Open full UNESCO simulator ↗';
+  const frames=data.site?{[[data.site,data.detail].filter(Boolean).join(' · ')]:data.image}:data.pictures;
+  for(const [label,path] of Object.entries(frames)){
+   const figure=document.createElement('figure'),photo=new Image(),caption=document.createElement('figcaption');
+   if(path)photo.src=path;else{photo.hidden=true;figure.classList.add('terrainOnly')}
+   photo.alt=label;caption.textContent=data.component?label+' · '+data.component:label;
+   figure.append(photo,caption);main.append(figure);
+   if(data.detail)figure.dataset.detail=data.detail;
+  }
+  await steer(data);
+ }catch{document.querySelector('footer small').textContent='Room unavailable · reconnecting'}
+ finally{setTimeout(poll,delay)}
+}
+poll();
+</script>
+</html>

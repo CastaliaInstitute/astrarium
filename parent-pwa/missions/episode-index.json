@@ -1,0 +1,2441 @@
+[
+  {
+    "code": "S1E00",
+    "name": "Our HUGE Adventure",
+    "source": "https://littleeinsteins.fandom.com/wiki/Our_HUGE_Adventure/Transcript",
+    "first": {
+      "name": "Monarch Butterfly Biosphere Reserve",
+      "source": "https://whc.unesco.org/en/list/1290/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=19.6521851852&longitude=-100.2137037037",
+      "point": [
+        19.6521851852,
+        -100.2137037037
+      ]
+    },
+    "question": "How will the flock cross the waterfall?",
+    "choices": [
+      {
+        "label": "Glide",
+        "symbol": "🪶",
+        "action": "Indicate glide or use the left pad.",
+        "result": "stretch a scarf across the spray."
+      },
+      {
+        "label": "Flutter",
+        "symbol": "🦋",
+        "action": "Indicate flutter or use the right pad.",
+        "result": "ripple the scarf until the flock regroups."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Ode to Joy · choral setting · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528",
+      "url": "./missions/beethoven-joy.mid"
+    }
+  },
+  {
+    "code": "S1E01",
+    "name": "Ring Around the Planet",
+    "source": "https://littleeinsteins.fandom.com/wiki/Ring_Around_the_Planet/Transcript",
+    "first": {
+      "name": "Saturn",
+      "kind": "Solar destination",
+      "query": "course=solar&destination=saturn"
+    },
+    "question": "How should a ring announce its arrival?",
+    "choices": [
+      {
+        "label": "Faint glint",
+        "symbol": "✧",
+        "action": "Indicate faint glint or use the left pad.",
+        "result": "reveal a sliver of the orbit."
+      },
+      {
+        "label": "Bright flash",
+        "symbol": "🌟",
+        "action": "Indicate bright flash or use the right pad.",
+        "result": "trace the whole circle around Saturn."
+      }
+    ],
+    "track": {
+      "name": "Dvořák · Symphony No. 9 · From the New World · II · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1793",
+      "url": "./missions/dvorak-9-02.mid"
+    }
+  },
+  {
+    "code": "S1E02",
+    "name": "I Love to Conduct",
+    "source": "https://littleeinsteins.fandom.com/wiki/I_Love_to_Conduct/Transcript",
+    "first": {
+      "name": "Mount St. Helens",
+      "source": "https://en.wikipedia.org/wiki/Mount_St._Helens",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=46.1912&longitude=-122.1944",
+      "point": [
+        46.1912,
+        -122.1944
+      ]
+    },
+    "question": "How can a lookout signal without startling the nest?",
+    "choices": [
+      {
+        "label": "Small wave",
+        "symbol": "🤏",
+        "action": "Indicate small wave or use the left pad.",
+        "result": "a feather settles."
+      },
+      {
+        "label": "Wide wave",
+        "symbol": "👋",
+        "action": "Indicate wide wave or use the right pad.",
+        "result": "the lookout spots the stick from afar."
+      }
+    ],
+    "track": {
+      "name": "Morning Mood · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1%2C_Op._46_-_I._Morning_Mood_%28Musopen_Symphony%29.flac",
+      "url": "./missions/recordings/morning.flac"
+    }
+  },
+  {
+    "code": "S1E03",
+    "name": "Hungarian Hiccups",
+    "source": "https://littleeinsteins.fandom.com/wiki/Hungarian_Hiccups/Transcript",
+    "first": {
+      "name": "Yellowstone National Park",
+      "source": "https://whc.unesco.org/en/list/28/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=44.46056&longitude=-110.82778",
+      "point": [
+        44.46056,
+        -110.82778
+      ]
+    },
+    "question": "What helps a nervous pilot settle before takeoff?",
+    "choices": [
+      {
+        "label": "Coast",
+        "symbol": "☁️",
+        "action": "Indicate coast or use the left pad.",
+        "result": "follow a drifting steam cloud."
+      },
+      {
+        "label": "Dash",
+        "symbol": "💨",
+        "action": "Indicate dash or use the right pad.",
+        "result": "trace the plume rising, then rest at the top."
+      }
+    ],
+    "track": {
+      "name": "Hungarian Dance No. 5 in G minor · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Johannes_Brahms_-_Ungarischer_Tanz_5_g-moll.ogg",
+      "url": "./missions/recordings/dance.ogg"
+    }
+  },
+  {
+    "code": "S1E04",
+    "name": "Whale Tale",
+    "source": "https://littleeinsteins.fandom.com/wiki/Whale_Tale/Transcript",
+    "first": {
+      "name": "Open Pacific",
+      "kind": "Ocean rehearsal",
+      "query": "course=earth&destination=pacific",
+      "point": [
+        0,
+        -150
+      ]
+    },
+    "question": "Which opening carries the familiar call?",
+    "choices": [
+      {
+        "label": "Round opening",
+        "symbol": "⭕",
+        "action": "Indicate round opening or use the left pad.",
+        "result": "a distant tail surfaces."
+      },
+      {
+        "label": "Narrow opening",
+        "symbol": "🕳️",
+        "action": "Indicate narrow opening or use the right pad.",
+        "result": "bubbles mark another channel to inspect."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Horn Concerto No. 2 · III · Rondo · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=901",
+      "url": "./missions/mozart-horn-2-iii.mid"
+    }
+  },
+  {
+    "code": "S1E05",
+    "name": "Pirate's Treasure",
+    "source": "https://littleeinsteins.fandom.com/wiki/Pirate%27s_Treasure/Transcript",
+    "first": {
+      "name": "Open Pacific",
+      "kind": "Ocean rehearsal",
+      "query": "course=earth&destination=pacific",
+      "point": [
+        0,
+        -150
+      ]
+    },
+    "question": "How high will our paper boat ride?",
+    "choices": [
+      {
+        "label": "Ripple",
+        "symbol": "💧",
+        "action": "Indicate ripple or use the left pad.",
+        "result": "the boat hugs the shore."
+      },
+      {
+        "label": "Swell",
+        "symbol": "🌊",
+        "action": "Indicate swell or use the right pad.",
+        "result": "lift it over the crest to reveal the island."
+      }
+    ],
+    "track": {
+      "name": "Bizet · Carmen · Prelude · piano · Related work",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=635",
+      "url": "./missions/bizet-635.mid"
+    }
+  },
+  {
+    "code": "S1E06",
+    "name": "The Birthday Balloons",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Birthday_Balloons/Transcript",
+    "first": {
+      "name": "Seattle",
+      "source": "https://en.wikipedia.org/wiki/Seattle",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=47.60389&longitude=-122.33",
+      "point": [
+        47.60389,
+        -122.33
+      ]
+    },
+    "question": "How does a loose ribbon move?",
+    "choices": [
+      {
+        "label": "Smooth",
+        "symbol": "〰️",
+        "action": "Indicate smooth or use the left pad.",
+        "result": "draw a single loop in the air."
+      },
+      {
+        "label": "Bouncy",
+        "symbol": "🦘",
+        "action": "Indicate bouncy or use the right pad.",
+        "result": "point out each separate balloon."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Eine kleine Nachtmusik · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900",
+      "url": "./missions/mozart-night.mid"
+    }
+  },
+  {
+    "code": "S1E07",
+    "name": "The Legend of the Golden Pyramid",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Legend_of_the_Golden_Pyramid/Transcript",
+    "first": {
+      "name": "Memphis and its Necropolis – the Pyramid Fields from Giza to Dahshur",
+      "source": "https://whc.unesco.org/en/list/86/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=29.915770000000002&longitude=31.1957327778",
+      "point": [
+        29.915770000000002,
+        31.1957327778
+      ]
+    },
+    "question": "Which doorway remembers our first signal?",
+    "choices": [
+      {
+        "label": "Triangle",
+        "symbol": "🔺",
+        "action": "Indicate triangle or use the left pad.",
+        "result": "a paper flap opens onto a golden sun."
+      },
+      {
+        "label": "Arch",
+        "symbol": "🌈",
+        "action": "Indicate arch or use the right pad.",
+        "result": "a second symbol appears for comparison."
+      }
+    ],
+    "track": {
+      "name": "Hungarian Dance No. 5 in G minor · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Johannes_Brahms_-_Ungarischer_Tanz_5_g-moll.ogg",
+      "url": "./missions/recordings/dance.ogg"
+    }
+  },
+  {
+    "code": "S1E08",
+    "name": "Dragon Kite",
+    "source": "https://littleeinsteins.fandom.com/wiki/Dragon_Kite/Transcript",
+    "first": {
+      "name": "Imperial Palaces of the Ming and Qing Dynasties in Beijing and Shenyang",
+      "source": "https://whc.unesco.org/en/list/439/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=40.8571405&longitude=119.9265465",
+      "point": [
+        40.8571405,
+        119.9265465
+      ]
+    },
+    "question": "Which route leads to the other kites?",
+    "choices": [
+      {
+        "label": "Ridge",
+        "symbol": "⛰️",
+        "action": "Indicate ridge or use the left pad.",
+        "result": "tiny tails appear above the wall."
+      },
+      {
+        "label": "River",
+        "symbol": "🌊",
+        "action": "Indicate river or use the right pad.",
+        "result": "reflections point back toward the ridge."
+      }
+    ],
+    "track": {
+      "name": "Grieg · In the Hall of the Mountain King · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+      "url": "./missions/mountain-king.mid"
+    }
+  },
+  {
+    "code": "S1E09",
+    "name": "Go West, Young Train",
+    "source": "https://littleeinsteins.fandom.com/wiki/Go_West%2C_Young_Train/Transcript",
+    "first": {
+      "name": "Grand Canyon National Park",
+      "source": "https://whc.unesco.org/en/list/75/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=36.10083333&longitude=-112.0905556",
+      "frames": [
+        "voyage/assets/earth-time/grand-canyon-aerial.webp"
+      ],
+      "point": [
+        36.10083333,
+        -112.0905556
+      ]
+    },
+    "question": "How should the train cross the canyon model?",
+    "choices": [
+      {
+        "label": "Crawl",
+        "symbol": "🐢",
+        "action": "Indicate crawl or use the left pad.",
+        "result": "count the supports under the bridge."
+      },
+      {
+        "label": "Roll",
+        "symbol": "🚂",
+        "action": "Indicate roll or use the right pad.",
+        "result": "follow the curve to the party platform."
+      }
+    ],
+    "track": {
+      "name": "Bizet · Carmen · Act II entr’acte · piano · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=649",
+      "url": "./missions/bizet-649.mid"
+    }
+  },
+  {
+    "code": "S1E10",
+    "name": "Farmer Annie",
+    "source": "https://littleeinsteins.fandom.com/wiki/Farmer_Annie/Transcript",
+    "first": null,
+    "question": "How does a tiny shoot come up?",
+    "choices": [
+      {
+        "label": "Slow stretch",
+        "symbol": "🌱",
+        "action": "Indicate slow stretch or use the left pad.",
+        "result": "a stem uncurls."
+      },
+      {
+        "label": "Quick wiggle",
+        "symbol": "🍃",
+        "action": "Indicate quick wiggle or use the right pad.",
+        "result": "two leaves pop out."
+      }
+    ],
+    "track": {
+      "name": "Brandenburg Concerto No. 5, I. Allegro · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Bach_-_Brandenburg_Concerto_5_-_1._Allegro.ogg",
+      "url": "./missions/recordings/brand.ogg"
+    }
+  },
+  {
+    "code": "S1E11",
+    "name": "A Little Einsteins Halloween",
+    "source": "https://littleeinsteins.fandom.com/wiki/A_Little_Einsteins_Halloween/Transcript",
+    "first": {
+      "name": "The Palaces of King Ludwig II of Bavaria: Neuschwanstein, Linderhof, Schachen and Herrenchiemsee",
+      "source": "https://whc.unesco.org/en/list/1726/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=47.602222222250006&longitude=11.30618055555",
+      "point": [
+        47.602222222250006,
+        11.30618055555
+      ]
+    },
+    "question": "How do we enter the mirror hall?",
+    "choices": [
+      {
+        "label": "Tiptoe",
+        "symbol": "🦶",
+        "action": "Indicate tiptoe or use the left pad.",
+        "result": "one reflection peeks out."
+      },
+      {
+        "label": "Parade",
+        "symbol": "🥁",
+        "action": "Indicate parade or use the right pad.",
+        "result": "a whole line of reflections joins in."
+      }
+    ],
+    "track": {
+      "name": "Grieg · In the Hall of the Mountain King · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+      "url": "./missions/mountain-king.mid"
+    }
+  },
+  {
+    "code": "S1E12",
+    "name": "Annie's Solo Mission",
+    "source": "https://littleeinsteins.fandom.com/wiki/Annie%27s_Solo_Mission/Transcript",
+    "first": {
+      "name": "Great Salt Lake",
+      "source": "https://en.wikipedia.org/wiki/Great_Salt_Lake",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=41.167&longitude=-112.533",
+      "point": [
+        41.167,
+        -112.533
+      ]
+    },
+    "question": "Which flight path gives us a better view?",
+    "choices": [
+      {
+        "label": "Low",
+        "symbol": "🏞️",
+        "action": "Indicate low or use the left pad.",
+        "result": "follow the river between the cliffs."
+      },
+      {
+        "label": "High",
+        "symbol": "☁️",
+        "action": "Indicate high or use the right pad.",
+        "result": "look over the rim for the landing spot."
+      }
+    ],
+    "track": {
+      "name": "Bizet · Carmen · Act II entr’acte · piano · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=649",
+      "url": "./missions/bizet-649.mid"
+    }
+  },
+  {
+    "code": "S1E13",
+    "name": "The Mouse and the Moon",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Mouse_and_the_Moon/Transcript",
+    "first": {
+      "name": "Matterhorn",
+      "source": "https://en.wikipedia.org/wiki/Matterhorn",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=45.97639&longitude=7.65861",
+      "point": [
+        45.97639,
+        7.65861
+      ]
+    },
+    "question": "Where could a little parcel wait?",
+    "choices": [
+      {
+        "label": "Valley",
+        "symbol": "🏞️",
+        "action": "Indicate valley or use the left pad.",
+        "result": "set it in a pool of moonlight."
+      },
+      {
+        "label": "Summit",
+        "symbol": "🏔️",
+        "action": "Indicate summit or use the right pad.",
+        "result": "hold it against the lunar disk."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Eine kleine Nachtmusik · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900",
+      "url": "./missions/mozart-night.mid"
+    }
+  },
+  {
+    "code": "S1E14",
+    "name": "The Good Knight and the Bad Knight",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Good_Knight_and_the_Bad_Knight/Transcript",
+    "first": null,
+    "question": "How shall a tabletop knight cross the squares?",
+    "choices": [
+      {
+        "label": "One by one",
+        "symbol": "👣",
+        "action": "Indicate one by one or use the left pad.",
+        "result": "pause on each pale tile."
+      },
+      {
+        "label": "Skip",
+        "symbol": "🦘",
+        "action": "Indicate skip or use the right pad.",
+        "result": "point ahead to the gate and lift the latch."
+      }
+    ],
+    "track": {
+      "name": "Morning Mood · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1%2C_Op._46_-_I._Morning_Mood_%28Musopen_Symphony%29.flac",
+      "url": "./missions/recordings/morning.flac"
+    }
+  },
+  {
+    "code": "S1E15",
+    "name": "The Christmas Wish",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Christmas_Wish/Transcript",
+    "first": {
+      "name": "Paris, Banks of the Seine",
+      "source": "https://whc.unesco.org/en/list/600/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=48.8655&longitude=2.3211388889",
+      "point": [
+        48.8655,
+        2.3211388889
+      ]
+    },
+    "question": "How should the snow reveal a hidden box?",
+    "choices": [
+      {
+        "label": "Quiet",
+        "symbol": "🤫",
+        "action": "Indicate quiet or use the left pad.",
+        "result": "a corner emerges from the snow."
+      },
+      {
+        "label": "Full",
+        "symbol": "📣",
+        "action": "Indicate full or use the right pad.",
+        "result": "sweep a pretend snow cloud away."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Für Elise · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931",
+      "url": "./missions/fur-elise.mid"
+    }
+  },
+  {
+    "code": "S1E16",
+    "name": "How We Became the Little Einsteins - The True Story",
+    "source": "https://littleeinsteins.fandom.com/wiki/How_We_Became_the_Little_Einsteins%3A_The_True_Story/Transcript",
+    "first": {
+      "name": "Piazza del Duomo, Pisa",
+      "source": "https://whc.unesco.org/en/list/395/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=43.72305556&longitude=10.39638889",
+      "frames": [
+        "heritage/story/site395-5.jpg",
+        "heritage/story/site395-4.jpg",
+        "heritage/story/site395-1.jpg"
+      ],
+      "point": [
+        43.72305556,
+        10.39638889
+      ]
+    },
+    "question": "Which entrance has room for our craft?",
+    "choices": [
+      {
+        "label": "Water gate",
+        "symbol": "🚣",
+        "action": "Indicate water gate or use the left pad.",
+        "result": "slide a small boat through."
+      },
+      {
+        "label": "Tall arch",
+        "symbol": "🌉",
+        "action": "Indicate tall arch or use the right pad.",
+        "result": "raise both hands until the big craft fits."
+      }
+    ],
+    "track": {
+      "name": "Dvořák · Symphony No. 9 · From the New World · II · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1793",
+      "url": "./missions/dvorak-9-02.mid"
+    }
+  },
+  {
+    "code": "S1E17",
+    "name": "Jump for Joey",
+    "source": "https://littleeinsteins.fandom.com/wiki/Jump_for_Joey/Transcript",
+    "first": {
+      "name": "Uluru-Kata Tjuta National Park",
+      "source": "https://whc.unesco.org/en/list/447/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=-25.33333333&longitude=131.0",
+      "point": [
+        -25.33333333,
+        131.0
+      ]
+    },
+    "question": "How will the dancer reach the stage?",
+    "choices": [
+      {
+        "label": "Small hop",
+        "symbol": "🐇",
+        "action": "Indicate small hop or use the left pad.",
+        "result": "touch the stage edge."
+      },
+      {
+        "label": "High leap",
+        "symbol": "🦘",
+        "action": "Indicate high leap or use the right pad.",
+        "result": "land beside the roof silhouette."
+      }
+    ],
+    "track": {
+      "name": "Bizet · Carmen · Prelude · piano · Related work",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=635",
+      "url": "./missions/bizet-635.mid"
+    }
+  },
+  {
+    "code": "S1E18",
+    "name": "The Northern Night Light",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Northern_Night_Light/Transcript",
+    "first": {
+      "name": "Laponian Area",
+      "source": "https://whc.unesco.org/en/list/774/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=67.33333&longitude=17.58333",
+      "point": [
+        67.33333,
+        17.58333
+      ]
+    },
+    "question": "Where does the light appear first?",
+    "choices": [
+      {
+        "label": "Horizon",
+        "symbol": "🌅",
+        "action": "Indicate horizon or use the left pad.",
+        "result": "stretch a green strip across the trees."
+      },
+      {
+        "label": "Sky",
+        "symbol": "🌌",
+        "action": "Indicate sky or use the right pad.",
+        "result": "lift the strip into a tall curtain."
+      }
+    ],
+    "track": {
+      "name": "Flight of the Bumblebee · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Rimsky-Korsakov_-_flight_of_the_bumblebee.oga",
+      "url": "./missions/recordings/bee.oga"
+    }
+  },
+  {
+    "code": "S1E19",
+    "name": "O Yes, O Yes, It's Springtime!",
+    "source": "https://littleeinsteins.fandom.com/wiki/O_Yes%2C_O_Yes%2C_It%27s_Springtime%21/Transcript",
+    "first": {
+      "name": "Mill Network at Kinderdijk-Elshout",
+      "source": "https://whc.unesco.org/en/list/818/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=51.8825&longitude=4.649444444",
+      "point": [
+        51.8825,
+        4.649444444
+      ]
+    },
+    "question": "What does the flower do when the air changes?",
+    "choices": [
+      {
+        "label": "Shelter",
+        "symbol": "🌷",
+        "action": "Indicate shelter or use the left pad.",
+        "result": "fold the petals inward."
+      },
+      {
+        "label": "Open",
+        "symbol": "🌻",
+        "action": "Indicate open or use the right pad.",
+        "result": "spread fingers toward the sun."
+      }
+    ],
+    "track": {
+      "name": "Vivaldi · The Four Seasons · Spring · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=301",
+      "url": "./missions/vivaldi-spring-01.mid"
+    }
+  },
+  {
+    "code": "S1E20",
+    "name": "A Tall Totem Tale",
+    "source": "https://littleeinsteins.fandom.com/wiki/A_Tall_Totem_Tale/Transcript",
+    "first": {
+      "name": "Alaska",
+      "source": "https://en.wikipedia.org/wiki/Alaska",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=64.0&longitude=-152.0",
+      "point": [
+        64.0,
+        -152.0
+      ]
+    },
+    "question": "Where shall we begin looking at the forest silhouette?",
+    "choices": [
+      {
+        "label": "Base",
+        "symbol": "🪵",
+        "action": "Indicate base or use the left pad.",
+        "result": "trace the roots of a nearby tree."
+      },
+      {
+        "label": "Crown",
+        "symbol": "🍃",
+        "action": "Indicate crown or use the right pad.",
+        "result": "follow the branches to the sky."
+      }
+    ],
+    "track": {
+      "name": "Orchestral Suite No. 2, Badinerie · Related work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Bach%2C_Johann_Sebastian_-_Suite_No.2_in_B_Minor_-_X._Badinerie.ogg",
+      "url": "./missions/recordings/suite.ogg"
+    }
+  },
+  {
+    "code": "S1E21",
+    "name": "The Incredible Shrinking Adventure",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Incredible_Shrinking_Adventure/Transcript",
+    "first": null,
+    "question": "How large should our paper flower appear?",
+    "choices": [
+      {
+        "label": "Tiny",
+        "symbol": "🐜",
+        "action": "Indicate tiny or use the left pad.",
+        "result": "frame a single seed with fingertips."
+      },
+      {
+        "label": "Huge",
+        "symbol": "🐘",
+        "action": "Indicate huge or use the right pad.",
+        "result": "widen the frame until the flower fills the screen."
+      }
+    ],
+    "track": {
+      "name": "Vivaldi · The Four Seasons · Spring · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=301",
+      "url": "./missions/vivaldi-spring-01.mid"
+    }
+  },
+  {
+    "code": "S1E22",
+    "name": "Duck, Duck, June",
+    "source": "https://littleeinsteins.fandom.com/wiki/Duck%2C_Duck%2C_June/Transcript",
+    "first": {
+      "name": "Lake Superior",
+      "source": "https://en.wikipedia.org/wiki/Lake_Superior",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=47.7&longitude=-87.5",
+      "point": [
+        47.7,
+        -87.5
+      ]
+    },
+    "question": "Which lakeside sound might be family?",
+    "choices": [
+      {
+        "label": "Reeds",
+        "symbol": "🌾",
+        "action": "Indicate reeds or use the left pad.",
+        "result": "a duckling answers from cover."
+      },
+      {
+        "label": "Open water",
+        "symbol": "🌊",
+        "action": "Indicate open water or use the right pad.",
+        "result": "a wake gives away the moving flock."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Horn Concerto No. 2 · III · Rondo · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=901",
+      "url": "./missions/mozart-horn-2-iii.mid"
+    }
+  },
+  {
+    "code": "S1E23",
+    "name": "Rocket Safari",
+    "source": "https://littleeinsteins.fandom.com/wiki/Rocket_Safari/Transcript",
+    "first": {
+      "name": "Okavango Delta",
+      "source": "https://whc.unesco.org/en/list/1432/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=-19.2833333333&longitude=22.9",
+      "point": [
+        -19.2833333333,
+        22.9
+      ]
+    },
+    "question": "Who can scout the crossing?",
+    "choices": [
+      {
+        "label": "Heavy steps",
+        "symbol": "🦛",
+        "action": "Indicate heavy steps or use the left pad.",
+        "result": "mark a firm bank."
+      },
+      {
+        "label": "Fast wings",
+        "symbol": "🐝",
+        "action": "Indicate fast wings or use the right pad.",
+        "result": "trace a route to the opposite bank."
+      }
+    ],
+    "track": {
+      "name": "Flight of the Bumblebee · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Rimsky-Korsakov_-_flight_of_the_bumblebee.oga",
+      "url": "./missions/recordings/bee.oga"
+    }
+  },
+  {
+    "code": "S1E24",
+    "name": "Knock on Wood",
+    "source": "https://littleeinsteins.fandom.com/wiki/Knock_on_Wood/Transcript",
+    "first": {
+      "name": "Ozarks",
+      "source": "https://en.wikipedia.org/wiki/Ozarks",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=37.167&longitude=-92.5",
+      "point": [
+        37.167,
+        -92.5
+      ]
+    },
+    "question": "Where did our first knock return?",
+    "choices": [
+      {
+        "label": "Near trunk",
+        "symbol": "🪵",
+        "action": "Indicate near trunk or use the left pad.",
+        "result": "a neighbor peeks around the bark."
+      },
+      {
+        "label": "Far trunk",
+        "symbol": "🌳",
+        "action": "Indicate far trunk or use the right pad.",
+        "result": "a distant reply sends us across the clearing."
+      }
+    ],
+    "track": {
+      "name": "Orchestral Suite No. 2, Badinerie · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Bach%2C_Johann_Sebastian_-_Suite_No.2_in_B_Minor_-_X._Badinerie.ogg",
+      "url": "./missions/recordings/suite.ogg"
+    }
+  },
+  {
+    "code": "S1E25",
+    "name": "A Galactic Goodnight",
+    "source": "https://littleeinsteins.fandom.com/wiki/A_Galactic_Goodnight/Transcript",
+    "first": {
+      "name": "Venus",
+      "kind": "Solar destination",
+      "query": "course=solar&destination=venus"
+    },
+    "question": "How shall we dim the cabin over Mars?",
+    "choices": [
+      {
+        "label": "Soft glow",
+        "symbol": "🌙",
+        "action": "Indicate soft glow or use the left pad.",
+        "result": "one window stays lit."
+      },
+      {
+        "label": "Bright glow",
+        "symbol": "☀️",
+        "action": "Indicate bright glow or use the right pad.",
+        "result": "admire the mountain, then draw the shade."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Für Elise · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931",
+      "url": "./missions/fur-elise.mid"
+    }
+  },
+  {
+    "code": "S1E26",
+    "name": "The Birthday Machine",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Birthday_Machine/Transcript",
+    "first": {
+      "name": "Historic Centre of Florence",
+      "source": "https://whc.unesco.org/en/list/174/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=43.77306&longitude=11.25611",
+      "point": [
+        43.77306,
+        11.25611
+      ]
+    },
+    "question": "How do two paper gears fit together?",
+    "choices": [
+      {
+        "label": "Turn slowly",
+        "symbol": "⚙️",
+        "action": "Indicate turn slowly or use the left pad.",
+        "result": "bring two teeth into line."
+      },
+      {
+        "label": "Spin",
+        "symbol": "🌀",
+        "action": "Indicate spin or use the right pad.",
+        "result": "test whether the second wheel follows."
+      }
+    ],
+    "track": {
+      "name": "Brandenburg Concerto No. 5, I. Allegro · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Bach_-_Brandenburg_Concerto_5_-_1._Allegro.ogg",
+      "url": "./missions/recordings/brand.ogg"
+    }
+  },
+  {
+    "code": "S1E27",
+    "name": "A Brand New Outfit",
+    "source": "https://littleeinsteins.fandom.com/wiki/A_Brand_New_Outfit/Transcript",
+    "first": null,
+    "question": "How does the new traveler move?",
+    "choices": [
+      {
+        "label": "Long curl",
+        "symbol": "🐛",
+        "action": "Indicate long curl or use the left pad.",
+        "result": "trace a caterpillar along a leaf."
+      },
+      {
+        "label": "Little flicks",
+        "symbol": "🦋",
+        "action": "Indicate little flicks or use the right pad.",
+        "result": "open two wings and leave the leaf."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Ode to Joy · choral setting · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528",
+      "url": "./missions/beethoven-joy.mid"
+    }
+  },
+  {
+    "code": "S1E28",
+    "name": "The Missing Invitation",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Missing_Invitation/Transcript",
+    "first": {
+      "name": "Monarch Butterfly Biosphere Reserve",
+      "source": "https://whc.unesco.org/en/list/1290/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=19.6521851852&longitude=-100.2137037037",
+      "point": [
+        19.6521851852,
+        -100.2137037037
+      ]
+    },
+    "question": "Which flock recognizes our welcome?",
+    "choices": [
+      {
+        "label": "Near branch",
+        "symbol": "🌿",
+        "action": "Indicate near branch or use the left pad.",
+        "result": "make room for one more visitor."
+      },
+      {
+        "label": "Far grove",
+        "symbol": "🌳",
+        "action": "Indicate far grove or use the right pad.",
+        "result": "trace the path to a larger gathering."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Ode to Joy · choral setting · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528",
+      "url": "./missions/beethoven-joy.mid"
+    }
+  },
+  {
+    "code": "S2E01",
+    "name": "Quincy and the Magic Instruments",
+    "source": "https://littleeinsteins.fandom.com/wiki/Quincy_and_the_Magic_Instruments/Transcript",
+    "first": {
+      "name": "Thar Desert",
+      "source": "https://en.wikipedia.org/wiki/Thar_Desert",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=27.0&longitude=71.0",
+      "point": [
+        27.0,
+        71.0
+      ]
+    },
+    "question": "Which helper should guide the boat?",
+    "choices": [
+      {
+        "label": "Air",
+        "symbol": "💨",
+        "action": "Indicate air or use the left pad.",
+        "result": "fill the sail with an imaginary breeze."
+      },
+      {
+        "label": "Metal",
+        "symbol": "🔔",
+        "action": "Indicate metal or use the right pad.",
+        "result": "flash a signal from the rocky shore."
+      }
+    ],
+    "track": {
+      "name": "Tchaikovsky · Swan Lake · Neapolitan Dance · trumpet, percussion and piano · Related work",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=896",
+      "url": "./missions/tchaikovsky-swan.mid"
+    }
+  },
+  {
+    "code": "S2E02",
+    "name": "Brothers and Sisters to the Rescue",
+    "source": "https://littleeinsteins.fandom.com/wiki/Brothers_and_Sisters_to_the_Rescue/Transcript",
+    "first": {
+      "name": "Upper Middle Rhine Valley",
+      "source": "https://whc.unesco.org/en/list/1066/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=50.17361111&longitude=7.694166667",
+      "point": [
+        50.17361111,
+        7.694166667
+      ]
+    },
+    "question": "Where did the trail begin?",
+    "choices": [
+      {
+        "label": "Forest",
+        "symbol": "🌲",
+        "action": "Indicate forest or use the left pad.",
+        "result": "uncover the first footprint."
+      },
+      {
+        "label": "River",
+        "symbol": "💧",
+        "action": "Indicate river or use the right pad.",
+        "result": "turn the map around and find the crossing."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Symphony No. 5 · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=941",
+      "url": "./missions/beethoven-5-1.mid"
+    }
+  },
+  {
+    "code": "S2E03",
+    "name": "The Glass Slipper Ball",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Glass_Slipper_Ball/Transcript",
+    "first": {
+      "name": "Historic Centre of Vienna",
+      "source": "https://whc.unesco.org/en/list/1033/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=48.2094&longitude=16.3699",
+      "point": [
+        48.2094,
+        16.3699
+      ]
+    },
+    "question": "How shall a dancer enter the ballroom?",
+    "choices": [
+      {
+        "label": "Sweep",
+        "symbol": "〰️",
+        "action": "Indicate sweep or use the left pad.",
+        "result": "glide along the river curve."
+      },
+      {
+        "label": "Steps",
+        "symbol": "👣",
+        "action": "Indicate steps or use the right pad.",
+        "result": "walk two fingers through the door."
+      }
+    ],
+    "track": {
+      "name": "Johann Strauss II · The Blue Danube · main theme · piano · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519",
+      "url": "./missions/strauss-danube.mid"
+    }
+  },
+  {
+    "code": "S2E04",
+    "name": "Annie's Love Song",
+    "source": "https://littleeinsteins.fandom.com/wiki/Annie%27s_Love_Song/Transcript",
+    "first": {
+      "name": "Open Pacific",
+      "kind": "Ocean rehearsal",
+      "query": "course=earth&destination=pacific",
+      "point": [
+        0,
+        -150
+      ]
+    },
+    "question": "Which shell carries the greeting?",
+    "choices": [
+      {
+        "label": "Spiral",
+        "symbol": "🐚",
+        "action": "Indicate spiral or use the left pad.",
+        "result": "two claws appear at the opening."
+      },
+      {
+        "label": "Fan",
+        "symbol": "🪭",
+        "action": "Indicate fan or use the right pad.",
+        "result": "the shell turns toward a neighboring pool."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Eine kleine Nachtmusik · I · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900",
+      "url": "./missions/mozart-night.mid"
+    }
+  },
+  {
+    "code": "S2E05",
+    "name": "Melody the Music Pet",
+    "source": "https://littleeinsteins.fandom.com/wiki/Melody_the_Music_Pet/Transcript",
+    "first": {
+      "name": "Paris, Banks of the Seine",
+      "source": "https://whc.unesco.org/en/list/600/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=48.8655&longitude=2.3211388889",
+      "point": [
+        48.8655,
+        2.3211388889
+      ]
+    },
+    "question": "How shall we find the platform?",
+    "choices": [
+      {
+        "label": "Walk",
+        "symbol": "🚶",
+        "action": "Indicate walk or use the left pad.",
+        "result": "check each carriage window."
+      },
+      {
+        "label": "Hurry",
+        "symbol": "🏃",
+        "action": "Indicate hurry or use the right pad.",
+        "result": "follow a waving flag to the last carriage."
+      }
+    ],
+    "track": {
+      "name": "Humoresque No. 7, piano and viola · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Dvo%C5%99%C3%A1k_-_Humoresque_Op._101_No._7.ogg",
+      "url": "./missions/recordings/hum.ogg"
+    }
+  },
+  {
+    "code": "S2E06",
+    "name": "The Puppet Princess",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Puppet_Princess/Transcript",
+    "first": {
+      "name": "Historic Centre of Prague",
+      "source": "https://whc.unesco.org/en/list/616/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=50.0395833333&longitude=14.4847222222",
+      "point": [
+        50.0395833333,
+        14.4847222222
+      ]
+    },
+    "question": "What pace keeps the puppets together?",
+    "choices": [
+      {
+        "label": "Stroll",
+        "symbol": "🚶",
+        "action": "Indicate stroll or use the left pad.",
+        "result": "the smallest puppet catches up."
+      },
+      {
+        "label": "Hurry",
+        "symbol": "🏃",
+        "action": "Indicate hurry or use the right pad.",
+        "result": "the leader turns to check the line."
+      }
+    ],
+    "track": {
+      "name": "Funeral March of a Marionette · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:C._Gounod_-_Marche_fun%C3%A8bre_d%27une_marionnette.oga",
+      "url": "./missions/recordings/march.oga"
+    }
+  },
+  {
+    "code": "S2E07",
+    "name": "Super Fast!!",
+    "source": "https://littleeinsteins.fandom.com/wiki/Super_Fast%21%21/Transcript",
+    "first": {
+      "name": "Historic Sanctuary of Machu Picchu",
+      "source": "https://whc.unesco.org/en/list/274/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=-13.184934&longitude=-72.533443",
+      "frames": [
+        "heritage/story/machu274-5.jpg",
+        "heritage/story/machu274-3.jpg",
+        "heritage/story/machu274-1.jpg"
+      ],
+      "point": [
+        -13.184934,
+        -72.533443
+      ]
+    },
+    "question": "How should we approach the terraces?",
+    "choices": [
+      {
+        "label": "Hover",
+        "symbol": "☁️",
+        "action": "Indicate hover or use the left pad.",
+        "result": "trace the edge of a field."
+      },
+      {
+        "label": "Rush",
+        "symbol": "💨",
+        "action": "Indicate rush or use the right pad.",
+        "result": "pull back to see the entire ridge."
+      }
+    ],
+    "track": {
+      "name": "William Tell Overture · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Gioachino_Rossini%2C_William_Tell_Overture_%28military_band_version%2C_2000%29.ogg",
+      "url": "./missions/recordings/tell.ogg"
+    }
+  },
+  {
+    "code": "S2E08",
+    "name": "He Speaks Music!",
+    "source": "https://littleeinsteins.fandom.com/wiki/He_Speaks_Music%21/Transcript",
+    "first": {
+      "name": "Comoé National Park",
+      "source": "https://whc.unesco.org/en/list/227/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=9.077&longitude=-3.758",
+      "point": [
+        9.077,
+        -3.758
+      ]
+    },
+    "question": "How close does the reply seem?",
+    "choices": [
+      {
+        "label": "Faint",
+        "symbol": "🔈",
+        "action": "Indicate faint or use the left pad.",
+        "result": "search the far bank."
+      },
+      {
+        "label": "Clear",
+        "symbol": "🔊",
+        "action": "Indicate clear or use the right pad.",
+        "result": "look just beyond the leaves."
+      }
+    ],
+    "track": {
+      "name": "Vltava, The Moldau · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg",
+      "url": "./missions/recordings/moldau.ogg"
+    }
+  },
+  {
+    "code": "S2E09",
+    "name": "Hello Cello",
+    "source": "https://littleeinsteins.fandom.com/wiki/Hello_Cello/Transcript",
+    "first": {
+      "name": "Cremona",
+      "source": "https://en.wikipedia.org/wiki/Cremona",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=45.13333&longitude=10.02472",
+      "point": [
+        45.13333,
+        10.02472
+      ]
+    },
+    "question": "How large a gesture will carry across the river?",
+    "choices": [
+      {
+        "label": "Fingers",
+        "symbol": "🤏",
+        "action": "Indicate fingers or use the left pad.",
+        "result": "the case rocks beside the reeds."
+      },
+      {
+        "label": "Arms",
+        "symbol": "🙌",
+        "action": "Indicate arms or use the right pad.",
+        "result": "the far shore answers with a wave."
+      }
+    ],
+    "track": {
+      "name": "Symphony No. 8, I. Allegro moderato · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Schubert_Symphony_No._8_%27Unfinished%27_-_1-_Allegro_moderato_in_B_minor.ogg",
+      "url": "./missions/recordings/unfinished.ogg"
+    }
+  },
+  {
+    "code": "S2E10",
+    "name": "Annie and the Little Toy Plane",
+    "source": "https://littleeinsteins.fandom.com/wiki/Annie_and_the_Little_Toy_Plane/Transcript",
+    "first": {
+      "name": "Redwood National and State Parks",
+      "source": "https://whc.unesco.org/en/list/134/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=41.37388889&longitude=-123.9980556",
+      "point": [
+        41.37388889,
+        -123.9980556
+      ]
+    },
+    "question": "Where should the plane pass the bridge?",
+    "choices": [
+      {
+        "label": "Below",
+        "symbol": "⬇️",
+        "action": "Indicate below or use the left pad.",
+        "result": "follow the water under the deck."
+      },
+      {
+        "label": "Above",
+        "symbol": "⬆️",
+        "action": "Indicate above or use the right pad.",
+        "result": "climb beyond the towers."
+      }
+    ],
+    "track": {
+      "name": "Symphony No. 40, I. Molto allegro · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_Symphony_40_g-moll_-_1._Molto_allegro.ogg",
+      "url": "./missions/recordings/forty.ogg"
+    }
+  },
+  {
+    "code": "S2E11",
+    "name": "Carmine's Big Race",
+    "source": "https://littleeinsteins.fandom.com/wiki/Carmine%27s_Big_Race/Transcript",
+    "first": {
+      "name": "Circuit de Monaco",
+      "source": "https://en.wikipedia.org/wiki/Circuit_de_Monaco",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=43.73472&longitude=7.42056",
+      "point": [
+        43.73472,
+        7.42056
+      ]
+    },
+    "question": "Which part needs a check before the turn?",
+    "choices": [
+      {
+        "label": "Horn",
+        "symbol": "🎺",
+        "action": "Indicate horn or use the left pad.",
+        "result": "clear a path around the bend."
+      },
+      {
+        "label": "Drum",
+        "symbol": "🥁",
+        "action": "Indicate drum or use the right pad.",
+        "result": "watch the wheels begin to roll."
+      }
+    ],
+    "track": {
+      "name": "Bach · Brandenburg Concerto No. 2 · I · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1680",
+      "url": "./missions/bach-brandenburg-2-01.mid"
+    }
+  },
+  {
+    "code": "S2E12",
+    "name": "The Great Sky Race Rematch",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Great_Sky_Race_Rematch/Transcript",
+    "first": {
+      "name": "Statue of Liberty",
+      "source": "https://whc.unesco.org/en/list/307/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=40.68944444&longitude=-74.04472222",
+      "point": [
+        40.68944444,
+        -74.04472222
+      ]
+    },
+    "question": "How can we keep moving without wings?",
+    "choices": [
+      {
+        "label": "Slide",
+        "symbol": "🛝",
+        "action": "Indicate slide or use the left pad.",
+        "result": "skim the water toward the island."
+      },
+      {
+        "label": "Bounce",
+        "symbol": "🦘",
+        "action": "Indicate bounce or use the right pad.",
+        "result": "hop ashore beside the statue."
+      }
+    ],
+    "track": {
+      "name": "William Tell Overture · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Gioachino_Rossini%2C_William_Tell_Overture_%28military_band_version%2C_2000%29.ogg",
+      "url": "./missions/recordings/tell.ogg"
+    }
+  },
+  {
+    "code": "S2E13",
+    "name": "Sleeping Bassoon",
+    "source": "https://littleeinsteins.fandom.com/wiki/Sleeping_Bassoon/Transcript",
+    "first": {
+      "name": "Kronborg Castle",
+      "source": "https://whc.unesco.org/en/list/696/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=56.03889&longitude=12.62083333",
+      "point": [
+        56.03889,
+        12.62083333
+      ]
+    },
+    "question": "Which castle window should we try?",
+    "choices": [
+      {
+        "label": "Reed",
+        "symbol": "🎷",
+        "action": "Indicate reed or use the left pad.",
+        "result": "the low window opens a crack."
+      },
+      {
+        "label": "Bell",
+        "symbol": "🔔",
+        "action": "Indicate bell or use the right pad.",
+        "result": "a tower flag rises in reply."
+      }
+    ],
+    "track": {
+      "name": "Mendelssohn · Wedding March · organ · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2198",
+      "url": "./missions/mendelssohn-wedding.mid"
+    }
+  },
+  {
+    "code": "S2E14",
+    "name": "Rocket Soup",
+    "source": "https://littleeinsteins.fandom.com/wiki/Rocket_Soup/Transcript",
+    "first": {
+      "name": "Lincoln Center",
+      "source": "https://en.wikipedia.org/wiki/Lincoln_Center",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=40.7725&longitude=-73.9839",
+      "point": [
+        40.7725,
+        -73.9839
+      ]
+    },
+    "question": "How shall we mix our imaginary soup?",
+    "choices": [
+      {
+        "label": "Slow stir",
+        "symbol": "🥄",
+        "action": "Indicate slow stir or use the left pad.",
+        "result": "watch separate colors swirl."
+      },
+      {
+        "label": "Fast stir",
+        "symbol": "🌀",
+        "action": "Indicate fast stir or use the right pad.",
+        "result": "watch the colors blend."
+      }
+    ],
+    "track": {
+      "name": "Humoresque No. 7, piano and viola · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Dvo%C5%99%C3%A1k_-_Humoresque_Op._101_No._7.ogg",
+      "url": "./missions/recordings/hum.ogg"
+    }
+  },
+  {
+    "code": "S2E15",
+    "name": "The Blue-Footed Booby Bird Ballet",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Blue-Footed_Booby_Bird_Ballet/Transcript",
+    "first": {
+      "name": "Galápagos Islands",
+      "source": "https://whc.unesco.org/en/list/1/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=-0.68986&longitude=-90.501319",
+      "point": [
+        -0.68986,
+        -90.501319
+      ]
+    },
+    "question": "How can we greet the dancer?",
+    "choices": [
+      {
+        "label": "Glide",
+        "symbol": "🪽",
+        "action": "Indicate glide or use the left pad.",
+        "result": "spread wings beside the rock."
+      },
+      {
+        "label": "Step",
+        "symbol": "👣",
+        "action": "Indicate step or use the right pad.",
+        "result": "show one blue foot at a time."
+      }
+    ],
+    "track": {
+      "name": "Tchaikovsky · Swan Lake · Neapolitan Dance · trumpet, percussion and piano · Related work",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=896",
+      "url": "./missions/tchaikovsky-swan.mid"
+    }
+  },
+  {
+    "code": "S2E16",
+    "name": "Little Red Rockethood",
+    "source": "https://littleeinsteins.fandom.com/wiki/Little_Red_Rockethood/Transcript",
+    "first": {
+      "name": "Białowieża Forest",
+      "source": "https://whc.unesco.org/en/list/33/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=52.7275&longitude=23.9401388889",
+      "point": [
+        52.7275,
+        23.9401388889
+      ]
+    },
+    "question": "How should we announce our visit?",
+    "choices": [
+      {
+        "label": "Quiet",
+        "symbol": "🤫",
+        "action": "Indicate quiet or use the left pad.",
+        "result": "set the basket by the door."
+      },
+      {
+        "label": "Clear",
+        "symbol": "📣",
+        "action": "Indicate clear or use the right pad.",
+        "result": "a light appears in the window."
+      }
+    ],
+    "track": {
+      "name": "Triumphal March from Aida · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Triumphal_March_from_Aida.ogg",
+      "url": "./missions/recordings/aida.ogg"
+    }
+  },
+  {
+    "code": "S2E17",
+    "name": "The Puzzle of the Sphinx",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Puzzle_of_the_Sphinx/Transcript",
+    "first": {
+      "name": "Memphis and its Necropolis – the Pyramid Fields from Giza to Dahshur",
+      "source": "https://whc.unesco.org/en/list/86/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=29.915770000000002&longitude=31.1957327778",
+      "point": [
+        29.915770000000002,
+        31.1957327778
+      ]
+    },
+    "question": "Which piece repeats the first arm?",
+    "choices": [
+      {
+        "label": "Fork",
+        "symbol": "🌿",
+        "action": "Indicate fork or use the left pad.",
+        "result": "a paper branch slots into the gap."
+      },
+      {
+        "label": "Line",
+        "symbol": "➖",
+        "action": "Indicate line or use the right pad.",
+        "result": "turn the paper and compare its outline."
+      }
+    ],
+    "track": {
+      "name": "Triumphal March from Aida · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Triumphal_March_from_Aida.ogg",
+      "url": "./missions/recordings/aida.ogg"
+    }
+  },
+  {
+    "code": "S2E18",
+    "name": "The Wild Goose Chase",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Wild_Goose_Chase/Transcript",
+    "first": {
+      "name": "Lake Durankulak",
+      "source": "https://en.wikipedia.org/wiki/Lake_Durankulak",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=43.672&longitude=28.547",
+      "point": [
+        43.672,
+        28.547
+      ]
+    },
+    "question": "Where do we look for the flock?",
+    "choices": [
+      {
+        "label": "Under cloud",
+        "symbol": "🌧️",
+        "action": "Indicate under cloud or use the left pad.",
+        "result": "a lake glints through mist."
+      },
+      {
+        "label": "Above cloud",
+        "symbol": "☀️",
+        "action": "Indicate above cloud or use the right pad.",
+        "result": "a V appears in the distance."
+      }
+    ],
+    "track": {
+      "name": "Symphony No. 40, I. Molto allegro · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_Symphony_40_g-moll_-_1._Molto_allegro.ogg",
+      "url": "./missions/recordings/forty.ogg"
+    }
+  },
+  {
+    "code": "S2E19",
+    "name": "Annie and the Beanstalk",
+    "source": "https://littleeinsteins.fandom.com/wiki/Annie_and_the_Beanstalk/Transcript",
+    "first": null,
+    "question": "How shall we pass the sleeping giant?",
+    "choices": [
+      {
+        "label": "Soft",
+        "symbol": "🤫",
+        "action": "Indicate soft or use the left pad.",
+        "result": "a leaf bends under tiny steps."
+      },
+      {
+        "label": "Full",
+        "symbol": "📣",
+        "action": "Indicate full or use the right pad.",
+        "result": "the giant stirs and the crew freezes."
+      }
+    ],
+    "track": {
+      "name": "Beethoven · Symphony No. 5 · I · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=941",
+      "url": "./missions/beethoven-5-1.mid"
+    }
+  },
+  {
+    "code": "S2E20",
+    "name": "The Wind-Up Toy Prince",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Wind-Up_Toy_Prince/Transcript",
+    "first": {
+      "name": "Vatnajökull National Park - Dynamic Nature of Fire and Ice",
+      "source": "https://whc.unesco.org/en/list/1604/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=64.577363&longitude=-16.8815404444",
+      "point": [
+        64.577363,
+        -16.8815404444
+      ]
+    },
+    "question": "How tightly is the paper toy wound?",
+    "choices": [
+      {
+        "label": "Loose",
+        "symbol": "🐌",
+        "action": "Indicate loose or use the left pad.",
+        "result": "it turns and settles."
+      },
+      {
+        "label": "Tight",
+        "symbol": "🌀",
+        "action": "Indicate tight or use the right pad.",
+        "result": "it twirls toward the other toys."
+      }
+    ],
+    "track": {
+      "name": "Dance of the Sugar Plum Fairies · Related work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Dance_of_the_Sugar_Plum_Fairies_%28ISRC_USUAN1100270%29.oga",
+      "url": "./missions/recordings/nut.oga"
+    }
+  },
+  {
+    "code": "S2E21",
+    "name": "Mr. Penguin's Ice Cream Adventure",
+    "source": "https://littleeinsteins.fandom.com/wiki/Mr._Penguin%27s_Ice_Cream_Adventure/Transcript",
+    "first": {
+      "name": "Punta Tombo",
+      "source": "https://en.wikipedia.org/wiki/Punta_Tombo",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=-44.04&longitude=-65.2",
+      "point": [
+        -44.04,
+        -65.2
+      ]
+    },
+    "question": "Which way keeps our delivery cool?",
+    "choices": [
+      {
+        "label": "Pause",
+        "symbol": "⏸️",
+        "action": "Indicate pause or use the left pad.",
+        "result": "wait in the shadow of a hill."
+      },
+      {
+        "label": "Roll",
+        "symbol": "🚂",
+        "action": "Indicate roll or use the right pad.",
+        "result": "bring the cart to the party."
+      }
+    ],
+    "track": {
+      "name": "Symphony No. 8, I. Allegro moderato · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Schubert_Symphony_No._8_%27Unfinished%27_-_1-_Allegro_moderato_in_B_minor.ogg",
+      "url": "./missions/recordings/unfinished.ogg"
+    }
+  },
+  {
+    "code": "S2E22",
+    "name": "Annie, Get Your Microphone",
+    "source": "https://littleeinsteins.fandom.com/wiki/Annie%2C_Get_Your_Microphone/Transcript",
+    "first": {
+      "name": "Central Amazon Conservation Complex",
+      "source": "https://whc.unesco.org/en/list/998/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=-2.28817039405&longitude=-62.0683662724",
+      "point": [
+        -2.28817039405,
+        -62.0683662724
+      ]
+    },
+    "question": "How much of the theater will hear the greeting?",
+    "choices": [
+      {
+        "label": "Small",
+        "symbol": "🤏",
+        "action": "Indicate small or use the left pad.",
+        "result": "wave to the front row."
+      },
+      {
+        "label": "Large",
+        "symbol": "🙌",
+        "action": "Indicate large or use the right pad.",
+        "result": "invite the balcony to wave back."
+      }
+    ],
+    "track": {
+      "name": "Water Music, Suite No. 1, Air · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:5-George_Frideric_Handel_-_Water_Music_Suite_in_F_major_%28Air%29_HWV348.ogg",
+      "url": "./missions/recordings/water.ogg"
+    }
+  },
+  {
+    "code": "S2E23",
+    "name": "The Treasure Behind the Little Red Door",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Treasure_Behind_the_Little_Red_Door/Transcript",
+    "first": {
+      "name": "Hawaii Volcanoes National Park",
+      "source": "https://whc.unesco.org/en/list/409/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=19.416666666650002&longitude=-155.375",
+      "point": [
+        19.416666666650002,
+        -155.375
+      ]
+    },
+    "question": "Which landmark recalls our first clue?",
+    "choices": [
+      {
+        "label": "Bay",
+        "symbol": "🏝️",
+        "action": "Indicate bay or use the left pad.",
+        "result": "follow the curved waterline."
+      },
+      {
+        "label": "Slope",
+        "symbol": "🌋",
+        "action": "Indicate slope or use the right pad.",
+        "result": "trace the ridge to the door."
+      }
+    ],
+    "track": {
+      "name": "Funeral March of a Marionette · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:C._Gounod_-_Marche_fun%C3%A8bre_d%27une_marionnette.oga",
+      "url": "./missions/recordings/march.oga"
+    }
+  },
+  {
+    "code": "S2E24",
+    "name": "The Secret Mystery Prize",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Secret_Mystery_Prize/Transcript",
+    "first": {
+      "name": "Fujisan, sacred place and source of artistic inspiration",
+      "source": "https://whc.unesco.org/en/list/1418/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=35.39652222222&longitude=138.75853333339998",
+      "point": [
+        35.39652222222,
+        138.75853333339998
+      ]
+    },
+    "question": "Which outline matches the remembered shape?",
+    "choices": [
+      {
+        "label": "Peak",
+        "symbol": "🗻",
+        "action": "Indicate peak or use the left pad.",
+        "result": "the summit emerges from cloud."
+      },
+      {
+        "label": "Gate",
+        "symbol": "⛩️",
+        "action": "Indicate gate or use the right pad.",
+        "result": "a frame reveals the mountain beyond."
+      }
+    ],
+    "track": {
+      "name": "Grieg · In the Hall of the Mountain King · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+      "url": "./missions/mountain-king.mid"
+    }
+  },
+  {
+    "code": "S2E25",
+    "name": "Animal Snack Time",
+    "source": "https://littleeinsteins.fandom.com/wiki/Animal_Snack_Time/Transcript",
+    "first": {
+      "name": "Serengeti National Park",
+      "source": "https://whc.unesco.org/en/list/156/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=-2.691&longitude=34.81",
+      "point": [
+        -2.691,
+        34.81
+      ]
+    },
+    "question": "Where should the pretend snack basket go?",
+    "choices": [
+      {
+        "label": "Low",
+        "symbol": "🌱",
+        "action": "Indicate low or use the left pad.",
+        "result": "an animal grazes in the grass."
+      },
+      {
+        "label": "High",
+        "symbol": "🌳",
+        "action": "Indicate high or use the right pad.",
+        "result": "a long neck reaches for leaves."
+      }
+    ],
+    "track": {
+      "name": "Dance of the Sugar Plum Fairies · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Dance_of_the_Sugar_Plum_Fairies_%28ISRC_USUAN1100270%29.oga",
+      "url": "./missions/recordings/nut.oga"
+    }
+  },
+  {
+    "code": "S2E26",
+    "name": "The Great Schubert's Guessing Game",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Great_Schubert%27s_Guessing_Game/Transcript",
+    "first": {
+      "name": "Gammage Auditorium",
+      "source": "https://en.wikipedia.org/wiki/Gammage_Auditorium",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=33.4162972&longitude=-111.9380778",
+      "point": [
+        33.4162972,
+        -111.9380778
+      ]
+    },
+    "question": "What path does the mystery ride follow?",
+    "choices": [
+      {
+        "label": "Circle",
+        "symbol": "⭕",
+        "action": "Indicate circle or use the left pad.",
+        "result": "draw a wheel with a finger."
+      },
+      {
+        "label": "Bumps",
+        "symbol": "〰️",
+        "action": "Indicate bumps or use the right pad.",
+        "result": "move a hand over imaginary hills."
+      }
+    ],
+    "track": {
+      "name": "Schubert · Ave Maria, D. 839 · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1054",
+      "url": "./missions/schubert-ave.mid"
+    }
+  },
+  {
+    "code": "S2E27",
+    "name": "Quincy and the Instrument Dinosaurs",
+    "source": "https://littleeinsteins.fandom.com/wiki/Quincy_and_the_Instrument_Dinosaurs/Transcript",
+    "first": {
+      "name": "Dinosaur Provincial Park",
+      "source": "https://whc.unesco.org/en/list/71/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=50.76777778&longitude=-111.4922222",
+      "point": [
+        50.76777778,
+        -111.4922222
+      ]
+    },
+    "question": "Which track belongs to the little flier?",
+    "choices": [
+      {
+        "label": "Low",
+        "symbol": "🦕",
+        "action": "Indicate low or use the left pad.",
+        "result": "a large footprint appears in the mud."
+      },
+      {
+        "label": "High",
+        "symbol": "🪽",
+        "action": "Indicate high or use the right pad.",
+        "result": "a small shadow crosses the cliff."
+      }
+    ],
+    "track": {
+      "name": "Vltava, The Moldau · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg",
+      "url": "./missions/recordings/moldau.ogg"
+    }
+  },
+  {
+    "code": "S2E28",
+    "name": "Build It, Rocket!",
+    "source": "https://littleeinsteins.fandom.com/wiki/Build_It%2C_Rocket%21/Transcript",
+    "first": {
+      "name": "Landscape of the Pico Island Vineyard Culture",
+      "source": "https://whc.unesco.org/en/list/1117/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=38.51132284196667&longitude=-28.415866303166666",
+      "point": [
+        38.51132284196667,
+        -28.415866303166666
+      ]
+    },
+    "question": "Which part can our crane reach?",
+    "choices": [
+      {
+        "label": "Low",
+        "symbol": "🧱",
+        "action": "Indicate low or use the left pad.",
+        "result": "slide the wall into place."
+      },
+      {
+        "label": "High",
+        "symbol": "🏠",
+        "action": "Indicate high or use the right pad.",
+        "result": "settle the roof onto the wall."
+      }
+    ],
+    "track": {
+      "name": "Grieg · Wedding Day at Troldhaugen · piano · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=781",
+      "url": "./missions/grieg-troldhaugen.mid"
+    }
+  },
+  {
+    "code": "S2E29",
+    "name": "Melody and Me",
+    "source": "https://littleeinsteins.fandom.com/wiki/Melody_and_Me/Transcript",
+    "first": {
+      "name": "Paris, Banks of the Seine",
+      "source": "https://whc.unesco.org/en/list/600/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=48.8655&longitude=2.3211388889",
+      "point": [
+        48.8655,
+        2.3211388889
+      ]
+    },
+    "question": "Where will the balloon come into view?",
+    "choices": [
+      {
+        "label": "Low",
+        "symbol": "🏞️",
+        "action": "Indicate low or use the left pad.",
+        "result": "follow its shadow across the river."
+      },
+      {
+        "label": "High",
+        "symbol": "🎈",
+        "action": "Indicate high or use the right pad.",
+        "result": "spot the basket above the canyon rim."
+      }
+    ],
+    "track": {
+      "name": "Mendelssohn · Wedding March · organ · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2198",
+      "url": "./missions/mendelssohn-wedding.mid"
+    }
+  },
+  {
+    "code": "S2E30",
+    "name": "Music Monsters",
+    "source": "https://littleeinsteins.fandom.com/wiki/Music_Monsters/Transcript",
+    "first": {
+      "name": "Old and New Towns of Edinburgh",
+      "source": "https://whc.unesco.org/en/list/728/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=55.95&longitude=-3.216666667",
+      "point": [
+        55.95,
+        -3.216666667
+      ]
+    },
+    "question": "Who is answering across the water?",
+    "choices": [
+      {
+        "label": "Light voice",
+        "symbol": "🐦",
+        "action": "Indicate light voice or use the left pad.",
+        "result": "small ripples cross the shore."
+      },
+      {
+        "label": "Deep voice",
+        "symbol": "🐋",
+        "action": "Indicate deep voice or use the right pad.",
+        "result": "a wide wake turns toward the bay."
+      }
+    ],
+    "track": {
+      "name": "Mozart · Eine kleine Nachtmusik · I · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900",
+      "url": "./missions/mozart-night.mid"
+    }
+  },
+  {
+    "code": "S2E31",
+    "name": "The Song of the Unicorn",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Song_of_the_Unicorn/Transcript",
+    "first": {
+      "name": "The Loire Valley between Sully-sur-Loire and Chalonnes",
+      "source": "https://whc.unesco.org/en/list/933/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=47.39889&longitude=0.70278",
+      "point": [
+        47.39889,
+        0.70278
+      ]
+    },
+    "question": "How should our animal parade come together?",
+    "choices": [
+      {
+        "label": "Wait",
+        "symbol": "✋",
+        "action": "Indicate wait or use the left pad.",
+        "result": "let the last animal join the line."
+      },
+      {
+        "label": "Go",
+        "symbol": "👣",
+        "action": "Indicate go or use the right pad.",
+        "result": "everyone crosses the paper courtyard."
+      }
+    ],
+    "track": {
+      "name": "1812 Overture · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_-_1812_overture.ogg",
+      "url": "./missions/recordings/overture.ogg"
+    }
+  },
+  {
+    "code": "S2E32",
+    "name": "Flight of the Instrument Fairies",
+    "source": "https://littleeinsteins.fandom.com/wiki/Flight_of_the_Instrument_Fairies/Transcript",
+    "first": {
+      "name": "Denali",
+      "source": "https://en.wikipedia.org/wiki/Denali",
+      "kind": "Geographic reference",
+      "query": "course=earth&destination=coordinates&latitude=63.06917&longitude=-151.00639",
+      "point": [
+        63.06917,
+        -151.00639
+      ]
+    },
+    "question": "Which color shall we lift into the sky?",
+    "choices": [
+      {
+        "label": "Strings",
+        "symbol": "🎻",
+        "action": "Indicate strings or use the left pad.",
+        "result": "stretch a green ribbon above the ridge."
+      },
+      {
+        "label": "Wind",
+        "symbol": "💨",
+        "action": "Indicate wind or use the right pad.",
+        "result": "curve a blue ribbon over the sea."
+      }
+    ],
+    "track": {
+      "name": "Violin Concerto in E minor, III · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Hankyung_Arte_Philharmonic_-_Mendelssohn%27s_Violin_Concerto_in_E_minor%2C_Op._64%2C_MWV_O_14_-_III._Allegretto_non_troppo-Allegro_molto_vivace.ogg",
+      "url": "./missions/recordings/violin.ogg"
+    }
+  },
+  {
+    "code": "S2E33",
+    "name": "Silly Sock Saves the Circus",
+    "source": "https://littleeinsteins.fandom.com/wiki/Silly_Sock_Saves_the_Circus/Transcript",
+    "first": {
+      "name": "Paris, Banks of the Seine",
+      "source": "https://whc.unesco.org/en/list/600/",
+      "kind": "Regional or thematic",
+      "query": "course=earth&destination=coordinates&latitude=48.8655&longitude=2.3211388889",
+      "point": [
+        48.8655,
+        2.3211388889
+      ]
+    },
+    "question": "What trick should the sock try?",
+    "choices": [
+      {
+        "label": "Stretch",
+        "symbol": "🧦",
+        "action": "Indicate stretch or use the left pad.",
+        "result": "make a very long nose."
+      },
+      {
+        "label": "Pop",
+        "symbol": "🎉",
+        "action": "Indicate pop or use the right pad.",
+        "result": "peek out of a sleeve and bow."
+      }
+    ],
+    "track": {
+      "name": "Schubert · Ave Maria, D. 839 · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1054",
+      "url": "./missions/schubert-ave.mid"
+    }
+  },
+  {
+    "code": "S2E34",
+    "name": "Go Team!",
+    "source": "https://littleeinsteins.fandom.com/wiki/Go_Team%21/Transcript",
+    "first": {
+      "name": "Works of Antoni Gaudí",
+      "source": "https://whc.unesco.org/en/list/320/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=41.39313328782857&longitude=2.1440003055999997",
+      "point": [
+        41.39313328782857,
+        2.1440003055999997
+      ]
+    },
+    "question": "How shall we pass the curving gateway?",
+    "choices": [
+      {
+        "label": "Duck",
+        "symbol": "⬇️",
+        "action": "Indicate duck or use the left pad.",
+        "result": "trace a low mosaic edge."
+      },
+      {
+        "label": "Rise",
+        "symbol": "⬆️",
+        "action": "Indicate rise or use the right pad.",
+        "result": "reach above the arch and pass the treasure along."
+      }
+    ],
+    "track": {
+      "name": "Johann Strauss II · The Blue Danube · main theme · piano · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519",
+      "url": "./missions/strauss-danube.mid"
+    }
+  },
+  {
+    "code": "S2E35",
+    "name": "The Music Robot from Outer Space",
+    "source": "https://littleeinsteins.fandom.com/wiki/The_Music_Robot_from_Outer_Space/Transcript",
+    "first": {
+      "name": "Historic Centre of Rome, the Properties of the Holy See in that City Enjoying Extraterritorial Rights and San Paolo Fuori le Mura",
+      "source": "https://whc.unesco.org/en/list/91/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=41.8828705185&longitude=12.4757684815",
+      "point": [
+        41.8828705185,
+        12.4757684815
+      ]
+    },
+    "question": "Which missing part answers the test?",
+    "choices": [
+      {
+        "label": "Click",
+        "symbol": "⚙️",
+        "action": "Indicate click or use the left pad.",
+        "result": "a joint begins to move."
+      },
+      {
+        "label": "Hum",
+        "symbol": "💡",
+        "action": "Indicate hum or use the right pad.",
+        "result": "a light comes on behind the stone doorway."
+      }
+    ],
+    "track": {
+      "name": "Bach · Brandenburg Concerto No. 2 · I · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1680",
+      "url": "./missions/bach-brandenburg-2-01.mid"
+    }
+  },
+  {
+    "code": "S2E36",
+    "name": "Show and Tell",
+    "source": "https://littleeinsteins.fandom.com/wiki/Show_and_Tell/Transcript",
+    "first": {
+      "name": "Historic Centre of Mexico City and Xochimilco",
+      "source": "https://whc.unesco.org/en/list/412/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=19.2942675&longitude=-99.07062450000001",
+      "point": [
+        19.2942675,
+        -99.07062450000001
+      ]
+    },
+    "question": "Which object can we identify without looking?",
+    "choices": [
+      {
+        "label": "Drum",
+        "symbol": "🥁",
+        "action": "Indicate drum or use the left pad.",
+        "result": "uncover a round case."
+      },
+      {
+        "label": "Cymbals",
+        "symbol": "🟡",
+        "action": "Indicate cymbals or use the right pad.",
+        "result": "separate two matching discs."
+      }
+    ],
+    "track": {
+      "name": "Bizet · Carmen · Prelude · piano · Related work",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=635",
+      "url": "./missions/bizet-635.mid"
+    }
+  },
+  {
+    "code": "S2E37",
+    "name": "Fire Truck Rocket",
+    "source": "https://littleeinsteins.fandom.com/wiki/Fire_Truck_Rocket/Transcript",
+    "first": {
+      "name": "Gunung Mulu National Park",
+      "source": "https://whc.unesco.org/en/list/1013/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=4.13333&longitude=114.91667",
+      "point": [
+        4.13333,
+        114.91667
+      ]
+    },
+    "question": "How do we help the shadow puppet get down?",
+    "choices": [
+      {
+        "label": "Lower",
+        "symbol": "⬇️",
+        "action": "Indicate lower or use the left pad.",
+        "result": "bring the branch shadow closer."
+      },
+      {
+        "label": "Higher",
+        "symbol": "⬆️",
+        "action": "Indicate higher or use the right pad.",
+        "result": "raise a paper ladder to the puppet."
+      }
+    ],
+    "track": {
+      "name": "1812 Overture · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_-_1812_overture.ogg",
+      "url": "./missions/recordings/overture.ogg"
+    }
+  },
+  {
+    "code": "S2E38",
+    "name": "Rocket the Bug",
+    "source": "https://littleeinsteins.fandom.com/wiki/Rocket_the_Bug/Transcript",
+    "first": {
+      "name": "Te Wahipounamu – South West New Zealand",
+      "source": "https://whc.unesco.org/en/list/551/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=-45.03602778&longitude=167.3196111",
+      "point": [
+        -45.03602778,
+        167.3196111
+      ]
+    },
+    "question": "How can we mark the way home?",
+    "choices": [
+      {
+        "label": "Thread",
+        "symbol": "🧵",
+        "action": "Indicate thread or use the left pad.",
+        "result": "trace one line back to the shelter."
+      },
+      {
+        "label": "Flashes",
+        "symbol": "✨",
+        "action": "Indicate flashes or use the right pad.",
+        "result": "point out small lights along the path."
+      }
+    ],
+    "track": {
+      "name": "Water Music, Suite No. 1, Air · Featured work",
+      "midi": false,
+      "source": "https://commons.wikimedia.org/wiki/File:5-George_Frideric_Handel_-_Water_Music_Suite_in_F_major_%28Air%29_HWV348.ogg",
+      "url": "./missions/recordings/water.ogg"
+    }
+  },
+  {
+    "code": "S2E39",
+    "name": "Little Elephant's Big Parade",
+    "source": "https://littleeinsteins.fandom.com/wiki/Little_Elephant%27s_Big_Parade/Transcript",
+    "first": {
+      "name": "Taj Mahal",
+      "source": "https://whc.unesco.org/en/list/252/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=27.17417&longitude=78.04222",
+      "point": [
+        27.17417,
+        78.04222
+      ]
+    },
+    "question": "What pace makes room for a small marcher?",
+    "choices": [
+      {
+        "label": "Slow",
+        "symbol": "🐢",
+        "action": "Indicate slow or use the left pad.",
+        "result": "the line opens a space."
+      },
+      {
+        "label": "Quick",
+        "symbol": "🐇",
+        "action": "Indicate quick or use the right pad.",
+        "result": "the little marcher catches the group."
+      }
+    ],
+    "track": {
+      "name": "Grieg · Wedding Day at Troldhaugen · piano · Theme or movement",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=781",
+      "url": "./missions/grieg-troldhaugen.mid"
+    }
+  },
+  {
+    "code": "S2E40",
+    "name": "Rocket's Firebird Rescue",
+    "source": "https://littleeinsteins.fandom.com/wiki/Rocket%27s_Firebird_Rescue/Transcript",
+    "first": {
+      "name": "Lake Baikal",
+      "source": "https://whc.unesco.org/en/list/754/",
+      "kind": "Route stop",
+      "query": "course=earth&destination=coordinates&latitude=53.17361111&longitude=107.6625",
+      "point": [
+        53.17361111,
+        107.6625
+      ]
+    },
+    "question": "How does the first light return over the lake?",
+    "choices": [
+      {
+        "label": "Glimmer",
+        "symbol": "✧",
+        "action": "Indicate glimmer or use the left pad.",
+        "result": "open a single paper feather."
+      },
+      {
+        "label": "Glow",
+        "symbol": "☀️",
+        "action": "Indicate glow or use the right pad.",
+        "result": "unfold the fan and light the far shore."
+      }
+    ],
+    "track": {
+      "name": "Grieg · In the Hall of the Mountain King · Alternate listening study",
+      "midi": true,
+      "source": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+      "url": "./missions/mountain-king.mid"
+    }
+  }
+]

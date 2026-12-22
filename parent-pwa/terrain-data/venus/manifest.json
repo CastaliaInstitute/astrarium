@@ -1,0 +1,43 @@
+{
+  "body": "Venus",
+  "tileMatrix": "geographic-lonlat",
+  "layers": [
+    {
+      "id": "magellan-global-topography-4641m-v02",
+      "name": "Magellan global topography \u00b7 4.64 km",
+      "source": "https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_Topography_Global_4641m_v02.tif",
+      "citation": "USGS Astrogeology, Venus Magellan Global Topography 4641m v02; Magellan Global Altimetry and Radiometry Data Record",
+      "license": "Public domain",
+      "horizontalCrs": "GEOGCS[\"GCS_Venus\",DATUM[\"D_Venus\",SPHEROID[\"Venus\",6051000,0]],PRIMEM[\"Reference_Meridian\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH]]",
+      "sourceCrs": "PROJCS[\"SimpleCylindrical Venus\",GEOGCS[\"GCS_Venus\",DATUM[\"D_Venus\",SPHEROID[\"Venus\",6051000,0]],PRIMEM[\"Reference_Meridian\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]]],PROJECTION[\"Equirectangular\"],PARAMETER[\"standard_parallel_1\",0],PARAMETER[\"central_meridian\",0],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+      "coordinateFrame": "VENUS_MAGELLAN_GLOBAL_EQUIRECTANGULAR",
+      "sourceLongitudeConvention": "-180..180",
+      "verticalDatum": "Magellan altimetric topography in meters relative to the product 6051 km Venus reference sphere",
+      "referenceRadiusKm": 6051.0,
+      "units": "m",
+      "inputScaleToOutput": 1.0,
+      "inputOffsetToOutput": 0.0,
+      "sourceResolution": [
+        4641.0589,
+        4641.0589
+      ],
+      "sourceNodata": -32768.0,
+      "coverageLonLat": [
+        -180.0,
+        -90.0,
+        180.0,
+        90.0
+      ],
+      "tileFormat": "gzip-int16-le-row-major-north-to-south",
+      "sampleType": "int16",
+      "sampleScale": 1.0,
+      "sampleOffset": 0.0,
+      "sampleNoData": -32768,
+      "tileSize": 256,
+      "minLevel": 3,
+      "maxLevel": 4,
+      "tileCount": 639,
+      "urlTemplate": "magellan-global-topography-4641m-v02/{z}/{x}/{y}.i16.gz"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<dialog id="desk" aria-label="Adult mission setup">
+<style>
+#desk{box-sizing:border-box;margin:auto;border:0;border-radius:18px;background:#fff9ed;color:#173e39;padding:clamp(18px,3vw,34px);width:min(94vw,740px);max-height:92dvh;font:16px/1.45 system-ui;overscroll-behavior:contain}
+#desk::backdrop{background:#102e30e8}
+#desk h1,#desk h2{font:normal clamp(24px,4vw,36px)/1.1 Georgia;margin:8px 0 18px}
+#desk h2{font-size:23px;margin:18px 0 10px}
+#desk small{font-size:11px;font-weight:bold;letter-spacing:.16em}
+#desk .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#desk p{margin:6px 0 12px}
+#desk label{font-weight:600}
+#desk select,#desk button{max-width:100%;font:inherit;border-radius:10px;border:1px solid #869e91;color:inherit;background:#fff;padding:9px;min-height:44px}
+#desk select{width:100%;margin:5px 0}
+#desk button{cursor:pointer}
+#desk button:disabled{opacity:.45}
+#desk #begin{background:#145348;color:#fff;width:100%;margin:12px 0;font-weight:bold}
+#desk details{border-top:1px solid #c9c8b9;padding:12px 0}
+#desk summary{cursor:pointer;font-weight:600}
+#desk .guide{background:#efeada;padding:12px;border-radius:10px;margin:0 0 12px}
+#desk #voice-note,#desk .help{font-size:14px}
+#desk a{color:inherit}
+@media(max-width:560px){#desk .grid{grid-template-columns:1fr;gap:8px}}
+</style>
+<small>ASTRARIUM &nbsp; / &nbsp; ADULT SETUP</small>
+<h1>First Flights · Chichén Itzá</h1>
+<div class="grid"><div><label>Choose a story<select id="mission"></select></label>
+<label><input type="checkbox" id="travel" checked> Fly with Nautilus and return aboard</label>
+<h2 id="question"></h2>
+<strong>Before the screen</strong><p id="before"></p>
+</div><div><label>Narration<select id="language"><option value="en">English</option><option value="es">Español</option><option value="yua">Maaya t’aan · listening</option><option value="sing">Sing along · no narration</option><option value="live">Live reader · marimba only</option><option value="silent">Silence</option></select></label>
+<select id="voices" aria-label="Local voice"></select>
+<button id="test">Preview voice</button>
+<p id="voice-note" role="status"></p>
+<label><input type="checkbox" id="ship-talk" checked> Nautilus · marimba</label>
+<button id="hear-ship">Hear Nautilus</button>
+<div style="margin-top:8px"><label><input type="checkbox" id="crew-song" checked> Crew singing</label>
+<button id="hear-song">Hear the crew</button></div>
+<button id="begin">Start story</button>
+</div></div>
+<div class="guide"><strong>Back in the room</strong><p id="after"></p></div>
+<p class="help">Tap the wooden bars by the ramp for a reply. Tap elsewhere to pause or continue. Short stories wait for a tap at the invitation. During the light descent, drag sideways to move the sunlight and tap to resume. Tap at the end to replay from the scene. Clear the flight option for a standalone activity. Hold for one second or press Escape for setup. Press H for credits.</p>
+<p id="downloads" hidden><a href="First-Flights.zip" download>Download offline player and guides</a> · <a href="Field-guide.pdf" target="_blank" rel="noopener">Field guide</a> · <a href="Crew-K265.wav" download>Listen offline</a></p>
+<details><summary>Perform the crew and Nautilus</summary><p><strong>Nautilus · patient and watchful</strong><br>The ship calls the friends aboard, waits for Bruno, announces the approach and bids them farewell. Listen for the wooden bars. Let a child answer with a gesture in the quiet space that follows.</p><p>The calls use the opening melody of Mozart’s K. 265 theme, Breitkopf &amp; Härtel, 1878. The crew sings the same theme on open vowels. Try answering a phrase in the space that follows. Both sounds are synthesized locally.</p><div id="cast-notes"></div>
+<p>Use one familiar voice. Let differences in pace and gesture carry the parts. Adult operators handle rods, strings and detachable pieces. Offer a soft toy or a hand gesture for child-led play.</p></details>
+<details><summary>Projection and listening</summary><p>Choose a single prop. For a quiet first visit, skip the flight. Use the flight for a longer shared story. Watch for an invitation to repeat or stop. After the scene, switch off the projection and follow the child’s idea.</p>
+<p>Mar is a fictional guide. The Yucatec Maya option offers short listening prompts, not a full translation. For a live reader, use the cue sheet in the download. The light effect illustrates the equinox and is not a prediction for a specific date.</p>
+<div id="mission-credit"></div></details>
+</dialog>

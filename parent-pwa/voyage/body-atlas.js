@@ -129,6 +129,41 @@ export function createBodyAtlas(limbs = false) {
     return results;
   });
 
+  let parkSign;
+  function anatomyPark(enabled) {
+    if (enabled && !parkSign) {
+      const pancreas = layers.get('organs')?.group.getObjectByName('VH_F_pancreas');
+      if (!pancreas) return;
+      const art = document.createElement('canvas');
+      art.width = 512;
+      art.height = 144;
+      const ctx = art.getContext('2d');
+      ctx.fillStyle = '#2e1d2a';
+      ctx.fillRect(0, 0, 512, 144);
+      ctx.strokeStyle = '#e4ad6d';
+      ctx.lineWidth = 9;
+      ctx.strokeRect(8, 8, 496, 128);
+      ctx.fillStyle = '#ffdf9a';
+      ctx.font = 'bold 31px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('←  PIRATES OF THE', 256, 61);
+      ctx.fillText('PANCREAS', 256, 106);
+      const map = new THREE.CanvasTexture(art);
+      map.colorSpace = THREE.SRGBColorSpace;
+      parkSign = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false }));
+      parkSign.renderOrder = 8;
+      bounds.setFromObject(pancreas).getCenter(parkSign.position);
+      parkSign.position.x += .065;
+      parkSign.position.z += .16;
+      scene.add(parkSign);
+    }
+    if (parkSign) parkSign.visible = enabled;
+  }
+
+  function pickParkSign(ray) {
+    return parkSign?.visible ? ray.intersectObject(parkSign)[0] : null;
+  }
+
   function source(node) {
     for (let item = node; item; item = item.parent)
       if (/^(VH_F_|Allen_|ZA)/.test(item.name)) return item;
@@ -200,7 +235,11 @@ export function createBodyAtlas(limbs = false) {
     camera.position.copy(offset.setFromSpherical(orbit)).add(target);
     camera.up.set(0, 1, 0);
     camera.lookAt(target);
+    if (parkSign?.visible) {
+      const size = camera.position.distanceTo(parkSign.position) * .18;
+      parkSign.scale.set(size, size * 144 / 512, 1);
+    }
   }
 
-  return { scene, reference, ready, layer, focus, view, pick };
+  return { scene, reference, ready, layer, focus, view, pick, anatomyPark, pickParkSign };
 }

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · Crew devices</title>
+<style>
+*{box-sizing:border-box}body{background:#06131e;color:#f0f6f5;margin:6vh auto;padding:0 1.2rem;max-width:960px;font:16px/1.5 system-ui}
+h1{font:clamp(2.3rem,6vw,4rem) Georgia;margin:.3em 0}h2{margin:0;font-size:1.15rem}
+header,output,a{color:#8ae3d4}header{font-size:.8rem;letter-spacing:.18em}p{color:#b5cad5}main{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+article,details{border:1px solid #295062;background:#0d2331;border-radius:18px;padding:1.25rem}
+details{margin:1rem 0}summary{cursor:pointer;color:#f4d698}button,input{padding:.7em 1em;font:inherit;border:0;border-radius:10px;margin:.45rem .4rem 0 0}
+input{background:#07141d;color:white;max-width:100%}button{background:#ffda94;color:#132330;cursor:pointer}button:first-of-type{background:#a2e0d6}button:disabled{opacity:.4;cursor:default}
+output{display:block;min-height:3em}small{display:block;color:#91b9c7}article p{font:14px/1.6 monospace;white-space:pre-line}
+</style>
+<header>ASTRARIUM &nbsp; / &nbsp; PROJECTOR</header><h1>Crew devices</h1>
+<p id="version">Checking local firmware…</p>
+<details open><summary>Join the projector’s Wi-Fi · 2.4 GHz</summary>
+<p>Hold the bottom center of an Astrolabe for two seconds or use Enable BLE below. In Chrome, choose Connect via Bluetooth, select the matching Astrolabe and enter its pairing code when prompted.</p>
+<p>Confirm the projector network below. If macOS hides its name, type it once for the group. The board stores these settings until you replace them. Use a trusted network.</p>
+<label>Network <input id="ssid" maxlength="32" autocomplete="off"></label>
+<label>Password <input id="password" type="password" autocomplete="off" maxlength="63"></label>
+<button id="clear">Clear</button><p><button id="ble">Connect via Bluetooth</button></p><output id="bleState"></output></details>
+<main></main><p id="error" role="alert"></p>
+<p>Check each board before updating. Keep power connected through the restart. Updates use Wi-Fi and replace the inactive application slot. Reconnect USB if the board changes address.</p>
+<script>
+const $=s=>document.querySelector(s);
+let previous='';
+async function api(payload){
+ const res=await fetch('/api/crew-devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error||'Projector unavailable');
+ return data;
+}
+$('#clear').onclick=()=>{$('#ssid').value=$('#password').value=''};
+async function refresh(){
+ const data=await api({action:'list'});
+ if(JSON.stringify(data)===previous)return;
+ previous=JSON.stringify(data);
+ $('#version').textContent=(data.build?'Available build '+data.build:'No compatible build found')+' · '+data.boards.length+' boards';
+ $('main').replaceChildren();
+ for(const b of data.boards){
+  const el=document.createElement('article');
+  function add(tag,text){const item=document.createElement(tag);item.textContent=text;el.append(item);return item}
+  add('h2','175C · '+b.id.slice(-6).toUpperCase());
+  add('small',b.usb?'USB · '+b.port:'USB disconnected');
+  add('p',(b.ip||'Wi-Fi not connected')+'\nBuild '+b.build);
+  add('output',b.status);
+  for(const [action,label,disabled] of [['ble-open','Enable BLE',!b.usb],['pair','USB fallback',!b.usb],['check','Check',!b.ip],['update','Update',!b.ip||!data.build||data.build===b.build]]){
+   const button=add('button',label);button.disabled=disabled||b.busy;
+   button.onclick=async()=>{
+    const req={action,id:b.id};
+    if(action==='pair'){
+     $('details').open=true;
+     req.ssid=$('#ssid').value;req.password=$('#password').value;
+     if(!req.ssid||req.password.length<8){$('#error').textContent='Enter network and password above.';return}
+    }
+    if(action==='update'&&!confirm('Install '+data.build+' and restart '+b.id.slice(-6)+'?'))return;
+    try{$('#error').textContent='';await api(req);await refresh()}catch(e){$('#error').textContent=e.message}
+   }
+  }
+  $('main').append(el);
+ }
+}
+api({action:'network'}).then(({ssid})=>{if(!$('#ssid').value)$('#ssid').value=ssid}).catch(()=>{});
+const service='a1750001-a012-4478-9621-e29cb87ae481';
+const join='a1750002-a012-4478-9621-e29cb87ae481';
+$('#ble').onclick=async()=>{
+ const status=$('#bleState'),button=$('#ble'),encoder=new TextEncoder();
+ const name=encoder.encode($('#ssid').value),pass=encoder.encode($('#password').value);
+ let device,packet;
+ try{
+  if(!navigator.bluetooth)throw Error('Open this local page in Chrome with Bluetooth enabled.');
+  if(!name.length||name.length>32||pass.length<8||pass.length>63)throw Error('Check network name and password.');
+  button.disabled=true;
+  status.textContent='Choose the Astrolabe shown on the round screen.';
+  device=await navigator.bluetooth.requestDevice({filters:[{services:[service]}]});
+  const server=await device.gatt.connect(),svc=await server.getPrimaryService(service);
+  const port=await svc.getCharacteristic(join);
+  const read=async()=>new TextDecoder().decode(await port.readValue()).split(' ');
+  status.textContent='Enter the six digits from the Astrolabe in the system Bluetooth prompt.';
+  const [id,,build]=await read();
+  if(!/^[a-f0-9]{12}$/.test(id)||!/^[a-f0-9]{64}$/.test(build))throw Error('Incomplete Astrolabe identity. Reconnect.');
+  const key=crypto.getRandomValues(new Uint8Array(32));
+  packet=Uint8Array.of(name.length,pass.length,...name,...pass,...key);
+  status.textContent='Sending network details to '+id.slice(-6)+'…';
+  for(let i=0;i<packet.length;i+=19)await port.writeValueWithResponse(Uint8Array.of(i,...packet.slice(i,i+19)));
+  await api({action:'ble-save',id,build,key:Array.from(key,b=>b.toString(16).padStart(2,'0')).join('')});
+  key.fill(0);
+  status.textContent='Waiting for a Wi-Fi address…';
+  for(let i=0;i<35;i++){
+   await new Promise(r=>setTimeout(r,1000));
+   const [who,ip]=await read();
+   if(who===id&&ip&&ip!=='-'){
+    await api({action:'ble-ip',id,ip});await api({action:'check',id});
+    status.textContent='Joined '+$('#ssid').value+'. Checking board reachability…';return;
+   }
+  }
+  throw Error('No address yet. Verify 2.4 GHz Wi-Fi and retry.');
+ }catch(e){status.textContent=e.message}
+ finally{packet?.fill(0);pass.fill(0);device?.gatt?.disconnect();button.disabled=false}
+};
+async function poll(){try{await refresh()}catch(e){$('#error').textContent=e.message}finally{setTimeout(poll,2000)}}
+poll();
+</script></html>

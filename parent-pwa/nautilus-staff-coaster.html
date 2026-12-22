@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nautilus · Musical Staff Coaster</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081827;color:#f3eee0;font:16px/1.45 system-ui}header,main{width:min(1180px,96%);margin:auto}header{padding:18px 0 8px}h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}small,a{color:#e7bd74}button,select{font:inherit;color:inherit;background:#18364a;border:1px solid #507485;border-radius:8px;padding:9px;cursor:pointer}button:hover{background:#28566c}#world{position:relative;height:clamp(330px,59vh,700px);overflow:hidden;border:1px solid #537485;border-radius:14px;background:#16364b}#world canvas{display:block;width:100%;height:100%}.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.hud span{background:#071929dc;border:1px solid #496575;border-radius:8px;padding:6px 10px}.controls,#pads{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}#pads button{flex:1;min-width:42px;border-bottom:4px solid #e7bd74}output{display:block;color:#e7bd74;min-height:1.6em}details{background:#10283a;border-radius:10px;padding:12px;margin:12px 0}.muted{color:#adc4ce}progress{width:100%;accent-color:#e7bd74}
+</style>
+<header><small>NAUTILUS · MUSICAL EXPEDITIONS</small><h1>Musical Staff Coaster</h1><a href="midi-missions.html">← Mission arcade</a></header>
+<main>
+<div id="world"><div class="hud"><span id="location">Treble Hills</span><span id="next">Next · C</span><span id="score">Signals · 0</span></div></div>
+<progress id="progress" max="1" value="0"></progress>
+<div class="controls">
+<label>Route <select id="route"></select></label>
+<label>Speed <select id="speed"><option value=".7">Gentle</option><option value="1" selected>Cruise</option><option value="1.3">Fast</option></select></label>
+<button id="ride">Start ride</button><button id="pause" disabled>Pause</button><button id="reset">Reset</button>
+<label><input id="labels" type="checkbox" checked> Note names</label>
+</div>
+<output id="status" aria-live="polite">Choose a route and start the Nautilus.</output>
+<div id="pads"></div>
+<p class="muted">Play the approaching note as Nautilus reaches its marker. Use MIDI, the note pads, or keys 1–7 for C through B.</p>
+<details><summary>Connect instruments</summary><div id="devices"></div></details>
+</main><script type="module" src="./nautilus-staff-coaster.mjs"></script></html>

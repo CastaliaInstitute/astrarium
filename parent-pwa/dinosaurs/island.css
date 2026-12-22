@@ -1,0 +1,86 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e6efdf;
+  background: #111b18;
+  --paper: #e6efdf;
+  --muted: #aabaac;
+  --amber: #f7cc84;
+  --edge: #3b5247;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1440px, 100% - 2.5rem); margin: 0 auto 4rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1.1rem; padding: 1.2rem 0; border-bottom: 1px solid var(--edge); }
+a { color: #c0dfc6; text-underline-offset: .25em; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 2rem 0; }
+header p { margin: .35rem 0 0; color: var(--muted); }
+.location { text-transform: uppercase; font-size: .72rem; letter-spacing: .16em; color: var(--amber); }
+h1, h2 { font-family: Georgia, serif; font-weight: normal; }
+h1 { margin: .1rem 0; color: var(--paper); font-size: clamp(3rem, 7vw, 6.1rem); letter-spacing: -.05em; line-height: 1; }
+h2 { margin: 0; font-size: clamp(1.45rem, 2.4vw, 2rem); }
+.census { color: var(--muted); min-width: 12rem; }
+.census strong { color: var(--amber); font-size: 1.7rem; font-weight: 550; }
+progress { width: 100%; display: block; height: .5rem; margin-top: .3rem; accent-color: #dcb065; }
+.park-grid { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
+.map-section, .roster-panel, #field-viewer { border: 1px solid var(--edge); border-radius: .9rem; background: #192722; padding: 1rem; }
+.map-section h2 { margin-bottom: .7rem; }
+.map { position: relative; isolation: isolate; overflow: hidden; border-radius: .55rem; border: 1px solid #5f7968; }
+#island-map { display: block; width: 100%; height: auto; }
+.north { position: absolute; top: 5%; right: 5%; text-align: center; color: #d6e7c8; font-size: .9rem; line-height: 1; }
+.marker {
+  --habitat-color: #f7cc84;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(1.65rem, 3.6vw, 2.4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--habitat-color);
+  color: var(--paper);
+  background: #16241e;
+  box-shadow: 0 3px 12px #081008b0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.marker[aria-pressed="true"] { background: var(--habitat-color); color: #172017; outline: 2px solid #ffedc3; outline-offset: 3px; }
+.habitats { display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .8rem; }
+.habitats button, .animal-controls button, .animal-controls select, #park-search {
+  background: #23392e; color: var(--paper); border: 1px solid var(--edge); border-radius: .45rem; padding: .38rem .65rem; font: inherit;
+}
+.habitats button, .animal-controls button { cursor: pointer; }
+.habitats button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+.roster-panel p { color: var(--muted); }
+#habitat-description { min-height: 2.7em; }
+#park-search { display: block; width: 100%; margin-top: .25rem; }
+#residents { list-style: none; padding: 0; margin: 0; max-height: 32rem; overflow: auto; scrollbar-color: #67877b #192722; }
+#residents button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  padding: .6rem .25rem;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#residents button:hover, #residents button[aria-current="true"] { background: #2c3e32; }
+#residents small { color: var(--muted); text-align: right; }
+#field-viewer { margin-top: 1.15rem; }
+.resident-heading, .animal-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.resident-heading p, #field-status { color: var(--muted); }
+.animal-controls { justify-content: flex-start; }
+#park-viewer { height: clamp(290px, 55vw, 540px); border-radius: .55rem; overflow: hidden; border: 1px solid var(--edge); }
+#park-viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+@media (max-width: 720px) {
+  main { width: calc(100% - 1.2rem); }
+  .park-grid { grid-template-columns: 1fr; }
+  #residents { max-height: 18rem; }
+}
+
+.facility-views { border: 0; gap: .45rem 1.05rem; padding: .65rem 0 0; font-size: .86rem; }

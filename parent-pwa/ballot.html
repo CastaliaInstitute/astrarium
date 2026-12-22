@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · Pilot</title>
+<style>
+body{background:#080f19;color:#f5edd9;font:18px system-ui;max-width:32em;margin:9vh auto;padding:1em}
+h1{font:2.5em Georgia}header,a{color:#ace6e4}button{background:#f4ce89;border:0;border-radius:2em;padding:.8em 1em;font:inherit;cursor:pointer}
+strong{display:block;color:#f4ce89;font:2em monospace;letter-spacing:.12em;margin:1em 0}
+li{padding:.7em 0;border-bottom:1px solid #426073}ul{padding:0;list-style:none}output{display:block;margin:1em 0}
+</style>
+<header>ASTRARIUM / PILOT</header>
+<h1>Where shall we fly?</h1>
+<p>Each communicator gets one vote. Voting closes after five minutes or when you close it. You choose the final course.</p>
+<label><input type="checkbox"> Picture story · A ride home</label><br><label><input id="heritage" type="checkbox"> UNESCO picture tour</label><strong></strong><a hidden>Open visitor screen</a>
+ · <a id="screen" target="_blank" rel="noopener" hidden>Shared screen</a>
+<p id="visit"></p><ul></ul><output aria-live="polite"></output>
+<button>Open voting</button>
+<script>
+const $=s=>document.querySelector(s);
+$('input').onchange=()=>$('#heritage').checked=false;
+$('#heritage').onchange=()=>$('input').checked=false;
+let session=JSON.parse(sessionStorage.getItem('pilotBallot')),busy=false;
+async function update(action,choice){
+ if(busy)return;
+ busy=true;
+ try{
+  const response=await fetch('/api/nautilus-ballot',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...session,action,choice,scene:$('ul').dataset.scene,heritage:$('#heritage').checked,story:$('input').checked}),signal:AbortSignal.timeout(3000)});
+  const data=await response.json();
+  if(!response.ok){
+   if(response.status===404){session=null;sessionStorage.removeItem('pilotBallot');$('body > button').textContent='Open voting';$('a').hidden=true;$('strong').textContent='';$('ul').replaceChildren()}
+   throw Error(data.error);
+  }
+  if(action==='open'){
+   session=data;
+   sessionStorage.setItem('pilotBallot',JSON.stringify(session));
+   $('ul').replaceChildren();
+   setTimeout(()=>update('tally'),0);
+  }
+  $('strong').textContent=session.room.toUpperCase();
+  $('a').href=(session.story?'/story.html?room=':'/communicator.html?room=')+session.room;
+  $('a').hidden=false;
+  const active=data.open!==false;
+  $('body > button').textContent=active?'Close voting':'Open voting';
+  $('output').textContent=active?'Voting open':'Final tally';
+  $('#heritage').checked=!!session.heritage;
+  $('#heritage').disabled=active;
+  $('#screen').hidden=!session.heritage;
+  $('#screen').href='/heritage-screen.html?room='+session.room;
+  $('#visit').textContent=data.site?[data.site,data.detail].filter(Boolean).join(' · '):'';
+  $('input').checked=session.story&&!session.heritage;
+  $('input').disabled=active;
+  $('h1').textContent=data.prompt||'Where shall we fly?';
+  $('p').textContent=session.story?'Share the visitor link with each child. Choose a voted path to continue together. Each scene allows five minutes.':'Each communicator gets one vote. Voting closes after five minutes or when you close it. You choose the final course.';
+  if(session.heritage)$('p').textContent='Open the shared screen on the projector. Share the visitor link. Follow a vote to visit a site, explore a detail or fly again.';
+  $('ul').dataset.scene=data.scene||'';
+  if(data.counts)$('ul').replaceChildren(...Object.entries(data.counts).map(([planet,count])=>{
+   const li=document.createElement('li');
+   li.textContent=planet+' · '+count;
+   if(session.story&&count){
+    const go=document.createElement('button');
+    go.textContent='Follow '+planet;
+    go.onclick=()=>update('advance',planet);
+    li.append(' ',go);
+   }
+   return li;
+  }));
+ }catch(e){$('output').textContent=e.message+' · retry'}
+ finally{busy=false}
+}
+$('body > button').onclick=()=>update($('body > button').textContent==='Open voting'?'open':'close');
+if(session)update('tally');
+setInterval(()=>{if(session&&!busy&&$('body > button').textContent==='Close voting')update('tally')},1500);
+</script>
+</html>

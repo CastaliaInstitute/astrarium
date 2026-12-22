@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrarium · Navigator</title>
+<style>
+body{margin:0;background:#080f19;color:#f5edd9;display:grid;place-content:center;min-height:100svh;text-align:center;font:16px system-ui}
+main{width:min(466px,96vw,92svh);container-type:inline-size;margin:auto}
+section{aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#163349,#020710 72%);box-shadow:0 0 0 2px #9c8563,0 0 0 6px #192330;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw}
+header{font:600 3cqw system-ui;letter-spacing:.23em;color:#e8c582}
+nav,footer{display:flex;align-items:center;gap:2cqw}
+button{font:600 4.3cqw system-ui;color:inherit;background:#112837;border:1px solid #426073;border-radius:12cqw;padding:0 4cqw;height:13cqw;cursor:pointer;touch-action:manipulation}
+button:active,#talk[aria-pressed=true]{background:#974333}
+button:disabled{opacity:.55}
+nav button{font-size:7cqw;width:14cqw;padding:0}
+figure{width:42cqw;margin:0;font:7cqw Georgia}
+#orb{margin:1cqw auto 2cqw;width:21cqw;height:21cqw;border-radius:50%;background:radial-gradient(circle at 26% 28%,#fff5,transparent 40%,#000c 80%),var(--surface);transform:rotate(-17deg)}
+#orb.ring:after{content:"";position:absolute;inset:35% -40%;border:1.2cqw solid #ecd6a7;border-top-color:transparent;border-radius:50%}
+output{color:#ace6e4;font-size:4cqw}
+#send{background:#f4ce89;color:#142233;border:none}
+small{display:block;margin:20px auto 0;max-width:34ch;color:#a9bbc7}
+</style>
+<main>
+<form hidden><label>Room code <input required pattern="[a-fA-F0-9]{8}" name="room" maxlength="8" size="9"></label> <button>Join</button></form>
+<section>
+<header>ASTRARIUM</header>
+<nav><button id="prev" aria-label="Previous planet">‹</button>
+<figure><div id="orb"></div><figcaption></figcaption></figure>
+<button id="next" aria-label="Next planet">›</button></nav>
+<output aria-live="polite"></output>
+<footer><button id="talk">Speak</button><button id="hear">Listen</button></footer>
+<button id="send">Vote</button>
+</section>
+<small>Say Mars, Saturn or Neptune. Browser speech recognition may send audio to its provider. Vote again to change your choice.</small>
+</main>
+<script>
+const room=(new URLSearchParams(location.search).get('room')||'').trim().toLowerCase();
+const planets = [
+ ['Saturn','linear-gradient(#ac8457,#ffe3a9 35%,#c99761 40%,#efcf96 52%,#b48864 60%,#ffe3aa)','The rings are countless pieces of ice, each orbiting Saturn.'],
+ ['Neptune','linear-gradient(#82dfff,#417ad9 50%,#80bcff 55%,#223996)','Neptune takes about 165 Earth years to circle the Sun.'],
+ ['Mars','radial-gradient(ellipse at top,#fff 5%,#df8056 12%,#983f28 58%,#e69560)','Mars has two small moons, Phobos and Deimos.']
+];
+const $ = s => document.querySelector(s);
+const statusLine = $('output');
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let index=0, mic=null;
+function select(i){
+ index=(i+planets.length)%planets.length;
+ const [name,surface]=planets[index];
+ $('figcaption').textContent=name;
+ $('#orb').style.setProperty('--surface',surface);
+ $('#orb').classList.toggle('ring',name==='Saturn');
+ statusLine.textContent='Choose a destination';
+}
+function lock(busy){
+ for(const b of document.querySelectorAll('button')) b.disabled=busy;
+}
+$('#prev').onclick=()=>select(index-1);
+$('#next').onclick=()=>select(index+1);
+$('#hear').onclick=()=>{
+ const [name,,fact]=planets[index];
+ speechSynthesis.cancel();
+ const message=new SpeechSynthesisUtterance(name+'. '+fact);
+ message.lang='en-US';
+ message.onerror=e=>{if(!['interrupted','canceled'].includes(e.error)) statusLine.textContent='Voice unavailable'};
+ speechSynthesis.speak(message);
+};
+$('#hear').hidden=!window.speechSynthesis;
+$('#talk').onclick=()=>{
+ if(mic){mic.abort();return}
+ if(!Recognition || !isSecureContext){statusLine.textContent='Use Chrome on HTTPS';return}
+ window.speechSynthesis?.cancel();
+ const r=mic=new Recognition();
+ r.lang='en-US';
+ lock(true);
+ $('#talk').disabled=false;
+ $('#talk').textContent='Stop';
+ $('#talk').setAttribute('aria-pressed','true');
+ statusLine.textContent='Listening…';
+ function finish(){
+  if(mic!==r)return;
+  mic=null;
+  lock(false);
+  $('#talk').textContent='Speak';
+  $('#talk').setAttribute('aria-pressed','false');
+  if(statusLine.textContent==='Listening…') statusLine.textContent='Try again or tap';
+ }
+ r.onresult=e=>{
+  const words=e.results[0][0].transcript.toLowerCase().split(/[^a-z]+/);
+  const hits=planets.filter(([name])=>words.includes(name.toLowerCase()));
+  if(hits.length===1) select(planets.indexOf(hits[0]));
+  else statusLine.textContent='Say one planet';
+ };
+ r.onerror=e=>{statusLine.textContent=e.error==='not-allowed'?'Mic blocked · use touch':'Try again or tap'};
+ r.onend=finish;
+ try{r.start()}catch{finish()}
+};
+$('#send').onclick=async()=>{
+ lock(true);
+ statusLine.textContent='Voting…';
+ try{
+  const storageKey='astrarium-voter-'+room;
+  let device=localStorage.getItem(storageKey);
+  if(!device){
+   device=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+   localStorage.setItem(storageKey,device);
+  }
+  const res=await fetch('/api/nautilus-ballot',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({action:'vote',room,device,choice:planets[index][0]}),signal:AbortSignal.timeout(3000)});
+  const result=await res.json();
+  statusLine.textContent=res.ok?'Voted · '+result.choice:result.error;
+ }catch{statusLine.textContent='No receipt · retry'}
+ finally{lock(false)}
+};
+select(0);
+if(!/^[a-f0-9]{8}$/.test(room)){
+ $('form').hidden=false;
+ $('form').style.marginBottom='20px';
+ $('#send').disabled=true;
+}else $('header').textContent='CREW · '+room.toUpperCase();
+</script>
+</html>

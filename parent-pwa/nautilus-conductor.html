@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nautilus Conductor</title>
+<style>
+body{margin:0;background:#081827;color:#f4efdf;font:16px/1.5 system-ui}
+main{width:min(520px,94%);margin:24px auto}a{color:#efc477}
+</style>
+<main><a href="midi-missions.html">← Mission arcade</a><div id="stage"></div></main>
+<script type="module">
+import {createNautilusConductor} from './nautilus-conductor.mjs'
+const game=createNautilusConductor(document.getElementById('stage'))
+game.onExit=()=>location.href='midi-missions.html'
+game.enter()
+</script>
+</html>

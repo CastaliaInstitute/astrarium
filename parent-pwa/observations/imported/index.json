@@ -1082,6 +1082,29 @@
       "source_archive_url": null,
       "source_doi": null,
       "data_rights": "PUBLIC"
+    },
+    {
+      "id": "orion-roman-wfi-first-light",
+      "label": "Orion Nebula \u00b7 Roman WFI",
+      "mission": "Roman",
+      "instrument": "WFI",
+      "filter": "F062 / F106 / F146 / F213",
+      "image": "observations/imported/orion-roman-wfi-first-light.png",
+      "metadata": "observations/imported/orion-roman-wfi-first-light.json",
+      "source_format": "ASDF",
+      "render_mode": "rgb-composite",
+      "center_icrs_deg": [
+        83.8134232525,
+        -5.3730811989
+      ],
+      "field_arcsec": 240,
+      "field_height_arcsec": 240,
+      "valid_coverage_fraction": 0.9457590277777778,
+      "reference": {
+        "image": "observations/imported/orion-roman-wfi-first-light-reference.jpg",
+        "url": "https://science.nasa.gov/asset/roman/orion-nebula/",
+        "note": "NASA's release aligned to the same 240\u2033 footprint. Atlas uses the published filter assignments and its own display stretch."
+      }
     }
   ]
 }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrolabe USB · Nautilus</title>
+<style>
+body{margin:32px auto;padding:0 20px;max-width:420px;background:#071424;color:#f0f7ff;font:16px/1.5 system-ui}
+small{color:#8ddfdb}button{padding:12px 18px;background:#8ddfdb;color:#081526;border:0;border-radius:12px;font:inherit;cursor:pointer}
+</style>
+<small>NAUTILUS · LOCAL USB</small>
+<h2 id="title">Connect Astrolabes</h2>
+<p id="state">Waiting for the Astrarium window…</p>
+<button hidden id="allow">Share state</button>
+<script type="module">
+const host='https://astrarium.castalia.institute'
+const button=document.querySelector('#allow'),status=document.querySelector('#state')
+let linked=false,busy=false
+const post=(data,transfer=[])=>window.opener.postMessage(data,host,transfer)
+const send=(name,body)=>fetch('/api/crew-'+name,{method:'POST',body,cache:'no-store',signal:AbortSignal.timeout(4000)})
+async function refresh(){
+  if(!linked||busy)return
+  if(!opener||opener.closed){window.close();return}
+  busy=true
+  try{
+    const response=await send('state','state')
+    if(!response.ok)throw Error()
+    const {boards}=await response.json()
+    if(linked)post({kind:'devices',boards})
+    status.textContent=boards.length+' online. Keep this window open to sync instrument state.'
+  }catch{status.textContent='USB bridge unavailable. Retrying…'}
+  finally{busy=false}
+}
+window.addEventListener('message',e=>{
+  if(e.source!==opener||e.origin!==host||e.data!=='nautilus-link')return
+  if(!linked){
+    status.textContent='Share connected device labels, page names and scene telemetry with '+host+' in this browser until you disconnect?'
+    button.hidden=false
+  }
+})
+button.onclick=()=>{
+  if(linked){linked=false;window.close();return}
+  linked=true
+  button.textContent='Disconnect'
+  refresh()
+}
+if(opener && location.hostname==='127.0.0.1')post({kind:'ready'})
+setInterval(refresh,1600)
+</script></html>

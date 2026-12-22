@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · Rockstar Stage</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e22;color:#f4edff;font:16px/1.45 system-ui}main,header{width:min(1000px,94%);margin:auto}header{padding:20px 0}h1{font:normal 2.6rem Georgia;margin:0}small,a{color:#d5a5ff}button,select{font:inherit;color:inherit;background:#282042;border:1px solid #68568b;border-radius:9px;padding:9px;cursor:pointer}button:hover{background:#533682}canvas{display:block;width:100%;height:clamp(260px,52vw,520px);background:#15102a;border:1px solid #57397e;border-radius:14px}.stats,.controls,#lanes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.stats span{background:#251b40;border-radius:8px;padding:8px 14px}.controls label{display:flex;gap:6px;align-items:center}#lanes button{flex:1;min-width:42px;border-bottom:5px solid var(--lane);touch-action:manipulation}details{background:#201936;padding:12px;border-radius:10px;margin:12px 0}summary{cursor:pointer}output{display:block;color:#f3c96d;min-height:1.7em}p{margin:.5em 0}.muted{color:#bcb0d3}
+</style>
+<header><small>ASTRARIUM · MUSIC ARCADE</small><h1>Rockstar Stage</h1><a href="midi-missions.html">← Mission arcade</a></header>
+<main>
+<div class="controls">
+<label>Set list <select id="song"></select></label>
+<label>Difficulty <select id="difficulty"><option value="easy">Easy · 3 lanes</option><option value="normal" selected>Normal · 5 lanes</option><option value="hard">Hard · 5 lanes</option></select></label>
+<label>Input <select id="instrument"><option value="melodic">Guitar / flute / keys</option><option value="drums">Drums</option><option value="mic">Microphone · rhythm</option></select></label>
+</div>
+<canvas id="stage" aria-label="Scrolling note highway"></canvas>
+<div class="stats"><span>Score <b id="points">0</b></span><span>Streak <b id="streak">0</b></span><span>Accuracy <b id="accuracy">—</b></span><span id="clock">Ready</span></div>
+<output id="status" aria-live="polite">Choose a riff and start the show.</output>
+<div class="controls"><button id="start">Start show</button><button id="pause" disabled>Pause</button><button id="end">End show</button></div>
+<div id="lanes"></div>
+<p class="muted">Use A S D F G or tap the colored lanes. Hit a lane as its note reaches the line. Easy uses A S D. For microphone rhythm, select Microphone and enable it in the device panel. Each detected tap hits the next note.</p>
+<details><summary>Connect and map MIDI</summary>
+<p>Connect MIDI below. Learn each lane by playing one distinct note or drum pad. Use the same order as the colored lanes.</p>
+<button id="learn">Learn lane notes</button> <button id="clear-map">Reset mapping</button>
+<output id="mapping">Default note mapping active.</output>
+</details>
+<div id="devices"></div>
+</main><script type="module" src="./rockstar-stage.mjs"></script></html>

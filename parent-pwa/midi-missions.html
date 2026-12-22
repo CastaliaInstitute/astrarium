@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · MIDI mission arcade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081c2b;color:#f4efdf;font:16px/1.5 system-ui}main,header{width:min(960px,92%);margin:auto}header{padding:24px 0}h1,h2{font-family:Georgia,serif;font-weight:normal;margin:.2em 0}small{color:#e5b76d;letter-spacing:.12em}a{color:#e5b76d}button,select{font:inherit;color:inherit;background:#153c4c;border:1px solid #53808d;border-radius:9px;padding:10px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#f4cb80;color:#102633}button:disabled{opacity:.5;cursor:default}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.cards button{text-align:left}.cards span{display:block;font-size:.8em}section,details{background:#102c3b;border-radius:14px;padding:16px;margin:14px 0}.display{min-height:140px;background:#071a28;border:1px solid #365967;border-radius:12px;padding:18px;margin:14px 0}.lights{display:flex;gap:8px;flex-wrap:wrap}.light{width:38px;height:38px;border:1px solid #547886;border-radius:50%;display:grid;place-items:center}.lit{background:#f4cb80;color:#102633}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}summary{cursor:pointer;color:#f4cb80}output{display:block;min-height:2em;color:#f4cb80}p{margin:.5em 0}.muted{color:#abc4ca}.meter{height:8px;background:#234a59;border-radius:8px;overflow:hidden}.meter i{display:block;height:100%;background:#e5b76d;width:0} 
+</style>
+<header><small>ASTRARIUM · MISSION CONTROL</small><h1>MIDI mission arcade</h1><p class="muted">Practice musical signals with guitar, flute, drums, keyboard, or voice.</p><a href="episode-missions.html">Back to field guide</a></header>
+<main>
+<section><small>FEATURED GAME</small><h2>Rockstar Stage</h2><p>Play original riffs on a scrolling note highway.</p><a href="rockstar-stage.html">Enter the stage →</a></section>
+<section><small>ENSEMBLE GAME</small><h2>Nautilus Conductor</h2><p>Lead guitar, keyboard, wind and drums with a wand or beat controls.</p><a href="nautilus-conductor.html">Conduct the ensemble →</a></section>
+<section><small>NAUTILUS EXPEDITION</small><h2>Musical Staff Coaster</h2><p>Ride the curved musical staff aboard Nautilus and play the notes along the track.</p><a href="nautilus-staff-coaster.html">Board Nautilus →</a></section>
+<div class="cards" id="cards"></div>
+<section id="adventure"></section>
+<section id="challenge" hidden><small>ACTIVE MISSION</small><h2 id="title"></h2><p id="instructions"></p>
+<div class="display"><div class="lights" id="lights"></div><output id="feedback" aria-live="polite"></output><div class="meter"><i id="progress"></i></div></div>
+<div class="row"><button id="start">Start mission</button><button id="hear">Hear cue</button><button id="stop">Stop</button></div>
+<p id="score" class="muted"></p>
+<div class="row" id="pads"></div>
+<p class="muted">Practice buttons work without hardware. Connect MIDI below for live notes. Microphone mode supports taps and low/high singing.</p>
+</section>
+<div id="devices"></div>
+</main><script type="module" src="./midi-missions.mjs"></script></html>

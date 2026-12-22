@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrarium · Touch helm</title>
+<style>
+body{margin:0;height:100svh;display:grid;place-content:center;background:#050d1b;color:#fff2cf;font:600 18px system-ui}
+main{width:min(96vw,96svh,466px);container-type:inline-size;text-align:center}
+section{aspect-ratio:1;border-radius:50%;background:radial-gradient(#265570,#061729);box-shadow:inset 0 0 0 2px #ffc677;display:grid;place-content:center;gap:2cqw}
+button,a{background:#112937;color:white;border:1px solid #568097;border-radius:10cqw;font:8cqw system-ui;padding:0 4cqw;text-decoration:none}
+[aria-pressed=true]{background:#ffda8d}
+#pad{width:56cqw;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;border-radius:50%;background:#06172acc;box-shadow:inset 0 0 0 2px #67acb9;cursor:grab}
+b{position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff3ce,#df973f);pointer-events:none}
+i{position:absolute;inset:0;font:7cqw system-ui;color:#a9e8f2}
+output{font-size:4cqw}
+</style>
+<main><section><nav><button aria-label="Fly" aria-pressed="true">✈️</button> <button aria-label="Drive">🚙</button> <a aria-label="Back to pictures">↩</a></nav>
+<div id="pad" aria-label="Touch and hold to steer"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><b></b></div>
+<output>…</output></section></main>
+<script>
+const room=new URLSearchParams(location.search).get('room'),device=crypto.getRandomValues(new Uint32Array(4)).join('-');
+const pad=document.querySelector('#pad'),knob=document.querySelector('b'),note=document.querySelector('output');
+document.querySelector('a').href='/story.html?room='+room;
+let scene,mode='fly',touch=null,x=0,y=0,pending=false,release=false;
+function stop(){
+ if(touch===null)return;
+ touch=null;x=y=0;knob.style.transform='';
+ release=true;send();
+}
+async function send(){
+ if(pending)return;
+ pending=true;
+ const action=release||touch!==null?'steer':'view',stopping=release;
+ release=false;
+ try{
+  const response=await fetch('/api/nautilus-ballot',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({action,room,scene,device,mode:stopping?'stop':mode,x,y}),signal:AbortSignal.timeout(850)});
+  const data=await response.json();
+  if(!response.ok){
+   if(data.error==='In use'){note.textContent='⏳';return}
+   throw Error();
+  }
+  if(action==='view'){
+   if(scene!==data.scene)stop();
+   scene=data.siteId?data.scene:null;
+   note.textContent=data.site||'↩ Choose a site';
+  }else if(!stopping)note.textContent=mode==='fly'?'✈ Fly':'🚙 Drive';
+ }catch{scene=null;stop();note.textContent='↻'}
+ finally{pending=false;if(release)send()}
+}
+document.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{
+ stop();mode=index?'drive':'fly';
+ for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===button));
+});
+function move(e){
+ if(e.pointerId!==touch)return;
+ const rect=pad.getBoundingClientRect();
+ let u=(e.clientX-rect.left)/rect.width*2-1,v=1-(e.clientY-rect.top)/rect.height*2;
+ const length=Math.hypot(u,v),scale=length<.15?0:1/Math.max(1,length);
+ x=u*scale;y=v*scale;
+ knob.style.transform='translate('+x*85+'%,'+(-y*85)+'%)';
+}
+pad.onpointerdown=e=>{
+ if(!scene||touch!==null||!e.isPrimary||e.button!==0)return;
+ touch=e.pointerId;pad.setPointerCapture(touch);move(e);send();
+};
+pad.onpointermove=move;
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(touch===e.pointerId)stop()};
+window.addEventListener('blur',stop);
+document.addEventListener('visibilitychange',stop);
+window.addEventListener('pagehide',stop);
+setInterval(()=>{if(touch!==null)send()},90);
+setInterval(()=>{if(touch===null&&!document.hidden)send()},1000);
+send();
+</script>
+</html>

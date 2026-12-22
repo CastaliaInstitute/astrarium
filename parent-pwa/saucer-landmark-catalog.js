@@ -25,9 +25,15 @@ export const faeSites = [
     info: 'Explore the dinosaur habitats of Saurian Island off the Pacific coast of Costa Rica. Fictional Earth coordinates' }
 ];
 export const landmarks = [
-  { id:'gettysburg', name:'Gettysburg · Military Battles', latitude:39.813, longitude:-77.23636,
-    height:1, atlasURL:'./battles/?arrival=nautilus', credit:'Gettysburg historical interpretation',
-    source:'./battles/' , aliases:['Battle of Gettysburg','Gettysberg'] },
+  { id:'port-royal', name:'Port Royal · 1692 waterfront', latitude:17.9386138889, longitude:-76.8433777778,
+    height:10, viewDistance:125, range:900, credit:'Astrarium · interpretive reconstruction',
+    source:'https://whc.unesco.org/en/list/1595/',
+    info:'Explore an illustrative waterfront street before the 1692 earthquake.' },
+  { id:'chan-hol', name:'Cenote Chan Hol · Tulum', latitude:20.158, longitude:-87.5693,
+    height:18, interior:true, aliases:['Chan Hol','Sistema Toh Ha'],
+    credit:'Interpretation of AMCS survey 1733 · 2011', source:'https://www.mexicancaves.org/maps/1733.pdf',
+    visit:'./saucer-world.html?camera=reality&dimension=reality&landmark=chan-hol',
+    info:'Three traced passages. Approximate location, depths and rock shapes. Unsuitable for dive planning.' },
   { id:'el-castillo', name:'Chichén Itzá · El Castillo', aliases:['Kukulkan','Chichen Itza','Kukulkán'],
     latitude:20.682989, longitude:-88.568641, height:30, viewDistance:90, model:'el-castillo.glb?v=plaza1',
     credit:'Castalia Institute · interpretive reconstruction based on Rissolo et al. (2025)',

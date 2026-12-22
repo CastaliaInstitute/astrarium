@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d20">
+<title>Saurian Safari · Park map</title>
+<link rel="stylesheet" href="park-map.css">
+<script type="module" src="park-map.js"></script>
+</head>
+<body>
+<header>
+  <div><p class="island">Isla Nublar</p><h1>Saurian Safari</h1></div>
+  <nav aria-label="Park navigation"><a href="../island-reel.html">Nautilus reel</a><a href="./" aria-current="page">Park map</a></nav>
+</header>
+<main>
+  <div class="map-panel">
+    <div class="panel-header">
+      <h2>Park map</h2>
+      <fieldset aria-label="Map layers">
+        <label><input type="checkbox" id="roads" checked> Roads</label>
+        <label><input type="checkbox" id="fences" checked> Fences</label>
+        <label><input type="checkbox" id="habitats" checked> Enclosures</label>
+      </fieldset>
+    </div>
+    <div class="map" aria-label="Top-down map with selectable park locations">
+      <canvas id="map" width="880" height="996" aria-hidden="true"></canvas>
+      <div id="pins" class="pins"></div>
+      <span id="position-marker" class="position-marker" title="Nautilus position" aria-label="Nautilus position" hidden></span>
+      <div class="north" aria-label="North">↑<span>N</span></div>
+    </div>
+    <ul class="legend" aria-label="Map legend">
+      <li><i class="key visitor"></i> Visitor road</li><li><i class="key service"></i> Service road</li>
+      <li><i class="key electric"></i> Electric fence</li><li><i class="key marine"></i> Marine barrier</li>
+      <li><i class="key aviary"></i> Aviary boundary</li><li><i class="key checkpoint"></i> Controlled gate</li>
+    </ul>
+  </div>
+  <aside>
+    <section class="detail" aria-live="polite">
+      <p id="category" class="island"></p>
+      <h2 id="place">Explore the park</h2>
+      <p id="description">Choose a location on the map.</p>
+      <a id="watch" hidden>Watch this part of the flight →</a>
+      <details id="residents" hidden>
+        <summary id="resident-count"></summary>
+        <ul id="resident-list"></ul>
+      </details>
+    </section>
+    <section class="directory">
+      <h2>Locations</h2>
+      <label for="filter">Find a habitat or facility</label>
+      <input id="filter" type="search" placeholder="Search locations">
+      <ul id="locations"></ul>
+      <p id="empty" hidden>No matching locations.</p>
+    </section>
+    <p class="note">Roads and facilities follow the reel’s island geography. Fences and enclosure boundaries show the planned park layout.</p>
+  </aside>
+</main>
+</body>
+</html>

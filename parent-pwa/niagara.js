@@ -1,4 +1,4 @@
-import {registerPaint} from './painted-projection.js?v=continuity1'
+import {registerPaint} from './painted-projection.js?v=11'
 import * as T from './vendor/three.module.js'
 import {channels} from './niagara-flow.js?v=9'
 

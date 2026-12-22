@@ -1,0 +1,96 @@
+NAUTILUS  /  LUNAR SURFACE HARDWARE
+
+Apollo descent stage
+NASA — Apollo Lunar Module
+https://science.nasa.gov/3d-resources/apollo-lunar-module/
+Nautilus adaptation: removed the ascent assembly, joined the remaining
+descent-stage components, and exported the result as apollo-stage.glb.
+The Apollo rovers are separate illustrative models.
+
+Space Radar — https://www.spaceradar.ai/assets/index.html
+Source files: https://github.com/Sara-Managed-Projects/space-radar/tree/main/site/models
+The source catalog credits listed below are preserved with these assets.
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Creative Commons Attribution 2.0: https://creativecommons.org/licenses/by/2.0/
+The original files are bundled unchanged. Nautilus uses native glTF units,
+places mapped equipment separately, and rotates the Nova-C model to illustrate
+Athena. Instrument shapes, orientations and fallback models are illustrative.
+
+Surveyor 1/5/6/7 use a common Surveyor model. Luna 20/24 share the Luna 16
+model. Chang’e 6 uses the Chang’e 5 platform. Unlocated rovers are omitted.
+Athena uses Odysseus. The Luna 17/21 platforms, Luna 9/13/23, Pragyan and
+Apollo rovers are local reconstructions.
+
+blue-ghost.glb — Blue Ghost: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from Firefly's published dimensions and pictures (NASA, public domain; SpaceX, CC0; Blervis, CC BY 4.0)
+https://www.spaceradar.ai/models/blue-ghost.glb
+
+change-3.glb — Chang'e 3: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and pictures (CNSA/Siyu Zhang/Kevin M. Gill, CC BY 2.0; CNSA, CC BY 4.0)
+https://www.spaceradar.ai/models/change-3.glb
+
+change-4.glb — Chang'e 4: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and pictures (CNSA/Siyu Zhang/Kevin M. Gill, CC BY 2.0; CNSA, CC BY 4.0)
+https://www.spaceradar.ai/models/change-4.glb
+
+change-5.glb — Chang'e 5: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and pictures (China News Service, CC BY 4.0)
+https://www.spaceradar.ai/models/change-5.glb
+
+luna-16.glb — Luna 16: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and photographs of museum models (Stolbovsky, CC BY 4.0; Krassotkin, CC0; Denis Nosov, CC0; NASA/GSFC/Arizona State University, public domain)
+https://www.spaceradar.ai/models/luna-16.glb
+
+lunokhod-1.glb — Lunokhod 1: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and photographs of museum models (Stolbovsky, CC BY 4.0; Armael, CC0; Clemens Vasters, CC BY 2.0)
+https://www.spaceradar.ai/models/lunokhod-1.glb
+
+lunokhod-2.glb — Lunokhod 2: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and photographs of museum models (Stolbovsky, CC BY 4.0; Armael, CC0; Clemens Vasters, CC BY 2.0)
+https://www.spaceradar.ai/models/lunokhod-2.glb
+
+odysseus.glb — Odysseus: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and a NASA photograph (public domain)
+https://www.spaceradar.ai/models/odysseus.glb
+
+slim.glb — SLIM: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from JAXA's published dimensions; compared with a photograph of JAXA's model by Artem.G (CC BY 4.0)
+https://www.spaceradar.ai/models/slim.glb
+
+surveyor-3.glb — Surveyor 3: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from NSSDCA's dimensions and NASA's and the Smithsonian's photographs (public domain, CC0)
+https://www.spaceradar.ai/models/surveyor-3.glb
+
+surveyor.glb — Surveyor: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from NSSDCA's dimensions and NASA's and the Smithsonian's photographs (public domain, CC0)
+https://www.spaceradar.ai/models/surveyor.glb
+
+vikram.glb — Vikram: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from ISRO's published dimensions and pictures (ISRO, GODL-India)
+https://www.spaceradar.ai/models/vikram.glb
+
+yutu.glb — Yutu: Space Radar (spaceradar.ai), CC BY 4.0
+3D model: built by Space Radar from published dimensions and pictures (IHEP/CAS, CC BY 4.0; CNSA/Siyu Zhang/Kevin M. Gill, CC BY 2.0)
+https://www.spaceradar.ai/models/yutu.glb
+
+MIT License
+
+Copyright (c) 2026 Space Radar contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

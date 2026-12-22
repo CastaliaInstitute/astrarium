@@ -32,6 +32,13 @@ aside .gap{flex:1}
 aside .elbow-bot{border-radius:0 0 0 60px;min-height:40px}
 #connPill{border-radius:0 0 0 40px;background:var(--red);color:#000;padding:8px;justify-content:center;min-height:40px}
 #connPill.on{background:var(--blue)}
+.nav-group{display:grid;gap:3px}
+.nav-group summary{list-style:none;cursor:pointer;background:var(--peri);color:#07070c;padding:4px 8px;text-align:right;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:0 14px 0 14px}
+.nav-group summary::-webkit-details-marker{display:none}
+.nav-group summary:after{content:' +';color:#37374f}
+.nav-group[open] summary:after{content:' −'}
+.nav-group .blk{background:#20202b;color:var(--peach);border-left:4px solid var(--peri);font-size:11px;min-height:24px}
+.nav-group .blk:hover,.nav-group .blk.on{background:var(--or);color:#000}
 
 main{flex:1;min-width:0;padding:10px 14px 60px 6px}
 
@@ -40,11 +47,13 @@ main{flex:1;min-width:0;padding:10px 14px 60px 6px}
 .lcars-top .bar{height:34px;flex:1;background:var(--peri);display:flex;align-items:center;gap:12px;padding:2px 14px}
 .lcars-top .bar h1{font-size:19px;line-height:1;letter-spacing:.1em;color:#080812;font-weight:700}
 .lcars-top .bar small{font-size:10px;line-height:1;letter-spacing:.2em;color:#30304b;font-weight:600}
-.lcars-top .end{flex:0 0 34px;width:34px;height:34px;background:var(--peri);border-radius:0 34px 0 0}
+.lcars-top .end{width:60px;height:34px;background:var(--peri);border-radius:0 60px 0 0}
 
 /* ===== sections ===== */
 .sec{display:none}
 .sec.on{display:block}
+#sec-home.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#sec-home>.panel{min-width:0}
 .panel{background:#0a0a0f;border:2px solid #26263a;border-radius:0 0 0 40px;padding:16px 18px;margin-bottom:14px;position:relative}
 .panel h2{font-size:14px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--or);margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .panel h2:after{content:"";flex:1;height:3px;background:var(--or);border-radius:2px;opacity:.6}
@@ -149,7 +158,10 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 .image-view-mode #sec-maps>.panel:nth-child(2)>.row,.image-view-mode #sec-maps>.panel:nth-child(2)>#deepM16Comparison,.image-view-mode #sec-maps>.panel:nth-child(2)>#nebulaVolumeControls,.image-view-mode #sec-maps>.panel:nth-child(2)>#nebulaVolumePanel,.image-view-mode #sec-maps>.panel:nth-child(2)>#deepProvenance{display:none!important}
 .image-view-mode #sec-maps>.panel:nth-child(2)>p.note{display:none!important}
 .image-view-mode #deepComparison{display:block!important;width:100%;margin:0}
-.image-view-mode #deepM16Comparison,.image-view-mode #deepReference{display:none!important}
+.image-view-mode #deepM16Comparison,.image-view-mode #deepReference:not(.registered-reference){display:none!important}
+.image-view-mode #deepComparison:has(.registered-reference){display:grid!important}
+.image-view-mode #sec-maps>.panel:nth-child(2):has(.registered-reference)>#nebulaVolumeControls{display:none!important}
+.image-view-mode #deepComparison:has(.registered-reference) .map-wrap{height:min(62vh,560px)}
 .image-view-mode #deepComparison>div:first-child{width:100%}
 .image-view-mode #deepCurrentLabel{margin:0 0 8px!important;padding:5px 9px;background:#080b19;border-left:4px solid var(--or);color:var(--peach)}
 .image-view-mode #deepComparison .map-wrap{width:100%;height:min(68vh,620px);min-height:280px;border:1px solid var(--or);border-radius:0 22px 0 22px;background:#000}
@@ -221,7 +233,69 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 .deep-comparison .map-wrap{min-width:0}
 .deep-reference{min-width:0;margin:0;padding:12px;background:#101018;border:1px solid #333;border-radius:0 18px 0 18px}
 .deep-reference img{display:block;width:100%;height:min(62vh,560px);object-fit:contain;background:#010208}
+.field-mission{margin:12px 0 16px;padding:14px 16px;background:linear-gradient(120deg,#17121a,#080b12);border:1px solid #74512b;border-left:6px solid var(--or);border-radius:0 20px 0 20px}
+.field-mission h3{font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--peach);margin-bottom:5px}
+.field-mission p{margin:5px 0;color:var(--txt)}
+.field-mission .mission-meta{font-size:12px;color:var(--dim)}
+.mission-progress{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--peach);font-size:13px}
+.mission-progress-track{height:7px;flex:1;background:#29232a;border-radius:6px;overflow:hidden}
+.mission-progress-track i{display:block;height:100%;width:0;background:var(--or);transition:width .25s}
+.mission-answers{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.mission-answers button{padding:8px 12px;background:#171720;border:1px solid #55516a;color:var(--txt);border-radius:0 12px 0 12px;font-weight:700}
+.mission-answers button:hover,.mission-answers button:focus-visible{background:var(--or);color:#08070a;border-color:var(--or)}
+.mission-result{padding:10px 12px;margin-top:8px;background:#10141a;border-left:3px solid var(--blue);color:#dce8f4}
+.mission-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mission-actions button{padding:8px 12px}
+.mission-source{font-size:11px;color:var(--dim);margin-top:10px}
+.mission-source a{color:var(--blue)}
+.mission-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0}
+.mission-project-card{padding:14px;background:#101018;border:1px solid #383747;border-radius:0 18px 0 18px}
+.mission-project-card.assigned{border-color:var(--or);box-shadow:inset 4px 0 var(--or)}
+.mission-project-card h3{color:var(--peach);font-size:16px;letter-spacing:.08em;margin-bottom:5px}
+.mission-project-card p{color:var(--dim);font-size:13px;margin:5px 0 10px}
+.mission-project-card a{color:var(--blue);font-size:13px}
+.mission-task-list{display:grid;gap:8px;margin:12px 0}
+.mission-task{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;background:#101018;border:1px solid #302f3d;border-radius:0 14px 0 14px}
+.mission-task input{margin-top:4px;accent-color:var(--or)}
+.mission-task strong{display:block;color:var(--txt)}
+.mission-task small{display:block;color:var(--dim);font-size:12px}
+.mission-field-stop{margin:12px 0;padding:12px;background:#10141a;border-left:4px solid var(--blue)}
+.mission-target{margin:12px 0;padding:12px;background:#080b12;border:1px solid #343747;border-left:4px solid var(--blue)}
+.mission-target[hidden]{display:none}
+.mission-target-heading,.mission-sky-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mission-target-heading strong,.mission-sky-heading strong{display:block;color:var(--peach)}
+.mission-target-heading small{display:block;color:var(--dim);font:12px monospace;margin-top:4px}
+.mission-target-workflow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;color:var(--dim);font-size:13px}
+.mission-target-workflow select{min-width:220px;max-width:100%;padding:7px 10px;background:#10141a;border:1px solid #55516a;color:var(--txt);font:inherit}
+#missionTargetImage{display:block;width:min(100%,512px);max-height:360px;object-fit:contain;background:#000;margin:10px auto;border:1px solid #333}
+#missionTargetImage[hidden]{display:none}
+.mission-image-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.mission-image-pair figure{min-width:0;margin:0;padding:8px;background:#05070d;border:1px solid #333}
+.mission-image-pair figcaption{min-height:2.4em;color:var(--peach);font-size:12px}
+.mission-image-pair img{display:block;width:100%;height:min(32vh,280px);min-height:180px;object-fit:contain;background:#000}
+#missionSurveyImage[hidden]{display:none}
+.mission-workflow-brief{margin-top:12px;padding:12px;background:#10141a;border:1px solid #343747}
+.mission-workflow-brief h3{margin:0 0 8px;color:var(--peach);font-size:15px}
+.mission-workflow-brief p{margin:4px 0;color:var(--txt)}
+.mission-workflow-brief ul{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;padding-left:20px;color:var(--dim);font-size:13px}
+.mission-workflow-brief small{display:block;margin-top:8px;color:var(--dim)}
+.mission-target-status{min-height:1em;font-size:12px;color:var(--dim);margin:8px 0 0}
+.mission-target .mission-actions a{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #55516a;color:var(--txt);text-decoration:none;border-radius:0 12px 0 12px;font-size:13px}
+.mission-target .mission-actions a[hidden]{display:none}
+.mission-sky-viewport{position:absolute;z-index:2;right:10px;bottom:10px;width:min(300px,calc(48% - 16px));max-height:65%;overflow:auto;padding:9px;background:rgba(5,8,16,.94);border:1px solid var(--or);border-radius:0 16px 0 16px;box-shadow:0 3px 20px #000b}
+.mission-sky-viewport[hidden]{display:none}
+.mission-sky-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mission-sky-heading strong{font-size:12px;color:var(--peach)}
+.mission-sky-heading button{padding:5px 8px;font-size:11px}
+#missionSkyCoordinates{font-size:11px;line-height:1.35;margin:5px 0}
+#missionSkyImage{display:block;width:100%;height:clamp(100px,22vh,190px);object-fit:contain;background:#000}
+#missionSkyImage[hidden]{display:none}
+@media(max-width:700px){.mission-sky-viewport{width:min(230px,calc(58% - 16px));right:7px;bottom:7px;padding:7px}#missionSkyImage{height:110px}}
+.mission-journal-label{display:block;color:var(--peach);margin:14px 0 5px}
+#missionJournal{width:100%;resize:vertical;background:#08080e;border:1px solid #454454;color:var(--txt);padding:10px;font:inherit;border-radius:0 12px 0 12px}
 @media(max-width:900px){.deep-comparison.compare{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.mission-image-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){#sec-home.on{grid-template-columns:minmax(0,1fr)}}
 #starMap.dragging{cursor:grabbing}
 .map-readout{position:absolute;left:12px;bottom:10px;background:#05070ddd;border:1px solid #333;padding:5px 9px;color:var(--peach);font:12px monospace;pointer-events:none}
 .map-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -244,6 +318,11 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
 .gauge-face small{font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
 .instrument-label{color:var(--or);font-size:12px;letter-spacing:.13em;text-transform:uppercase}
 .instrument-note{font-size:11px;color:var(--dim);margin-top:2px}
+.alignment-instruments{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:12px;align-items:start}
+@media(max-width:520px){.alignment-instruments{gap:5px}.alignment-instruments .gauge{width:min(100%,86px);padding:4px}.alignment-instruments .instrument-note{font-size:9px}}
+.alignment-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.alignment-geometry{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 0;color:var(--dim);font-size:12px}
+.alignment-geometry strong{color:var(--peach);font-weight:600}
 .flight-readout{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #252532;margin-top:14px;padding-top:10px;color:var(--dim);font-size:13px}
 .flight-readout strong{color:var(--peach);font-weight:600}
 .course-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
@@ -341,14 +420,13 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
   .lcars-top .bar{gap:7px;padding:2px 8px}
   .lcars-top .bar h1{font-size:16px;letter-spacing:.06em}
   .lcars-top .bar small{font-size:8px;letter-spacing:.08em}
-  .lcars-top .end{flex:0 0 27px;width:27px;border-radius:0 27px 0 0}
+  .lcars-top .end{width:30px;border-radius:0 22px 0 0}
   .panel{
     --rail:var(--peri);
     padding:24px 12px 18px 16px;
     margin:8px 0 18px;
     border:0;
     border-left:10px solid var(--rail);
-    border-top:10px solid var(--rail);
     border-bottom:10px solid var(--rail);
     border-radius:48px 0 0 48px;
     background:#0a0a0f;
@@ -358,8 +436,8 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
   .panel:before{
     content:"";
     position:absolute;
-    top:-10px;
-    left:38px;
+    top:0;
+    left:48px;
     right:0;
     height:10px;
     background:linear-gradient(90deg,var(--rail) 0 18%,transparent 18% 19%,var(--gold) 19% 84%,transparent 84% 85%,var(--gold) 85% 100%);
@@ -380,29 +458,37 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
   .cartography-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<meta name="astrarium-build" content="510">
+<script type="module" src="./pwa-refresh.js?v=510"></script>
 </head>
 <body>
 
 <div id="frame">
   <aside>
-    <button class="blk" data-sec="viewer">On Screen</button>
-    <a class="blk" href="./projector/">Projector View</a>
-    <button class="blk" data-sec="showing">Now Showing</button>
-    <button class="blk" data-sec="flight">Flight</button>
-    <button class="blk" data-sec="terrain">Probe Flight</button>
-    <button class="blk" data-sec="spacecraft">Spacecraft</button>
-    <button class="blk" data-sec="crew">Crew</button>
-    <button class="blk" data-sec="sleep">Sleep</button>
-    <button class="blk" data-sec="lessons">Lessons</button>
-    <button class="blk" data-sec="sky">Sky</button>
-    <button class="blk" data-sec="ufo">UFO</button>
-    <button class="blk" data-sec="maps">Maps</button>
-    <button class="blk" data-sec="registry">Star Registry</button>
-    <button class="blk" data-sec="blackholes">Black Holes</button>
-    <button class="blk" data-sec="nightsky">Night Sky</button>
-    <button class="blk" data-sec="cartography">Cartography</button>
-    <button class="blk" data-sec="usb">USB</button>
-    <button class="blk" data-sec="voice">Voice</button>
+    <button class="blk" data-sec="home">Home</button>
+    <details class="nav-group" open><summary>Command</summary>
+      <button class="blk" data-sec="viewer">On Screen</button>
+    <a class="blk" href="./projector/">Projector View</a><button class="blk" data-sec="showing">Now Showing</button>
+      <button class="blk" data-sec="fireworks">Fireworks</button>
+      <button class="blk" data-sec="missions">Mission</button>
+      <button class="blk" data-sec="flight">Flight</button><button class="blk" data-sec="terrain">Probe Flight</button>
+      <button class="blk" data-sec="spacecraft">Spacecraft</button><button class="blk" data-sec="sleep">Sleep</button>
+    </details>
+    <details class="nav-group"><summary>Crew</summary>
+      <button class="blk" data-sec="crew">Stations</button><button class="blk" data-sec="lessons">Lessons</button>
+    </details>
+    <details class="nav-group"><summary>Astronomy</summary>
+      <button class="blk" data-sec="sky">Sky</button><button class="blk" data-sec="ufo">UFO</button>
+      <button class="blk" data-sec="maps">Maps</button><button class="blk" data-sec="registry">Star Registry</button>
+      <button class="blk" data-sec="blackholes">Black Holes</button><button class="blk" data-sec="nightsky">Night Sky</button>
+      <button class="blk" data-sec="cartography">Cartography</button>
+      <a class="blk" href="./endangered/">Endangered Species Atlas</a>
+      <a class="blk" href="./saucer-world.html?camera=reality&amp;atlas=UNESCO">World Heritage Atlas</a>
+    </details>
+    <details class="nav-group"><summary>History</summary>
+      <a class="blk" href="./battles/?arrival=atlas">Military Battles · Gettysburg</a>
+    </details>
+    <details class="nav-group"><summary>System</summary><button class="blk" data-sec="usb">USB</button><button class="blk" data-sec="voice">Voice</button></details>
     <div class="gap"></div>
     <button class="blk" id="audioBtn">Audio</button>
     <button class="blk" id="alignBtn">Align</button>
@@ -410,7 +496,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
   </aside>
 
   <main>
-    <div class="lcars-top"><div class="bar"><h1>ASTRARIUM</h1><small>LCARS</small></div><div class="end"></div></div>
+    <div class="lcars-top"><div class="bar"><h1>ASTRARIUM</h1><a href="./saucer-world.html?camera=reality&amp;atlas=earth" style="margin-left:auto;color:#080812;font-weight:700">Reality View ↗</a></div><div class="end"></div></div>
 
     <div id="connect" class="connect sec on">
       <h2>Connect to Astrarium</h2>
@@ -418,9 +504,64 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
       <input type="text" id="ipInput" placeholder="astrarium.local:8080" inputmode="url">
       <button class="primary" id="connectBtn">Connect</button>
       <p class="note">For live control from this network, open the projector-hosted dashboard at <a href="http://astrarium.local:8080/">astrarium.local:8080</a>.</p>
+      <div class="panel" style="text-align:left;margin-top:28px"><h2>Multi projector constellation</h2>
+        <div class="row"><label for="constellationRoom">Room code</label><input id="constellationRoom" type="text" maxlength="32" placeholder="e.g. observatory"></div>
+        <div class="row"><label for="constellationRole">This projector view</label><select id="constellationRole"><option value="front">Front</option><option value="side">Side</option><option value="ceiling">Ceiling</option></select></div>
+        <div class="row"><label>Phone compass<strong id="constellationHeading">Not calibrated</strong></label><button class="ghost" id="constellationCalibrate">Calibrate facing</button></div>
+        <div class="btnrow"><button class="primary" id="constellationJoin">Join constellation</button></div>
+        <p class="note" id="constellationStatus">Join each projector from its own Wi-Fi hosted dashboard. Aim the phone toward that projector's forward direction when calibrating. Each projector keeps its own room clock and heading calibration.</p>
+      </div>
     </div>
 
     <div id="app" class="hidden">
+      <section class="sec" id="sec-home">
+        <div class="panel">
+          <h2>Astrarium home <span class="phase" id="homeProjectorPhase">—</span></h2>
+          <div class="row"><label>Local projector</label><span class="tel" id="homeProjectorName">This Astrarium</span></div>
+          <div class="row"><label>Active display</label><span class="tel" id="homeProjectorScene">Checking…</span></div>
+          <div class="btnrow"><button class="ghost" id="homeShowSky">Show stars</button><button class="ghost" id="homeWake">Wake</button><button class="primary" id="homeSleep">Begin wind-down</button></div>
+        </div>
+        <div class="panel">
+          <h2>AirPlay screen share <span class="phase" id="homeAirplayPhase">CHECKING</span></h2>
+          <p class="note">Astrarium can hand the projector to its built-in AirPin PRO receiver. On your Mac, choose <strong>ATV_59</strong> in Screen Mirroring. The projector asks for screen-capture permission when you start the viewfinder so Astrarium’s On Screen page can preview the incoming screen.</p>
+          <p class="note" id="homeAirplayStatus">Checking the projector’s receiver…</p>
+          <div class="btnrow"><button class="primary" id="homeAirplayStart">Start AirPlay</button><button class="ghost" id="homeAirplayReturn">Return to Astrarium</button><button class="ghost" id="homeAirplayViewfinder">Open viewfinder</button></div>
+        </div>
+        <div class="panel" id="alignmentPanel">
+          <h2>Projector alignment · <span class="phase" id="alignmentState">CHECKING</span></h2>
+          <div class="alignment-instruments">
+            <div class="instrument"><div class="gauge" id="alignRaGauge"><div class="gauge-face"><strong id="alignRa">—</strong><small>Right ascension</small></div></div><div class="instrument-label">RA</div><div class="instrument-note">projected sky center</div></div>
+            <div class="instrument"><div class="gauge" id="alignDecGauge"><div class="gauge-face"><strong id="alignDec">—</strong><small>Declination</small></div></div><div class="instrument-label">Dec</div><div class="instrument-note">projected sky center</div></div>
+            <div class="instrument"><div class="gauge" id="alignRpGauge"><div class="gauge-face"><strong id="alignRp">—</strong><small>Roll / pitch</small></div></div><div class="instrument-label">RP</div><div class="instrument-note" id="alignRpNote">phone IMU pose</div></div>
+            <div class="instrument"><div class="gauge" id="alignSkewGauge"><div class="gauge-face"><strong id="alignSkew">—</strong><small>Image skew</small></div></div><div class="instrument-label">Skew</div><div class="instrument-note" id="alignSkewNote">center + corner error</div></div>
+          </div>
+          <div class="alignment-geometry"><span>Horizontal taper <strong id="alignHorizontalTaper">—</strong></span><span>Vertical taper <strong id="alignVerticalTaper">—</strong></span></div>
+          <p class="note" id="alignmentDetail">Loading saved projector alignment…</p>
+          <div class="alignment-actions"><button class="primary" id="alignmentOpenLive">Open live alignment</button></div>
+        </div>
+        <div class="panel">
+          <h2>Computer voice &amp; sound</h2>
+          <div class="row"><label for="computerVoiceToggle">Spoken menu announcements<small>Calm, concise computer-style voice</small></label><label class="switch"><input type="checkbox" id="computerVoiceToggle"><span></span></label></div>
+          <div class="row"><label for="computerVoiceSelect">Installed system voice</label><select id="computerVoiceSelect"><option value="">Automatic</option></select></div>
+          <p class="note" id="computerVoiceNote">Uses a voice installed on this device, spoken at a calm, measured pace. The exact Majel Barrett voice is available only if separately installed and licensed.</p>
+          <div class="btnrow"><button class="ghost" id="computerVoiceTest">Test computer voice</button><button class="ghost" id="homeSoundToggle">Sound effects: on</button></div>
+        </div>
+        <div class="panel">
+          <h2>Multi-projector synchronization</h2>
+          <p class="note">Projectors on the same Wi-Fi and room code share one sky clock. The room leader sets the time; other projectors follow.</p>
+          <div class="row"><label for="homeConstellationRoom">Room code</label><input id="homeConstellationRoom" type="text" maxlength="32" placeholder="e.g. observatory"></div>
+          <div class="row"><label for="homeConstellationRole">This projector position</label><select id="homeConstellationRole"><option value="front">Front</option><option value="side">Side</option><option value="ceiling">Ceiling</option></select></div>
+          <div class="btnrow"><span class="crew-status" id="homeConstellationStatus">Not synchronized</span><button class="ghost" id="homeLeaveConstellation">Leave room</button><button class="primary" id="homeJoinConstellation">Join / update room</button></div>
+          <div class="crew-roster" id="homeProjectorRoster"><p class="note">No other projectors discovered yet.</p></div>
+        </div>
+        <div class="panel">
+          <h2>Multi-station controls</h2>
+          <p class="note">Crew stations can join this projector from phones or tablets. Assignments stay available on the Crew page.</p>
+          <div class="row"><label>Station roster</label><span class="phase" id="homeStationCount">0 aboard</span></div>
+          <div class="crew-roster" id="homeStationRoster"><p class="note">No stations are connected yet.</p></div>
+          <div class="btnrow"><button class="ghost" id="homeCrewPage">Manage stations</button></div>
+        </div>
+      </section>
       <section class="sec" id="sec-showing">
         <div class="panel">
           <h2>Now showing <span class="phase" id="showingPhase">—</span></h2>
@@ -438,11 +579,20 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
         </div>
       </section>
 
+      <section class="sec" id="sec-fireworks">
+        <div class="panel">
+          <h2>Fireworks · Catherine wheel</h2>
+          <p class="note">Centered radial bursts with instrumental music synchronized on the projector. Designed for a St Catherine’s wheel sprinkler projection.</p>
+          <div class="btnrow"><button class="ghost" id="fireworksStopBtn">Stop · return to stars</button><button class="primary" id="fireworksStartBtn">Start fireworks + music</button></div>
+          <p class="note" id="fireworksStatus" aria-live="polite">Ready</p>
+        </div>
+      </section>
+
       <section class="sec on" id="sec-viewer">
         <div class="panel">
           <h2>On Screen <span class="phase" id="mirrorStatus">Connecting</span></h2>
           <div class="projector-mirror"><img id="projectorMirror" src="/api/screen.jpg" alt="Live mirror of the current Astrarium projector display"><div class="projector-mirror-status" id="mirrorMessage" hidden>Loading projector display</div></div>
-          <p class="note">Live projector display preview, refreshed about once per second.</p>
+          <p class="note">Live projector viewfinder, refreshed about once per second. When AirPlay is active, this shows the incoming screen.</p>
         </div>
         <div class="panel">
           <h2>Sky view</h2>
@@ -589,6 +739,7 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
       <section class="sec" id="sec-terrain">
         <div class="panel">
           <h2>Probe trajectory · space to surface</h2>
+          <p><a href="./saucer-world.html?camera=reality&amp;atlas=moon" style="color:inherit">Explore the 3D Moon and historic landing sites ↗</a></p>
           <div class="row"><label for="terrainBody">Target body</label>
             <select id="terrainBody"><option>Mars</option><option>Moon</option><option>Earth</option><option>Mercury</option><option>Venus</option><option>Jupiter</option><option>Io</option><option>Saturn</option><option>Titan</option><option>Uranus</option><option>Neptune</option><option>Ceres</option><option>Vesta</option><option>Pluto</option><option>Charon</option></select>
           </div>
@@ -642,15 +793,20 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
           </div>
           <p class="note" id="saucerPreviewHint">Drag or use the arrow keys to orbit.</p>
           <div class="btnrow">
-            <a class="saucer-sim-link" href="./saucer-world.html?v=347">Fly the Nautilus</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?camera=reality&amp;v=444">Fly the Nautilus · Reality View</a>
             <a class="saucer-sim-link" href="./saucer-world.html?camera=reality&amp;transform=1&amp;fromLat=40.77&amp;fromLon=-113.9">Transform Nautilus</a>
-            <a class="saucer-sim-link" href="./nautilus-transformer.mp4">Watch the transformation</a>
+            <a class="saucer-sim-link" href="./guitar-synth.html">Guitar Synth · MIDI</a>
+            <a class="saucer-sim-link" href="./guitar.html">Guitar skies · Three activities</a>
             <a class="saucer-sim-link" href="./demo/">Nautilus demo</a>
-            <a class="saucer-sim-link" href="./saucer-world.html?mode=spacecraft&amp;probe=voyager1&amp;v=360">Follow Voyager 1</a>
-            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;v=347">Fantastic Voyage</a>
-            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;view=earthTime&amp;v=362">Earth through time</a>
-            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;view=origins&amp;v=363">From stars to life</a>
-            <a class="saucer-sim-link" href="./saucer-flight.html?v=324">Detailed cockpit &amp; helm</a>
+            <a class="saucer-sim-link" href="./endangered/">Endangered Species Atlas</a>
+            <a class="saucer-sim-link" href="./battles/?arrival=atlas">Military Battles · Gettysburg</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?camera=reality&amp;atlas=dinosaurs">Dinosaur Fossil Atlas</a>
+            <a class="saucer-sim-link" href="./dinosaurs/island.html">Isla Nublar Dinosaur Park</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?mode=spacecraft&amp;probe=voyager1&amp;v=444">Follow Voyager 1</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;v=444">Fantastic Voyage</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;view=earthTime&amp;v=444">Earth through time</a>
+            <a class="saucer-sim-link" href="./saucer-world.html?mode=body&amp;view=origins&amp;v=444">From stars to life</a>
+            <a class="saucer-sim-link" href="./saucer-flight.html?v=444">Detailed cockpit &amp; helm</a>
             <button class="ghost" id="saucerCourseBtn">Plot course</button>
             <button class="primary" id="saucerLaunchBtn">Launch journey</button>
             <span id="saucerLaunchStatus" role="status"></span>
@@ -812,6 +968,41 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
         </div>
       </section>
 
+      <section class="sec" id="sec-missions">
+        <div class="panel">
+          <h2>Mission Control <span class="phase" id="missionOverallStatus">READY</span></h2>
+          <p class="note">Astrarium assigns the journey: learn the science, visit a related Astrarium sky or catalog, contribute through the research team's Zooniverse project, then return for a debrief. Zooniverse records the actual classifications; Astrarium tracks your mission steps on this device.</p>
+          <div id="missionProjectCards" class="mission-project-grid"></div>
+          <p class="note">Project availability and data can change. Open the live project page for its current instructions. <a href="https://www.zooniverse.org/projects?discipline=space" target="_blank" rel="noopener">Browse active Zooniverse space projects</a>.</p>
+        </div>
+        <div class="panel" id="missionAssignmentPanel">
+          <h2 id="missionAssignmentTitle">No mission assigned</h2>
+          <p class="note" id="missionAssignmentBrief">Choose an expedition above to receive an Astrarium mission assignment.</p>
+          <div class="mission-target" id="missionTargetPanel" hidden>
+            <div class="mission-target-heading"><div><strong id="missionTargetTitle">Zooniverse target</strong><small id="missionTargetCoordinates"></small></div><span class="phase">PUBLIC DATA</span></div>
+            <label class="mission-target-workflow" id="missionTargetWorkflowRow" hidden for="missionTargetWorkflow">Zooniverse galaxy workflow <select id="missionTargetWorkflow"></select></label>
+            <div class="mission-image-pair">
+              <figure><figcaption id="missionSurveyCaption">Astrarium survey image</figcaption><img id="missionSurveyImage" alt="Astrarium-selected survey cutout centered on the Zooniverse target" loading="lazy"></figure>
+              <figure id="missionTaskImageFigure"><figcaption>Zooniverse task image · DECam reference</figcaption><img id="missionTargetImage" alt="Galaxy image supplied with the selected Zooniverse subject" loading="lazy"></figure>
+            </div>
+            <p class="note" id="missionTargetMetadata"></p>
+            <section class="mission-workflow-brief" id="missionWorkflowBrief" aria-live="polite" hidden>
+              <h3 id="missionWorkflowQuestion">Zooniverse classification task</h3>
+              <p id="missionWorkflowHelp"></p>
+              <ul id="missionWorkflowAnswers"></ul>
+              <small>Workflow guide only. Submit classifications through the Zooniverse project.</small>
+            </section>
+            <div class="mission-actions"><button class="primary" id="missionTravelTarget" type="button">Travel through catalog starfield</button><button class="ghost" id="missionFetchAnother" type="button">Fetch another target</button><button class="ghost" id="missionUseSampleTarget" type="button">Load screenshot target</button><a class="ghost" id="missionTargetClassify" target="_blank" rel="noopener" hidden>Try classifying this subject ↗</a><a class="ghost" id="missionTargetProject" target="_blank" rel="noopener">Open project classifier ↗</a><a class="ghost" id="missionTargetSource" target="_blank" rel="noopener">Open survey cutout ↗</a></div>
+            <p class="mission-target-status" id="missionTargetStatus" aria-live="polite"></p>
+          </div>
+          <div class="mission-task-list" id="missionTaskList"></div>
+          <label class="mission-journal-label" for="missionJournal">Mission log · What did you notice or wonder?</label>
+          <textarea id="missionJournal" rows="3" maxlength="1000" placeholder="Your field notes stay on this device."></textarea>
+          <div class="btnrow"><span class="crew-status" id="missionSaveStatus">Mission progress is stored on this device.</span><button class="ghost" id="missionClearBtn">Clear assignment</button></div>
+          <p class="note">Astrarium does not read or verify your Zooniverse account or classifications. Mark the science shift complete after you finish it there. The project team sets the research workflow and interprets the results.</p>
+        </div>
+      </section>
+
       <section class="sec" id="sec-lessons">
         <div class="panel">
           <h2>Tonight's queue</h2>
@@ -866,10 +1057,20 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
         <div class="panel">
           <h2>Deep-sky image studio</h2>
           <p class="note">Render the sky from Gaia stars and 3D gas, or show a real telescope observation. Telescope-only mode uses calibrated, sky-aligned MAST science pixels, including the stars and nebula as observed. Drag the image to travel across the field; scroll or pinch to zoom. Copy image link shares the current pointing.</p>
+          <div class="field-mission" id="pillarsMission" aria-live="polite">
+            <h3 id="missionTitle">Field Mission · The Pillars of Creation</h3>
+            <div class="mission-progress"><span id="missionStepLabel">Briefing</span><span class="mission-progress-track"><i id="missionProgressBar"></i></span><span id="missionCountLabel">0 / 3</span></div>
+            <p id="missionPrompt">Join the M16 field team. Compare real Hubble and JWST observations, then record what you can identify in three regions of the Pillars. Your notes are saved on this device and are exploratory volunteer classifications.</p>
+            <p class="mission-meta" id="missionLesson">Training objective: distinguish compact knots, elongated filaments, diffuse emission, and dark dust lanes. Filter colors are assigned to wavelengths; they are not necessarily what human eyes would see.</p>
+            <div class="mission-answers" id="missionAnswers" hidden></div>
+            <div class="mission-result" id="missionResult" hidden></div>
+            <div class="mission-actions"><button class="primary" id="missionStart">Begin expedition</button><button class="ghost" id="missionCompare" hidden>Compare Hubble view</button><button class="ghost" id="missionNext" hidden>Next field</button><button class="ghost" id="missionReset" hidden>Restart mission</button><button class="ghost" id="missionExport" hidden>Download my field log</button></div>
+            <p class="mission-source">Science image: JWST NIRCam M16, proposal 2739, public calibrated MAST data; Hubble comparison: M16 WFC3/UVIS, proposal 13926. <a href="https://archive.stsci.edu/" target="_blank" rel="noopener">MAST archive</a>. This prototype stores responses locally; it does not submit them to a research team.</p>
+          </div>
           <div class="row" style="flex-wrap:wrap">
             <label>Center RA (hours) <input id="deepRa" type="number" min="0" max="24" step="0.1" value="5.6" style="width:90px"></label>
             <label>Center Dec (°) <input id="deepDec" type="number" min="-90" max="90" step="0.1" value="-5.4" style="width:90px"></label>
-            <label>Field width <select id="deepField"><option value="10">10°</option><option value="5">5°</option><option value="2" selected>2°</option><option value="1">1°</option><option value="0.5">0.5°</option><option value="0.1">0.1°</option><option value="0.0333333">120″</option><option value="0.0444444">160″</option><option value="0.05">180″</option><option value="0.0555556">200″</option><option value="0.03">0.03°</option></select></label>
+            <label>Field width <select id="deepField"><option value="10">10°</option><option value="5">5°</option><option value="2" selected>2°</option><option value="1">1°</option><option value="0.5">0.5°</option><option value="0.1">0.1°</option><option value="0.0373333">134″</option><option value="0.0355556">128″</option><option value="0.0333333">120″</option><option value="0.0444444">160″</option><option value="0.05">180″</option><option value="0.0555556">200″</option><option value="0.03">0.03°</option></select></label>
             <label>Telescope data <select id="deepObservation"><option value="">Catalog render</option><option value="composite">JWST NIRCam · M16 six-filter composite</option><option value="HST-composite">Hubble WFC3 · M16 three-filter composite</option><option value="HST-F502N">Hubble · F502N [O III]</option><option value="HST-F657N">Hubble · F657N H-alpha+[N II]</option><option value="HST-F673N">Hubble · F673N [S II]</option><option value="F090W">JWST · F090W 0.90 μm</option><option value="F187N">JWST · F187N 1.87 μm</option><option value="F200W">JWST · F200W 2.00 μm</option><option value="F335M">JWST · F335M 3.35 μm</option><option value="F444W">JWST · F444W 4.44 μm</option><option value="F470N">JWST · F470N 4.70 μm</option><option value="HUDF-composite">Hubble HUDF12 · 4-filter near-IR composite</option><option value="HUDF-2014-composite">Hubble HUDF 2014 · 13-filter composite</option><option value="HUDF-2014-F150LP">HUDF 2014 · ACS/SBC F150LP</option><option value="HUDF-HLF-composite">Hubble HLF-GOODS-S · 12-band color composite (13 filters available)</option><option value="HUDF-HLF-XDF-composite">Hubble HUDF blend · HLF UV + XDF optical/IR</option><option value="HUDF-HLF-F225W">HLF · F225W</option><option value="HUDF-HLF-F275W">HLF · F275W</option><option value="HUDF-HLF-F336W">HLF · F336W</option><option value="HUDF-HLF-F435W">HLF · F435W</option><option value="HUDF-HLF-F606W">HLF · F606W</option><option value="HUDF-HLF-F775W">HLF · F775W</option><option value="HUDF-HLF-F814W">HLF · F814W</option><option value="HUDF-HLF-F850LP">HLF · F850LP</option><option value="HUDF-HLF-F098M">HLF · F098M</option><option value="HUDF-HLF-F105W">HLF · F105W</option><option value="HUDF-HLF-F125W">HLF · F125W</option><option value="HUDF-HLF-F140W">HLF · F140W</option><option value="HUDF-HLF-F160W">HLF · F160W</option><option value="HUDF-XDF-composite">Hubble XDF · 9-filter composite</option><option value="HUDF-XDF-F435W">XDF · F435W</option><option value="HUDF-XDF-F606W">XDF · F606W</option><option value="HUDF-XDF-F775W">XDF · F775W</option><option value="HUDF-XDF-F814W">XDF · F814W</option><option value="HUDF-XDF-F850LP">XDF · F850LP</option><option value="HUDF-XDF-F105W">XDF · F105W</option><option value="HUDF-XDF-F125W">XDF · F125W</option><option value="HUDF-XDF-F140W">XDF · F140W</option><option value="HUDF-XDF-F160W">XDF · F160W</option><option value="HUDF-F105W">HUDF12 · F105W</option><option value="HUDF-F125W">HUDF12 · F125W</option><option value="HUDF-F140W">HUDF12 · F140W</option><option value="HUDF-F160W">HUDF12 · F160W</option><option value="HUDF-JWST-composite">JWST JEMS · HUDF 5-filter composite</option><option value="HUDF-JWST-F182M">JEMS · F182M</option><option value="HUDF-JWST-F210M">JEMS · F210M</option><option value="HUDF-JWST-F430M">JEMS · F430M</option><option value="HUDF-JWST-F460M">JEMS · F460M</option><option value="HUDF-JWST-F480M">JEMS · F480M</option></select></label>
             <label>JWST M16 resolution <select id="deepResolution"><option value="standard" selected>Standard · 2000 px · 0.10″/pixel</option><option value="high">High · 6000 px · 0.033″/pixel</option></select></label>
             <label>Limiting magnitude <select id="deepExposure"><option value="3">Bright stars</option><option value="5" selected>Balanced</option><option value="8">Faint stars</option></select></label>
@@ -879,9 +1080,10 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
             <label><input id="deepVectors" type="checkbox"> Show motion vectors · 10,000 years</label>
             <label id="deepGaiaOverlayControl"><input id="deepCatalogOverlay" type="checkbox"> Overlay Gaia DR3 catalog stars (separate from telescope data)</label>
             <label><input id="deepHii" type="checkbox" checked> Show 3D H II regions</label>
+            <a href="nebulae/">Fly through 3D nebulae</a>
             <label>Gas opacity <input id="deepHiiOpacity" type="range" min="5" max="60" step="1" value="22" style="width:100px"></label>
           </div>
-          <div id="deepComparison" class="deep-comparison"><div><p class="note" id="deepCurrentLabel" style="margin:0 0 6px">Astrarium catalog reconstruction</p><div class="map-wrap"><canvas id="deepSkyCanvas" aria-label="Registered telescope observation or catalog star rendering"></canvas></div></div><div id="deepM16Comparison" class="deep-reference" style="display:none"><strong id="deepM16ComparisonTitle">Other telescope composite</strong><p class="note">Same 200″ sky footprint, independently registered from archive WCS. Filter bands, point-spread functions, and exposure differ; compare structure and registration, not exact color or brightness.</p><canvas id="deepM16Canvas" style="display:block;width:100%;height:min(62vh,560px);background:#000" aria-label="Other telescope observation registered on the same M16 footprint"></canvas></div><div id="deepReference" class="deep-reference" style="display:none"><strong>Independent NASA color reference</strong><p class="note" id="deepReferenceNote">NASA/ESA Hubble 2014 composite (13 filters). Compare morphology and source placement; its wavelength coverage and color assignment differ from the four-filter near-IR reconstruction.</p><a id="deepReferenceLink" target="_blank" rel="noopener"><img id="deepReferenceImage" alt="NASA Hubble Ultra Deep Field 2014 color reference"></a><a href="https://science.nasa.gov/asset/hubble/hubble-ultra-deep-field-2014/" target="_blank" rel="noopener">NASA reference details and color mapping</a></div></div>
+          <div id="deepComparison" class="deep-comparison"><div><p class="note" id="deepCurrentLabel" style="margin:0 0 6px">Astrarium catalog reconstruction</p><div class="map-wrap"><canvas id="deepSkyCanvas" aria-label="Data-driven starfield centered on the mission galaxy coordinates"></canvas><div id="missionSkyViewport" class="mission-sky-viewport" hidden><div class="mission-sky-heading"><strong id="missionSkyTitle">Survey cutout at mission target</strong><button class="ghost" id="missionViewportLeave" type="button">Clear target</button></div><p id="missionSkyCoordinates" class="note"></p><img id="missionSkyImage" alt="Independent survey cutout inset centered on the galaxy target"></div></div></div><div id="deepM16Comparison" class="deep-reference" style="display:none"><strong id="deepM16ComparisonTitle">Other telescope composite</strong><p class="note">Same 200″ sky footprint, independently registered from archive WCS. Filter bands, point-spread functions, and exposure differ; compare structure and registration, not exact color or brightness.</p><canvas id="deepM16Canvas" style="display:block;width:100%;height:min(62vh,560px);background:#000" aria-label="Other telescope observation registered on the same M16 footprint"></canvas></div><div id="deepReference" class="deep-reference" style="display:none"><strong>Independent NASA color reference</strong><p class="note" id="deepReferenceNote">NASA/ESA Hubble 2014 composite (13 filters). Compare morphology and source placement; its wavelength coverage and color assignment differ from the four-filter near-IR reconstruction.</p><a id="deepReferenceLink" target="_blank" rel="noopener"><img id="deepReferenceImage" alt="NASA Hubble Ultra Deep Field 2014 color reference"></a><a id="deepReferenceDetails" href="https://science.nasa.gov/asset/hubble/hubble-ultra-deep-field-2014/" target="_blank" rel="noopener">NASA reference details and color mapping</a></div></div>
           <div class="btnrow"><button class="primary" id="deepRender">Render image</button><button class="ghost" id="deepShare">Copy image link</button><button class="ghost" id="deepDownload">Download PNG</button><span class="crew-status" id="deepStatus">Waiting for the star catalog…</span></div>
           <div class="btnrow" id="nebulaVolumeControls" hidden><button class="ghost" id="nebulaVolumeToggle" type="button">Open Three.js 3D view</button><button class="primary" id="nebulaVolumeTour" type="button">Open live Three.js view</button><button class="ghost" id="nebulaVolumeFrame" type="button" aria-pressed="false">Frame off</button><button class="ghost" id="nebulaVolumeReference" type="button" disabled>Reset view</button></div>
           <div class="nebula-volume-panel" id="nebulaVolumePanel" hidden><div class="nebula-volume-caption">Drag to orbit · scroll to zoom · <span id="nebulaVolumeModelStatus">Loading distance-based stars and calibrated Hubble infrared data…</span></div><canvas id="nebulaVolumeCanvas" aria-label="Live Three.js view with catalog stars at catalog distances and Hubble Pillars infrared data on its calibrated angular field"></canvas></div>
@@ -927,6 +1129,21 @@ a.saucer-sim-link{text-decoration:none;display:inline-flex;align-items:center}
             <div><label>Listen on this device</label><small id="voiceHint">Speech runs here on the tablet, commands go to the projector</small></div>
             <label class="switch"><input type="checkbox" id="voiceToggle"><span></span></label>
           </div>
+          <div class="row">
+            <div><label for="ttsEngine">Projector reply voice</label><small>Choose an installed Android speech engine. A local voice engine can be installed on the projector and used here.</small></div>
+            <select id="ttsEngine"><option value="">System default</option></select>
+          </div>
+          <div class="row">
+            <div><label for="rvcTtsServerUrl">Local RVC speech server</label><small>Optional Mac on the same Wi-Fi that speaks replies and returns converted audio to the projector.</small></div>
+            <input id="rvcTtsServerUrl" type="url" inputmode="url" placeholder="http://192.168.x.x:18786" autocomplete="off" style="max-width: 21rem">
+          </div>
+          <div class="row">
+            <div><label for="rvcTtsServerToken">RVC server bearer token</label><small id="rvcTtsTokenHint">Keep this private to your local network.</small></div>
+            <input id="rvcTtsServerToken" type="password" autocomplete="new-password" style="max-width: 21rem">
+          </div>
+          <div class="btnrow"><button class="ghost" id="rvcTtsSave">Save local RVC voice</button><span class="tel" id="rvcTtsSaveStatus" aria-live="polite">—</span></div>
+          <p class="note">When a server URL is saved, Astrarium sends reply text to that Mac for local speech synthesis and RVC conversion; the projector plays the returned audio. Clear the URL to use the selected Android TTS engine instead.</p>
+          <div class="btnrow"><button class="ghost" id="ttsTestButton">Test projector reply voice</button><span class="tel" id="ttsTestStatus" aria-live="polite">—</span></div>
           <div class="row"><label>Heard</label><span class="tel" id="voiceHeard">—</span></div>
           <div class="row"><label>Action</label><span class="tel" id="voiceAction">—</span></div>
           <p class="note">
@@ -1047,6 +1264,120 @@ let BASE = localAstrariumOrigin ? location.origin : (localStorage.getItem('atlas
 const STAR_REGISTRY_API = localStorage.getItem('atlas_star_registry_api') || 'https://astrarium.castalia.institute/api/v1';
 let currentBand = 0;
 let currentQueue = [];
+const $ = id => document.getElementById(id);
+let constellationHeading = null, constellationRoom = '', constellationRole = 'front', constellationLeader = false, constellationDeviceId = '';
+let constellationBusy = false, constellationPeers = [];
+let constellationSensorsActive = false, constellationLastPose = null, constellationLastMotion = null;
+let constellationRoleManualOverride = false;
+const wrapDegrees = value => ((value % 360) + 360) % 360;
+function constellationPoseFromOrientation(event) {
+  if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return null;
+  const alpha = Number.isFinite(event.webkitCompassHeading) ? wrapDegrees(360 - event.webkitCompassHeading)
+    : event.absolute === true && Number.isFinite(event.alpha) ? event.alpha : null;
+  if (alpha == null) return null;
+  const a=alpha*Math.PI/180,b=event.beta*Math.PI/180,g=event.gamma*Math.PI/180;
+  const vx=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+  const vy=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+  const vz=-Math.cos(b)*Math.cos(g);
+  const horizontal=Math.hypot(vx,vy);
+  return {headingDegrees:horizontal>1e-5?wrapDegrees(Math.atan2(vx,vy)*180/Math.PI):null,
+    surfaceNormalAltitudeDegrees:Math.asin(Math.max(-1,Math.min(1,vz)))*180/Math.PI,
+    absolute:Boolean(event.absolute||Number.isFinite(event.webkitCompassHeading))};
+}
+function updateConstellationHeading(event) {
+  const pose=constellationPoseFromOrientation(event);
+  const heading=pose?.headingDegrees;
+  if (heading == null || !Number.isFinite(heading)) return;
+  constellationHeading = heading;
+  const forward = Number(localStorage.getItem('astrarium_constellation_facing')) || 0;
+  $('constellationHeading').textContent = `${constellationHeading.toFixed(0)}° compass · ${wrapDegrees(constellationHeading-forward).toFixed(0)}° from calibrated forward`;
+}
+async function enableConstellationCompass() {
+  if (!('DeviceOrientationEvent' in window)) throw new Error('This device does not provide orientation sensing.');
+  if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('Orientation permission was not granted.');
+  if (typeof DeviceMotionEvent?.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') throw new Error('Motion permission was not granted.');
+  if (constellationSensorsActive) return;
+  constellationSensorsActive = true;
+  window.addEventListener('deviceorientation', updateConstellationHeading, true);
+  window.addEventListener('devicemotion', event => {
+    const a=event.accelerationIncludingGravity, r=event.rotationRate;
+    constellationLastMotion={acceleration:a?{x:a.x,y:a.y,z:a.z}:null,rotationRate:r?{alpha:r.alpha,beta:r.beta,gamma:r.gamma}:null,intervalMs:event.interval||null};
+  }, true);
+  window.addEventListener('deviceorientation', event => {
+    updateConstellationHeading(event);
+    const pose=constellationPoseFromOrientation(event);
+    if(!pose)return;
+    const heading=pose.headingDegrees??(Math.abs(pose.surfaceNormalAltitudeDegrees)>=50?constellationHeading:null);
+    constellationLastPose={...pose,headingDegrees:heading,pitchDegrees:event.beta,rollDegrees:event.gamma,screenAngleDegrees:screen.orientation?.angle||0,imu:constellationLastMotion,capturedAt:Date.now()};
+  }, true);
+  window.addEventListener('deviceorientationabsolute', event => {
+    updateConstellationHeading(event);
+    const pose=constellationPoseFromOrientation(event);
+    if(!pose)return;
+    const heading=pose.headingDegrees??(Math.abs(pose.surfaceNormalAltitudeDegrees)>=50?constellationHeading:null);
+    constellationLastPose={...pose,headingDegrees:heading,absolute:true,pitchDegrees:event.beta,rollDegrees:event.gamma,screenAngleDegrees:screen.orientation?.angle||0,imu:constellationLastMotion,capturedAt:Date.now()};
+  }, true);
+}
+$('constellationCalibrate').addEventListener('click', async () => {
+  try { await enableConstellationCompass(); if (constellationHeading == null) throw new Error('No absolute screen-facing heading received yet. Hold the phone vertically while facing forward.'); localStorage.setItem('astrarium_constellation_facing', constellationHeading.toFixed(2)); $('constellationHeading').textContent = `${constellationHeading.toFixed(0)}° screen-normal compass · 0° from calibrated forward`; $('constellationStatus').textContent = 'Forward direction saved on this dashboard.'; }
+  catch (error) { $('constellationStatus').textContent = error.message; }
+});
+$('constellationJoin').addEventListener('click', async () => {
+  constellationRoom = $('constellationRoom').value.trim().toLowerCase(); constellationRole = $('constellationRole').value;
+  if (!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(constellationRoom)) { $('constellationStatus').textContent = 'Use a room code with 2–32 letters, digits, underscores, or hyphens.'; return; }
+  try { localStorage.setItem('astrarium_constellation_room', constellationRoom); localStorage.setItem('astrarium_constellation_role', constellationRole); await syncConstellation(true); }
+  catch (error) { $('constellationStatus').textContent = `Could not join: ${error.message || error}`; }
+});
+async function syncConstellation(joining = false) {
+  if (!BASE || !constellationRoom || constellationBusy) return;
+  constellationBusy = true;
+  try {
+    const [identity, state] = await Promise.all([
+      api('/api/constellation/peers'), api('/api/constellation?room=' + encodeURIComponent(constellationRoom))
+    ]);
+    constellationDeviceId = identity.id || constellationDeviceId;
+    constellationPeers = identity.peers || [];
+    const roomMatches = state.room === constellationRoom;
+    const members = roomMatches && state.members && typeof state.members === 'object' ? {...state.members} : {};
+    window.homeConstellationMembers = members;
+    for (const [id, member] of Object.entries(members)) if (!member?.seenAt || Date.now()-member.seenAt > 12000) delete members[id];
+    const facing = Number(localStorage.getItem('astrarium_constellation_facing')) || 0;
+    const existing = members[constellationDeviceId] || {};
+    if(!constellationRoleManualOverride&&existing.autoIdentified&&existing.role)constellationRole=existing.role;
+    $('constellationRole').value=constellationRole;$('homeConstellationRole').value=constellationRole;
+    members[constellationDeviceId] = {...existing,role:constellationRole,autoIdentified:constellationRoleManualOverride?false:Boolean(existing.autoIdentified),facing,heading:constellationHeading,pose:constellationLastPose||existing.pose,seenAt:Date.now()};
+    const ids = Object.keys(members).filter(id=>id===constellationDeviceId||constellationPeers.some(peer=>peer.id===id)).sort();
+    constellationLeader = ids[0] === constellationDeviceId;
+    const leaderId=ids[0]||constellationDeviceId;
+    if (constellationHeading !== null) await api('/api/constellation/view',{method:'POST',body:JSON.stringify({surface:constellationRole,facingDegrees:wrapDegrees(facing),pose:constellationLastPose})});
+    if (!roomMatches) {
+      const epoch = await api('/api/debug/epoch');
+      await api('/api/constellation',{method:'POST',body:JSON.stringify({room:constellationRoom,leaderId,scene:'sky',epochMs:epoch.epochMs,playbackRate:epoch.playbackRate,members})});
+    } else if (constellationLeader) {
+      const epoch = await api('/api/debug/epoch');
+      await api('/api/constellation',{method:'POST',body:JSON.stringify({room:constellationRoom,leaderId,scene:state.scene||'sky',epochMs:epoch.epochMs,playbackRate:epoch.playbackRate,members})});
+    } else {
+      if (state.epochMs != null) {
+        const elapsed = Math.max(0,Number(state.epochAgeMs||0));
+        const targetEpoch = Math.round(Number(state.epochMs)+elapsed*Number(state.playbackRate??1));
+        const localEpoch = await api('/api/debug/epoch');
+        if (joining || Math.abs(Number(localEpoch.epochMs)-targetEpoch)>250 || Math.abs(Number(localEpoch.playbackRate??1)-Number(state.playbackRate??1))>0.001) await api('/api/debug/epoch',{method:'POST',body:JSON.stringify({epochMs:targetEpoch,playbackRate:Number(state.playbackRate??1)})});
+        await api('/api/constellation',{method:'POST',body:JSON.stringify({room:constellationRoom,leaderId,scene:state.scene||'sky',members,epochMs:targetEpoch,playbackRate:Number(state.playbackRate??1)})});
+      }
+      else await api('/api/constellation',{method:'POST',body:JSON.stringify({room:constellationRoom,leaderId,members})});
+    }
+    const live = 1 + constellationPeers.length;
+    $('constellationStatus').textContent = `${constellationRoom} · ${live} Astrarium${live===1?'':'s'} discovered · ${constellationRole} · ${constellationLeader?'clock leader':'clock follower'}`;
+    $('homeConstellationStatus').textContent = `${constellationRoom} · ${live} projector${live===1?'':'s'} · ${constellationLeader?'clock leader':'clock follower'}`;
+  } catch (_) {
+    $('constellationStatus').textContent = 'Looking for Astrariums on this Wi-Fi…';
+    $('homeConstellationStatus').textContent = 'Projector discovery unavailable';
+  }
+  finally { constellationBusy = false; }
+}
+const savedConstellationRoom = localStorage.getItem('astrarium_constellation_room');
+if (savedConstellationRoom) { $('constellationRoom').value = savedConstellationRoom; constellationRole = localStorage.getItem('astrarium_constellation_role') || 'front'; $('constellationRole').value = constellationRole; constellationRoom = savedConstellationRoom; }
+setInterval(() => syncConstellation(), 1200);
 
 async function api(path, opts = {}) {
   const r = await fetch(BASE + path, {
@@ -1056,8 +1387,6 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
-
-const $ = id => document.getElementById(id);
 
 const mirrorImage = $('projectorMirror');
 let mirrorRequestPending = false;
@@ -1125,6 +1454,48 @@ const sfx = {
   deny() { playClip('error', () => beep(233, 0.16, 0, 'square', 0.05)); },
   nav()  { playClip('select', () => { beep(1480, 0.05, 0, 'sine', 0.06); beep(740, 0.06, 0.04, 'sine', 0.05); }); }
 };
+const computerVoiceLabels = {
+  home: 'Astrarium home', viewer: 'On screen', showing: 'Now showing', missions: 'Mission control', flight: 'Flight controls',
+  terrain: 'Probe flight', spacecraft: 'Spacecraft', crew: 'Crew stations', sleep: 'Sleep controls',
+  lessons: 'Lessons', sky: 'Sky controls', ufo: 'UFO observations', maps: 'Star maps',
+  registry: 'Star registry', blackholes: 'Black holes', nightsky: 'Night sky',
+  cartography: 'Sky cartography', usb: 'USB devices', voice: 'Voice controls'
+};
+let computerVoiceOn = localStorage.getItem('astrarium_computer_voice') !== '0';
+let computerVoices = [];
+function populateComputerVoices() {
+  if (!('speechSynthesis' in window)) { $('computerVoiceNote').textContent = 'Speech synthesis is not available in this browser.'; $('computerVoiceToggle').disabled = true; $('computerVoiceTest').disabled = true; return; }
+  computerVoices = speechSynthesis.getVoices();
+  const select = $('computerVoiceSelect'), savedVoice = localStorage.getItem('astrarium_computer_voice_uri') || '';
+  select.replaceChildren(new Option('Automatic · device default', ''));
+  computerVoices.forEach(voice => select.add(new Option(`${voice.name} · ${voice.lang}${voice.default ? ' · default' : ''}`, voice.voiceURI)));
+  select.value = savedVoice;
+  if (savedVoice && select.value !== savedVoice) localStorage.removeItem('astrarium_computer_voice_uri');
+}
+function speakComputer(text) {
+  if (!computerVoiceOn || !('speechSynthesis' in window)) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  const selected = computerVoices.find(voice => voice.voiceURI === $('computerVoiceSelect').value);
+  if (selected) utterance.voice = selected;
+  utterance.rate = 0.92; utterance.pitch = 0.9; utterance.volume = 0.85;
+  speechSynthesis.cancel(); speechSynthesis.speak(utterance);
+}
+populateComputerVoices();
+if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', populateComputerVoices);
+$('computerVoiceToggle').checked = computerVoiceOn;
+$('computerVoiceToggle').addEventListener('change', () => {
+  computerVoiceOn = $('computerVoiceToggle').checked;
+  localStorage.setItem('astrarium_computer_voice', computerVoiceOn ? '1' : '0');
+  if (computerVoiceOn) speakComputer('Computer voice enabled. Astrarium standing by.');
+  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+});
+$('computerVoiceSelect').addEventListener('change', () => localStorage.setItem('astrarium_computer_voice_uri', $('computerVoiceSelect').value));
+$('computerVoiceTest').addEventListener('click', () => speakComputer('Astrarium online. Projector synchronization and crew stations are ready.'));
+$('homeSoundToggle').addEventListener('click', () => {
+  audioOn = !audioOn; localStorage.setItem('lcars_audio', audioOn ? '1' : '0'); paintAudio();
+  $('homeSoundToggle').textContent = `Sound effects: ${audioOn ? 'on' : 'off'}`;
+  if (audioOn) sfx.ok();
+});
 function paintAudio() {
   const b = $('audioBtn');
   b.classList.toggle('on', audioOn);
@@ -1138,6 +1509,7 @@ $('audioBtn').addEventListener('click', () => {
   if (audioOn) sfx.ok();
 });
 paintAudio();
+$('homeSoundToggle').textContent = `Sound effects: ${audioOn ? 'on' : 'off'}`;
 document.addEventListener('click', e => {
   const t = e.target.closest('button, label.switch');
   if (!t || t.id === 'audioBtn') return;
@@ -1152,11 +1524,13 @@ function showSec(name) {
   if (sec) sec.classList.add('on');
   document.querySelectorAll('aside .blk[data-sec]').forEach(b =>
     b.classList.toggle('on', b.dataset.sec === name));
+  document.querySelectorAll('aside .nav-group').forEach(group => { if (group.querySelector(`[data-sec="${name}"]`)) group.open = true; });
   if (name !== 'connect' && !$('app').classList.contains('hidden')) $('app').classList.remove('hidden');
   if (name === 'usb' && !$('app').classList.contains('hidden')) loadUsbStatus();
   if (name === 'maps' && !$('app').classList.contains('hidden')) requestAnimationFrame(() => { drawStarMap(); renderDeepSky(); });
   if (name === 'maps' && activeOrbitPreview) startOrbitPreview();
   if (name === 'showing' && !$('app').classList.contains('hidden')) tickNowShowing();
+  if (name === 'home' && !$('app').classList.contains('hidden')) refreshHome();
   if (name === 'spacecraft') openSaucerPreview();
   if (name === 'crew' && !$('app').classList.contains('hidden')) { renderCrewStation(); refreshCrew(); }
   if (name === 'registry') refreshStarRegistry();
@@ -1177,9 +1551,838 @@ document.querySelectorAll('aside .blk[data-sec]').forEach(b =>
     if (offlineMapPreview) {
       if (b.dataset.sec === 'maps') showSec('maps');
       else showConnect(true, false);
-    } else if (!$('app').classList.contains('hidden')) showSec(b.dataset.sec);
+      } else if (!$('app').classList.contains('hidden')) { showSec(b.dataset.sec); speakComputer(computerVoiceLabels[b.dataset.sec] || b.textContent.trim()); }
     else if (b.dataset.sec === 'maps') openOfflineMapPreview();
   }));
+
+/* ===== Zooniverse mission assignments ===== */
+// Panoptes requires both JSON:API headers, including on GET requests. Without
+// Content-Type the public API responds with a misleading 404, which otherwise
+// makes mission discovery and subject fetching look like empty workflows.
+const panoptesJsonApiHeaders = Object.freeze({
+  Accept: 'application/vnd.api+json; version=1',
+  'Content-Type': 'application/json'
+});
+const missionProjects = [{
+  id: 'strange-galaxies', title: 'Looking for Strange Galaxies', projectName: 'Looking for Strange Galaxies',
+  projectUrl: 'https://www.zooniverse.org/projects/vitorms/looking-for-strange-galaxies', workflowId: '32332',
+  description: 'Explore real DECam galaxy images and look for unusual shapes, interactions, tidal features, and jellyfish galaxies.',
+  brief: 'Astrarium receives a public subject from the project’s active workflow, reads its sky coordinates, and travels there. It retrieves an independent public survey cutout at that position and shows the Zooniverse task image for comparison. Then open the project to classify the task image; the project controls which subject its classifier serves.',
+  localStopType: 'zooniverse-subject'
+}, {
+  id: 'galaxy-zoo', title: 'Galaxy Voyage', projectName: 'Galaxy Zoo',
+  projectUrl: 'https://www.zooniverse.org/projects/zookeeper/galaxy-zoo',
+  workflowId: '28504', localStopType: 'zooniverse-subject',
+  description: 'Find active Zooniverse galaxy workflows with public subjects that include sky coordinates, then travel to the real cataloged target before classifying it.',
+  brief: 'Astrarium discovers active Zooniverse galaxy projects and checks their queued subjects for usable sky coordinates. Coordinate-ready subjects can become destinations; image-only subjects stay out of the travel list. Compare the task image with independent survey data, travel through the Gaia starfield, then classify through the project’s own Zooniverse workflow.'
+}, {
+  id: 'cosmic-collisions', title: 'Cosmic Collisions', projectName: 'Cosmic Collisions',
+  projectUrl: 'https://www.zooniverse.org/projects/gregtroiani/cosmic-collisions',
+  description: 'Use Webb galaxy images to identify galaxy types and possible interactions in the MEGA survey.',
+  brief: 'Galaxies can interact and merge over cosmic time. In this expedition, Astrarium provides a deep-field orientation stop, then Zooniverse asks you to classify Webb galaxy images for type and interaction. The companion view is not the project’s classification data.',
+  localStopType: 'deep-field', localImage: 'HUDF-JWST-composite', localStop: 'Visit Astrarium’s JWST JEMS deep-field image to orient yourself among distant galaxies. This is a companion view, not a Cosmic Collisions subject.'
+}, {
+  id: 'planet-hunters-tess', title: 'Worlds in Transit', projectName: 'Planet Hunters TESS',
+  projectUrl: 'https://www.zooniverse.org/projects/nora-dot-eisner/planet-hunters-tess',
+  description: 'Inspect TESS light curves for transit-like signals that may reveal planets beyond our solar system.',
+  brief: 'TESS measures how a star’s brightness changes over time. Planet Hunters volunteers inspect light curves for possible transits; the project team evaluates the candidates. Astrarium’s exoplanet archive is an educational context stop, not the TESS light-curve data.',
+  localStopType: 'exoplanets', localStop: 'Visit Astrarium’s confirmed exoplanet archive and explore a planetary system. Then compare that known-world context with the transit candidates you inspect in Planet Hunters TESS.'
+}];
+const missionStorageKey = 'astrarium.mission-control.v1';
+let missionControlState = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem(missionStorageKey) || 'null');
+    if (value?.version === 1 && value.assignments) return value;
+    if (value?.version === 1 && value.assignment?.missionId) return { version: 1, activeMissionId: value.assignment.missionId, assignments: { [value.assignment.missionId]: value.assignment } };
+  } catch {}
+  return { version: 1, activeMissionId: null, assignments: {} };
+})();
+function saveMissionControl() {
+  try { localStorage.setItem(missionStorageKey, JSON.stringify(missionControlState)); $('missionSaveStatus').textContent = 'Mission progress saved on this device.'; }
+  catch { $('missionSaveStatus').textContent = 'Browser storage is unavailable; progress may not persist.'; }
+}
+function currentMissionProject() {
+  return missionProjects.find(project => project.id === missionControlState.activeMissionId) || null;
+}
+let strangeGalaxyWorkflowPromise;
+let galaxyZooWorkflowOptions = [
+  { id: '28504', label: 'Galaxy Zoo · JWST COSMOS · NIRCam', projectName: 'Galaxy Zoo', projectUrl: 'https://www.zooniverse.org/projects/zookeeper/galaxy-zoo' },
+  { id: '29283', label: 'Galaxy Zoo · Rubin DP1 Classic · optical', projectName: 'Galaxy Zoo', projectUrl: 'https://www.zooniverse.org/projects/zookeeper/galaxy-zoo' }
+];
+let galaxyZooWorkflowSignature = '';
+const missionWorkflowCache = new Map();
+let galaxyWorkflowRefreshPromise = null;
+function refreshGalaxyZooWorkflows() {
+  if (galaxyWorkflowRefreshPromise) return galaxyWorkflowRefreshPromise;
+  galaxyWorkflowRefreshPromise = (async () => {
+    try {
+      const headers = panoptesJsonApiHeaders;
+      const projectLists = await Promise.all(['galaxy', 'galaxies', 'morphology'].map(async term => {
+        const query = new URLSearchParams({ search: term, state: 'live', page_size: '100' });
+        try {
+          const response = await fetch(`https://panoptes.zooniverse.org/api/projects?${query}`, { headers, cache: 'no-store' });
+          if (!response.ok) throw new Error(`Panoptes project search returned ${response.status}`);
+          return (await response.json()).projects || [];
+        } catch (error) {
+          console.info(`Panoptes project search for “${term}” failed.`, error);
+          return [];
+        }
+      }));
+      const projects = new Map();
+      for (const project of projectLists.flat()) {
+        const slug = String(project.slug || '');
+        if (project.state === 'live' && project.id && /^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(slug) && project.links?.active_workflows?.length) {
+          projects.set(String(project.id), project);
+        }
+      }
+      const candidates = [...projects.values()].flatMap(project => project.links.active_workflows.map(id => ({
+        id: String(id), projectName: String(project.title || 'Galaxy project').slice(0, 100),
+        projectDescription: String(project.description || '').slice(0, 400),
+        projectUrl: `https://www.zooniverse.org/projects/${project.slug}`
+      })));
+      let next = 0;
+      const eligible = new Array(candidates.length);
+      const workers = Array.from({ length: Math.min(6, candidates.length) }, async () => {
+        while (next < candidates.length) {
+          const index = next++, candidate = candidates[index];
+          try {
+            const response = await fetch(`https://www.zooniverse.org/api/subjects/queued?workflow_id=${encodeURIComponent(candidate.id)}&page_size=10`, { headers, cache: 'no-store' });
+            if (!response.ok) continue;
+            const queuedSubjects = (await response.json()).subjects || [];
+            const subject = queuedSubjects.find(item => {
+              const { ra, dec } = galaxySubjectCoordinates(item);
+              return Number.isFinite(ra) && Number.isFinite(dec);
+            });
+            if (!subject) continue;
+            let workflowDisplayName = `workflow ${candidate.id}`;
+            try {
+              const workflow = await loadMissionWorkflow(candidate.id);
+              workflowDisplayName = workflow.display_name || workflowDisplayName;
+            } catch { /* Keep a coordinate-ready workflow even if its title lookup fails. */ }
+            eligible[index] = {
+              ...candidate, workflowDisplayName,
+              label: `${candidate.projectName} · ${workflowDisplayName}`
+            };
+          } catch { /* One project's public queue must not block other targets. */ }
+        }
+      });
+      await Promise.all(workers);
+      const discovered = eligible.filter(Boolean);
+      if (!discovered.length) throw new Error('No active galaxy workflow currently has a queued subject with sky coordinates.');
+      galaxyZooWorkflowOptions = discovered;
+      galaxyZooWorkflowSignature = discovered.map(item => `${item.id}:${item.projectUrl}:${item.label}`).join('|');
+      const assignment = missionControlState.assignments['galaxy-zoo'];
+      if (assignment && !discovered.some(item => item.id === String(assignment.zooniverseWorkflowId || '28504'))) {
+        assignment.zooniverseWorkflowId = discovered[0].id;
+        assignment.zooniverseSubject = null;
+        assignment.visitedAstrarium = false;
+        assignment.travelledSubjectId = null;
+        saveMissionControl();
+      }
+      renderMissionControl();
+    } catch (error) {
+      console.info('Keeping the known coordinate-ready Zooniverse galaxy workflows.', error);
+    }
+  })();
+  return galaxyWorkflowRefreshPromise;
+}
+function selectedGalaxyZooWorkflow(assignment) {
+  return galaxyZooWorkflowOptions.find(workflow => workflow.id === String(assignment?.zooniverseWorkflowId || '28504')) || galaxyZooWorkflowOptions[0];
+}
+function normalizeMetadataKey(value) { return String(value).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function metadataValue(metadata, ...aliases) {
+  const wanted = new Set(aliases.map(normalizeMetadataKey));
+  const entry = Object.entries(metadata || {}).find(([key, value]) => wanted.has(normalizeMetadataKey(key)) && value != null && String(value).trim() !== '');
+  return entry?.[1];
+}
+function preferredPhotometricRedshift(metadata) {
+  return metadataValue(metadata, 'z_phot_median_i')
+    ?? metadataValue(metadata, 'z_phot_median')
+    ?? metadataValue(metadata, 'photometric_redshift')
+    ?? metadataValue(metadata, 'z_phot_mean', 'zp_best', 'zp_gal');
+}
+function metadataCoordinate(metadata, aliases, kind) {
+  const wanted = new Set(aliases.map(normalizeMetadataKey));
+  const entry = Object.entries(metadata || {}).find(([key, value]) => wanted.has(normalizeMetadataKey(key)) && value != null && String(value).trim() !== '');
+  if (!entry) return NaN;
+  const [key, rawValue] = entry, raw = String(rawValue).trim();
+  const numeric = Number(raw.replace(/[°ºhH]/g, '').replace(/\bdeg(?:rees?)?\b/gi, '').trim());
+  if (Number.isFinite(numeric)) {
+    const explicitHours = kind === 'ra' && (/hours?/i.test(key) || /h\s*$/i.test(raw));
+    const degrees = explicitHours ? numeric * 15 : numeric;
+    return kind === 'ra' && degrees >= 0 && degrees < 360 || kind === 'dec' && degrees >= -90 && degrees <= 90 ? degrees : NaN;
+  }
+  const sexagesimal = raw.replace(/[hHdD°ºmMsS]/g, ' ').replace(/[,:]/g, ' ').trim().split(/\s+/).map(Number);
+  if (sexagesimal.length < 2 || sexagesimal.length > 3 || sexagesimal.some(value => !Number.isFinite(value))) return NaN;
+  const sign = raw.startsWith('-') ? -1 : 1;
+  const magnitude = Math.abs(sexagesimal[0]) + Math.abs(sexagesimal[1]) / 60 + Math.abs(sexagesimal[2] || 0) / 3600;
+  const value = sign * magnitude * (kind === 'ra' ? 15 : 1);
+  return kind === 'ra' && value >= 0 && value < 360 || kind === 'dec' && value >= -90 && value <= 90 ? value : NaN;
+}
+function galaxySubjectCoordinates(subject) {
+  const metadata = subject?.metadata || {};
+  const ra = metadataCoordinate(metadata, ['RA', 'ra_deg', 'ra_degrees', 'right ascension', 'raj2000', 'ra_j2000', 'alpha_j2000', 'ra_icrs', 'ra_hours', 'right ascension hours'], 'ra');
+  const dec = metadataCoordinate(metadata, ['DEC', 'dec_deg', 'dec_degrees', 'declination', 'dej2000', 'dec_j2000', 'delta_j2000', 'dec_icrs'], 'dec');
+  if (Number.isFinite(ra) && Number.isFinite(dec)) return { ra, dec };
+  // Some public subjects encode astrometry in a filename rather than separate
+  // metadata columns (for example SPW1_349_RA353.8797_DEC21.2569.jpg).
+  // Accept only an explicitly labeled RA/DEC pair and still enforce sky bounds.
+  for (const value of Object.values(metadata)) {
+    if (typeof value !== 'string') continue;
+    const match = value.match(/(?:^|[^A-Za-z0-9])RA(?:[_:=\s]*)([-+]?\d+(?:\.\d+)?)[_\s,;]+DEC(?:[_:=\s]*)([-+]?\d+(?:\.\d+)?)(?=$|[^0-9])/i);
+    if (!match) continue;
+    const parsedRa = Number(match[1]), parsedDec = Number(match[2]);
+    if (Number.isFinite(parsedRa) && parsedRa >= 0 && parsedRa < 360 && Number.isFinite(parsedDec) && parsedDec >= -90 && parsedDec <= 90) {
+      return { ra: parsedRa, dec: parsedDec };
+    }
+  }
+  return { ra, dec };
+}
+function galaxySubjectImage(subject) {
+  for (const location of subject?.locations || []) {
+    if (typeof location === 'string') return location;
+    if (!location || typeof location !== 'object') continue;
+    const preferred = location['image/jpeg'] || location['image/png'] || location['image/webp'] || Object.values(location).find(value => typeof value === 'string' && /^https?:\/\//i.test(value));
+    if (preferred) return Array.isArray(preferred) ? preferred[0] : preferred;
+  }
+  return '';
+}
+async function enrichMissionWithSpectroscopy(subject, ra, dec) {
+  const projectSpec = Number(metadataValue(subject?.metadata, 'z_spec', 'specz', 'spectroscopic redshift'));
+  if (Number.isFinite(projectSpec) && projectSpec > 0 || subject?.astrariumEnrichment?.redshiftKind === 'spectroscopic') return;
+  let sdssNote = '';
+  try {
+    const result = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'sdss-dr18', ra, dec }) });
+    if (result?.match) {
+      subject.astrariumSpectroscopy = result.match;
+      subject.astrariumEnrichment = { ...subject.astrariumEnrichment, ...result.match };
+      if (!subject.astrariumMorphology?.effectiveRadiusArcsec && result.match.shapeRadiusArcsec > 0) {
+        subject.astrariumMorphology = { ...subject.astrariumMorphology, ...result.match };
+      }
+      delete subject.astrariumSpectroscopyNote;
+      return;
+    }
+    sdssNote = result?.message || 'No SDSS DR18 spectrum matched within 2 arcseconds.';
+  } catch (error) { sdssNote = `SDSS DR18 spectroscopy lookup unavailable: ${error.message}`; }
+  try {
+    const result = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'ned', ra, dec }) });
+    if (result?.match) {
+      subject.astrariumSpectroscopy = result.match;
+      subject.astrariumEnrichment = { ...subject.astrariumEnrichment, ...result.match };
+      delete subject.astrariumSpectroscopyNote;
+      return;
+    }
+    subject.astrariumSpectroscopyNote = `${sdssNote} ${result?.message || 'No NASA/IPAC NED spectrum matched within 2 arcseconds.'}`;
+  } catch (error) {
+    subject.astrariumSpectroscopyNote = `${sdssNote} NASA/IPAC NED lookup unavailable: ${error.message}`;
+  }
+}
+async function loadMissionWorkflow(workflowId) {
+  const id = String(workflowId);
+  if (!missionWorkflowCache.has(id)) missionWorkflowCache.set(id, (async () => {
+    const response = await fetch(`https://panoptes.zooniverse.org/api/workflows/${encodeURIComponent(id)}`, { headers: panoptesJsonApiHeaders, cache: 'force-cache' });
+    if (!response.ok) throw new Error(`Workflow lookup returned ${response.status}`);
+    const result = await response.json(), workflow = result.workflows?.find(item => item.id === id) || result.workflows?.[0];
+    if (!workflow?.tasks) throw new Error('Workflow task definition was not returned.');
+    return workflow;
+  })().catch(error => { missionWorkflowCache.delete(id); throw error; }));
+  return missionWorkflowCache.get(id);
+}
+function workflowPlainText(value) {
+  return String(value || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\r/g, '').trim();
+}
+async function loadStrangeGalaxyWorkflow() {
+  if (!strangeGalaxyWorkflowPromise) strangeGalaxyWorkflowPromise = loadMissionWorkflow('32332').catch(error => { strangeGalaxyWorkflowPromise = null; throw error; });
+  return strangeGalaxyWorkflowPromise;
+}
+function renderStrangeGalaxyWorkflow(workflow) {
+  const task = Object.values(workflow.tasks || {}).find(item => item.question && item.answers?.length);
+  if (!task) throw new Error('No classification question was found in the workflow.');
+  $('missionWorkflowQuestion').textContent = workflowPlainText(task.question);
+  $('missionWorkflowHelp').textContent = workflowPlainText(task.help);
+  const answers = $('missionWorkflowAnswers'); answers.replaceChildren();
+  for (const answer of task.answers) {
+    const label = workflowPlainText(answer.label); if (!label) continue;
+    const item = document.createElement('li'); item.textContent = label; answers.appendChild(item);
+  }
+  $('missionWorkflowBrief').hidden = false;
+}
+function renderMissionControl() {
+  const assigned = currentMissionProject(), assignment = assigned ? missionControlState.assignments[assigned.id] : null;
+  const cards = $('missionProjectCards'); cards.replaceChildren();
+  for (const project of missionProjects) {
+    const card = document.createElement('article'); card.className = 'mission-project-card' + (missionControlState.activeMissionId === project.id ? ' assigned' : '');
+    const title = document.createElement('h3'); title.textContent = project.title;
+    const description = document.createElement('p'); description.textContent = project.description;
+    const link = document.createElement('a'); link.href = project.projectUrl; link.target = '_blank'; link.rel = 'noopener'; link.textContent = `Open ${project.projectName} on Zooniverse ↗`;
+    const button = document.createElement('button'); button.className = 'primary'; button.type = 'button'; button.style.marginTop = '10px';
+    const existing = missionControlState.assignments[project.id];
+    button.textContent = missionControlState.activeMissionId === project.id ? 'Mission active' : existing ? 'Resume mission' : 'Assign this mission';
+    button.disabled = missionControlState.activeMissionId === project.id;
+    button.addEventListener('click', () => {
+      missionControlState.activeMissionId = project.id;
+      if (!missionControlState.assignments[project.id]) missionControlState.assignments[project.id] = {
+        missionId: project.id, startedAt: new Date().toISOString(), visitedAstrarium: false,
+        scienceShiftComplete: false, journal: ''
+      };
+      saveMissionControl(); renderMissionControl();
+    });
+    card.append(title, description, link, document.createElement('br'), button); cards.appendChild(card);
+  }
+  $('missionOverallStatus').textContent = assigned ? (assignment.visitedAstrarium && assignment.scienceShiftComplete && (assignment.journal || '').trim().length >= 20 ? 'MISSION COMPLETE' : 'IN PROGRESS') : 'READY';
+  if (!assigned) {
+    $('missionAssignmentTitle').textContent = 'No mission assigned';
+    $('missionAssignmentBrief').textContent = 'Choose an expedition above to receive an Astrarium mission assignment.';
+    $('missionTaskList').replaceChildren(); $('missionTargetPanel').hidden = true;
+    $('missionJournal').value = ''; $('missionJournal').disabled = true; $('missionClearBtn').disabled = true;
+    return;
+  }
+  $('missionAssignmentTitle').textContent = `${assigned.title} · Mission orders`;
+  $('missionAssignmentBrief').textContent = assigned.brief;
+  $('missionJournal').disabled = false; $('missionClearBtn').disabled = false;
+  if (document.activeElement !== $('missionJournal')) $('missionJournal').value = assignment.journal || '';
+  const isStrangeGalaxies = assigned.id === 'strange-galaxies';
+  const isGalaxyZoo = assigned.id === 'galaxy-zoo';
+  if (isGalaxyZoo) refreshGalaxyZooWorkflows();
+  const hasGalaxyTargetFlow = isStrangeGalaxies || isGalaxyZoo;
+  $('missionTargetPanel').hidden = !hasGalaxyTargetFlow;
+  if (hasGalaxyTargetFlow) renderStrangeGalaxyTarget(assignment, assigned);
+  const tasks = $('missionTaskList'); tasks.replaceChildren();
+  const addTask = (done, title, detail, actionLabel, action) => {
+    const row = document.createElement('div'); row.className = 'mission-task';
+    const icon = document.createElement('span'); icon.className = 'mission-station-icon'; icon.textContent = done ? '✓' : '○'; icon.setAttribute('aria-hidden', 'true');
+    const content = document.createElement('div'); const heading = document.createElement('strong'); heading.textContent = title;
+    const description = document.createElement('small'); description.textContent = detail;
+    content.append(heading, description);
+    if (actionLabel) { const button = document.createElement('button'); button.type = 'button'; button.className = done ? 'ghost' : 'primary'; button.textContent = done ? 'Complete' : actionLabel; button.disabled = done; button.addEventListener('click', action); content.appendChild(button); }
+    row.append(icon, content); tasks.appendChild(row);
+  };
+  const subject = hasGalaxyTargetFlow ? assignment.zooniverseSubject : null;
+  const observingStopDone = hasGalaxyTargetFlow ? Boolean(subject && assignment.visitedAstrarium && assignment.travelledSubjectId === subject.id) : assignment.visitedAstrarium;
+  addTask(observingStopDone, hasGalaxyTargetFlow ? 'Astrarium galaxy observing stop' : 'Astrarium context stop', hasGalaxyTargetFlow ? 'Load a public galaxy subject, compare its task image with an independent survey, then travel to its sky coordinates.' : 'Visit a related Astrarium sky or catalog view before the research shift.', hasGalaxyTargetFlow ? (subject ? 'Travel to assigned galaxy' : 'Fetch galaxy target') : 'Visit Astrarium stop', () => {
+    if (hasGalaxyTargetFlow) { if (subject) travelToStrangeGalaxy(assignment, assigned); else fetchGalaxyMissionTarget(assignment, assigned); return; }
+    showSec('maps');
+    if (assigned.localStopType === 'deep-field') {
+      const select = $('deepObservation'); select.value = assigned.localImage;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    assignment.visitedAstrarium = true; saveMissionControl(); renderMissionControl();
+    requestAnimationFrame(() => $(assigned.localStopType === 'exoplanets' ? 'planetResults' : 'deepSkyCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  });
+  addTask(assignment.scienceShiftComplete, 'Zooniverse science shift', hasGalaxyTargetFlow ? 'Classify at least five galaxy subjects in this project. Astrarium does not submit or verify classifications.' : 'Classify at least five subjects in the project. Astrarium cannot verify activity in your Zooniverse account.', hasGalaxyTargetFlow ? 'Open galaxy classifier' : 'Open project & classify', () => {
+    const workflow = isGalaxyZoo ? selectedGalaxyZooWorkflow(assignment) : null;
+    const workflowId = workflow?.id || assigned.workflowId;
+    const projectUrl = workflow?.projectUrl || assigned.projectUrl;
+    window.open(projectUrl + (hasGalaxyTargetFlow ? '/classify/workflow/' + workflowId : ''), '_blank', 'noopener');
+  });
+  if (!assignment.scienceShiftComplete) {
+    const confirmRow = document.createElement('div'); confirmRow.className = 'mission-task';
+    const spacer = document.createElement('span'); spacer.setAttribute('aria-hidden', 'true');
+    const content = document.createElement('div'); const button = document.createElement('button'); button.type = 'button'; button.className = 'ghost'; button.textContent = 'Mark science shift complete';
+    button.addEventListener('click', () => { assignment.scienceShiftComplete = true; assignment.scienceShiftAt = new Date().toISOString(); saveMissionControl(); renderMissionControl(); });
+    const help = document.createElement('small'); help.textContent = 'Self-reported after you finish classifying on Zooniverse.';
+    content.append(button, help); confirmRow.append(spacer, content); tasks.appendChild(confirmRow);
+  }
+  const journalDone = (assignment.journal || '').trim().length >= 20;
+  addTask(journalDone, 'Astrarium mission log', 'Write at least 20 characters about what you noticed, learned, or want to investigate next.', null, null);
+}
+async function getAstrariumSurveyCutout(ra, dec, options = {}) {
+  const size = 512;
+  const legacySurvey = () => {
+    const legacy = new URLSearchParams({ ra: String(ra), dec: String(dec), layer: 'ls-dr10', pixscale: '0.25', size: String(size) });
+    const legacyUrl = `https://www.legacysurvey.org/viewer/jpeg-cutout?${legacy}`;
+    const fallbackUrl = `https://gsss.stsci.edu/webservices/dssjpg/dss.svc/GetImage?${new URLSearchParams({ POS: `${ra},${dec}`, SIZE: `${size * 0.25 / 3600},${size * 0.25 / 3600}`, ISIZE: `${size},${size}`, ZOOM: 'DYNAMIC' })}`;
+    return { url: legacyUrl, fallbackUrl, viewerUrl: legacyUrl, label: 'Legacy Survey DR10 · DECam grz · 128″ field', fieldArcsec: 128, survey: 'Legacy Survey DR10 · DECam' };
+  };
+  if (options.preferCosmosWeb) {
+    try {
+      const cutout = await api('/api/mission/cutout', { method: 'POST', body: JSON.stringify({ catalog: 'cosmosweb', ra, dec }) });
+      if (cutout?.ok && cutout.url) return { ...cutout, fieldArcsec: cutout.fieldArcsec || 30, survey: cutout.survey || 'COSMOS-Web JWST NIRCam F444W' };
+      console.info('COSMOS-Web has no public F444W cutout at this position; trying an optical survey.', cutout?.error);
+    } catch (error) {
+      console.info('COSMOS-Web cutout lookup unavailable; trying an optical survey.', error);
+    }
+  }
+  // Looking for Strange Galaxies uses DECam/Legacy Survey imagery. Show a
+  // fresh public cutout from that survey as Astrarium's independent view.
+  if (options.preferLegacySurvey) return legacySurvey();
+  if (dec >= -30) {
+    try {
+      const query = new URLSearchParams({ ra: String(ra), dec: String(dec), filters: 'giy', type: 'stack' });
+      const response = await fetch(`https://ps1images.stsci.edu/cgi-bin/ps1filenames.py?${query}`, { cache: 'force-cache' });
+      if (!response.ok) throw new Error(`Pan-STARRS image lookup returned ${response.status}`);
+      const rows = (await response.text()).trim().split(/\r?\n/);
+      const columns = rows.shift()?.trim().split(/\s+/) || [];
+      const indexes = Object.fromEntries(columns.map((column, index) => [column, index]));
+      const files = {};
+      for (const row of rows) {
+        const values = row.trim().split(/\s+/), filter = values[indexes.filter];
+        if (filter && ['g', 'i', 'y'].includes(filter) && values[indexes.type] === 'stack') files[filter] = values[indexes.filename];
+      }
+      if (files.g && files.i && files.y) {
+        const cutout = new URLSearchParams({ ra: String(ra), dec: String(dec), size: String(size), format: 'jpg', red: files.y, green: files.i, blue: files.g });
+        return { url: `https://ps1images.stsci.edu/cgi-bin/fitscut.cgi?${cutout}`, viewerUrl: `https://ps1images.stsci.edu/cgi-bin/ps1cutouts?pos=${encodeURIComponent(`${ra},${dec}`)}&filter=color&filetypes=stack&size=${size}&output_size=${size}`, label: 'Pan-STARRS1 DR2 stacked survey · y/i/g color · 128″ field', fieldArcsec: 128, survey: 'Pan-STARRS1 DR2' };
+      }
+    } catch (error) {
+      console.info('Pan-STARRS lookup unavailable; trying Legacy Survey DR10.', error);
+    }
+  }
+  return legacySurvey();
+  const fieldDeg = size * 0.25 / 3600;
+  const dss = new URLSearchParams({ POS: `${ra},${dec}`, SIZE: `${fieldDeg},${fieldDeg}`, ISIZE: `${size},${size}`, ZOOM: 'DYNAMIC' });
+  const url = `https://gsss.stsci.edu/webservices/dssjpg/dss.svc/GetImage?${dss}`;
+  return { url, viewerUrl: url, label: 'STScI Digitized Sky Survey fallback · 128″ field', fieldArcsec: size * 0.25, survey: 'STScI Digitized Sky Survey' };
+}
+function renderStrangeGalaxyTarget(assignment, mission = currentMissionProject()) {
+  const panel = $('missionTargetPanel'), subject = assignment.zooniverseSubject;
+  const status = $('missionTargetStatus');
+  const isGalaxyZoo = mission?.id === 'galaxy-zoo';
+  const workflow = isGalaxyZoo ? selectedGalaxyZooWorkflow(assignment) : { id: mission?.workflowId || '32332', label: mission?.projectName || 'Looking for Strange Galaxies', projectName: mission?.projectName, projectUrl: mission?.projectUrl };
+  $('missionTargetWorkflowRow').hidden = !isGalaxyZoo;
+  if (isGalaxyZoo) {
+    const select = $('missionTargetWorkflow');
+    const currentId = workflow.id;
+    if (select.dataset.workflowSignature !== galaxyZooWorkflowSignature) {
+      select.replaceChildren(...galaxyZooWorkflowOptions.map(item => new Option(item.label, item.id)));
+      select.dataset.workflowSignature = galaxyZooWorkflowSignature;
+    }
+    select.value = currentId;
+  }
+  const projectClassifyUrl = `${workflow.projectUrl || mission.projectUrl}/classify/workflow/${workflow.id}`;
+  if (!subject) {
+    $('missionTargetTitle').textContent = isGalaxyZoo ? `Waiting for a ${workflow.label} target` : 'Waiting for a galaxy target';
+    $('missionTargetCoordinates').textContent = '';
+    $('missionTargetImage').removeAttribute('src'); $('missionSurveyImage').removeAttribute('src'); $('missionTaskImageFigure').hidden = true;
+    $('missionTargetMetadata').textContent = `Fetch a queued subject from ${workflow.label} with usable sky coordinates. Astrarium will use those coordinates and an independent public survey image for the journey.`;
+    $('missionWorkflowBrief').hidden = true;
+    $('missionTargetSource').hidden = true;
+    $('missionTargetClassify').hidden = true;
+    $('missionTargetProject').href = projectClassifyUrl;
+    $('missionTravelTarget').disabled = true;
+    $('missionFetchAnother').disabled = false;
+    $('missionUseSampleTarget').disabled = false;
+    $('missionUseSampleTarget').hidden = isGalaxyZoo;
+    $('missionFetchAnother').textContent = 'Fetch a Zooniverse target';
+    $('missionUseSampleTarget').hidden = isGalaxyZoo;
+    status.textContent = '';
+    return;
+  }
+  const { ra, dec } = galaxySubjectCoordinates(subject);
+  const imageUrl = galaxySubjectImage(subject);
+  $('missionTargetTitle').textContent = subject.source === 'metadata-example' ? 'Galaxy target · Screenshot metadata example' : `${workflow.label} · Subject ${subject.id}`;
+  $('missionTargetCoordinates').textContent = Number.isFinite(ra) && Number.isFinite(dec) ? `RA ${ra.toFixed(5)}° · Dec ${dec.toFixed(5)}°` : 'Sky coordinates unavailable';
+  $('missionTaskImageFigure').querySelector('figcaption').textContent = `${workflow.label} task image · classification reference`;
+  const image = $('missionTargetImage');
+  if (imageUrl && image.src !== imageUrl) image.src = imageUrl;
+  image.hidden = !imageUrl;
+  $('missionTaskImageFigure').hidden = !imageUrl;
+  const survey = subject.astrariumSurvey;
+  const surveyImage = $('missionSurveyImage');
+  $('missionSurveyCaption').textContent = survey?.label || 'Astrarium survey image · loading';
+  surveyImage.onerror = () => {
+    if (survey?.fallbackUrl && surveyImage.src !== survey.fallbackUrl) {
+      surveyImage.src = survey.fallbackUrl;
+      $('missionSurveyCaption').textContent = 'STScI DSS fallback · independent optical survey view';
+    } else surveyImage.hidden = true;
+  };
+  if (survey?.url && surveyImage.src !== survey.url) surveyImage.src = survey.url;
+  surveyImage.hidden = !survey?.url;
+  const metadata = subject.metadata || {};
+  const metadataSpectroscopicRedshift = Number(metadataValue(metadata, 'z_spec', 'specz', 'spectroscopic redshift'));
+  const metadataPhotometricRedshift = Number(preferredPhotometricRedshift(metadata));
+  const redshiftDetail = Number.isFinite(metadataSpectroscopicRedshift) && metadataSpectroscopicRedshift > 0
+    ? `spectroscopic redshift ${metadataSpectroscopicRedshift.toFixed(3)}`
+    : Number.isFinite(metadataPhotometricRedshift) && metadataPhotometricRedshift > 0
+      ? `photometric redshift ${metadataPhotometricRedshift.toFixed(3)}` : '';
+  const rMagnitude = Number(metadataValue(metadata, 'RMAG', 'rmag', 'r_mag'));
+  const vMagnitude = Number(metadataValue(metadata, 'VMAG', 'vmag', 'v_mag'));
+  const f444Magnitude = Number(metadataValue(metadata, 'F444W_magnitude'));
+  const sersicIndex = Number(metadataValue(metadata, 'sersic_index'));
+  const bands = metadataValue(metadata, 'bands');
+  const details = [metadataValue(metadata, 'cluster_id') && `Cluster ${metadataValue(metadata, 'cluster_id')}`, Number.isFinite(rMagnitude) && `r mag ${rMagnitude.toFixed(2)}`, !Number.isFinite(rMagnitude) && Number.isFinite(vMagnitude) && `V mag ${vMagnitude.toFixed(2)}`, Number.isFinite(f444Magnitude) && `JWST F444W mag ${f444Magnitude.toFixed(2)}`, Number.isFinite(sersicIndex) && `Sérsic index n=${sersicIndex.toFixed(2)}`, bands && `bands ${bands}`, redshiftDetail].filter(Boolean);
+  const imageKey = metadataValue(metadata, 'image', 'id_field', 'fileId', 'objectId');
+  const sourceNote = subject.source === 'metadata-example' ? 'The screenshot provides metadata but not the original image URL or Panoptes subject ID.' : 'The task image is retained as a comparison reference.';
+  const enrichment = subject.astrariumEnrichment;
+  const morphology = subject.astrariumMorphology;
+  if (enrichment?.catalog) {
+    const separation = Number(enrichment.separationArcsec);
+    details.push(`crossmatch: ${enrichment.catalog} (${separation < 0.01 ? '<0.01' : separation.toFixed(2)}″)`);
+  }
+  if (enrichment?.redshift && (!redshiftDetail || enrichment.redshiftKind === 'spectroscopic')) details.push(`${enrichment.redshiftKind || 'catalog'} redshift ${Number(enrichment.redshift).toFixed(3)}`);
+  if (enrichment?.redshiftEstimator) details.push(enrichment.redshiftEstimator);
+  if (enrichment?.redshiftSurvey) details.push(`redshift reference ${enrichment.redshiftSurvey}`);
+  if (enrichment?.redshiftLower68 != null && enrichment?.redshiftUpper68 != null) details.push(`68% photo-z interval ${Number(enrichment.redshiftLower68).toFixed(3)}–${Number(enrichment.redshiftUpper68).toFixed(3)}`);
+  if (enrichment?.rMagnitude != null && !Number.isFinite(rMagnitude)) details.push(`catalog r mag ${Number(enrichment.rMagnitude).toFixed(2)}`);
+  if (morphology?.effectiveRadiusArcsec > 0) details.push(`${morphology.catalog || 'Catalog'} model effective radius rₑ ${Number(morphology.effectiveRadiusArcsec).toFixed(3)}″`);
+  if (morphology?.axisRatio != null && Number.isFinite(Number(morphology.axisRatio))) details.push(`axis ratio b/a ${Number(morphology.axisRatio).toFixed(2)}`);
+  if (morphology?.sersicIndex != null && Number.isFinite(Number(morphology.sersicIndex))) details.push(`catalog Sérsic n ${Number(morphology.sersicIndex).toFixed(2)}`);
+  if (morphology?.modelType) details.push(`catalog galaxy model ${morphology.modelType}`);
+  const enrichmentNote = [subject.astrariumEnrichmentNote, subject.astrariumLegacyEnrichmentNote, subject.astrariumMorphologyNote, subject.astrariumSpectroscopyNote].filter(Boolean).map(note => ` ${note}`).join('');
+  const surveyProvenanceNote = survey?.survey?.includes('COSMOS-Web')
+    ? 'This is an IRSA-served COSMOS-Web mosaic cutout centered on the task coordinates. It is separately retrieved from the task asset and may share its underlying JWST exposure, filter, and release; the image sampling and cutout processing can differ.'
+    : 'The survey cutout is an independent observation centered on the task coordinates, not the classifier image. Filters, resolution, and processing differ.';
+  $('missionTargetMetadata').textContent = `${survey?.survey ? `${survey.survey} retrieved by Astrarium` : 'Astrarium survey image unavailable'}${details.length ? ` · ${details.join(' · ')}` : ''}${imageKey ? ` · ${imageKey}` : ''}. ${surveyProvenanceNote} ${sourceNote}${enrichmentNote}`;
+  loadMissionWorkflow(workflow.id).then(loadedWorkflow => {
+    if (missionControlState.assignments[mission.id]?.zooniverseSubject?.id === subject.id) renderStrangeGalaxyWorkflow(loadedWorkflow);
+  }).catch(error => {
+    $('missionWorkflowQuestion').textContent = 'Zooniverse classification task';
+    $('missionWorkflowHelp').textContent = 'The live workflow guide could not be loaded. Open the project classifier for its current question and answer choices.';
+    $('missionWorkflowAnswers').replaceChildren(); $('missionWorkflowBrief').hidden = false;
+    console.info(`Could not load ${workflow.label} workflow guide.`, error);
+  });
+  const source = $('missionTargetSource');
+  if (survey?.viewerUrl) { source.href = survey.viewerUrl; source.hidden = false; } else source.hidden = true;
+  $('missionTargetProject').href = projectClassifyUrl;
+  const subjectSetId = subject.links?.subject_sets?.[0];
+  const classify = $('missionTargetClassify');
+  if (subjectSetId) {
+    classify.href = `${projectClassifyUrl}/subject-set/${encodeURIComponent(subjectSetId)}/subject/${encodeURIComponent(subject.id)}`;
+    classify.hidden = false;
+  } else classify.hidden = true;
+  $('missionTravelTarget').disabled = !(Number.isFinite(ra) && Number.isFinite(dec));
+  $('missionFetchAnother').disabled = false;
+  $('missionFetchAnother').textContent = 'Fetch another target';
+  $('missionUseSampleTarget').disabled = false;
+  $('missionUseSampleTarget').hidden = isGalaxyZoo;
+  status.textContent = subject.source === 'metadata-example'
+    ? 'Loaded the supplied coordinates and photometry. The screenshot does not include a Panoptes subject ID, so this sample opens the general project classifier rather than claiming an exact-task link.'
+    : assignment.zooniverseSubjectFetchedAt ? `Received ${new Date(assignment.zooniverseSubjectFetchedAt).toLocaleString()}. This reads public task data; it does not reserve or classify the subject. The exact-subject classifier route depends on project settings; if it redirects, use the project classifier, which may serve another subject.` : '';
+}
+async function fetchGalaxyMissionTarget(assignment, mission = currentMissionProject()) {
+  if (!assignment || !mission) return;
+  const workflow = mission.id === 'galaxy-zoo' ? selectedGalaxyZooWorkflow(assignment) : { id: String(mission.workflowId || '32332'), projectName: mission.projectName };
+  const workflowId = workflow.id;
+  $('missionFetchAnother').disabled = true;
+  $('missionTargetStatus').textContent = `Requesting a public galaxy subject from ${workflow.projectName || mission.projectName}…`;
+  try {
+    const response = await fetch(`https://www.zooniverse.org/api/subjects/queued?workflow_id=${encodeURIComponent(workflowId)}&page_size=10`, { headers: panoptesJsonApiHeaders, cache: 'no-store' });
+    if (!response.ok) throw new Error(`Zooniverse API returned ${response.status}`);
+    const result = await response.json();
+    const subject = (result.subjects || []).find(item => {
+      const { ra, dec } = galaxySubjectCoordinates(item);
+      return Number.isFinite(ra) && Number.isFinite(dec);
+    });
+    if (!subject) throw new Error('No coordinate-bearing subject was found in the next 10 queued items.');
+    // The queue response has subject data but omits the subject-set relationship needed by Zooniverse's subject-specific route.
+    const detailResponse = await fetch(`https://www.zooniverse.org/api/subjects/${encodeURIComponent(subject.id)}`, { headers: panoptesJsonApiHeaders, cache: 'no-store' });
+    if (detailResponse.ok) {
+      const detail = await detailResponse.json();
+      subject.links = detail.subjects?.[0]?.links || null;
+    }
+    const { ra, dec } = galaxySubjectCoordinates(subject);
+    if (Number.isFinite(ra) && Number.isFinite(dec)) {
+      $('missionTargetStatus').textContent = 'Galaxy coordinates received; looking up Astrarium survey imagery…';
+      try { subject.astrariumSurvey = await getAstrariumSurveyCutout(ra, dec, {
+        preferCosmosWeb: mission.id === 'galaxy-zoo' && workflowId === '28504',
+        preferLegacySurvey: mission.id === 'strange-galaxies' || mission.id === 'galaxy-zoo' && workflowId === '29283'
+          || /legacy survey|decam|abell 2626|rubin/i.test(workflow.projectDescription || '')
+      }); }
+      catch (surveyError) { subject.astrariumSurveyError = surveyError.message; }
+      if (mission.id === 'galaxy-zoo' && workflowId === '28504') {
+        $('missionTargetStatus').textContent = 'Looking up COSMOS distance, photometry, and JWST morphology…';
+        try {
+          const enrichment = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'cosmos2020', ra, dec }) });
+          if (enrichment?.match) subject.astrariumEnrichment = enrichment.match;
+          else subject.astrariumEnrichmentNote = enrichment?.message || 'No matching COSMOS2020 source found within 1 arcsecond.';
+        } catch (enrichmentError) {
+          subject.astrariumEnrichmentNote = `Independent COSMOS catalog lookup unavailable: ${enrichmentError.message}`;
+        }
+        try {
+          const morphology = await api('/api/mission/morphology', { method: 'POST', body: JSON.stringify({ catalog: 'cosmos2025', ra, dec }) });
+          if (morphology?.match) subject.astrariumMorphology = morphology.match;
+          else subject.astrariumMorphologyNote = morphology?.message || 'No matching COSMOS2025 morphology found within 1 arcsecond.';
+        } catch (morphologyError) {
+          subject.astrariumMorphologyNote = `COSMOS2025 morphology lookup unavailable: ${morphologyError.message}`;
+        }
+      }
+      // The COSMOS photo-z catalog is valuable but covers only its deep field.
+      // Use the wide-area Legacy Survey crossmatch for every mission, and as a
+      // fallback when a COSMOS subject has no deep-field counterpart.
+      if (!subject.astrariumEnrichment?.redshift) {
+        $('missionTargetStatus').textContent = 'Checking the wide-area DESI Legacy Survey catalog for redshift and galaxy shape…';
+        try {
+          const result = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'legacy-dr10', ra, dec }) });
+          if (result?.match) {
+            subject.astrariumLegacyEnrichment = result.match;
+            subject.astrariumEnrichment = { ...result.match, ...subject.astrariumEnrichment };
+            if (result.match.effectiveRadiusArcsec > 0) subject.astrariumMorphology = result.match;
+          } else subject.astrariumLegacyEnrichmentNote = 'No DESI Legacy Survey DR10 match found within 1 arcsecond.';
+        } catch (enrichmentError) {
+          subject.astrariumLegacyEnrichmentNote = `DESI Legacy Survey crossmatch unavailable: ${enrichmentError.message}`;
+        }
+      }
+      $('missionTargetStatus').textContent = 'Checking SDSS DR18 for a precise spectroscopic distance…';
+      await enrichMissionWithSpectroscopy(subject, ra, dec);
+    }
+    assignment.zooniverseSubject = subject;
+    assignment.zooniverseSubjectFetchedAt = new Date().toISOString();
+    assignment.visitedAstrarium = false;
+    missionViewportTarget = null; updateMissionSkyViewport();
+    saveMissionControl(); renderMissionControl();
+  } catch (error) {
+    $('missionTargetStatus').textContent = `Could not load a subject: ${error.message}. Check your connection and try again.`;
+    $('missionFetchAnother').disabled = false;
+  }
+}
+function fetchStrangeGalaxyTarget() {
+  return fetchGalaxyMissionTarget(missionControlState.assignments['strange-galaxies'], missionProjects.find(item => item.id === 'strange-galaxies'));
+}
+async function loadSampleGalaxyTarget() {
+  const assignment = missionControlState.assignments['strange-galaxies'];
+  if (!assignment) return;
+  const subject = {
+    id: 'metadata-example-24425904373', source: 'metadata-example',
+    metadata: { RA: '194.4537541686909', DEC: '-15.175339811752895', RMAG: '16.6771', image: 'rgb/24425904373_rgb.jpg', rp_arcsec: '15.771927927927928' },
+    locations: []
+  };
+  $('missionUseSampleTarget').disabled = true;
+  $('missionTargetStatus').textContent = 'Using the coordinates in your screenshot; retrieving an independent DECam/Legacy Survey view…';
+  const { ra, dec } = galaxySubjectCoordinates(subject);
+  try { subject.astrariumSurvey = await getAstrariumSurveyCutout(ra, dec, { preferLegacySurvey: true }); }
+  catch (error) { subject.astrariumSurveyError = error.message; }
+  try {
+    const result = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'legacy-dr10', ra, dec }) });
+    if (result?.match) {
+      subject.astrariumLegacyEnrichment = result.match;
+      subject.astrariumEnrichment = result.match;
+      subject.astrariumMorphology = result.match;
+    } else subject.astrariumLegacyEnrichmentNote = 'No DESI Legacy Survey DR10 match found within 1 arcsecond.';
+  } catch (error) { subject.astrariumLegacyEnrichmentNote = `DESI Legacy Survey crossmatch unavailable: ${error.message}`; }
+  await enrichMissionWithSpectroscopy(subject, ra, dec);
+  assignment.zooniverseSubject = subject;
+  assignment.zooniverseSubjectFetchedAt = new Date().toISOString();
+  assignment.visitedAstrarium = false;
+  missionViewportTarget = null; updateMissionSkyViewport();
+  saveMissionControl(); renderMissionControl();
+}
+function flatLambdaCdmComovingMpc(redshift) {
+  if (!Number.isFinite(redshift) || redshift <= 0 || redshift > 20) return null;
+  const intervals = 512, step = redshift / intervals;
+  const invE = z => 1 / Math.sqrt(0.3 * (1 + z) ** 3 + 0.7);
+  let sum = invE(0) + invE(redshift);
+  for (let i = 1; i < intervals; i++) sum += (i % 2 ? 4 : 2) * invE(i * step);
+  return (299792.458 / 70) * step * sum / 3;
+}
+
+async function travelToStrangeGalaxy(assignment, mission = currentMissionProject()) {
+  const subject = assignment?.zooniverseSubject, { ra, dec } = galaxySubjectCoordinates(subject);
+  if (!subject || !Number.isFinite(ra) || !Number.isFinite(dec)) return;
+  const metadata = subject.metadata || {};
+  const metadataSpecRedshift = Number(metadataValue(metadata, 'z_spec', 'specz', 'spectroscopic redshift'));
+  const subjectRedshift = Number.isFinite(metadataSpecRedshift) && metadataSpecRedshift > 0
+    ? metadataSpecRedshift : Number(preferredPhotometricRedshift(metadata));
+  if (!(Number.isFinite(subjectRedshift) && subjectRedshift > 0) && !(Number.isFinite(Number(subject.astrariumEnrichment?.redshift)) && Number(subject.astrariumEnrichment.redshift) > 0)) {
+    $('missionTargetStatus').textContent = 'Refreshing the wide-area catalog match before departure…';
+    try {
+      const result = await api('/api/mission/enrich', { method: 'POST', body: JSON.stringify({ catalog: 'legacy-dr10', ra, dec }) });
+      if (result?.match) {
+        subject.astrariumLegacyEnrichment = result.match;
+        subject.astrariumEnrichment = { ...result.match, ...subject.astrariumEnrichment };
+        if (result.match.effectiveRadiusArcsec > 0) subject.astrariumMorphology = result.match;
+        delete subject.astrariumLegacyEnrichmentNote;
+      } else subject.astrariumLegacyEnrichmentNote = 'No DESI Legacy Survey DR10 match found within 1 arcsecond.';
+    } catch (error) { subject.astrariumLegacyEnrichmentNote = `DESI Legacy Survey crossmatch unavailable: ${error.message}`; }
+  }
+  $('missionTargetStatus').textContent = 'Checking for a precise spectroscopic distance…';
+  await enrichMissionWithSpectroscopy(subject, ra, dec);
+  saveMissionControl();
+  missionViewportTarget = subject;
+  const startRa = Number($('deepRa').value), startDec = Number($('deepDec').value);
+  const pointing = precessToSelectedEquinox(ra, dec);
+  $('deepRa').value = pointing.raHours.toFixed(6); $('deepDec').value = pointing.dec.toFixed(6);
+  $('deepObservation').value = '';
+  for (const id of ['deepCatalogOverlay', 'deepHii']) if ($(id)) $(id).checked = false;
+  const fieldOption = [...$('deepField').options].find(option => Number(option.value) === 10);
+  if (fieldOption) $('deepField').value = fieldOption.value;
+  assignment.visitedAstrarium = true; assignment.travelledSubjectId = subject.id;
+  saveMissionControl(); renderMissionControl();
+  const workflow = mission?.id === 'galaxy-zoo' ? selectedGalaxyZooWorkflow(assignment) : { id: mission?.workflowId || '32332', label: mission?.projectName || 'Looking for Strange Galaxies' };
+  const projectorMissionName = subject.source === 'metadata-example' ? 'Galaxy from supplied screenshot' : `${workflow.label.replace(/[·•]/g, ' ')} | ${subject.id}`;
+  const workflowProjectUrl = workflow.projectUrl || mission?.projectUrl || '';
+  const subjectSetId = subject.links?.subject_sets?.[0];
+  const sourceUrl = subjectSetId && workflowProjectUrl
+    ? `${workflowProjectUrl}/classify/workflow/${encodeURIComponent(workflow.id)}/subject-set/${encodeURIComponent(subjectSetId)}/subject/${encodeURIComponent(subject.id)}`
+    : workflowProjectUrl || undefined;
+  const sourceImage = metadataValue(metadata, 'image', 'id_field', 'fileId', 'objectId', 'filename', 'file_name');
+  const enrichment = subject.astrariumEnrichment || {};
+  const apparentMagnitude = Number(metadataValue(metadata, 'RMAG', 'rmag', 'r_mag') ?? enrichment.rMagnitude);
+  const catalogEffectiveRadiusArcsec = Number(subject.astrariumMorphology?.effectiveRadiusArcsec);
+  const subjectPetrosianRadiusArcsec = mission?.id === 'strange-galaxies'
+      ? Number(metadataValue(metadata, 'rp_arcsec', 'petrosian_radius_arcsec')) : NaN;
+  const angularSizeArcsec = Number.isFinite(catalogEffectiveRadiusArcsec) && catalogEffectiveRadiusArcsec > 0
+    ? catalogEffectiveRadiusArcsec
+    : Number.isFinite(subjectPetrosianRadiusArcsec) && subjectPetrosianRadiusArcsec > 0
+      ? subjectPetrosianRadiusArcsec
+      : Number(subject.astrariumMorphology?.shapeRadiusArcsec);
+  const angularSizeKind = Number.isFinite(catalogEffectiveRadiusArcsec) && catalogEffectiveRadiusArcsec > 0
+      ? 'effective' : Number.isFinite(subjectPetrosianRadiusArcsec) && subjectPetrosianRadiusArcsec > 0 ? 'petrosian' : subject.astrariumMorphology?.angularSizeKind;
+  const sersicIndex = Number(subject.astrariumMorphology?.sersicIndex ?? metadataValue(metadata, 'sersic_index', 'sersic'));
+  const spectroscopicRedshift = Number(metadataValue(metadata, 'z_spec', 'specz', 'spectroscopic redshift'));
+  const enrichmentSpectroscopicRedshift = enrichment.redshiftKind === 'spectroscopic' ? Number(enrichment.redshift) : NaN;
+  const subjectMedianRedshift = metadataValue(metadata, 'z_phot_median_i', 'z_phot_median', 'photometric_redshift');
+  const subjectOtherPhotometricRedshift = metadataValue(metadata, 'z_phot_mean', 'zp_best', 'zp_gal');
+  // Prefer a catalog PDF median with a documented interval over a project
+  // metadata mean. Keep the project's estimate as a fallback when no external
+  // crossmatch is available.
+  const photometricMetadataRedshift = subjectMedianRedshift ?? (enrichment.redshiftKind === 'photometric' ? enrichment.redshift : null) ?? subjectOtherPhotometricRedshift;
+  const photometricRedshift = Number(photometricMetadataRedshift);
+  const hasSubjectSpectroscopicRedshift = Number.isFinite(spectroscopicRedshift) && spectroscopicRedshift > 0;
+  const hasCatalogSpectroscopicRedshift = Number.isFinite(enrichmentSpectroscopicRedshift) && enrichmentSpectroscopicRedshift > 0;
+  const hasSpectroscopicRedshift = hasSubjectSpectroscopicRedshift || hasCatalogSpectroscopicRedshift;
+  const redshift = hasSubjectSpectroscopicRedshift ? spectroscopicRedshift : hasCatalogSpectroscopicRedshift ? enrichmentSpectroscopicRedshift : photometricRedshift;
+  const redshiftKind = hasSpectroscopicRedshift ? 'spectroscopic' : 'photometric';
+  const enrichmentMatchesRedshift = Number.isFinite(Number(enrichment.redshift)) && Math.abs(Number(enrichment.redshift) - redshift) < 1e-7;
+  const redshiftEstimator = hasSubjectSpectroscopicRedshift ? 'Zooniverse subject z_spec'
+    : hasCatalogSpectroscopicRedshift ? `${enrichment.redshiftSurvey || enrichment.catalog || 'Catalog'} spectroscopy`
+    : enrichmentMatchesRedshift ? enrichment.redshiftEstimator || `${enrichment.catalog || 'Catalog'} photometric redshift`
+      : metadataValue(metadata, 'z_phot_median_i') != null ? 'Zooniverse subject z_phot_median_i'
+        : metadataValue(metadata, 'z_phot_median') != null ? 'Zooniverse subject z_phot_median'
+          : metadataValue(metadata, 'z_phot_mean') != null ? 'Zooniverse subject z_phot_mean' : 'Zooniverse photometric redshift';
+  const redshiftLower68 = !hasSpectroscopicRedshift
+    ? Number(metadataValue(metadata, 'z_phot_l68_i', 'z_phot_l68', 'redshift_lower_68') ?? (enrichmentMatchesRedshift ? enrichment.redshiftLower68 : NaN)) : NaN;
+  const redshiftUpper68 = !hasSpectroscopicRedshift
+    ? Number(metadataValue(metadata, 'z_phot_u68_i', 'z_phot_u68', 'redshift_upper_68') ?? (enrichmentMatchesRedshift ? enrichment.redshiftUpper68 : NaN)) : NaN;
+  const hasRedshiftInterval = Number.isFinite(redshiftLower68) && Number.isFinite(redshiftUpper68) && redshiftLower68 >= 0 && redshiftLower68 < redshift && redshiftUpper68 > redshift;
+  const hasPhotometricArrivalModel = Number.isFinite(redshift) && redshift > 0 && Number.isFinite(apparentMagnitude);
+  let arrivalEstimate = '';
+  if (hasPhotometricArrivalModel) {
+    const comovingMpc = flatLambdaCdmComovingMpc(redshift);
+    const visibilityRatio = 10 ** (Math.max(0, apparentMagnitude - 6.5) / 5);
+    const luminosityMpc = comovingMpc * (1 + redshift);
+    const standoffMpc = luminosityMpc / visibilityRatio;
+    const apparentDiameterDeg = Number.isFinite(angularSizeArcsec)
+                ? (2 * angularSizeArcsec * (comovingMpc / (1 + redshift)) / standoffMpc / 3600).toFixed(2) : null;
+    arrivalEstimate = ` Flat ΛCDM estimate (H₀=70, Ωₘ=0.3): z=${redshift.toFixed(3)}${hasRedshiftInterval ? ` (68% photo-z interval ${redshiftLower68.toFixed(3)}–${redshiftUpper68.toFixed(3)})` : ''} gives comoving distance ≈${comovingMpc.toFixed(1)} Mpc and luminosity distance ≈${luminosityMpc.toFixed(1)} Mpc; the nominal viewing point is ≈${standoffMpc.toFixed(2)} Mpc from the galaxy, where its integrated catalog r-band light reaches a point-source-equivalent magnitude of about 6.5. That is a dark-sky proxy, not a guarantee for a diffuse galaxy; extended visibility also depends on surface brightness.`;
+  }
+  const deepFieldQuasars = [];
+  if (quasarBytes && redshift > 0) {
+    // Sample the bundled SDSS DR16Q catalog across the full RA-ordered file,
+    // keeping the target-centered cone broad enough to fill the projector view.
+    const stride = Math.max(1, Math.ceil(quasarCount / 12000));
+    const targetRaRad = ra * Math.PI / 180, targetDecRad = dec * Math.PI / 180;
+    const coneCosine = Math.cos(75 * Math.PI / 180);
+    for (let i = 0; i < quasarCount; i += stride) {
+      const q = quasarAt(i);
+      if (!q || !Number.isFinite(q.z) || q.z <= 0.005) continue;
+      const qDecRad = q.dec * Math.PI / 180;
+      const angularCosine = Math.sin(targetDecRad) * Math.sin(qDecRad)
+        + Math.cos(targetDecRad) * Math.cos(qDecRad) * Math.cos((q.ra * Math.PI / 180) - targetRaRad);
+      if (angularCosine >= coneCosine) deepFieldQuasars.push([q.ra, q.dec, q.z]);
+    }
+    if (deepFieldQuasars.length > 2200) {
+      const source = deepFieldQuasars, sampled = [];
+      const sampleStride = source.length / 2200;
+      for (let i = 0; i < 2200; i++) sampled.push(source[Math.floor(i * sampleStride)]);
+      deepFieldQuasars.length = 0; deepFieldQuasars.push(...sampled);
+    }
+  }
+  api('/api/mission/target', { method: 'POST', body: JSON.stringify({
+    name: projectorMissionName, ra, dec,
+    sourceProject: workflow.projectName || mission?.projectName || workflow.label,
+    sourceSubjectId: subject.source === 'metadata-example' ? undefined : String(subject.id),
+    sourceImage: sourceImage == null ? undefined : String(sourceImage),
+    sourceClassification: workflow.workflowDisplayName || workflow.label || undefined,
+    sourceUrl,
+    surveyUrl: subject.astrariumSurvey?.url || '',
+    surveyFallbackUrl: subject.astrariumSurvey?.fallbackUrl || '',
+    surveyLabel: subject.astrariumSurvey?.survey || subject.astrariumSurvey?.label || 'Public survey cutout',
+    surveyFieldArcsec: Number.isFinite(Number(subject.astrariumSurvey?.fieldArcsec)) ? Number(subject.astrariumSurvey.fieldArcsec) : undefined,
+    apparentMagnitude: Number.isFinite(apparentMagnitude) ? apparentMagnitude : undefined,
+    angularSizeArcsec: Number.isFinite(angularSizeArcsec) ? angularSizeArcsec : undefined,
+    angularSizeKind,
+    axisRatio: subject.astrariumMorphology?.axisRatio != null && Number.isFinite(Number(subject.astrariumMorphology.axisRatio)) ? Number(subject.astrariumMorphology.axisRatio) : undefined,
+    positionAngleDeg: subject.astrariumMorphology?.positionAngleDeg != null && Number.isFinite(Number(subject.astrariumMorphology.positionAngleDeg)) ? Number(subject.astrariumMorphology.positionAngleDeg) : undefined,
+    sersicIndex: Number.isFinite(sersicIndex) && sersicIndex >= 0.3 && sersicIndex <= 8 ? sersicIndex : undefined,
+    redshift: Number.isFinite(redshift) && redshift > 0 ? redshift : undefined,
+    redshiftKind: Number.isFinite(redshift) && redshift > 0 ? redshiftKind : undefined,
+    redshiftEstimator: Number.isFinite(redshift) && redshift > 0 ? redshiftEstimator : undefined,
+    redshiftLower68: hasRedshiftInterval ? redshiftLower68 : undefined,
+    redshiftUpper68: hasRedshiftInterval ? redshiftUpper68 : undefined,
+    deepFieldQuasars
+  }) }).then(result => {
+    if (!result.ok) throw new Error(result.error || 'Projector mission could not start');
+    if (missionControlState.assignments[mission?.id]?.zooniverseSubject?.id === subject.id) {
+      $('missionTargetStatus').textContent += hasPhotometricArrivalModel
+        ? ` Astrarium is estimating the journey from ${redshiftKind} redshift and setting the destination where the galaxy reaches a nominal point-source-equivalent integrated r-band magnitude of about 6.5; extended visibility depends on surface brightness.${arrivalEstimate}`
+        : Number.isFinite(redshift) && redshift > 0
+          ? ` Astrarium has a ${redshiftKind} distance estimate, but lacks apparent magnitude needed to calculate a naked-eye viewing distance.`
+        : ' Astrarium is traveling through the local 3D star catalog; no distance estimate is available for this subject.';
+    }
+  }).catch(() => {
+    if (missionControlState.assignments[mission?.id]?.zooniverseSubject?.id === subject.id) {
+      $('missionTargetStatus').textContent += ' The 2D mission view is active; connect to the Astrarium projector to send the native starfield flight.';
+    }
+  });
+  showSec('maps');
+  const travelToken = ++missionTravelAnimationToken;
+  $('deepRa').dataset.travelStartRa = String(startRa); $('deepDec').dataset.travelStartDec = String(startDec);
+  requestAnimationFrame(() => {
+    updateMissionSkyViewport(); $('deepSkyCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const startRa = Number($('deepRa').dataset.travelStartRa), startDec = Number($('deepDec').dataset.travelStartDec);
+    const endRa = pointing.raHours, endDec = pointing.dec;
+    const shortestRaDelta = ((endRa - startRa + 36) % 24) - 12;
+    const startedAt = performance.now(), duration = 1400;
+    function animateTravel(now) {
+      if (travelToken !== missionTravelAnimationToken) return;
+      const t = Math.min(1, (now - startedAt) / duration), eased = t * t * (3 - 2 * t);
+      let ra = (startRa + shortestRaDelta * eased) % 24; if (ra < 0) ra += 24;
+      $('deepRa').value = ra.toFixed(6); $('deepDec').value = (startDec + (endDec - startDec) * eased).toFixed(6);
+      renderDeepSky(10 - 5 * eased);
+      if (t < 1) requestAnimationFrame(animateTravel);
+      else {
+        $('deepRa').value = endRa.toFixed(6); $('deepDec').value = endDec.toFixed(6);
+        const finalField = [...$('deepField').options].find(option => Number(option.value) === 5);
+        if (finalField) $('deepField').value = finalField.value;
+        renderDeepSky(); updateMissionSkyViewport();
+      }
+    }
+    requestAnimationFrame(animateTravel);
+  });
+}
+let missionTravelAnimationToken = 0;
+function updateMissionSkyViewport() {
+  const viewport = $('missionSkyViewport'), map = $('deepSkyCanvas')?.closest('.map-wrap'), subject = missionViewportTarget;
+  if (!viewport || !map) return;
+  if (!subject) { viewport.hidden = true; $('missionSkyImage').removeAttribute('src'); return; }
+  const survey = subject.astrariumSurvey;
+  const { ra, dec } = galaxySubjectCoordinates(subject);
+  $('missionSkyTitle').textContent = survey?.survey ? `${survey.survey} target detail` : 'Galaxy target · survey unavailable';
+  $('missionSkyCoordinates').textContent = survey?.label
+    ? `${survey.label} · separate survey image; the surrounding starfield is the catalog context.`
+    : `RA ${ra.toFixed(5)}°, Dec ${dec.toFixed(5)}°. Independent survey cutout unavailable; catalog starfield still centered here.`;
+  const image = $('missionSkyImage');
+  if (survey?.url) { image.src = survey.url; image.hidden = false; }
+  else { image.removeAttribute('src'); image.hidden = true; }
+  viewport.hidden = false;
+}
+let missionViewportTarget = null;
+$('missionFetchAnother').addEventListener('click', () => fetchGalaxyMissionTarget(missionControlState.assignments[currentMissionProject()?.id], currentMissionProject()));
+$('missionUseSampleTarget').addEventListener('click', loadSampleGalaxyTarget);
+$('missionTravelTarget').addEventListener('click', () => travelToStrangeGalaxy(missionControlState.assignments[currentMissionProject()?.id], currentMissionProject()));
+$('missionTargetWorkflow').addEventListener('change', event => {
+  const assignment = missionControlState.assignments['galaxy-zoo'];
+  if (!assignment || assignment.zooniverseWorkflowId === event.target.value) return;
+  assignment.zooniverseWorkflowId = event.target.value;
+  assignment.zooniverseSubject = null;
+  assignment.visitedAstrarium = false;
+  assignment.travelledSubjectId = null;
+  saveMissionControl(); renderMissionControl();
+});
+$('missionViewportLeave').addEventListener('click', () => {
+  missionTravelAnimationToken++; missionViewportTarget = null; updateMissionSkyViewport(); renderDeepSky();
+  api('/api/mission/target', { method: 'POST', body: JSON.stringify({ clear: true }) }).catch(() => {});
+});
+$('missionJournal').addEventListener('input', () => {
+  const assignment = currentMissionProject() && missionControlState.assignments[missionControlState.activeMissionId]; if (!assignment) return;
+  assignment.journal = $('missionJournal').value; saveMissionControl(); renderMissionControl();
+});
+$('missionClearBtn').addEventListener('click', () => {
+  if (missionControlState.activeMissionId === 'strange-galaxies') { missionViewportTarget = null; updateMissionSkyViewport(); }
+  delete missionControlState.assignments[missionControlState.activeMissionId];
+  missionControlState.activeMissionId = Object.keys(missionControlState.assignments)[0] || null;
+  saveMissionControl(); renderMissionControl();
+});
+renderMissionControl();
 
 /* ===== interactive stellar map ===== */
 const mapCanvas = $('starMap');
@@ -2696,7 +3899,7 @@ function deepObservationPath(key) {
   const instrumentPath = key.startsWith('HUDF-') ? 'hudf12' : key.startsWith('HST-') ? 'm16-hst' : 'm16-jwst';
   return `observations/${instrumentPath}/${deepObservationFiles[key]}`;
 }
-const observationAssetRoot = 'https://astrarium.castalia.institute/lcars/';
+const observationAssetRoot = new URL('./', location.href);
 function observationAssetUrl(path) {
   return new URL(path.replace(/^\/+/, ''), observationAssetRoot).href;
 }
@@ -2801,6 +4004,8 @@ fetch(observationAssetUrl('observations/imported/index.json')).then(response => 
     const key = `MAST-${item.id}`;
     importedDeepObservations[key] = {
       image: item.image,
+      reference: item.reference,
+      source_format: item.source_format || 'FITS',
       mission: item.mission,
       instrument: item.instrument,
       filter: item.filter,
@@ -2817,7 +4022,7 @@ fetch(observationAssetUrl('observations/imported/index.json')).then(response => 
     };
     deepObservationFiles[key] = item.image;
     const option = document.createElement('option'); option.value = key;
-    option.textContent = `${item.label || `${item.mission} · ${item.instrument} · ${item.filter}`} · ${item.source_doi ? 'independent calibrated FITS' : 'MAST calibrated FITS'}`;
+    option.textContent = `${item.label || `${item.mission} · ${item.instrument} · ${item.filter}`} · ${item.source_doi ? 'independent calibrated FITS' : `MAST calibrated ${item.source_format || 'FITS'}`}`;
     select.appendChild(option);
   }
   for (const key of deepSkyUrlKeys) {
@@ -2944,19 +4149,19 @@ function drawHiiMesh(ctx, w, h, ra0, dec0, focal) {
   ctx.fillStyle = '#ff4938'; ctx.fill(path); ctx.restore();
   return drawn;
 }
-function renderDeepSky() {
+function renderDeepSky(fieldOverride = null) {
   const canvas = $('deepSkyCanvas'); if (!canvas) return;
   const rect = canvas.getBoundingClientRect(); if (rect.width < 2) return;
   const scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(rect.width * scale), h = Math.round(rect.height * scale);
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d'), ra0 = Number($('deepRa').value) * 15 * Math.PI / 180;
-  const dec0 = Number($('deepDec').value) * Math.PI / 180, field = Number($('deepField').value);
+  const dec0 = Number($('deepDec').value) * Math.PI / 180, field = Number.isFinite(fieldOverride) ? fieldOverride : Number($('deepField').value);
   const limMag = Number($('deepExposure').value), colorFilter = $('deepColor').value, distanceFilter = $('deepDistance').value;
   const requireMotion = $('deepMotion').checked, showVectors = $('deepVectors').checked;
   const observationKey = $('deepObservation').value;
   $('deepCurrentLabel').textContent = observationKey
-    ? (importedDeepObservations[observationKey] ? `${importedDeepObservations[observationKey].mission} · calibrated telescope FITS pixels` : observationKey.startsWith('HUDF-JWST-') ? 'JWST JEMS · real FITS pixels' : observationKey.startsWith('HUDF-2014-') ? 'Hubble HUDF 2014 · calibrated FITS pixels' : observationKey === 'HUDF-HLF-XDF-composite' ? 'Hubble HLF UV + XDF optical/IR · calibrated FITS layers' : observationKey.startsWith('HUDF-HLF-') ? 'Hubble HLF-GOODS-S · real FITS pixels' : observationKey.startsWith('HUDF-') ? 'Hubble HUDF12 · real FITS pixels' : observationKey.startsWith('HST-') ? 'Hubble M16 · calibrated FITS pixels' : 'JWST M16 · calibrated FITS pixels')
-    : 'Astrarium catalog star and 3D gas reconstruction';
+    ? (importedDeepObservations[observationKey] ? `${importedDeepObservations[observationKey].mission} · calibrated telescope ${importedDeepObservations[observationKey].source_format} pixels` : observationKey.startsWith('HUDF-JWST-') ? 'JWST JEMS · real FITS pixels' : observationKey.startsWith('HUDF-2014-') ? 'Hubble HUDF 2014 · calibrated FITS pixels' : observationKey === 'HUDF-HLF-XDF-composite' ? 'Hubble HLF UV + XDF optical/IR · calibrated FITS layers' : observationKey.startsWith('HUDF-HLF-') ? 'Hubble HLF-GOODS-S · real FITS pixels' : observationKey.startsWith('HUDF-') ? 'Hubble HUDF12 · real FITS pixels' : observationKey.startsWith('HST-') ? 'Hubble M16 · calibrated FITS pixels' : 'JWST M16 · calibrated FITS pixels')
+    : missionViewportTarget ? 'Astrarium data-driven starfield · galaxy target marked at catalog coordinates' : 'Astrarium catalog star and 3D gas reconstruction';
   const telescopeSelected = Boolean(observationKey && deepObservationFiles[observationKey]);
   ctx.fillStyle = telescopeSelected ? '#000' : '#010208'; ctx.fillRect(0, 0, w, h);
   if (!telescopeSelected) {
@@ -3022,13 +4227,31 @@ function renderDeepSky() {
       ctx.fillStyle = `rgba(${color.join(',')},0.78)`; ctx.beginPath(); ctx.arc(px, py, 2.2 * scale, 0, Math.PI * 2); ctx.fill();
     }
   }
+  if (missionViewportTarget?.metadata) {
+    const { ra: targetRa, dec: targetDec } = galaxySubjectCoordinates(missionViewportTarget);
+    if (Number.isFinite(targetRa) && Number.isFinite(targetDec)) {
+      const target = precessToSelectedEquinox(targetRa, targetDec), dec = target.dec * Math.PI / 180;
+      const dra = ((target.raHours * 15 * Math.PI / 180 - ra0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const cosc = Math.sin(dec0) * Math.sin(dec) + Math.cos(dec0) * Math.cos(dec) * Math.cos(dra);
+      if (cosc > 0) {
+        const px = w / 2 + focal * Math.cos(dec) * Math.sin(dra) / cosc;
+        const py = h / 2 - focal * (Math.cos(dec0) * Math.sin(dec) - Math.sin(dec0) * Math.cos(dec) * Math.cos(dra)) / cosc;
+        if (px >= 0 && px <= w && py >= 0 && py <= h) {
+          ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#43f4ed'; ctx.fillStyle = '#43f4ed'; ctx.lineWidth = Math.max(1.2, scale);
+          ctx.beginPath(); ctx.arc(px, py, 11 * scale, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(px - 17 * scale, py); ctx.lineTo(px - 5 * scale, py); ctx.moveTo(px + 5 * scale, py); ctx.lineTo(px + 17 * scale, py); ctx.moveTo(px, py - 17 * scale); ctx.lineTo(px, py - 5 * scale); ctx.moveTo(px, py + 5 * scale); ctx.lineTo(px, py + 17 * scale); ctx.stroke();
+          ctx.font = `bold ${Math.max(10, 11 * scale)}px sans-serif`; ctx.fillText('GALAXY TARGET', px + 15 * scale, py - 14 * scale); ctx.restore();
+        }
+      }
+    }
+  }
   ctx.globalCompositeOperation = 'source-over';
   const imported = importedDeepObservations[observationKey];
   const isHudf = observationKey.startsWith('HUDF-'), isHudfHlf = observationKey.startsWith('HUDF-HLF-'), isHudfJwst = observationKey.startsWith('HUDF-JWST-'), isHubbleM16 = observationKey.startsWith('HST-');
-  const instrumentLabel = imported ? `${imported.instrument} · ${imported.source_doi ? 'independent calibrated FITS' : 'MAST public FITS'}` : isHudfJwst ? 'JWST NIRCam · JEMS' : observationKey.startsWith('HUDF-2014-') ? 'Hubble ACS/SBC · WFC3/UVIS · ACS/WFC · WFC3/IR' : isHudfHlf ? observationKey === 'HUDF-HLF-XDF-composite' ? 'Hubble WFC3/UVIS HLF + ACS/WFC/WFC3/IR XDF' : 'Hubble WFC3/UVIS + ACS/WFC + WFC3/IR · HLF' : isHudf ? observationKey.startsWith('HUDF-XDF-') ? 'Hubble ACS/WFC + WFC3/IR · XDF' : 'Hubble WFC3/IR · HUDF12' : isHubbleM16 ? 'Hubble WFC3/UVIS · PID 13926' : 'JWST NIRCam · PID 2739';
+  const instrumentLabel = imported ? `${imported.instrument} · ${imported.source_doi ? 'independent calibrated FITS' : `MAST public ${imported.source_format}`}` : isHudfJwst ? 'JWST NIRCam · JEMS' : observationKey.startsWith('HUDF-2014-') ? 'Hubble ACS/SBC · WFC3/UVIS · ACS/WFC · WFC3/IR' : isHudfHlf ? observationKey === 'HUDF-HLF-XDF-composite' ? 'Hubble WFC3/UVIS HLF + ACS/WFC/WFC3/IR XDF' : 'Hubble WFC3/UVIS + ACS/WFC + WFC3/IR · HLF' : isHudf ? observationKey.startsWith('HUDF-XDF-') ? 'Hubble ACS/WFC + WFC3/IR · XDF' : 'Hubble WFC3/IR · HUDF12' : isHubbleM16 ? 'Hubble WFC3/UVIS · PID 13926' : 'JWST NIRCam · PID 2739';
   const coverageLabel = imported ? ` · ${(imported.valid_coverage_fraction * 100).toFixed(1)}% valid weight coverage` : observationKey === 'HUDF-composite' ? ' · 80.8% common weight-map coverage' : observationKey === 'HUDF-HLF-composite' || observationKey === 'HUDF-2014-composite' ? ' · 100% common inverse-variance coverage' : observationKey === 'HUDF-XDF-composite' ? ' · 100% common inverse-variance coverage' : isHudfJwst && observationKey === 'HUDF-JWST-composite' ? ' · 77.4% common WHT coverage' : observationKey === 'composite' ? ' · 98.9% common WHT coverage' : '';
   const observationLabel = imported ? (imported.render_mode === 'rgb-composite' ? `${imported.filter} RGB composite` : imported.render_mode === 'hubble-ir-two-band' ? 'F110W blue + F160W yellow infrared composite' : `${imported.filter} single-filter render`) : observationKey === 'composite' ? 'six-filter composite' : observationKey === 'HST-composite' ? 'three-filter composite' : observationKey === 'HUDF-composite' ? 'four-filter composite' : observationKey === 'HUDF-2014-composite' ? '13-filter NASA color-group composite' : observationKey === 'HUDF-2014-F150LP' ? 'ACS/SBC F150LP single-filter layer' : observationKey === 'HUDF-HLF-composite' ? '12-band HLF color composite · 13 filters available' : observationKey === 'HUDF-HLF-XDF-composite' ? '12-band HLF UV + XDF optical/IR blend' : observationKey === 'HUDF-JWST-composite' ? 'five-filter composite' : observationKey.replace('HUDF-JWST-', '').replace('HST-', '').replace('HUDF-', '');
-  const targetLabel = imported ? `${imported.mission} ${imported.filter}` : isHudf ? (isHudfJwst ? 'JWST HUDF' : 'Hubble HUDF') : 'M16';
+  const targetLabel = imported ? imported.mission : isHudf ? (isHudfJwst ? 'JWST HUDF' : 'Hubble HUDF') : 'M16';
   $('deepStatus').textContent = telescopeVisible
     ? `${targetLabel} ${observationLabel} · ${instrumentLabel} · ${deepTargetFor(observationKey).arcsec}″ footprint${coverageLabel}${isHubbleM16 && $('deepCatalogOverlay').checked ? ` · ${deepGaiaOverlay ? `${gaiaOverlayShown.toLocaleString()} Gaia DR3 sources over image` : 'loading Gaia DR3 overlay'}` : ''}`
     : `${shown.toLocaleString()} catalog stars · ${gasTriangles.toLocaleString()} H II mesh triangles · ${field}° field${showVectors ? ' · vectors show catalog proper motion over 10,000 years' : ''}`;
@@ -3054,9 +4277,19 @@ $('deepObservation').addEventListener('change', () => {
     $('nebulaVolumeToggle').textContent = 'Open Three.js 3D view';
     nebulaVolumeInstance?.setActive(false);
   }
-  $('deepReference').style.display = key.startsWith('HUDF-') ? 'block' : 'none';
-  if (key.startsWith('HUDF-') && !$('deepReferenceImage').src) $('deepReferenceImage').src = observationAssetUrl($('deepReferenceImage').dataset.assetPath);
-  $('deepReferenceNote').textContent = key === 'HUDF-2014-composite' || key === 'HUDF-2014-F150LP'
+  const reference = imported?.reference;
+  const showReference = Boolean(reference) || key.startsWith('HUDF-');
+  $('deepReference').classList.toggle('registered-reference', Boolean(reference));
+  $('deepReference').style.display = showReference ? 'block' : 'none';
+  if (showReference) {
+    const link = reference?.url || 'https://science.nasa.gov/asset/hubble/hubble-ultra-deep-field-2014/';
+    $('deepReferenceLink').href = link;
+    $('deepReferenceDetails').href = link;
+    const image = $('deepReferenceImage');
+    image.alt = reference ? 'NASA Roman Orion release aligned to the Atlas cutout' : 'NASA Hubble Ultra Deep Field 2014 color reference';
+    image.src = observationAssetUrl(reference?.image || image.dataset.assetPath);
+  }
+  $('deepReferenceNote').textContent = reference?.note || (key === 'HUDF-2014-composite' || key === 'HUDF-2014-F150LP'
     ? 'This Hubble rendering uses the same 13 filters and published blue/green/red filter groups as NASA’s HUDF 2014 image, including calibrated ACS/SBC F150LP SCI/WHT data. A 0.75-sigma WHT-derived floor suppresses low-significance display background; the exact NASA per-filter stretches remain unpublished.'
     : key === 'HUDF-HLF-XDF-composite'
     ? 'This comparison blend uses calibrated HLF UV bands with independent XDF optical/IR mosaics on the same HUDF sky grid. XDF optical blue provides the base color; positive HLF UV excess is added above a documented display floor, so low UV background residuals do not darken the optical base. Compare positions and morphology, not exact color.'
@@ -3064,8 +4297,8 @@ $('deepObservation').addEventListener('change', () => {
     ? 'This HLF-GOODS-S color render combines 12 calibrated bands. F098M is available as a separate layer but omitted from the composite because its valid footprint is only 73.4%; HLF also lacks ACS/SBC F150LP from the NASA 2014 rendering.'
     : key.startsWith('HUDF-XDF-')
     ? 'NASA/ESA Hubble 2014 composite uses 13 filters; this XDF render uses nine available Hubble filters with NASA’s published blue/green/red filter groups. Four UV bands and the source processing differ, so compare galaxy placement and broad morphology.'
-    : 'NASA/ESA Hubble 2014 composite (13 filters). Compare morphology and source placement; its wavelength coverage and color assignment differ from the four-filter near-IR reconstruction.';
-  $('deepComparison').classList.toggle('compare', key.startsWith('HUDF-') || key === 'composite' || key === 'HST-composite' || imported?.render_mode === 'hubble-ir-two-band');
+    : 'NASA/ESA Hubble 2014 composite (13 filters). Compare morphology and source placement; its wavelength coverage and color assignment differ from the four-filter near-IR reconstruction.');
+  $('deepComparison').classList.toggle('compare', showReference || key === 'composite' || key === 'HST-composite' || imported?.render_mode === 'hubble-ir-two-band');
   $('deepGaiaOverlayControl').style.display = key.startsWith('HST-') ? '' : 'none';
   if (!key.startsWith('HST-') && new URLSearchParams(location.search).get('view') !== 'projector') $('deepCatalogOverlay').checked = false;
   if (key) {
@@ -3074,7 +4307,9 @@ $('deepObservation').addEventListener('change', () => {
     $('deepDec').value = target.dec.toFixed(5);
     $('deepField').value = String(target.field);
     $('deepHii').checked = false;
-    $('deepProvenance').textContent = imported
+    $('deepProvenance').textContent = imported?.source_format === 'ASDF'
+      ? `${imported.mission} ${imported.instrument} calibrated MAST ASDF coadds. Atlas reprojects observed pixels through the Roman GWCS and masks invalid weights. Product metadata: ${imported.metadata}.`
+      : imported
       ? `${imported.mission} ${imported.instrument} ${imported.filter} observation selected from ${imported.source_archive_url ? `the independent calibrated ${imported.mission} reduction (${imported.source_doi || imported.source_archive_url})` : 'public, calibrated MAST FITS mosaics'}. Astrarium renders each science extension through its FITS WCS, applies WHT weights when present, uses ERR uncertainty maps when no WHT is available, and masks JWST DQ DO_NOT_USE pixels when a DQ extension exists. ${imported.render_mode === 'rgb-composite' ? (imported.channels?.some(channel => channel.palette_rgb) ? `${imported.channels.length} observed filters are aligned and assigned their documented false-color palette values, with documented filter-specific display gains, per-filter invalid-pixel masks, and a shared highlight-compression curve.` : 'Three observed filter layers are aligned and mapped to blue, green, and red as listed in the product metadata; this is an illustrative false-color composite.') : imported.render_mode === 'hubble-ir-two-band' ? 'The Hubble WFC3/IR F110W and F160W calibrated layers are aligned and mapped blue and yellow, matching the ESA/Hubble infrared image color assignment.' : 'This is a single-filter grayscale layer from observed telescope pixels.'} No generated star or nebula mattes are used. Product metadata: ${imported.metadata}.`
       : key.startsWith('HUDF-2014-')
       ? `Hubble HUDF 2014 filter set: calibrated ACS/SBC F150LP from STScI UDFUV plus twelve matching HLF-GOODS-S SCI/WHT bands. Every filter is WCS-projected to the shared HUDF 120″ grid; the composite uses NASA’s published 13-filter color groups. Its display-only stretch subtracts a 0.75-sigma floor estimated from the WHT maps; calibrated SCI values remain unchanged. No generated stars, nebula, or mattes are added. Product provenance and exact source URLs are in observations/hudf12/hudf-hubble-2014-13-filter-metadata.json.`
@@ -3097,6 +4332,141 @@ $('deepObservation').addEventListener('change', () => {
   if (!applyingDeepSkyUrl) history.replaceState(null, '', deepSkyRouteUrl());
   renderDeepSky();
 });
+const pillarsMissionRounds = [
+  { id: 'upper-spire', label: 'Upper spire', raOffsetArcsec: -10, decOffsetArcsec: 10 },
+  { id: 'central-pillar', label: 'Central pillar', raOffsetArcsec: 2, decOffsetArcsec: -2 },
+  { id: 'lower-ridge', label: 'Lower ridge', raOffsetArcsec: 12, decOffsetArcsec: -13 }
+];
+const pillarsMissionChoices = [
+  ['knots', 'Compact bright knots'], ['filament', 'Long filaments'], ['diffuse', 'Diffuse glow'],
+  ['dust', 'Dark dust lanes'], ['uncertain', 'Hard to tell']
+];
+const pillarsMissionStorageKey = 'astrarium.pillars-field-mission.v1';
+let pillarsMissionState = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem(pillarsMissionStorageKey) || 'null');
+    if (value?.version === 1 && Array.isArray(value.responses)) return value;
+  } catch {}
+  return { version: 1, startedAt: null, responses: [] };
+})();
+function savePillarsMission() {
+  try { localStorage.setItem(pillarsMissionStorageKey, JSON.stringify(pillarsMissionState)); } catch {}
+}
+function setMissionImage(key) {
+  $('deepObservation').value = key;
+  $('deepObservation').dispatchEvent(new Event('change', { bubbles: true }));
+  const target = deepTargetFor(key);
+  const round = pillarsMissionRounds[pillarsMissionState.responses.length];
+  const dec = target.dec + (round?.decOffsetArcsec || 0) / 3600;
+  const ra = target.ra + (round?.raOffsetArcsec || 0) / (3600 * 15 * Math.cos(target.dec * Math.PI / 180));
+  $('deepRa').value = ra.toFixed(6);
+  $('deepDec').value = dec.toFixed(6);
+  const missionField = 40 / 3600;
+  let fieldOption = [...$('deepField').options].find(option => Math.abs(Number(option.value) - missionField) < 1e-8);
+  if (!fieldOption) { fieldOption = new Option('40″ mission field', String(missionField)); $('deepField').add(fieldOption); }
+  $('deepField').value = fieldOption.value;
+  $('deepCatalogOverlay').checked = false;
+  $('deepHii').checked = false;
+  renderDeepSky();
+}
+function renderPillarsMission() {
+  const count = pillarsMissionState.responses.length;
+  const active = Boolean(pillarsMissionState.startedAt);
+  const complete = active && count >= pillarsMissionRounds.length;
+  const round = pillarsMissionRounds[count];
+  $('missionCountLabel').textContent = `${count} / ${pillarsMissionRounds.length}`;
+  $('missionProgressBar').style.width = `${Math.min(100, count / pillarsMissionRounds.length * 100)}%`;
+  $('missionCompare').textContent = $('deepObservation').value === 'HST-composite' ? 'Return to JWST view' : 'Compare Hubble view';
+  $('missionAnswers').replaceChildren();
+  $('missionAnswers').hidden = !active || complete || Boolean(pillarsMissionState.responses[count]?.answer);
+  $('missionResult').hidden = true;
+  $('missionNext').hidden = true;
+  $('missionCompare').hidden = !active || complete;
+  $('missionReset').hidden = !active;
+  $('missionExport').hidden = count === 0;
+  $('missionStart').hidden = active;
+  if (!active) {
+    $('missionStepLabel').textContent = 'Briefing';
+    $('missionTitle').textContent = 'Field Mission · The Pillars of Creation';
+    $('missionPrompt').textContent = 'Join the M16 field team. Compare real Hubble and JWST observations, then record what you can identify in three regions of the Pillars. Your notes are saved on this device and are exploratory volunteer classifications.';
+    $('missionLesson').textContent = 'Training objective: distinguish compact knots, elongated filaments, diffuse emission, and dark dust lanes. Filter colors are assigned to wavelengths; they are not necessarily what human eyes would see.';
+    return;
+  }
+  if (complete) {
+    $('missionStepLabel').textContent = 'Debrief';
+    $('missionTitle').textContent = 'Expedition complete · Field log ready';
+    $('missionPrompt').textContent = `You recorded ${count} field classifications. Compare Hubble and JWST views to see how wavelength and instrument change what stands out. Your log stays on this device until you download it.`;
+    $('missionLesson').textContent = 'There is no answer key for this exploratory pilot. Your labels describe what you noticed in these image regions; they are not confirmed detections or research conclusions.';
+    $('missionReset').hidden = false;
+    return;
+  }
+  $('missionStepLabel').textContent = `Survey · ${round.label}`;
+  $('missionTitle').textContent = `Field Mission · ${round.label}`;
+  $('missionPrompt').textContent = 'In this region, which structure is most visually prominent? Zoom or pan the telescope image below, compare the Hubble view if useful, then record your best observation.';
+  $('missionLesson').textContent = 'Look for shape and texture rather than color alone. “Hard to tell” is a useful scientific response when the evidence is ambiguous.';
+  for (const [value, label] of pillarsMissionChoices) {
+    const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+    button.addEventListener('click', () => submitPillarsMissionAnswer(round, value, label));
+    $('missionAnswers').append(button);
+  }
+  const previous = pillarsMissionState.responses[count];
+  if (previous?.answer) {
+    $('missionAnswers').hidden = true;
+    $('missionResult').hidden = false;
+    $('missionResult').textContent = `Recorded: ${previous.label}. The same patch can look different across filters because dust, gas, and stars emit or absorb light differently by wavelength.`;
+    $('missionNext').hidden = false;
+  }
+}
+function submitPillarsMissionAnswer(round, answer, label) {
+  const now = new Date().toISOString(), key = $('deepObservation').value || 'composite';
+  pillarsMissionState.responses.push({
+    round: round.id, region: round.label, answer, label, observation: key,
+    raHours: Number($('deepRa').value), decDeg: Number($('deepDec').value), fieldDeg: Number($('deepField').value),
+    submittedAt: now, provenance: key.startsWith('HST-') ? 'MAST public Hubble M16 WFC3/UVIS, proposal 13926' : 'MAST public JWST M16 NIRCam, proposal 2739'
+  });
+  savePillarsMission();
+  $('missionAnswers').hidden = true;
+  $('missionResult').hidden = false;
+  $('missionResult').textContent = `Recorded: ${label}. Compare the same region in another wavelength: filter choice changes which gas, dust, and stellar structures are easiest to see.`;
+  $('missionNext').hidden = false;
+  $('missionNext').textContent = pillarsMissionState.responses.length >= pillarsMissionRounds.length ? 'Open debrief' : 'Next field';
+  $('missionCountLabel').textContent = `${pillarsMissionState.responses.length} / ${pillarsMissionRounds.length}`;
+  $('missionProgressBar').style.width = `${pillarsMissionState.responses.length / pillarsMissionRounds.length * 100}%`;
+  $('missionExport').hidden = false;
+}
+function startPillarsMission() {
+  if (!pillarsMissionState.startedAt) pillarsMissionState.startedAt = new Date().toISOString();
+  savePillarsMission();
+  setMissionImage('composite');
+  renderPillarsMission();
+  $('deepSkyCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function nextPillarsMissionField() {
+  renderPillarsMission();
+  if (pillarsMissionState.responses.length < pillarsMissionRounds.length) {
+    setMissionImage('composite');
+    $('deepSkyCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+function exportPillarsMissionLog() {
+  const blob = new Blob([JSON.stringify({ ...pillarsMissionState, mission: 'Pillars of Creation Field Team', exportedAt: new Date().toISOString(), status: 'exploratory volunteer classifications; not expert-reviewed' }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = 'astrarium-pillars-field-log.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('missionStart').addEventListener('click', startPillarsMission);
+$('missionCompare').addEventListener('click', () => {
+  const nextImage = $('deepObservation').value === 'HST-composite' ? 'composite' : 'HST-composite';
+  setMissionImage(nextImage);
+});
+$('missionNext').addEventListener('click', nextPillarsMissionField);
+$('missionReset').addEventListener('click', () => {
+  pillarsMissionState = { version: 1, startedAt: new Date().toISOString(), responses: [] };
+  savePillarsMission(); setMissionImage('composite'); renderPillarsMission();
+});
+$('missionExport').addEventListener('click', exportPillarsMissionLog);
+renderPillarsMission();
+if (pillarsMissionState.startedAt && pillarsMissionState.responses.length < pillarsMissionRounds.length) setMissionImage('composite');
 let deepObservationChangeReady = true;
 let nebulaVolumeInstance = null;
 async function openNebulaVolume() {
@@ -3601,7 +4971,7 @@ async function connect(addr) {
     offlineMapPreview = false;
     $('offlineObservationNotice').hidden = true;
     showConnect(false);
-    showSec('viewer');
+    showSec('home');
     sfx.ok();
     refreshAll();
   } catch (e) {
@@ -3628,6 +4998,12 @@ async function tick() {
   if (offlineMapPreview || !BASE) return;
   try {
     const s = await api('/api/status');
+    if (constellationRoom && constellationLeader) {
+      try {
+        const epoch = await api('/api/debug/epoch');
+        await api('/api/constellation', {method:'POST', body:JSON.stringify({room:constellationRoom,epochMs:epoch.epochMs,scene:'sky'})});
+      } catch (_) {}
+    }
     showConnect(false);
     $('phasePill').textContent = PHASES[s.phase] || s.phase;
     $('phasePill').classList.toggle('hot', s.phase !== 'DARK');
@@ -3673,12 +5049,14 @@ async function tickNowShowing() {
   try {
     const [s, t, camera] = await Promise.all([api('/api/status'), api('/api/telemetry'), api('/api/camera/status')]);
     const phase = s.phase || 'IDLE', settings = s.settings || {};
+    const airplayActive = s.scene === 'airplay';
     const journeyMode = settings.skyMode === 'journey';
     const touring = !journeyMode && !!settings.skyDuringMusic;
     const skyVisible = phase === 'SKY' || ((phase === 'MUSIC' || phase === 'FADE') && touring);
     const journeyVisible = phase === 'LESSONS' || phase === 'JOURNEY' || ((phase === 'MUSIC' || phase === 'FADE') && journeyMode);
     let title = 'Idle', description = 'Astrarium is waiting for a display phase.';
-    if (phase === 'SKY') { title = 'Live starfield'; description = 'The current sky from your Earth location.'; }
+    if (airplayActive) { title = 'AirPlay screen share'; description = 'The projector is receiving a screen through its built-in AirPin PRO receiver.'; }
+    else if (phase === 'SKY') { title = 'Live starfield'; description = 'The current sky from your Earth location.'; }
     else if (phase === 'LESSONS') { title = 'Starfield lesson'; description = 'Astrarium is showing the lesson journey sky.'; }
     else if (phase === 'MUSIC') {
       if (journeyMode) { title = 'Space journey · music'; description = 'The journey starfield is running with the music phase.'; }
@@ -3692,19 +5070,20 @@ async function tickNowShowing() {
     else if (phase === 'SOOTHE') { title = 'Soothing audio'; description = 'Sleep audio is playing with the display dimmed.'; }
     const phaseLabel = DISPLAY_PHASES[phase] || phase;
     $('showingPhase').textContent = phaseLabel;
-    $('showingPhase').classList.toggle('hot', skyVisible || journeyVisible);
+    $('showingPhase').classList.toggle('hot', skyVisible || journeyVisible || airplayActive);
     $('showingTitle').textContent = title;
     $('showingDescription').textContent = description;
-    $('displayLamp').classList.toggle('live', skyVisible || journeyVisible);
-    $('displayLamp').classList.toggle('dark', !skyVisible && !journeyVisible);
-    $('showingScene').textContent = skyVisible
+    $('displayLamp').classList.toggle('live', skyVisible || journeyVisible || airplayActive);
+    $('displayLamp').classList.toggle('dark', !skyVisible && !journeyVisible && !airplayActive);
+    $('showingScene').textContent = airplayActive ? 'AirPlay · ATV_59' : skyVisible
       ? 'Earth sky · ' + (Number(t.starsLoaded) || 0).toLocaleString() + ' stars'
       : journeyVisible && t.running ? (t.destName || t.targetName || 'In transit') + (Number(t.wpCount) ? ' · waypoint ' + (Number(t.wpIndex) + 1) + ' of ' + t.wpCount : '')
       : phase === 'MUSIC' && !journeyVisible ? 'Audio only'
       : phase === 'DARK' || phase === 'SOOTHE' ? 'No projected image'
       : title;
     const viewName = String(camera.viewMode || 'dome').toLowerCase() === 'windowed' ? 'Windowed sky' : 'Full-sky dome';
-    $('showingView').textContent = skyVisible
+    $('showingView').textContent = airplayActive ? 'Incoming screen · AirPlay receiver'
+      : skyVisible
       ? viewName + ' · az ' + Number(camera.cameraAzimuthDegrees || 0).toFixed(0) + '° · alt ' + Number(camera.cameraAltitudeDegrees || 0).toFixed(0) + '°'
       : journeyVisible ? 'Starfield journey'
       : phase === 'MUSIC' ? 'Display hidden'
@@ -3725,6 +5104,50 @@ setInterval(tickNowShowing, 3000);
 
 let lastFlightSample = null, smoothedAcceleration = 0;
 function setGauge(id, fraction) { $(id).style.setProperty('--value', Math.max(0, Math.min(100, fraction * 100)) + '%'); }
+async function tickAlignmentInstruments() {
+  if (!$('sec-home').classList.contains('on') || !$('app') || $('app').classList.contains('hidden')) return;
+  try {
+    const room=localStorage.getItem('astrarium_constellation_room')||'castalia-room';
+    const [a,t,identity,state]=await Promise.all([api('/api/align'),api('/api/telemetry'),api('/api/constellation/peers'),api('/api/constellation?room='+encodeURIComponent(room))]);
+    const windows=Array.isArray(a.windows)?a.windows:[], w=windows[0], q=w?.quad;
+    const member=state.room===room?state.members?.[identity.id]:null, pose=member?.pose||{}, savedCalibration=member?.viewport?.calibration||{};
+    const ra=Number(t.headingRa), dec=Number(t.headingDec);
+    const topWidth=Array.isArray(q)&&q.length===8?Math.hypot(q[2]-q[0],q[3]-q[1]):NaN;
+    const bottomWidth=Array.isArray(q)&&q.length===8?Math.hypot(q[4]-q[6],q[5]-q[7]):NaN;
+    const leftHeight=Array.isArray(q)&&q.length===8?Math.hypot(q[6]-q[0],q[7]-q[1]):NaN;
+    const rightHeight=Array.isArray(q)&&q.length===8?Math.hypot(q[4]-q[2],q[5]-q[3]):NaN;
+    const roll=Array.isArray(q)&&q.length===8?((Math.atan2(q[3]-q[1],q[2]-q[0])+Math.atan2(q[5]-q[7],q[4]-q[6]))/2)*180/Math.PI:NaN;
+    const pitch=Number.isFinite(topWidth)&&Number.isFinite(bottomWidth)?Math.atan2(topWidth-bottomWidth,topWidth+bottomWidth)*180/Math.PI:NaN;
+    const cornerError=Array.isArray(q)&&q.length===8?Math.max(...q.map((_,i)=>i%2===0?i:-1).filter(i=>i>=0).map(i=>{
+      const p=i/2,prev=(p+3)%4,next=(p+1)%4;
+      const ax=q[prev*2]-q[p*2],ay=q[prev*2+1]-q[p*2+1],bx=q[next*2]-q[p*2],by=q[next*2+1]-q[p*2+1];
+      const denom=Math.hypot(ax,ay)*Math.hypot(bx,by);
+      return denom>1e-9?Math.abs(Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/denom)))*180/Math.PI-90):NaN;
+    }).filter(Number.isFinite)):NaN;
+    const horizontalTaper=Number.isFinite(topWidth)&&Number.isFinite(bottomWidth)?Math.atan2(topWidth-bottomWidth,topWidth+bottomWidth)*180/Math.PI:NaN;
+    const verticalTaper=Number.isFinite(leftHeight)&&Number.isFinite(rightHeight)?Math.atan2(leftHeight-rightHeight,leftHeight+rightHeight)*180/Math.PI:NaN;
+    $('alignmentState').textContent=windows.length?'ALIGNED':'UNALIGNED'; $('alignmentState').classList.toggle('hot',!!windows.length);
+    $('alignRa').textContent=Number.isFinite(ra)?`${(ra/15).toFixed(2)}h`:'—'; $('alignDec').textContent=Number.isFinite(dec)?`${dec.toFixed(1)}°`:'—';
+    const sensorRoll=Number(pose.rollDegrees), sensorPitch=Number(pose.pitchDegrees);
+    const hasSensorPose=Number.isFinite(sensorRoll)&&Number.isFinite(sensorPitch);
+    const rpRoll=hasSensorPose?sensorRoll:roll, rpPitch=hasSensorPose?sensorPitch:pitch;
+    const centerResidual=Number(savedCalibration.centerResidual);
+    const cameraSkew=Number(savedCalibration.cornerSkewDegrees);
+    const imageSkew=Number.isFinite(cameraSkew)?cameraSkew:Number.isFinite(centerResidual)?Math.max(cornerError,centerResidual*100):cornerError;
+    $('alignRp').textContent=w&&Number.isFinite(rpRoll)&&Number.isFinite(rpPitch)?`${rpRoll.toFixed(1)}° / ${rpPitch.toFixed(1)}°`:'—';
+    $('alignSkew').textContent=Number.isFinite(imageSkew)?`${imageSkew.toFixed(1)}°`:'—';
+    setGauge('alignRaGauge',Number.isFinite(ra)?wrapDegrees(ra)/360:0); setGauge('alignDecGauge',Number.isFinite(dec)?(dec+90)/180:0.5); setGauge('alignRpGauge',w&&Number.isFinite(roll)?(roll+180)/360:0.5);
+    setGauge('alignSkewGauge',Number.isFinite(imageSkew)?imageSkew/45:0);
+    $('alignHorizontalTaper').textContent=Number.isFinite(horizontalTaper)?`${horizontalTaper.toFixed(1)}°`:'—';
+    $('alignVerticalTaper').textContent=Number.isFinite(verticalTaper)?`${verticalTaper.toFixed(1)}°`:'—';
+    $('alignRpNote').textContent=w?`${hasSensorPose?'phone IMU':'window geometry'} · ${w.surface||'front'} ${w.dir||'F'}`:'phone IMU pose pending';
+    $('alignSkewNote').textContent=Number.isFinite(cameraSkew)||Number.isFinite(centerResidual)?'camera center + corners':'saved window corners';
+    const gridPlane1=Number(savedCalibration.gridPlane1RmsPixels),gridPlane2=Number(savedCalibration.gridPlane2RmsPixels);
+    $('alignmentDetail').textContent=windows.length?`${windows.length} saved window${windows.length===1?'':'s'} · ${w.surface||'front'} ${w.dir||'F'} · RP ${hasSensorPose?'from phone IMU':'estimated from window'} · image skew ${Number.isFinite(imageSkew)?imageSkew.toFixed(1)+'°':'pending'}${Number.isFinite(gridPlane1)&&Number.isFinite(gridPlane2)?` · two-plane grid RMS ${gridPlane1.toFixed(1)} / ${gridPlane2.toFixed(1)} px`:''} · RA/Dec follow the projector’s current sky center.`:'No saved projection window. Open live alignment to calibrate this projector.';
+  } catch { $('alignmentState').textContent='OFFLINE'; $('alignmentState').classList.remove('hot'); $('alignmentDetail').textContent='Projector alignment data is unavailable.'; }
+}
+setInterval(tickAlignmentInstruments,1500);
+$('alignmentOpenLive').addEventListener('click',()=>window.open(BASE+'/align?auto=1','_blank'));
 let saucerPreview;
 let loadingSaucerPreview = false;
 
@@ -3732,7 +5155,7 @@ async function openSaucerPreview() {
   if (saucerPreview || loadingSaucerPreview) return;
   loadingSaucerPreview = true;
   try {
-    const { mountSaucerPreview } = await import('./saucer-preview.js?v=325');
+    const { mountSaucerPreview } = await import('./saucer-preview.js?v=446');
     saucerPreview = mountSaucerPreview($('saucerPreview'), $('saucerPaint'));
     $('saucerInteriorBtn').disabled = false;
     $('saucerPreviewHint').textContent = 'Drag or use the arrow keys to orbit.';
@@ -3891,6 +5314,18 @@ function formatBytes(bytes) {
 $('usbRefreshBtn').addEventListener('click', loadUsbStatus);
 $('showingRefreshBtn').addEventListener('click', tickNowShowing);
 $('showingSkyBtn').addEventListener('click', () => api('/api/sky', { method: 'POST' }).then(tickNowShowing).catch(() => {}));
+$('fireworksStartBtn').addEventListener('click', async () => {
+  try {
+    const result = await api('/api/projector', { method: 'POST', body: JSON.stringify({ scene: 'fireworks' }) });
+    $('fireworksStatus').textContent = result.ok ? 'Fireworks and music are running on the projector.' : result.error || 'Could not start fireworks.';
+  } catch (_) { $('fireworksStatus').textContent = 'Could not reach the projector.'; }
+});
+$('fireworksStopBtn').addEventListener('click', async () => {
+  try {
+    await api('/api/projector', { method: 'POST', body: JSON.stringify({ scene: 'stars' }) });
+    $('fireworksStatus').textContent = 'Stopped. Live stars restored.';
+  } catch (_) { $('fireworksStatus').textContent = 'Could not reach the projector.'; }
+});
 
 function telSync(t) {
   $('telClock').textContent = t.clock || (new Date()).toTimeString().slice(0, 8);
@@ -3929,6 +5364,17 @@ async function tickTelemetry() {
 
 async function loadSettings() {
   const st = await api('/api/settings');
+  const ttsEngine = $('ttsEngine');
+  if (ttsEngine) {
+    ttsEngine.replaceChildren(new Option('System default', ''));
+    for (const engine of (st.ttsEngines || [])) ttsEngine.add(new Option(engine.label, engine.package));
+    ttsEngine.value = st.ttsEnginePackage || '';
+  }
+  $('rvcTtsServerUrl').value = st.rvcTtsServerUrl || '';
+  $('rvcTtsServerToken').value = '';
+  $('rvcTtsTokenHint').textContent = st.rvcTtsServerTokenConfigured
+    ? 'A token is saved. Leave blank to keep it, or enter a replacement.'
+    : 'Keep this private to your local network.';
   $('sessionCap').value = st.sessionCap;
   $('musicMin').value = st.musicMinutes;
   $('fadeMin').value = st.fadeMinutes;
@@ -3951,6 +5397,39 @@ async function loadSettings() {
   $('consLines').checked = st.constellationLines;
   $('consArt').checked = st.constellationArt;
 }
+
+$('ttsEngine')?.addEventListener('change', async () => {
+  try {
+    await api('/api/settings', { method: 'POST', body: JSON.stringify({ ttsEnginePackage: $('ttsEngine').value }) });
+    $('voiceAction').textContent = 'Reply voice updated';
+  } catch (e) {
+    $('voiceAction').textContent = 'Could not update reply voice';
+  }
+});
+$('rvcTtsSave')?.addEventListener('click', async () => {
+  $('rvcTtsSaveStatus').textContent = 'Saving…';
+  try {
+    await api('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        rvcTtsServerUrl: $('rvcTtsServerUrl').value.trim(),
+        rvcTtsServerToken: $('rvcTtsServerToken').value.trim()
+      })
+    });
+    $('rvcTtsSaveStatus').textContent = 'Local RVC voice saved.';
+  } catch (e) {
+    $('rvcTtsSaveStatus').textContent = 'Could not save local RVC voice.';
+  }
+});
+$('ttsTestButton')?.addEventListener('click', async () => {
+  $('ttsTestStatus').textContent = 'Speaking…';
+  try {
+    const result = await api('/api/tts/test', { method: 'POST', body: '{}' });
+    $('ttsTestStatus').textContent = result.ok ? 'Test phrase sent to projector.' : 'Projector voice test failed.';
+  } catch (e) {
+    $('ttsTestStatus').textContent = 'Could not reach the projector voice service.';
+  }
+});
 
 async function loadLook() {
   try {
@@ -4755,6 +6234,84 @@ let crewRefreshBusy = false;
 $('crewName').value = localStorage.getItem('astrarium_crew_name') || '';
 $('crewRole').value = localStorage.getItem('astrarium_crew_role') || 'captain';
 
+// The home console reuses the local crew and constellation APIs while keeping
+// station assignments scoped to the projector they joined.
+const homeRoomInput = $('homeConstellationRoom');
+homeRoomInput.value = localStorage.getItem('astrarium_constellation_room') || '';
+$('homeConstellationRole').value = localStorage.getItem('astrarium_constellation_role') || 'front';
+function renderHomeProjectors() {
+  const box = $('homeProjectorRoster'); box.replaceChildren();
+  const peers = constellationPeers || [];
+  const members = constellationRoom ? (window.homeConstellationMembers || {}) : {};
+  const rows = peers.map(peer => ({peer, member: members[peer.id]}));
+  if (!rows.length) { const empty = document.createElement('p'); empty.className = 'note'; empty.textContent = 'No other projectors discovered yet. Projectors appear here when they share this Wi-Fi.'; box.appendChild(empty); return; }
+  rows.forEach(({peer, member}) => {
+    const row = document.createElement('div'); row.className = 'crew-member';
+    const identity = document.createElement('div'); const title = document.createElement('strong'); title.textContent = member?.name || `Astrarium ${peer.id}`;
+    const detail = document.createElement('small'); detail.textContent = member ? `${member.role || 'projector'} view · synchronized` : 'On this Wi-Fi · join the same room to synchronize';
+    identity.append(title, detail); const status = document.createElement('span'); status.className = 'crew-station'; status.textContent = member ? 'IN ROOM' : 'AVAILABLE'; row.append(identity, status); box.appendChild(row);
+  });
+}
+async function refreshHome() {
+  if (!BASE || $('app').classList.contains('hidden')) return;
+  try {
+    const [status, roster, airplay] = await Promise.all([api('/api/status'), api('/api/crew'), api('/api/airplay')]);
+    $('homeProjectorPhase').textContent = PHASES[status.phase] || status.phase || 'ONLINE';
+    $('homeProjectorPhase').classList.toggle('hot', status.phase !== 'DARK');
+    $('homeProjectorScene').textContent = status.scene === 'airplay' ? 'AirPlay · ' + airplay.target : status.scene || status.view || status.phase || 'Online';
+    $('homeAirplayPhase').textContent = airplay.available ? (airplay.viewfinder ? 'LIVE' : 'READY') : 'UNAVAILABLE';
+    $('homeAirplayPhase').classList.toggle('hot', airplay.available);
+    $('homeAirplayStatus').textContent = !airplay.available
+      ? 'The built-in AirPin PRO receiver is unavailable on this projector.'
+      : airplay.viewfinder
+        ? `Viewfinder capture is active · receiver target ${airplay.target}.`
+        : `AirPin PRO is ready · receiver target ${airplay.target}. Start AirPlay to open the receiver and enable the viewfinder.`;
+    const members = roster.members || []; $('homeStationCount').textContent = `${members.length} aboard`;
+    const box = $('homeStationRoster'); box.replaceChildren();
+    if (!members.length) { const empty = document.createElement('p'); empty.className = 'note'; empty.textContent = 'No stations are connected yet.'; box.appendChild(empty); }
+    members.forEach(member => { const row = document.createElement('div'); row.className = 'crew-member'; const who = document.createElement('div'); const name = document.createElement('strong'); name.textContent = member.name; const device = document.createElement('small'); device.textContent = member.device || 'Crew device'; who.append(name, device); const role = document.createElement('span'); role.className = 'crew-station'; role.textContent = crewRoleNames[member.role] || member.role; row.append(who, role); box.appendChild(row); });
+  } catch (_) { $('homeProjectorPhase').textContent = 'OFFLINE'; }
+  renderHomeProjectors();
+}
+$('homeJoinConstellation').addEventListener('click', async () => {
+  const room = homeRoomInput.value.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(room)) { $('homeConstellationStatus').textContent = 'Use 2–32 letters, digits, underscores, or hyphens.'; return; }
+  constellationRoom = room; constellationRole = $('homeConstellationRole').value;
+  localStorage.setItem('astrarium_constellation_room', room); localStorage.setItem('astrarium_constellation_role', constellationRole);
+  $('constellationRoom').value = room; $('constellationRole').value = constellationRole;
+  await syncConstellation(true); refreshHome();
+});
+$('homeLeaveConstellation').addEventListener('click', async () => {
+  constellationRoom = ''; localStorage.removeItem('astrarium_constellation_room'); $('constellationRoom').value = ''; $('homeConstellationStatus').textContent = 'Not synchronized';
+  try { await api('/api/constellation', {method:'POST', body:JSON.stringify({room:''})}); } catch (_) {}
+  renderHomeProjectors();
+});
+$('homeConstellationRole').addEventListener('change', () => { constellationRoleManualOverride=true; if (constellationRoom) { constellationRole = $('homeConstellationRole').value; localStorage.setItem('astrarium_constellation_role', constellationRole); syncConstellation(); } });
+$('constellationRole').addEventListener('change', () => { constellationRoleManualOverride=true; if (constellationRoom) { constellationRole=$('constellationRole').value; localStorage.setItem('astrarium_constellation_role',constellationRole); syncConstellation(); } });
+$('homeShowSky').addEventListener('click', () => api('/api/sky', {method:'POST'}).catch(() => {}));
+$('homeWake').addEventListener('click', () => api('/api/wake', {method:'POST'}).catch(() => {}));
+$('homeSleep').addEventListener('click', () => api('/api/sleep/start', {method:'POST'}).catch(() => {}));
+$('homeAirplayStart').addEventListener('click', async () => {
+  $('homeAirplayStatus').textContent = 'Preparing screen capture. Accept the projector’s prompt to enable the viewfinder.';
+  try {
+    const result = await api('/api/airplay', {method:'POST', body:JSON.stringify({action:'start'})});
+    $('homeAirplayStatus').textContent = result.ok
+      ? `Receiver starting · choose ${result.target} in Screen Mirroring. Accept the screen-capture prompt on the projector for the live viewfinder.`
+      : result.error || 'Could not start AirPlay.';
+    refreshHome();
+  } catch (_) { $('homeAirplayStatus').textContent = 'Could not start AirPlay. Reconnect to the projector and try again.'; }
+});
+$('homeAirplayReturn').addEventListener('click', async () => {
+  try {
+    const result = await api('/api/airplay', {method:'POST', body:JSON.stringify({action:'stop'})});
+    $('homeAirplayStatus').textContent = result.ok ? 'Astrarium is back on the projector.' : result.error || 'Could not return to Astrarium.';
+    refreshHome();
+  } catch (_) { $('homeAirplayStatus').textContent = 'Could not return to Astrarium.'; }
+});
+$('homeAirplayViewfinder').addEventListener('click', () => { showSec('viewer'); refreshProjectorMirror(); });
+$('homeCrewPage').addEventListener('click', () => showSec('crew'));
+setInterval(() => { if ($('sec-home').classList.contains('on')) refreshHome(); }, 10_000);
+
 function renderCrewStation() {
   const role = $('crewRole').value;
   const station = crewStations[role] || crewStations.captain;
@@ -4991,7 +6548,7 @@ if (startupView.get('view') === 'projector') {
   showSec('spacecraft');
 } else if (BASE && localAstrariumOrigin && new URLSearchParams(location.search).get('view') !== 'projector') {
   showConnect(false, false);
-  showSec('viewer');
+  showSec('home');
   refreshProjectorMirror();
 } else if (BASE) connect(BASE);
 else if (location.pathname.replace(/\/+$/, '') === '/lcars' && (new URLSearchParams(location.search).has('image') || ['image', 'flythrough', '3d', 'projector'].includes(new URLSearchParams(location.search).get('view')) || !new URLSearchParams(location.search).has('view'))) {
@@ -4999,7 +6556,7 @@ else if (location.pathname.replace(/\/+$/, '') === '/lcars' && (new URLSearchPar
   if (new URLSearchParams(location.search).get('flight') === '1' || ['flythrough', '3d'].includes(new URLSearchParams(location.search).get('view'))) requestAnimationFrame(() => $('nebulaVolumeTour').click());
 } else if (location.pathname.replace(/\/+$/, '') === '/lcars') {
   showConnect(false, false);
-  showSec('viewer');
+  showSec('home');
 } else showConnect(true);
 tick();
 setInterval(tick, 5000);
