@@ -1,6 +1,8 @@
 name: Deploy Astrarium to GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   workflow_call:
 
@@ -21,15 +23,29 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - name: Check out the published site files
+      - name: Check out authoritative site source from main
+        uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Preserve existing legacy public assets
         uses: actions/checkout@v4
         with:
           ref: gh-pages
           path: site
           persist-credentials: false
 
-      - name: Record the site revision
-        run: git -C site rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
+      - name: Build published site from main
+        run: |
+          cp source/index.html site/index.html
+          rm -rf site/demos site/lcars
+          mkdir -p site/demos site/lcars
+          cp -a source/demos/. site/demos/
+          cp -a source/parent-pwa/. site/lcars/
+          cp source/parent-pwa/art-flight/art-flight.mp4 site/art.mp4
+          printf 'Main source revision: %s\n' "$(git -C source rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Legacy gh-pages assets are retained until migrated to main." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Package the site
         id: artifact
