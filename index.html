@@ -1,136 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Astrarium</title>
-<meta name="description" content="Astrarium — a bedtime star projector and astronomy sleep companion for children, built on a HY300 projector.">
-<meta property="og:title" content="Astrarium">
-<meta property="og:description" content="A bedtime star projector and astronomy sleep companion for children — the evening tour, then the silent journey to the night's farthest star.">
-<meta property="og:image" content="img/og.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3' fill='%23F2B25C'/%3E%3C/svg%3E">
-<style>
-:root{
-  --night:#0A0B10;--panel:#11131C;--line:rgba(242,178,92,.18);
-  --cream:#F5EFE3;--muted:#9AA3C0;--amber:#F2B25C;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{background:var(--night);color:var(--cream);font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.65;min-height:100vh}
-.stars{position:fixed;inset:0;pointer-events:none;background-image:
-  radial-gradient(1px 1px at 12% 20%,rgba(245,239,227,.7),transparent),
-  radial-gradient(1px 1px at 78% 12%,rgba(242,178,92,.8),transparent),
-  radial-gradient(1.5px 1.5px at 35% 65%,rgba(245,239,227,.5),transparent),
-  radial-gradient(1px 1px at 60% 40%,rgba(245,239,227,.6),transparent),
-  radial-gradient(1px 1px at 88% 72%,rgba(242,178,92,.6),transparent),
-  radial-gradient(1.5px 1.5px at 22% 85%,rgba(245,239,227,.4),transparent),
-  radial-gradient(1px 1px at 45% 8%,rgba(245,239,227,.5),transparent),
-  radial-gradient(1px 1px at 92% 35%,rgba(245,239,227,.5),transparent)}
-.wrap{position:relative;max-width:760px;margin:0 auto;padding:80px 24px 40px}
-.eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--amber);margin-bottom:18px}
-h1{font-size:clamp(38px,7vw,58px);font-weight:600;letter-spacing:.04em;margin-bottom:20px}
-h1 .accent{color:var(--amber)}
-.lede{font-size:17px;color:var(--muted);max-width:56ch;margin-bottom:44px}
-h2{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin:48px 0 20px;font-weight:600}
-.features{display:grid;gap:14px}
-.feature{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.feature b{display:block;font-weight:600;margin-bottom:4px}
-.feature span{color:var(--muted);font-size:14px}
-.timeline{border-left:1px solid var(--line);margin-left:6px;padding-left:24px;display:grid;gap:18px}
-.t-item small{display:block;color:var(--amber);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
-.t-item span{color:var(--muted);font-size:14px}
-footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
-footer a{color:var(--amber);text-decoration:none}
-.banner{width:100%;border:1px solid var(--line);border-radius:14px;display:block;margin:0 0 44px}
-.fig img{width:100%;display:block;border:1px solid var(--line);border-radius:14px}
-.showcase{margin:72px 0 12px}
-.showcase-intro{color:var(--muted);font-size:14px;max-width:58ch;margin:-8px 0 22px}
-.showcase-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.screen-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.screen-card img{display:block;width:100%;height:auto;min-height:0;object-fit:cover}
-.screen-card.projector{grid-column:1/-1}
-.screen-card.projector img{aspect-ratio:4/3;object-fit:cover}
-.screen-card-copy{padding:15px 18px 17px}
-.screen-card-copy small{display:block;color:var(--amber);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:5px}
-.screen-card-copy b{display:block;font-size:14px;font-weight:600}
-.screen-card-copy p{font-size:13px;color:var(--muted);margin-top:4px}
-.screen-stack{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.screen-stack .screen-card img{aspect-ratio:1.85;object-fit:cover}
-.screen-card-copy a{display:inline-flex;margin-top:10px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-@media(max-width:900px){.screen-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.showcase-grid,.screen-stack{grid-template-columns:1fr}.screen-card.projector img{aspect-ratio:1.45}.showcase{margin-top:56px}}
-</style>
-</head>
-<body>
-<div class="stars"></div>
-<div class="wrap">
-  <p class="eyebrow">Castalia Institute</p>
-  <h1>Astrarium<span class="accent">.</span></h1>
-  <p class="lede">A bedtime star projector and astronomy sleep companion for children — built on a HY300 projector. Evenings bring guided constellation tours with audio lessons; at midnight, the sky embarks on a silent 3D faster-than-light journey to the featured constellation's farthest star, and drifts home by dawn.</p>
-
-  <p><a href="/lcars/saucer-world.html?camera=reality&amp;atlas=earth&amp;v=501" style="color:#8be4ff">Open Reality View ↗</a> · <a href="/lcars/saucer-world.html?camera=reality&amp;rail=1&amp;v=rail2" style="color:#8be4ff">World Rail Atlas ↗</a> · <a href="/lcars/saucer-world.html?camera=reality&amp;atlas=moon&amp;v=501" style="color:#8be4ff">Moon ↗</a> · <a href="/lcars/saucer-world.html?camera=reality&amp;atlas=dinosaurs&amp;v=501" style="color:#8be4ff">Dinosaurs ↗</a> · <a href="/lcars/saucer-world.html?camera=reality&amp;atlas=UNESCO&amp;v=501" style="color:#8be4ff">UNESCO ↗</a></p>
-
-  <h2>Features</h2>
-  <div class="features">
-    <div class="feature"><b>Guided constellation tours</b><span>Evening journeys through the night sky with narrated audio lessons for young stargazers.</span></div>
-    <div class="feature"><b>The midnight journey</b><span>A silent 3D faster-than-light flight across the sky to the featured constellation's farthest star — home again by dawn.</span></div>
-    <div class="feature"><b>The Milky Way &amp; planets</b><span>Textured globes of the planets, the sweep of the Milky Way, and passing satellites overhead.</span></div>
-    <div class="feature"><b>Parent control PWA</b><span>Schedule bedtime wind-down, pick lessons, and monitor the night from any device on your network.</span></div>
-  </div>
-
-  <section class="showcase" id="screens">
-    <h2>Inside Astrarium</h2>
-    <p class="showcase-intro">A live view from the projector, the stars and stories it puts on the ceiling, and the LCARS console used to guide the night.</p>
-    <div class="showcase-grid">
-      <figure class="screen-card projector">
-        <img src="img/projector-hardware.jpg" alt="Astrarium's spherical projector illuminated in blue light">
-        <figcaption class="screen-card-copy"><small>01 · The projector</small><b>Astrarium's night sky projector</b><p>A compact spherical projector brings the starfield into the room.</p></figcaption>
-      </figure>
-      <div class="screen-stack">
-        <figure class="screen-card">
-          <img src="img/lcars-on-device.jpg" alt="Astrarium LCARS projector dashboard displayed between illuminated handheld controls">
-          <figcaption class="screen-card-copy"><small>02 · LCARS dashboard</small><b>Projector controls at your fingertips</b><p>The live LCARS dashboard running on the handheld control display.</p><a href="/lcars/">Open the LCARS dashboard ↗</a></figcaption>
-        </figure>
-        <figure class="screen-card">
-          <img src="img/projector-sky.webp" alt="Live capture from Astrarium showing a starfield across the projector's spacecraft-window view">
-          <figcaption class="screen-card-copy"><small>03 · Projected sky</small><b>The night sky, from Astrarium's live display</b><p>A direct capture of the projector's starfield.</p></figcaption>
-        </figure>
-        <figure class="screen-card">
-          <img src="img/constellation.png" alt="Cassiopeia constellation artwork used in Astrarium's sky lessons">
-          <figcaption class="screen-card-copy"><small>04 · Sky lesson</small><b>Constellations traced in amber</b><p>Real stars, connected for an evening guided tour.</p></figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <img class="banner" src="img/astrarium-night.webp" alt="Two children explore a spacecraft mission on an LCARS-style tablet beneath Astrarium's projected stars">
-
-  <h2>A night with Astrarium</h2>
-  <div class="timeline">
-    <div class="t-item"><small>Evening</small><span>Guided constellation tour with audio lessons, then the sky settles.</span></div>
-    <div class="t-item"><small>Midnight</small><span>Silent 3D FTL voyage to the featured constellation's farthest star.</span></div>
-    <div class="t-item"><small>Dawn</small><span>The journey returns home as the room brightens for morning.</span></div>
-  </div>
-
-  <figure style="margin:40px 0 0" class="fig"><img src="img/constellation.png" alt="Cassiopeia traced in amber line art over a starfield"><figcaption style="color:#9aa3c0;font-size:13px;margin-top:8px">Each night the featured constellation is traced in amber — this month, Cassiopeia.</figcaption></figure>
-
-  <section style="margin-top:32px"><h2>Align your room</h2><p>Open <code>http://&lt;player-ip&gt;:8080/align</code> on your phone to photograph the ceiling and calibrate windows into the starfield.</p></section>
-
-  <section style="margin-top:32px">
-    <h2>Astrarium experiences</h2>
-    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
-      <figure style="flex:1 1 320px;margin:0" class="fig"><img src="img/astrarium-tent.webp" alt="Astrarium projects a Milky Way starfield inside a pop-up tent at night"><figcaption style="color:#9aa3c0;font-size:13px;margin-top:6px">Turn a pop-up shelter into a private starfield for a cozy night under the sky.</figcaption></figure>
-      <figure style="flex:1 1 320px;margin:0" class="fig"><img src="img/window.png" alt="A porthole window of stars over a curved Earth horizon"><figcaption style="color:#9aa3c0;font-size:13px;margin-top:6px">Window mode — a porthole over Earth, calibrated to your own ceiling.</figcaption></figure>
-    </div>
-  </section>
-  <section style="margin-top:32px">
-    <h2>Explore the book</h2>
-    <div class="feature"><b><a href="/time-travel-book/" style="color:var(--amber);text-decoration:none">Travelling Through Space In Time ↗</a></b><span>Open the interactive book on A.R.G.O., celestial navigation, and journeys through space and time.</span></div>
-  </section>
-  <footer>
-    <span>Castalia Institute</span>
-    <a href="https://castalia.institute">castalia.institute</a>
-  </footer>
-</div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e1b"><meta name="description" content="Astrarium by Castalia Institute: explore space, Earth, time, anatomy and simulated worlds in an interactive PWA."><title>Astrarium — Worlds to Explore | Castalia Institute</title><style>
+:root{color-scheme:dark;--bg:#080e1b;--panel:#122037;--ink:#f7f2e9;--muted:#bac9d8;--gold:#edbb70}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}a{color:inherit}a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}header{background:#080e1bf2;border-bottom:1px solid #33445a;position:sticky;top:0;z-index:2}nav{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:70px;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:.14em;text-decoration:none;color:var(--gold);font-size:1.35rem}.links{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font-size:.9rem}.links a{text-decoration:none}.button{display:inline-block;background:var(--gold);color:#111827;text-decoration:none;font-weight:750;border-radius:100px;padding:12px 23px}.button.secondary{background:transparent;border:1px solid #90a5ba;color:var(--ink)}.hero{padding:110px 0;background:radial-gradient(ellipse at 85% 20%,#224a6c,transparent 55%),radial-gradient(ellipse at 10% 95%,#302342,transparent 50%)}.eyebrow{text-transform:uppercase;letter-spacing:.2em;color:var(--gold);font-size:.78rem;font-weight:800}h1,h2,h3{line-height:1.17}h1{font-size:clamp(3rem,7vw,6rem);margin:20px 0;max-width:900px}h1 em{color:var(--gold);font-style:normal}h2{font-size:clamp(2rem,4vw,3rem)}.lead{font-size:1.3rem;max-width:760px;color:#d7e1eb}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}section{padding:75px 0}.alt{background:#0d1728}.intro{color:var(--muted);max-width:740px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:35px}.card{background:var(--panel);border:1px solid #30445b;border-radius:18px;padding:27px}.card span{color:var(--gold);font-size:.75rem;letter-spacing:.16em}.card h3{font-size:1.35rem;margin:13px 0 8px}.card p,.step p{color:var(--muted);margin:0}.split{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:center}.feature{border-left:3px solid var(--gold);padding-left:25px;color:var(--muted)}.feature strong{color:var(--ink)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:30px 0}.step{border-top:2px solid var(--gold);padding-top:16px}.note{font-size:.9rem;color:var(--muted)}.cta{text-align:center;border:1px solid #3b536b;background:linear-gradient(120deg,#1b3850,#1b2039);padding:50px 20px;border-radius:24px}footer{border-top:1px solid #30445b;padding:30px 0;color:var(--muted)}footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}@media(max-width:760px){.grid,.steps,.split{grid-template-columns:1fr}.hero{padding:70px 0}section{padding:55px 0}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body><header><nav class="wrap"><a class="brand" href="/">✦ ASTRARIUM</a><div class="links"><a href="#worlds">Worlds</a><a href="#nautilus">Nautilus</a><a href="#learning">Learning</a><a class="button" href="/lcars/">Open PWA</a></div></nav></header><main>
+<section class="hero"><div class="wrap"><p class="eyebrow">Castalia Institute · Interactive exploration</p><h1>Not just a planetarium.<br><em>Worlds to explore.</em></h1><p class="lead">Astrarium is an immersive exploration and simulation platform. Travel from Earth to the stars, journey through time, investigate the human body, and discover how worlds work—through interaction, not just observation.</p><div class="actions"><a class="button" href="/lcars/">Launch Astrarium PWA</a><a class="button secondary" href="#worlds">Explore the experiences</a></div></div></section>
+<section id="worlds"><div class="wrap"><p class="eyebrow">Explore beyond the sky</p><h2>One platform. Many scales of discovery.</h2><p class="intro">From the cosmic to the microscopic, Astrarium connects different worlds and modes of inquiry in a browser-based experience.</p><div class="grid">
+<article class="card"><span>01 / SPACE</span><h3>Stars &amp; space</h3><p>Explore celestial objects, night skies, and planetary environments.</p></article>
+<article class="card"><span>02 / EARTH</span><h3>World Atlas</h3><p>Navigate landscapes, landmarks, routes, and geographic environments.</p></article>
+<article class="card"><span>03 / LIFE</span><h3>Body Atlas</h3><p>Investigate anatomy and biology, from organs to microscopic structures.</p></article>
+<article class="card"><span>04 / TIME</span><h3>Earth through time</h3><p>Explore ancient environments, geological history, and changing planetary conditions.</p></article>
+<article class="card"><span>05 / VOYAGES</span><h3>Nautilus exploration</h3><p>Fly, drive, dive, and travel between simulated environments.</p></article>
+<article class="card"><span>06 / SYSTEMS</span><h3>Missions &amp; simulations</h3><p>Experiment with navigation, collaborative crew roles, and interconnected systems.</p></article>
+</div></div></section>
+<section id="nautilus" class="alt"><div class="wrap split"><div><p class="eyebrow">Meet Nautilus</p><h2>Go there. Look closer. Ask what happens next.</h2><p class="intro">Nautilus is Astrarium's vehicle for interactive voyages. Move through simulated environments, change your perspective, and investigate places instead of simply watching a presentation.</p><div class="actions"><a class="button" href="/lcars/">Open mission controls</a><a class="button secondary" href="/lcars/saucer-world.html">Nautilus Flight</a></div></div><div class="feature"><p><strong>Navigation and control.</strong> Explore through interactive flight and movement.</p><p><strong>Connected perspectives.</strong> Travel between geographic, historical, and biological scales.</p><p><strong>Shared inquiry.</strong> Crew-oriented modes invite exploration together.</p></div></div></section>
+<section id="learning"><div class="wrap"><p class="eyebrow">A platform for inquiry</p><h2>Learning by exploring.</h2><p class="intro">Astrarium is being developed toward active, self-directed learning. Its simulations can become prepared environments where learners observe, manipulate, predict, and test ideas.</p><div class="steps"><article class="step"><h3>Choose a world</h3><p>Follow curiosity into a place, period, organism, or phenomenon.</p></article><article class="step"><h3>Interact with it</h3><p>Navigate, change perspective, and explore relationships.</p></article><article class="step"><h3>Make a discovery</h3><p>Ask questions, compare observations, and continue investigating.</p></article></div><p class="note">Montessori-inspired tangible materials and guided discovery activities are a direction for future development, not a claim that every experience is available today.</p></div></section>
+<section class="alt"><div class="wrap"><div class="cta"><p class="eyebrow">Your next expedition starts here</p><h2>Enter Astrarium.</h2><p>Explore the existing progressive web app and its interactive worlds.</p><a class="button" href="/lcars/">Launch the PWA</a></div></div></section></main><footer><div class="wrap"><span>© 2026 <a href="https://castalia.institute/">Castalia Institute</a> · Astrarium</span><a href="https://github.com/CastaliaInstitute/astrarium">Source on GitHub</a></div></footer></body></html>
