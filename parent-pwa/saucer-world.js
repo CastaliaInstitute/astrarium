@@ -55,7 +55,7 @@ import { bindSaucerPaint } from './saucer-paint.js?v=444';
 
 import { createHotas } from './saucer-hotas.js';
 import { earthDestinations, galaxies, galacticPosition, createCoursePicker, findNamedDestination, resolveCourse } from './saucer-destinations.js?v=445';
-import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=roof10';
+import { createTerrainHeightSampler, defaultSite, loadLandingTerrain, monumentDriveway } from './saucer-terrain.js?v=frame42';
 import {
   earthRadius, atmosphereHeight, reentryHeight, auMetres, auLightYears, sunPosition, earthPosition,
   solarPlanets, orbitalPosition, solarCoordinates, spaceLayer, spaceCruiseSpeed, atmosphereEntry
@@ -1038,6 +1038,7 @@ async function start() {
         }`);
   };
   let detail, detailRequest;
+  let artInProgress=false, resumeDetail=false;
   // Small triangles near the ship keep near-plane clipping stable on either side of the water.
   const seaGeometry = new THREE.PlaneGeometry(2, 2, 96, 96).rotateX(-Math.PI / 2);
   const seaVertices = seaGeometry.attributes.position;
@@ -1311,6 +1312,7 @@ async function start() {
   }
 
   async function loadDetail(lat, lon) {
+    if(artInProgress){resumeDetail=true;return;}
     detailRequest?.abort();
     if (historic) return;
     const point = globePoint(lat, lon);
@@ -1358,6 +1360,8 @@ async function start() {
       if (!isFlying && !driving && medium !== 'surface') altitude = Math.max(0, surfaceElevation(latitude, longitude)) + landingClearance;
     } catch {
       // Keep the global terrain where local USGS detail is unavailable.
+    } finally {
+      if(detailRequest===request)detailRequest=null;
     }
   }
 
@@ -4333,6 +4337,9 @@ async function start() {
     vehicle:{
       cabin,updateGimbals,lens:()=>artLens,
       enterArt(work){
+        // A pending home DEM decode can stall the first second of an art flight.
+        artInProgress=true;
+        if(detailRequest){resumeDetail=true;detailRequest.abort();}
         previousLens=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow';
         artLens='follow';markLens(artLens);artProgress=-1;
         $('sceneDock').hidden=false;
@@ -4345,7 +4352,14 @@ async function start() {
         const state=(playing?'Art flight':'Art')+' · '+Math.round(t*100)+'%';
         if(artProgress!==state){$('sceneState').textContent=state;artProgress=state;}
       },
-      exitArt(){markLens(previousLens);},
+      exitArt(){
+        artInProgress=false;
+        if(resumeDetail){
+          resumeDetail=false;
+          if(domain==='earth')loadDetail(latitude,longitude);
+        }
+        markLens(previousLens);
+      },
       ship,boarding,updateLandingGear,setCockpitHull,setUnderway,
       restoreFlight(){
         setUnderway(domain==='space' || isFlying || driving || medium==='surface');
