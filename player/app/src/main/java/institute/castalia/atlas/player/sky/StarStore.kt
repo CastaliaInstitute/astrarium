@@ -49,10 +49,10 @@ class StarStore(private val ctx: Context, private val baseUrl: String) {
             return morton(x, y, z)
         }
 
-        /** Decoded star: x, y, z (pc), mag (G), color (BP-RP). */
+        /** Decoded star: x, y, z (pc), mag (G), color (BP-RP), pmRA*, pmDec (mas/yr). */
         fun decode3D(bytes: ByteArray): Array<FloatArray> {
             val n = bytes.size / 12
-            val out = Array(5) { FloatArray(n) }
+            val out = Array(7) { FloatArray(n) }
             var b = 0
             for (i in 0 until n) {
                 fun u16(off: Int): Int =
@@ -62,6 +62,8 @@ class StarStore(private val ctx: Context, private val baseUrl: String) {
                 out[2][i] = u16(4) / 65535f
                 out[3][i] = u16(6) / 100f
                 out[4][i] = (bytes[b + 8].toInt() and 0xFF) / 50f - 128f / 50f
+                out[5][i] = bytes[b + 9].toInt().toByte().toFloat() * 0.2f
+                out[6][i] = bytes[b + 10].toInt().toByte().toFloat() * 0.2f
                 b += 12
             }
             return out

@@ -14,7 +14,8 @@ data class AstroSnapshot(
     val moonIllum: Double,
     val moonPhase: String,
     val planets: List<BodyPos>,
-    val aspects: List<Aspect>
+    val aspects: List<Aspect>,
+    val moonSource: String
 )
 
 object Astro {
@@ -75,7 +76,8 @@ object Astro {
             moonIllum = moon.illum,
             moonPhase = PHASES[phaseIdx],
             planets = planetsOnly,
-            aspects = aspects.sortedBy { it.orbDeg }
+            aspects = aspects.sortedBy { it.orbDeg },
+            moonSource = moon.source
         )
     }
 }

@@ -1,0 +1,10 @@
+Catalog: The 2MASS Redshift Survey (2MRS), Huchra et al. (2012), ApJS 199, 26
+VizieR catalog/table: J/ApJS/199/26/table3
+Columns included: RAJ2000, DEJ2000, cz, e_cz, Kcmag, Riso, b/a, type
+Source: https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJS/199/26/table3
+VizieR data access: https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=J/ApJS/199/26/table3&-out=RAJ2000,DEJ2000,cz,e_cz&-out.max=unlimited
+The bundled sample retains rows with valid sky coordinates and positive cz. Mission views preserve the full angular footprint rather than clipping galaxies to a target-centered cone. The catalog is near-all-sky but has a Zone of Avoidance and is magnitude-limited; blank regions may reflect survey coverage or selection, not confirmed cosmic voids. cz is the catalog's solar-system-barycenter-corrected velocity. The visualization approximates redshift as z=cz/c and derives comoving distance using the app's cosmology; peculiar velocities and the low-redshift approximation limit distance precision.
+
+Recommended citations:
+Huchra, J. P., et al. 2012, ApJS, 199, 26, doi:10.1088/0067-0049/199/2/26
+VizieR catalogue access tool, CDS, Strasbourg, France, doi:10.26093/cds/vizier

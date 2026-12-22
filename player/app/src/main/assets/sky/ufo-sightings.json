@@ -1,0 +1,40 @@
+[
+  {
+    "id": "sample-boulder-01",
+    "label": "Synthetic triangulation fixture · Boulder observer",
+    "source": "Astrarium synthetic geometry fixture",
+    "sourceUrl": "",
+    "sourceRights": "synthetic coordinates generated for software testing",
+    "redistributionPermitted": true,
+    "observedAtUtc": "2025-01-01T03:00:00Z",
+    "timeUncertaintySec": 0.5,
+    "latitudeDeg": 40.015,
+    "longitudeDeg": -105.2705,
+    "observerAltitudeKm": 0.0,
+    "azimuthDeg": 94.0376316,
+    "elevationDeg": 40.6685852,
+    "angularUncertaintyDeg": 0.05,
+    "rangeKm": null,
+    "rangeUncertaintyKm": null,
+    "eventId": "synthetic-colorado-pair"
+  },
+  {
+    "id": "sample-denver-01",
+    "label": "Synthetic triangulation fixture · Denver observer",
+    "source": "Astrarium synthetic geometry fixture",
+    "sourceUrl": "",
+    "sourceRights": "synthetic coordinates generated for software testing",
+    "redistributionPermitted": true,
+    "observedAtUtc": "2025-01-01T03:00:00Z",
+    "timeUncertaintySec": 0.5,
+    "latitudeDeg": 39.7392,
+    "longitudeDeg": -104.9903,
+    "observerAltitudeKm": 0.0,
+    "azimuthDeg": 358.3615176,
+    "elevationDeg": 34.4483070,
+    "angularUncertaintyDeg": 0.05,
+    "rangeKm": null,
+    "rangeUncertaintyKm": null,
+    "eventId": "synthetic-colorado-pair"
+  }
+]

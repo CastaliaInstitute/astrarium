@@ -5,77 +5,400 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Astrarium Align</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; background: #0a0b10; color: #f2b25c; font: 15px/1.45 ui-monospace, Menlo, monospace; padding: 14px; max-width: 720px; margin-inline: auto; }
-  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: 2px; }
-  p.dim { color: #9aa3c0; font-size: 13px; margin: 4px 0 12px; }
-  button, select { background: #161824; color: #f2b25c; border: 1px solid #f2b25c55; border-radius: 8px; padding: 10px 14px; font: inherit; margin: 2px 4px 2px 0; }
-  button.on { background: #f2b25c; color: #0a0b10; }
-  #stage { position: relative; margin-top: 10px; display: none; }
-  #shot { display: block; width: 100%; height: auto; border: 1px solid #f2b25c33; border-radius: 6px; }
-  #dots { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .step { margin: 14px 0 6px; color: #9aa3c0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-  input[type=file] { display: none; }
-  label.btn { background: #161824; color: #f2b25c; border: 1px solid #f2b25c55; border-radius: 8px; padding: 10px 14px; display: inline-block; margin: 2px 4px 2px 0; cursor: pointer; }
-  #log { color: #9aa3c0; font-size: 12px; margin-top: 10px; white-space: pre-wrap; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  :root { color-scheme:dark; --gold:#ffcc66; --peach:#ff9966; --lilac:#cc99cc; --blue:#9999ff; --ink:#080a10; --panel:#151925; --muted:#b8bdca; }
+  * { box-sizing:border-box }
+  body { display:flex; flex-direction:column; margin:0 auto; padding:20px 18px 48px; max-width:680px; background:var(--ink); color:#f4f1e8; font:16px/1.4 system-ui,-apple-system,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; margin:0 0 18px; }
+  .insignia { width:12px; height:46px; border-radius:9px; background:var(--peach); }
+  h1 { margin:0; color:var(--gold); font-size:23px; font-weight:750; letter-spacing:.09em; }
+  .subtitle { color:var(--muted); font-size:12px; letter-spacing:.12em; margin:2px 0 0; }
+  p.dim { color:var(--muted); font-size:14px; margin:10px 0; }
+  .panel { margin:12px 0; padding:15px; background:var(--panel); border-radius:17px 17px 17px 5px; border-left:7px solid var(--blue); }
+  .panel:nth-of-type(even) { border-left-color:var(--peach) }
+  .step { margin:0 0 11px; color:var(--gold); font-size:12px; font-weight:750; text-transform:uppercase; letter-spacing:.13em; }
+  button, select, input[type=text], input[type=url] { min-height:48px; width:100%; padding:11px 15px; border:1px solid #fff2; border-radius:8px 22px 22px 8px; background:#292e3d; color:#fff; font:inherit; }
+  button { cursor:pointer; font-weight:650; }
+  button.on { background:var(--gold); color:var(--ink) }
+  button:disabled { opacity:.45; cursor:default }
+  .primary { background:var(--gold); color:var(--ink) }
+  #stage { position:relative; display:none; margin-top:14px; }
+  #shot { display:block; width:100%; height:auto; border:2px solid var(--blue); border-radius:12px; }
+  #dots { position:absolute; inset:0; width:100%; height:100%; }
+  input[type=file] { display:none }
+  label.btn, a.btn { display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:9px 14px; border-radius:22px; background:#292e3d; color:#fff; text-decoration:none; cursor:pointer; }
+  #log { margin-top:12px; color:var(--muted); font-size:13px; white-space:pre-wrap; }
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #peerStatus { margin:10px 0 0; padding:9px 12px; border-radius:4px 14px 14px 4px; background:#222738; font-size:13px; }
+  #roomRoster { margin:10px 0 0; padding:10px; border-radius:10px; background:#10131c; color:var(--muted); font-size:12px; }
+  #camera { border-radius:12px; border:2px solid var(--lilac) }
+  .camera-wrap { position:relative; display:none; width:100%; max-height:55vh; margin-top:10px; overflow:hidden; border:2px solid var(--lilac); border-radius:12px; background:#05060a }
+  #camera { display:block; width:100%; height:100%; max-height:55vh; object-fit:fill; border:0; border-radius:10px }
+  #tagOverlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  #levelGuide { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  #tagOverlayStatus { position:absolute; top:8px; left:8px; padding:5px 8px; border-radius:8px; background:#090b12dd; color:#f4cf75; font-size:12px; font-weight:700; text-shadow:0 1px #000 }
+  .alignment-readouts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:12px 0; }
+  .alignment-readout { min-width:0; padding:10px 8px; text-align:center; background:#10131c; border:1px solid #34394c; border-top:3px solid var(--gold); border-radius:3px 12px 12px 3px; }
+  .alignment-readout small { display:block; color:var(--muted); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+  .alignment-readout strong { display:block; margin-top:3px; color:var(--gold); font:700 clamp(17px,5vw,23px)/1.2 ui-monospace,monospace; white-space:nowrap; }
+  #alignmentReadoutStatus { margin:0 0 10px; color:var(--muted); font-size:12px; }
+  details { margin-top:12px; }
+  summary { padding:8px 0; color:var(--muted); font-size:13px; cursor:pointer; }
+  details .row { margin-top:8px; }
+  .secondary { background:#292e3d; color:#f4f1e8; }
+  #alignPanel { order:1; }
+  #projectorPanel { order:2; }
+  #roomPanel { order:3; }
+  #log { order:4; }
+  body.needs-alignment #projectorPanel, body.needs-alignment #roomPanel { display:none; }
+  body.needs-alignment #alignPanel { border-left-color:var(--gold); }
+  @media(min-width:560px) { .row > select, .row > input { flex:1 1 220px } }
+  @media(max-width:420px) { .alignment-readouts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
 </head>
 <body>
-<h1>ASTRARIUM · ALIGN</h1>
-<p class="dim">Map the projected image on your ceiling into the player's frame, then define windows into the starfield.</p>
-
-<div class="step">1 · Player</div>
-<div class="row">
-  <button id="bPat">Show align pattern</button>
-  <button id="bSky">Whole-sky mode</button>
+<header><span class="insignia"></span><div><h1>ASTRARIUM</h1><p class="subtitle">ALIGNMENT</p></div></header>
+<section id="alignPanel" class="panel"><div class="step">Align this projector</div>
+<button id="bCamera" class="primary">Start camera alignment</button>
+<button id="bEnableMotion" class="primary" hidden style="margin-top:8px">Enable phone motion · tap once</button>
+<div id="cameraWrap" class="camera-wrap"><video id="camera" autoplay muted playsinline></video><canvas id="tagOverlay"></canvas><canvas id="levelGuide"></canvas><div id="tagOverlayStatus">Detecting AprilTags…</div></div>
+<p id="tagStatus" class="dim">When unaligned, scanning the QR starts live calibration automatically.</p>
+<div class="alignment-readouts" aria-label="Acquired projector orientation">
+  <div class="alignment-readout"><small>RA · Right ascension</small><strong id="alignRaValue">—</strong></div>
+  <div class="alignment-readout"><small>Dec · Declination</small><strong id="alignDecValue">—</strong></div>
+  <div class="alignment-readout"><small>RP · Roll / pitch</small><strong id="alignRpValue">—</strong></div>
+  <div class="alignment-readout"><small>Projection skew · corner error</small><strong id="alignSkewValue">—</strong></div>
+<div class="alignment-readout"><small>Mapped 3D surfaces</small><strong id="alignAbovePlaneValue">0</strong></div>
+<div class="alignment-readout"><small>3D anchors · saved edges</small><strong id="alignBelowPlaneValue">0</strong></div>
 </div>
-
-<div class="step">2 · Photograph the ceiling</div>
-<div class="row">
-  <label class="btn" for="fPhoto">Take / choose photo</label>
-  <input type="file" id="fPhoto" accept="image/*" capture="environment">
-</div>
-
-<div id="stage">
-  <canvas id="shot"></canvas>
-  <canvas id="dots"></canvas>
-</div>
-
-<div class="step">3 · Tap the 4 corners of the <b style="color:#7cff7c">full projected frame</b> (TL → TR → BR → BL)</div>
-<div class="row">
-  <button id="bUndo">Undo point</button>
-  <button id="bReset">Clear points</button>
-</div>
-
-<div class="step">4 · Then tap the 4 corners of the <b>window</b> you want</div>
-<div class="row">
-  <select id="dir">
-    <option value="F">Forward (travel direction)</option>
-    <option value="B">Backward</option>
-    <option value="L">Left side window</option>
-    <option value="R">Right side window</option>
-    <option value="U">Up / skylight</option>
-  </select>
-  <button id="bSend">Send window</button>
-</div>
-
+<p id="alignmentReadoutStatus" aria-live="polite">Waiting for projector alignment.</p>
+<details><summary>Manual tools</summary>
+<div class="row"><button id="bCapture" disabled>Capture frame</button><button id="bTagPose" disabled>Capture AprilTag pose</button><button id="bTagCorner" disabled>Use tag as frame corner</button><a class="btn" id="printTagLink" href="vendor/apriltag/target.html" target="_blank">AprilTag guide</a><label class="btn" for="fPhoto">Choose photo</label><input type="file" id="fPhoto" accept="image/*" capture="environment"></div>
+<div id="stage"><canvas id="shot"></canvas><canvas id="dots"></canvas></div>
+<div class="step">Frame corners · TL → TR → BR → BL</div><div class="row"><button id="bUndo">Undo point</button><button id="bReset">Clear points</button></div>
+<div class="step">Set this projector’s window</div>
+<div class="row"><select id="surface"><option value="front">Front projector</option><option value="side">Side projector</option><option value="ceiling">Ceiling projector</option></select><button id="bCompass">Calibrate magnetometer + IMU pose</button><button id="bIdentify">Identify this view</button><span id="poseReadout">Pose not calibrated</span><select id="dir"><option value="F">Forward (travel direction)</option><option value="B">Backward</option><option value="L">Left side window</option><option value="R">Right side window</option><option value="U">Up / skylight</option></select><button id="bSend">Send window</button></div>
+<div class="step">Projected scene</div><div class="row"><button id="bPat">Show align pattern</button><button id="bSky">Whole-sky mode</button></div>
+</details></section>
+<section id="projectorPanel" class="panel"><div class="step">Projector</div>
+<div class="row"><select id="discoveredProjectors" aria-label="Projector"><option value="">Searching local Wi-Fi…</option></select><button id="bRefresh" class="secondary" style="width:auto">↻</button><button id="bConnect" class="secondary">Connect</button></div>
+<p id="peerStatus">Finding projectors on this Wi-Fi…</p>
+<div id="roomRoster" aria-live="polite">No room joined yet.</div>
+<details><summary>Advanced connection</summary><div class="row"><a id="certificateLink" class="btn" href="#" target="_blank" rel="noreferrer">Certificate</a><input id="projectorAddress" type="url" placeholder="Projector address"><button id="bConnectAddress">Connect address</button></div></details>
+</section>
+<section id="roomPanel" class="panel"><div class="step">Room</div><div class="row"><input id="roomCode" type="text" maxlength="32" placeholder="Enter room name" aria-label="Room name"><button id="bJoinRoom" class="primary">Join room</button></div></section>
 <div id="log"></div>
 
+<script src="/pwa/vendor/apriltag/apriltag_wasm.js"></script>
+<script src="/pwa/vendor/apriltag/apriltag_detector.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const autoAlignmentRequested = new URLSearchParams(location.search).get('auto') === '1';
+function updateDevicePreflight(){
+  const secure=window.isSecureContext;
+  const camera=Boolean(navigator.mediaDevices?.getUserMedia);
+  const orientation=typeof DeviceOrientationEvent!=='undefined';
+  const motion=typeof DeviceMotionEvent!=='undefined';
+  const issues=[];
+  if(!secure)issues.push('This page is not a secure browser context. Open the projector HTTPS Align QR and trust its local CA first.');
+  if(!camera)issues.push('Camera API is unavailable in this browser context.');
+  if(!orientation)issues.push('Device orientation API is unavailable; use a phone browser that supports motion sensors.');
+  $('tagStatus').textContent=issues.length?issues.join(' '):(autoAlignmentRequested?'Preparing automatic projector alignment…':'Scan the projector QR to begin live alignment.');
+}
+updateDevicePreflight();
 const log = m => { $('log').textContent = m + '\n' + $('log').textContent; };
-let img = null, pts = [];
+let img = null, pts = [], tagCornerCount = 0, latestTags = [], latestDetections=[], latestAllDetections=[], autoTagFrames = 0, autoCalibrationSaved = false, autoCalibrationBusy = false;
+let API_BASE = (location.port === '8080' || location.port === '8443' || /^astrarium-[a-f0-9]+\.local$/i.test(location.hostname) || location.hostname === 'astrarium.local' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) ? location.origin : (localStorage.getItem('atlas_base') || '');
+const projectorFetch = (path, options={}) => fetch(API_BASE + path, {targetAddressSpace:'local',...options});
+const projectorUrl = path => API_BASE + path;
+let alignmentReadoutBusy=false, alignmentReadoutAcquired=false, autoCalibrationTagCenters=null;
+let alignmentGridMetrics=null, latestGridTagIds=[], lastPublishedAlignmentMetrics='',latestRoomCalibration={},latestRoomViewport={},lastSharedEdgesFingerprint='',lastSharedEdgesPersistAt=0,roomEdgeObservationCount=0;
+let cameraIntrinsics=null, cameraFocalRatio=.9, cameraWorldFromLocal=null, cameraSurfaceModel={version:2,scale:'tag-width-units',updatedAt:0,anchors:[],planes:[]},cameraSurfaceRoomKey='',lastSurfacePersistAt=0,surfaceAnchorCount=0,surfacePlaneCount=0,cameraWorldSeenAt=0;
+let stableSeamGeometry=null, pendingSeamGeometries=[];
+let stableSeamPath=null, pendingSeamPaths=[];
+// Reserve disjoint 36h11 ranges so overlapping HY300/HY320 projections can
+// still be assigned to their source projector from one camera frame.
+let alignmentTagBase=1, alignmentProjectorModel='',alignmentProjectorId='';
+const coreTagIds=()=>Array.from({length:4},(_,index)=>alignmentTagBase+index);
+const gridTagStart=()=>alignmentTagBase+5;
+function setAlignmentProjector(identity){
+  const previousId=alignmentProjectorId;
+  alignmentProjectorModel=String(identity?.model||'');
+  alignmentProjectorId=String(identity?.id||'');
+  alignmentTagBase=alignmentProjectorModel.toUpperCase().includes('HY320')?111:1;
+  $('printTagLink').href=projectorUrl(`/pwa/vendor/apriltag/target.html?id=${alignmentTagBase}`);
+  if(previousId!==alignmentProjectorId)loadPersistedCameraEdges();
+}
+function projectedRectangleSkew(points,cameraAspect){
+  if(!Array.isArray(points)||points.length!==4||points.some(point=>!Array.isArray(point)||point.length<2||!point.every(Number.isFinite)))return null;
+  const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const top=distance(points[0],points[1]), bottom=distance(points[3],points[2]);
+  const left=distance(points[0],points[3]), right=distance(points[1],points[2]);
+  if(top+bottom<1e-6||left+right<1e-6)return null;
+  const cornerError=(previous,current,next)=>{
+    const ax=previous[0]-current[0], ay=previous[1]-current[1], bx=next[0]-current[0], by=next[1]-current[1];
+    const lengths=Math.hypot(ax,ay)*Math.hypot(bx,by);
+    return lengths>1e-9?Math.abs(Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/lengths)))*180/Math.PI-90):NaN;
+  };
+  const errors=points.map((point,index)=>cornerError(points[(index+3)%4],point,points[(index+1)%4])).filter(Number.isFinite);
+  return {horizontal:Math.atan2(top-bottom,top+bottom)*180/Math.PI,vertical:Math.atan2(left-right,left+right)*180/Math.PI,maxCornerError:errors.length?Math.max(...errors):NaN,centerResidual:NaN};
+}
+async function refreshAlignmentReadouts(){
+  if(alignmentReadoutBusy||!API_BASE)return;
+  alignmentReadoutBusy=true;
+  try{
+    const room=$('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room')||'castalia-room';
+    const [alignment,telemetry,identity,state]=await Promise.all([
+      projectorFetch('/api/align').then(r=>{if(!r.ok)throw new Error('alignment unavailable');return r.json();}),
+      projectorFetch('/api/telemetry').then(r=>{if(!r.ok)throw new Error('sky telemetry unavailable');return r.json();}),
+      projectorFetch('/api/constellation/peers').then(r=>r.ok?r.json():{}),
+      projectorFetch('/api/constellation?room='+encodeURIComponent(room)).then(r=>r.ok?r.json():{})
+    ]);
+    const windowState=alignment.windows?.[0], quad=windowState?.quad;
+    const savedPose=state.room===room?state.members?.[identity.id]?.pose:null;
+    const savedMember=state.room===room?state.members?.[identity.id]:null;
+    const savedCalibration=savedMember?.viewport?.calibration;
+    if(savedCalibration&&typeof savedCalibration==='object'){
+      latestRoomCalibration=savedCalibration;
+      latestRoomViewport=savedMember?.viewport||{};
+      const surfaceKey=`${room}:${identity.id||'projector'}`;
+      if(cameraSurfaceRoomKey!==surfaceKey){cameraSurfaceRoomKey=surfaceKey;const localModel=loadCameraSurfaceModel(surfaceKey),roomModel=savedCalibration.surfaceModel,compatibleRoom=roomModel?.scale==='tag-width-units'?roomModel:null;cameraSurfaceModel=localModel&&localModel.updatedAt>(compatibleRoom?.updatedAt||0)?localModel:compatibleRoom||localModel||{version:2,scale:'tag-width-units',updatedAt:0,anchors:[],planes:[]};cameraWorldFromLocal=null;}
+      else if(savedCalibration.surfaceModel?.scale==='tag-width-units'&&savedCalibration.surfaceModel?.updatedAt>(cameraSurfaceModel.updatedAt||0))cameraSurfaceModel=savedCalibration.surfaceModel;
+      surfaceAnchorCount=cameraSurfaceModel.anchors?.length||0;
+      surfacePlaneCount=cameraSurfaceModel.planes?.length||0;
+      const roomEdges=Array.isArray(savedCalibration.cameraEdges)?savedCalibration.cameraEdges:[];
+      const edgeObservations=Array.isArray(savedCalibration.edgeObservations)?savedCalibration.edgeObservations:[];
+      roomEdgeObservationCount=edgeObservations.length;
+      if(roomEdges.length){
+        const byId=new Map(persistedCameraEdges.map(edge=>[edge.id,edge]));
+        for(const edge of roomEdges)if(edge?.id&&!byId.has(edge.id))byId.set(edge.id,edge);
+        persistedCameraEdges=[...byId.values()].slice(-32);
+      }
+      for(const edge of edgeObservations)if(edge?.coordinateSpace==='projector-image-approx'&&Array.isArray(edge.points)&&!persistedCameraEdges.some(saved=>saved.id===edge.id))persistedCameraEdges.push({...edge,observations:edge.sightings||1});
+      persistedCameraEdges=persistedCameraEdges.slice(-32);
+    }
+    const pose=latestPose||savedPose;
+    const tagPose=pose?.aprilTag;
+    const cameraAspect=($('camera').videoWidth||16)/($('camera').videoHeight||9);
+    setAlignmentProjector(identity);
+    const liveTagCenters=coreTagIds().map(id=>latestTags.find(tag=>tag.id===id)?.normalizedCenter).map(point=>point?[point.x,point.y/cameraAspect]:null);
+    const hasLiveCenters=liveTagCenters.every(Boolean);
+    const measuredTagCenters=hasLiveCenters?liveTagCenters:savedCalibration?.projectedTagCenters;
+    const skew=Array.isArray(measuredTagCenters)&&measuredTagCenters.length===4?projectedRectangleSkew(measuredTagCenters,cameraAspect):null;
+    const ra=Number(telemetry.headingRa), dec=Number(telemetry.headingDec);
+    const roll=Number(pose?.rollDegrees), pitch=Number(pose?.pitchDegrees);
+    $('alignRaValue').textContent=Number.isFinite(ra)?`${(wrapPoseDegrees(ra)/15).toFixed(2)} h`:'—';
+    $('alignDecValue').textContent=Number.isFinite(dec)?`${dec.toFixed(2)}°`:'—';
+    const surfaceTilt=Number(pose?.surfaceNormalAltitudeDegrees??pose?.surfaceNormalAltitudeDegree);
+    $('alignRpValue').textContent=Number.isFinite(roll)&&Number.isFinite(pitch)?`${roll.toFixed(1)}° / ${pitch.toFixed(1)}°`:Number.isFinite(surfaceTilt)?`${surfaceTilt.toFixed(1)}° tilt`:'—';
+    $('alignSkewValue').textContent=skew?`${skew.maxCornerError.toFixed(1)}° · ${Number.isFinite(skew.centerResidual)?(skew.centerResidual*100).toFixed(2)+'%':'4 corners'}`:'—';
+    alignmentReadoutAcquired=alignment.mode==='window'&&Array.isArray(quad)&&quad.length===8&&Number.isFinite(skew?.maxCornerError);
+    const heading=Number(pose?.headingDegrees);
+    const poseSource=pose?.headingSource==='front-reference'?'front-referenced ceiling pose':pose?.headingSource==='magnetometer+imu'?'magnetometer + IMU':pose?.orientationAssumption?`assumed ${pose.orientationAssumption}`:'phone pose unavailable';
+    $('alignAbovePlaneValue').textContent=String(surfacePlaneCount);
+    $('alignBelowPlaneValue').textContent=`${surfaceAnchorCount} · ${cameraSurfaceModel.planes?.reduce((sum,plane)=>sum+(plane.edges?.length||0),0)||0}`;
+    if(alignment.mode==='window'&&Array.isArray(quad)&&quad.length===8&&skew&&measuredTagCenters?.every(point=>Array.isArray(point)&&point.every(Number.isFinite))){
+      const metrics={...savedCalibration,...latestRoomCalibration,projectedTagCenters:measuredTagCenters.map(point=>[...point]),cornerSkewDegrees:skew.maxCornerError,centerResidual:Number.isFinite(skew.centerResidual)?skew.centerResidual:null,horizontalTaperDegrees:skew.horizontal,verticalTaperDegrees:skew.vertical};
+      delete metrics.seamLine;delete metrics.twoPlaneFitImprovement;delete metrics.gridPlane1RmsPixels;delete metrics.gridPlane2RmsPixels;
+      delete metrics.gridUpperRmsPixels;delete metrics.gridLowerRmsPixels;
+      if(hasLiveCenters)metrics.gridVisible=latestGridTagIds.length;
+      const fingerprint=JSON.stringify(metrics);
+      if(fingerprint!==lastPublishedAlignmentMetrics){
+        const viewport=savedMember?.viewport||{dir:windowState?.dir||'F',quad,surface:windowState?.surface||'front'};
+        try{await publishRoomCalibration({viewport:{...viewport,calibration:metrics}});lastPublishedAlignmentMetrics=fingerprint;}catch(_){ }
+      }
+    }
+    $('alignmentReadoutStatus').textContent=!alignmentReadoutAcquired
+      ?'Waiting for a saved projector window and measured tag centers. RA/Dec are live from the projector; RP shows tilt when available.'
+      :`${tagPose?.id!=null?`AprilTag ${tagPose.id} · `:''}${pose?.stable===true?'phone pose stable · ':pose?'phone pose settling · ':''}${poseSource}${Number.isFinite(heading)?` · heading ${heading.toFixed(1)}°`:''}${Number.isFinite(surfaceTilt)?` · surface tilt ${surfaceTilt.toFixed(1)}°`:''} · corner skew ${skew.maxCornerError.toFixed(1)}° · H/V taper ${skew.horizontal.toFixed(1)}° / ${skew.vertical.toFixed(1)}°${Number.isFinite(skew.centerResidual)?` · center residual ${(skew.centerResidual*100).toFixed(2)}%`:''} · ${surfacePlaneCount} fitted 3D planes · ${surfaceAnchorCount} AprilTag anchors · ${roomEdgeObservationCount} edge traces · tag-width units (global scale unknown)`;
+  }catch(_){$('alignmentReadoutStatus').textContent=alignmentReadoutAcquired?'Alignment acquired · waiting for live sky coordinates.':'Waiting for projector alignment.';}
+  finally{alignmentReadoutBusy=false;}
+}
+setInterval(refreshAlignmentReadouts,1200);
+$('projectorAddress').value=API_BASE;
+$('roomCode').value=localStorage.getItem('astrarium_constellation_room')||'';
+$('roomCode').onchange=()=>{localStorage.setItem('astrarium_constellation_room',$('roomCode').value.trim().toLowerCase());loadPersistedCameraEdges();};
+const discoveredProjectors=$('discoveredProjectors');
+function securePeerUrl(id,host){return host?`https://${host}:8443`:`https://astrarium-${id}.local:8443`;}
+function updateSelectedPeerLinks(){
+  const option=discoveredProjectors.selectedOptions[0];
+  if(!option||!option.value){$('certificateLink').href='#';return;}
+  $('projectorAddress').value=option.dataset.url||securePeerUrl(option.value,option.dataset.host);
+  $('certificateLink').href=`http://${option.dataset.host}:8080/astrarium-ca.crt`;
+  $('certificateLink').textContent=`Open ${option.textContent} certificate`;
+}
+async function refreshProjectors(){
+  try{
+    const response=await fetch(API_BASE+'/api/constellation/peers',{targetAddressSpace:'local'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const identity=await response.json();
+    const peers=[{id:identity.id,host:identity.host,model:identity.model,local:true},...(identity.peers||[])];
+    const old=discoveredProjectors.value;
+    discoveredProjectors.replaceChildren();
+    for(const peer of peers){
+      if(!peer.id)continue;
+      const option=document.createElement('option');
+      option.value=peer.id;option.dataset.host=peer.host||identity.host;option.dataset.model=peer.model||'';
+      option.dataset.url=peer.local?API_BASE:securePeerUrl(peer.id,peer.host);
+      option.textContent=`${peer.local?'Connected projector':'Discovered projector'} · ${peer.model||'Astrarium'} · ${peer.id} · ${peer.host||identity.host}`;
+      discoveredProjectors.append(option);
+    }
+    if([...discoveredProjectors.options].some(option=>option.value===old))discoveredProjectors.value=old;
+    setAlignmentProjector(identity);
+    updateSelectedPeerLinks();
+    $('peerStatus').textContent=peers.length>1?`${peers.length} Astrariums found on this Wi-Fi · select a projector to calibrate it.`:'This projector is online; searching for other Astrariums…';
+  }catch(error){$('peerStatus').textContent='Projector discovery unavailable: '+error.message;}
+}
+async function connectProjector(value){
+  value=value.trim().replace(/\/$/,'');
+  if(!value){$('tagStatus').textContent='Select a discovered projector or enter its secure URL.';return;}
+  try{
+    const response=await fetch(value+'/api/constellation/peers',{targetAddressSpace:'local'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const identity=await response.json();
+    setAlignmentProjector(identity);
+    const changed=API_BASE!==value;
+    API_BASE=value;localStorage.setItem('atlas_base',value);$('projectorAddress').value=value;
+    if(changed){
+      if(poseCaptureHandler){window.removeEventListener('deviceorientation',poseCaptureHandler,true);window.removeEventListener('deviceorientationabsolute',poseCaptureHandler,true);poseCaptureHandler=null;}
+      if(motionCaptureHandler){window.removeEventListener('devicemotion',motionCaptureHandler,true);motionCaptureHandler=null;}
+      if(poseDiagnosticTimer){clearInterval(poseDiagnosticTimer);poseDiagnosticTimer=null;}
+      cameraStream?.getTracks().forEach(track=>track.stop());cameraStream=null;$('camera').srcObject=null;$('cameraWrap').style.display='none';
+      $('bCapture').disabled=true;$('bTagPose').disabled=true;$('bTagCorner').disabled=true;
+      img=null;pts=[];tagCornerCount=0;latestTag=null;latestPose=null;poseSamples=[];poseStable=false;roleIdentified=false;frontReferenceHeading=null;
+      $('stage').style.display='none';$('surface').value='front';$('dir').value='F';$('poseReadout').textContent='Pose not calibrated for this projector';
+    }
+    const room=$('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room');
+    if(room){
+      try{
+        const state=await (await projectorFetch('/api/constellation?room='+encodeURIComponent(room))).json();
+        if(state.room===room){
+          const member=state.members?.[identity.id]||assumedProjectorView(identity);
+          selectRegisteredView(member,state);
+          const front=state.frontId?state.members?.[state.frontId]:Object.values(state.members||{}).find(item=>item?.role==='front');
+          const heading=Number(front?.pose?.headingDegrees??front?.heading??front?.facing);
+          if(Number.isFinite(heading))frontReferenceHeading=wrapPoseDegrees(heading);
+        }
+      }catch(_){}
+    }
+    $('tagStatus').textContent=`Connected to ${identity.model||'Astrarium'} · ${value}${changed?' · previous pose and window points cleared for this projector':''}`;
+  }
+  catch(error){$('tagStatus').textContent='Projector connection failed: '+error.message+' · open and trust this projector’s certificate, then reconnect.';}
+}
+async function refreshRoomRoster(){
+  const room=$('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room');
+  const roster=$('roomRoster');
+  if(!room){roster.textContent='Enter a room code and start/join to see projector calibration status.';return;}
+  try{
+    const [state,identity]=await Promise.all([projectorFetch('/api/constellation?room='+encodeURIComponent(room)).then(response=>response.json()),projectorFetch('/api/constellation/peers').then(response=>response.json())]);
+    if(state.room!==room){roster.textContent=`Room “${room}” has not been started on this projector yet.`;return;}
+    const members=Object.entries(state.members||{}).sort(([a],[b])=>a.localeCompare(b));
+    if(!members.length){roster.textContent=`Room “${room}” has no registered projectors yet.`;return;}
+    roster.replaceChildren();
+    const heading=document.createElement('strong');heading.textContent=`${room} · front reference ${state.frontId||'not set'}`;heading.style.display='block';heading.style.color='#f2b25c';roster.append(heading);
+    const memberIds=new Set(members.map(([id])=>id));
+    for(const [id,member] of members){
+      const pose=member?.pose||{},headingValue=Number(pose.headingDegrees??member?.heading),tilt=Number(pose.surfaceNormalAltitudeDegrees);
+      const tagId=pose.aprilTag?.id??member?.tagId;
+      const viewport=member?.viewport;
+      const model=member?.model||(id===identity.id?identity.model:identity.peers?.find(peer=>peer.id===id)?.model)||'Astrarium';
+      const source=member?.orientationAssumption?` · assumed ${member.orientationAssumption} (uncalibrated)`:['magnetometer+imu','front-reference'].includes(pose.headingSource)?' · phone sensor calibrated':'';
+      const line=document.createElement('div');line.textContent=`${model} ${id} · ${member?.role||'unassigned'} · ${Number.isFinite(headingValue)?headingValue.toFixed(0)+'°':'heading pending'}${source}${Number.isFinite(tilt)?' · tilt '+tilt.toFixed(0)+'°':''} · ${member?.online===false?'offline':'online'} · ${viewport?.quad?.length===8?'window saved':'window pending'}${tagId!=null?' · AprilTag '+tagId:''}`;roster.append(line);
+    }
+    const registeredRoles=new Set(members.map(([,member])=>member?.role).filter(role=>['front','side','ceiling'].includes(role)));
+    const missingRoles=['front','side','ceiling'].filter(role=>!registeredRoles.has(role));
+    if(missingRoles.length){const line=document.createElement('div');line.textContent=`Views still to identify: ${missingRoles.join(', ')}`;line.style.color='#f2b25c';roster.append(line);}
+    for(const peer of identity.peers||[])if(peer.id&&!memberIds.has(peer.id)){const line=document.createElement('div');line.textContent=`${peer.model||'Astrarium'} ${peer.id} · discovered on Wi-Fi · not in room (check its current room)`;line.style.color='#f2b25c';roster.append(line);}
+  }catch(error){roster.textContent='Room roster unavailable: '+error.message;}
+}
+$('bRefresh').onclick=refreshProjectors;
+discoveredProjectors.onchange=()=>{updateSelectedPeerLinks();refreshRoomRoster();};
+$('roomCode').addEventListener('change',refreshRoomRoster);
+setInterval(refreshRoomRoster,2500);refreshRoomRoster();
+$('bConnect').onclick=async()=>{await connectProjector($('projectorAddress').value||discoveredProjectors.selectedOptions[0]?.dataset.url||'');refreshRoomRoster();};
+$('bConnectAddress').onclick=async()=>{await connectProjector($('projectorAddress').value);refreshRoomRoster();};
+refreshProjectors();setInterval(refreshProjectors,5000);
+function assumedProjectorView(identity, existing={}){
+  const model=String(identity.model||'').toUpperCase();
+  const assumption=model.includes('HY300')?{role:'front',heading:180,direction:'south'}:model.includes('HY320')?{role:'side',heading:270,direction:'west'}:null;
+  const hasHeading=existing.pose?.headingDegrees!=null&&Number.isFinite(Number(existing.pose.headingDegrees))||existing.heading!=null&&Number.isFinite(Number(existing.heading));
+  if(!assumption||hasHeading||existing.role&&existing.role!=='unassigned')return {...existing,role:existing.role||'unassigned',autoRegistered:true,seenAt:Date.now()};
+  return {...existing,role:assumption.role,heading:assumption.heading,headingSource:'user-assumed-projector-model',pose:{...(existing.pose||{}),headingDegrees:assumption.heading,surfaceNormalAltitudeDegrees:0,headingSource:'user-assumed-projector-model',absolute:false},orientationAssumption:assumption.direction,autoRegistered:true,seenAt:Date.now()};
+}
+function selectRegisteredView(member,state={}){
+  if(!['front','side','ceiling'].includes(member?.role))return;
+  $('surface').value=member.role;
+  if(member.role==='ceiling'){$('dir').value='U';return;}
+  if(member.role==='front'){$('dir').value='F';return;}
+  const front=state.members?.[state.frontId];
+  const frontHeading=Number(front?.pose?.headingDegrees??front?.heading);
+  const heading=Number(member.pose?.headingDegrees??member.heading);
+  if(Number.isFinite(frontHeading)&&Number.isFinite(heading)){
+    const delta=((heading-frontHeading+540)%360)-180;
+    $('dir').value=delta<0?'L':'R';
+  }else $('dir').value=member.orientationAssumption==='west'?'R':'L';
+}
+$('bJoinRoom').onclick=async()=>{
+  const room=$('roomCode').value.trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(room)){$('peerStatus').textContent='Room code must be 2–32 characters: lowercase letters, digits, _ or -.';return;}
+  try{
+    const identity=await (await projectorFetch('/api/constellation/peers')).json();
+    const state=await (await projectorFetch('/api/constellation')).json();
+    if(state.room===room){
+      const current=state.members?.[identity.id]||{};
+      const member=assumedProjectorView(identity,current);
+      if(!state.members?.[identity.id]||member.headingSource!==current.headingSource||member.role!==current.role||member.heading!==current.heading){
+        const joined=await projectorFetch('/api/constellation/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room,id:identity.id,member})});
+        if(!joined.ok)throw new Error('could not register this projector in the existing room · HTTP '+joined.status);
+      }
+      selectRegisteredView(member,state);
+      const viewNote=member.orientationAssumption?` · assumed ${member.orientationAssumption} ${member.heading}° pending phone calibration`:'';
+      localStorage.setItem('astrarium_constellation_room',room);$('peerStatus').textContent=`Joined room “${room}” · ${identity.peers?.length||0} peers discovered${viewNote}.`;return;
+    }
+    if(state.room){$('peerStatus').textContent=`This projector is already in room “${state.room}”. Clear or leave that room before joining another.`;return;}
+    const ids=[identity.id,...(identity.peers||[]).map(peer=>peer.id)].filter(Boolean).sort();
+    const leaderId=ids[0]||identity.id;
+    const member=assumedProjectorView(identity);
+    const response=await projectorFetch('/api/constellation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room,leaderId,scene:'sky',members:{[identity.id]:member}})});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    selectRegisteredView(member,{members:{[identity.id]:member},frontId:member.role==='front'?identity.id:null});
+    localStorage.setItem('astrarium_constellation_room',room);
+    const viewNote=member.orientationAssumption?` Initial ${identity.model} view: ${member.role} facing ${member.orientationAssumption} (${member.heading}°), pending phone calibration.`:'';
+    $('peerStatus').textContent=`Room “${room}” started · leader ${leaderId} · ${ids.length} projectors discovered.${viewNote} The room state is replicating; identify each projector to save its sensor-calibrated role and pose.`;
+  }catch(error){$('peerStatus').textContent='Could not start/join room: '+error.message+' · verify the selected projector certificate is trusted.';}
+};
+async function publishRoomCalibration(calibration) {
+  const room = $('roomCode').value.trim().toLowerCase() || localStorage.getItem('astrarium_constellation_room');
+  if (!room) return;
+  const identity = await (await projectorFetch('/api/constellation/peers')).json();
+  const state = await (await projectorFetch('/api/constellation?room='+encodeURIComponent(room))).json();
+  const id = identity.id || 'local';
+  const current = state.room === room ? (state.members?.[id] || {}) : {};
+  const member = {...current, ...calibration, seenAt:Date.now()};
+  if(['magnetometer+imu','front-reference'].includes(calibration.pose?.headingSource)){
+    delete member.orientationAssumption;
+    member.headingSource=calibration.pose.headingSource;
+  }
+  if(state.room!==room){
+    const participantIds=[id,...(identity.peers||[]).map(peer=>peer.id).filter(Boolean)];
+    const leaderId=participantIds.sort()[0]||id;
+    const created=await projectorFetch('/api/constellation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room,leaderId,scene:'sky',members:{[id]:member}})});
+    if(!created.ok)throw new Error('could not create constellation room · HTTP '+created.status);
+    const result=await created.json();
+    $('peerStatus').textContent=`Room “${room}” started · leader ${leaderId} · calibrate each discovered projector in turn.`;
+    return result;
+  }
+  await projectorFetch('/api/constellation/member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room,id,member})});
+}
 
 $('bPat').onclick = async () => {
   const on = !$('bPat').classList.contains('on');
-  const r = await fetch('/api/align/pattern', {method:'POST', body: JSON.stringify({on})});
+  const r = await projectorFetch('/api/align/pattern', {method:'POST', body: JSON.stringify({on})});
   $('bPat').classList.toggle('on', on);
   log('pattern ' + (on ? 'on' : 'off') + ' → ' + r.status);
 };
 
 $('bSky').onclick = async () => {
-  const r = await fetch('/api/align', {method:'POST', body: JSON.stringify({mode:'sky', windows:[]})});
+  const r = await projectorFetch('/api/align', {method:'POST', body: JSON.stringify({mode:'sky', windows:[]})});
   log('whole-sky mode → ' + r.status);
 };
 
@@ -88,15 +411,17 @@ $('fPhoto').onchange = e => {
     img = probe;
     const maxW = Math.min(1200, probe.width);
     const sc = maxW / probe.width;
+    img.calibrationScale = sc;
     const W = Math.round(probe.width * sc), H = Math.round(probe.height * sc);
     const shot = $('shot'), dots = $('dots');
     shot.width = W; shot.height = H; dots.width = W; dots.height = H;
     const c = shot.getContext('2d');
     c.drawImage(probe, 0, 0, W, H);
     $('stage').style.display = 'block';
-    pts = []; drawPts();
+    pts = []; tagCornerCount=0; drawPts();
     // fit the stage to viewport width
     dots.style.height = 'auto';
+    detectAprilTagImage(probe).catch(error => { $('tagStatus').textContent='AprilTag photo scan failed: '+error.message; });
   };
   probe.src = url;
 };
@@ -130,40 +455,51 @@ $('dots').onclick = e => {
   drawPts();
 };
 
-$('bUndo').onclick = () => { pts.pop(); drawPts(); };
-$('bReset').onclick = () => { pts = []; drawPts(); };
+$('bUndo').onclick = () => { if(pts.length<=4) tagCornerCount=Math.max(0,tagCornerCount-1); pts.pop(); drawPts(); };
+$('bReset').onclick = () => { pts = []; tagCornerCount=0; drawPts(); };
 
-// solve 8-unknown homography h (h33=1) mapping (x,y) → (u,v)
+// Least-squares 8-unknown homography from the four corner fiducials.
 function solveH(src, dst) {
-  const A = [];
-  for (let i = 0; i < 4; i++) {
+  if(!Array.isArray(src)||!Array.isArray(dst)||src.length!==dst.length||src.length<4)return null;
+  const normal=Array.from({length:8},()=>Array(9).fill(0));
+  const rows=[];
+  for (let i = 0; i < src.length; i++) {
     const [x, y] = src[i], [u, v] = dst[i];
-    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u, u]);
-    A.push([0, 0, 0, x, y, 1, -x * v, -y * v, v]);
+    rows.push([[x,y,1,0,0,0,-x*u,-y*u],u]);
+    rows.push([[0,0,0,x,y,1,-x*v,-y*v],v]);
   }
+  for(const [row,target] of rows)for(let r=0;r<8;r++){normal[r][8]+=row[r]*target;for(let c=0;c<8;c++)normal[r][c]+=row[r]*row[c];}
   for (let col = 0; col < 8; col++) {
     let piv = col;
-    for (let r2 = col; r2 < 8; r2++) if (Math.abs(A[r2][col]) > Math.abs(A[piv][col])) piv = r2;
-    [A[col], A[piv]] = [A[piv], A[col]];
-    if (Math.abs(A[col][col]) < 1e-12) return null;
+    for (let r2 = col; r2 < 8; r2++) if (Math.abs(normal[r2][col]) > Math.abs(normal[piv][col])) piv = r2;
+    [normal[col], normal[piv]] = [normal[piv], normal[col]];
+    if (Math.abs(normal[col][col]) < 1e-12) return null;
     for (let r2 = 0; r2 < 8; r2++) {
       if (r2 === col) continue;
-      const f = A[r2][col] / A[col][col];
-      for (let k = col; k <= 8; k++) A[r2][k] -= f * A[col][k];
+      const f = normal[r2][col] / normal[col][col];
+      for (let k = col; k <= 8; k++) normal[r2][k] -= f * normal[col][k];
     }
   }
-  return A.map((row, i) => row[8] / A[i][i]);
+  return normal.map((row, i) => row[8] / row[i]);
 }
 const applyH = (h, x, y) => {
   const w = h[6] * x + h[7] * y + 1;
   return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
 };
+// The four corner AprilTags define the projector image; its center is now the scan QR.
+function projectorTagCenters() {
+  const centerY = 16 / 720 + .14;
+  const centerX = centerY / (16 / 9);
+  return [[centerX, centerY], [1-centerX, centerY], [1-centerX, 1-centerY], [centerX, 1-centerY]];
+}
+function projectorAllTagCenters(){return projectorTagCenters();}
 
 $('bSend').onclick = async () => {
   if (pts.length < 8) { log('need 4 frame corners + 4 window corners first'); return; }
   // player frame corners (normalized) → photo pixels
-  const frameSrc = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const frameDst = [pts[0], pts[1], pts[2], pts[3]];
+  const frameSrc = tagCornerCount === 4 ? projectorTagCenters() : [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const shotWidth=$('shot').width, shotHeight=$('shot').height;
+  const frameDst = [pts[0], pts[1], pts[2], pts[3]].map(([x,y])=>[x/shotWidth,y/shotHeight]);
   const H1 = solveH(frameSrc, frameDst);
   if (!H1) { log('frame homography failed'); return; }
   // invert: photo pixel → player coords. Solve H2: photo pts → player frame
@@ -171,13 +507,1028 @@ $('bSend').onclick = async () => {
   if (!H2) { log('window homography failed'); return; }
   const quad = [];
   for (let i = 4; i < 8; i++) {
-    const [u, v] = applyH(H2, pts[i][0], pts[i][1]);
+    const [u, v] = applyH(H2, pts[i][0]/shotWidth, pts[i][1]/shotHeight);
     quad.push(+u.toFixed(4), +v.toFixed(4));
   }
-  const body = JSON.stringify({ mode: 'window', windows: [{ dir: $('dir').value, quad }] });
-  const r = await fetch('/api/align', { method: 'POST', body });
+  const cameraAspect=($('camera').videoWidth||16)/($('camera').videoHeight||9);
+  const projectedTagCenters=autoCalibrationTagCenters||coreTagIds().map(id=>latestTags.find(tag=>tag.id===id)?.normalizedCenter).map(point=>point?[point.x,point.y/cameraAspect]:null);
+  const frameCalibration=pts.slice(0,4).every(Boolean)?{framePoints:pts.slice(0,4),method:tagCornerCount===4?'april-tag-center':'manual',tagId:tagCornerCount===4?alignmentTagBase:null,phonePose:latestPose,projectedTagCenters:projectedTagCenters.every(Boolean)?projectedTagCenters.map(point=>[point.x,point.y]):null}:null;
+  const body = JSON.stringify({ mode: 'window', windows: [{ dir: $('dir').value, surface: $('surface').value, quad }] });
+  const r = await projectorFetch('/api/align', { method: 'POST', body });
+  if (r.ok) { roleIdentified=true; await publishRoomCalibration({role:$('surface').value,viewport:{dir:$('dir').value,quad,surface:$('surface').value,calibration:frameCalibration}}); }
   log('window sent (' + $('dir').value + ') → ' + r.status + '  quad=' + JSON.stringify(quad));
 };
+
+let roleIdentified=false, poseSamples=[], poseStable=false, cameraStream = null, latestPose = null, lastImu = null, tagDetector = null, tagDetectorPromise = null, latestTag = null, tagScanBusy = false, poseCaptureHandler = null, motionCaptureHandler = null, posePublishBusy = false, lastPosePublishAt = 0, frontReferenceHeading = null, poseDiagnosticTimer = null, poseWaitStartedAt = 0, orientationEventCount = 0, motionPermissionNote = '';
+let userGestureMotionPermission=null;
+async function requestPhoneMotionAccess(){
+  if(typeof DeviceOrientationEvent==='undefined')throw new Error('device orientation is unavailable in this browser');
+  if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw new Error('orientation permission denied');
+  if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'&&await DeviceMotionEvent.requestPermission()!=='granted')throw new Error('motion permission denied');
+  return true;
+}
+// Sensors start automatically on browsers that do not gate them. iOS requires
+// requestPermission() to run inside a real tap, so offer that tap only when
+// its automatic request is rejected; camera/tag alignment continues meanwhile.
+const automaticMotionPermission=null;
+$('bEnableMotion').onclick=()=>{
+  $('bEnableMotion').disabled=true;
+  userGestureMotionPermission=requestPhoneMotionAccess().then(()=>true).catch(error=>{
+    motionPermissionNote=error.name==='NotAllowedError'?'Motion access was denied. Tap to retry or allow Motion & Orientation Access in Safari settings.':error.message;
+    $('bEnableMotion').disabled=false;
+    $('tagStatus').textContent='Camera alignment continues. '+motionPermissionNote;
+    return false;
+  });
+  userGestureMotionPermission.then(allowed=>{if(allowed){motionPermissionNote='';$('bEnableMotion').hidden=true;$('bCompass').onclick();}});
+};
+const wrapPoseDegrees=value=>((value%360)+360)%360;
+function circularStdDegrees(values){
+  if(values.length<2)return Infinity;
+  const radians=values.map(value=>value*Math.PI/180);
+  const meanCos=radians.reduce((sum,value)=>sum+Math.cos(value),0)/values.length;
+  const meanSin=radians.reduce((sum,value)=>sum+Math.sin(value),0)/values.length;
+  return Math.sqrt(-2*Math.log(Math.max(1e-6,Math.min(1,Math.hypot(meanCos,meanSin)))))*180/Math.PI;
+}
+function poseFromOrientationEvent(e){
+  if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return null;
+  const alpha=Number.isFinite(e.webkitCompassHeading)?wrapPoseDegrees(360-e.webkitCompassHeading):(e.absolute&&Number.isFinite(e.alpha)?e.alpha:null);
+  const a=(alpha??0)*Math.PI/180,b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
+  // W3C Z-X'-Y'' rotation matrix applied to the device's back-facing screen normal.
+  const vx=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+  const vy=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+  const vz=-Math.cos(b)*Math.cos(g);
+  const horizontal=Math.hypot(vx,vy);
+  const absolute=Boolean(e.absolute||Number.isFinite(e.webkitCompassHeading));
+  return {headingDegrees:absolute&&alpha!=null&&horizontal>1e-5?wrapPoseDegrees(Math.atan2(vx,vy)*180/Math.PI):null,
+    surfaceNormalAltitudeDegrees:Math.asin(Math.max(-1,Math.min(1,vz)))*180/Math.PI,absolute};
+}
+$('surface').addEventListener('change',()=>{roleIdentified=true;});
+$('printTagLink').href=projectorUrl(`/pwa/vendor/apriltag/target.html?id=${alignmentTagBase}`);
+function ensureTagDetector() {
+  if (tagDetectorPromise) return tagDetectorPromise;
+  $('tagStatus').textContent='Loading on-device AprilTag 36h11 detector…';
+  tagDetectorPromise = new Promise((resolve,reject) => {
+    try {
+      tagDetector = new Apriltag(() => { tagDetector.set_quad_decimate(1); for(let index=0;index<105;index++)tagDetector.set_tag_size(alignmentTagBase+index,1); $('tagStatus').textContent=`Full-resolution AprilTag detector ready · looking for corner IDs ${alignmentTagBase}–${alignmentTagBase+3}.`; resolve(tagDetector); });
+    } catch(error) { reject(error); }
+  });
+  return tagDetectorPromise;
+}
+async function detectAprilTagImage(source) {
+  const detector=await ensureTagDetector(), width=Math.min(1280,source.videoWidth||source.naturalWidth||source.width), height=Math.round(width*(source.videoHeight||source.naturalHeight||source.height)/(source.videoWidth||source.naturalWidth||source.width));
+  const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}); ctx.drawImage(source,0,0,width,height);
+  const rgba=ctx.getImageData(0,0,width,height).data, gray=new Uint8Array(width*height);
+  for(let i=0,j=0;i<rgba.length;i+=4,j++) gray[j]=Math.round(.299*rgba[i]+.587*rgba[i+1]+.114*rgba[i+2]);
+  cameraIntrinsics={fx:width*cameraFocalRatio,fy:width*cameraFocalRatio,cx:width/2,cy:height/2};
+  detector.set_camera_info(cameraIntrinsics.fx,cameraIntrinsics.fy,cameraIntrinsics.cx,cameraIntrinsics.cy);
+  const detections=detector.detect(gray,width,height);
+  latestAllDetections=Array.isArray(detections)?detections.filter(d=>((d.id>=1&&d.id<=105)||(d.id>=111&&d.id<=215))&&d.center):[];
+  latestDetections=latestAllDetections.filter(d=>d.id>=alignmentTagBase&&d.id<alignmentTagBase+105);
+  latestTags=latestDetections.filter(d=>coreTagIds().includes(d.id));
+  latestGridTagIds=Array.isArray(detections)?detections.filter(d=>d.id>=gridTagStart()&&d.id<alignmentTagBase+105).map(d=>d.id):[];
+  alignmentGridMetrics={visible:latestGridTagIds.length,seamLine:null,planeFitReady:false};
+  activeTagLandmarks=projectorFrameTagLandmarks(width,height);
+  cameraVisualEdges=detectCameraVisualEdges(gray,width,height,latestAllDetections,latestTags);
+  updateCameraSurfaceModel(cameraVisualEdges,width,height,latestDetections);
+  updatePersistedCameraEdges(cameraVisualEdges,width,height,activeTagLandmarks);
+  latestTags.forEach(tag=>tag.normalizedCenter={x:tag.center.x/width,y:tag.center.y/height});
+  latestDetections.forEach(tag=>tag.normalizedCenter={x:tag.center.x/width,y:tag.center.y/height});
+  latestAllDetections.forEach(tag=>tag.normalizedCenter={x:tag.center.x/width,y:tag.center.y/height});
+  drawDetectedTags(width,height);
+  latestTag=latestTags[0]||null;
+  if(latestTag?.pose&&latestPose){
+    latestPose={...latestPose,aprilTag:{family:'tag36h11',id:latestTag.id,sizeMeters:.15,rotation:latestTag.pose.R,translationMeters:latestTag.pose.t,error:latestTag.pose.e,centerPixels:latestTag.center,cornersPixels:latestTag.corners,capturedAt:Date.now()}};
+    $('poseReadout').textContent=`Phone pose + AprilTag ID ${latestTag.id} · ${Math.hypot(...latestTag.pose.t).toFixed(2)} m · ${poseStable?'stable':'settling'}`;
+  }
+  $('bTagPose').disabled=!latestTag?.pose;
+  $('bTagCorner').disabled=!latestTag;
+  const visibleIds=new Set([...latestTags.map(tag=>tag.id),...latestGridTagIds]);
+  const allMarkersVisible=coreTagIds().every(id=>visibleIds.has(id));
+  if (autoAlignmentRequested && allMarkersVisible && !autoCalibrationSaved) {
+    autoTagFrames++;
+    $('tagStatus').textContent=`Projector markers found · stabilizing ${Math.min(autoTagFrames,3)}/3`+(motionPermissionNote?' · '+motionPermissionNote:'');
+    if(autoTagFrames>=3) await autoCalibrateFromTags(source,latestTags);
+  } else if(autoAlignmentRequested && cameraStream && !autoCalibrationSaved) {
+    autoTagFrames=0;
+    $('tagStatus').textContent=`Looking for corner tags · ${coreTagIds().filter(id=>visibleIds.has(id)).length}/4 · grid ${alignmentGridMetrics?.visible||0}/100`+(motionPermissionNote?' · '+motionPermissionNote:'');
+  } else if(!autoAlignmentRequested || !cameraStream) {
+    $('tagStatus').textContent=latestTag?`AprilTag 36h11 · ID ${latestTag.id} · range ${Math.hypot(...latestTag.pose.t).toFixed(2)} m`:'Waiting for projector AprilTags…';
+  }
+  return latestTag;
+}
+// Keep these coordinates identical to the grid placement in StarField3D.
+// Seam coordinates are sent back to the projector in this source-image space.
+const ALIGN_GRID_POINTS=[];
+const ALIGN_INTERIOR_COLUMNS=Array.from({length:8},(_,index)=>.20+index*(.60/7));
+const ALIGN_INTERIOR_ROWS=Array.from({length:7},(_,index)=>.20+index*(.60/6));
+for(let row=0;row<ALIGN_INTERIOR_ROWS.length;row++)for(let column=0;column<ALIGN_INTERIOR_COLUMNS.length;column++){
+  const x=ALIGN_INTERIOR_COLUMNS[column],y=ALIGN_INTERIOR_ROWS[row];
+  const overlapsCenterQr=Math.abs(x-.5)<.065&&Math.abs(y-.5)<.11;
+  if(!overlapsCenterQr)ALIGN_GRID_POINTS.push({x,y,row,column});
+}
+for(let column=0;column<13;column++){
+  const x=.08+column*(.84/12);
+  ALIGN_GRID_POINTS.push({x,y:.12,row:0,column});
+  ALIGN_GRID_POINTS.push({x,y:.88,row:13,column});
+}
+for(let row=0;row<6;row++){
+  const y=.30+row*(.40/5);
+  ALIGN_GRID_POINTS.push({x:.08,y,row:3+row,column:0});
+  ALIGN_GRID_POINTS.push({x:.12,y,row:3+row,column:1});
+  ALIGN_GRID_POINTS.push({x:.88,y,row:3+row,column:24});
+  ALIGN_GRID_POINTS.push({x:.92,y,row:3+row,column:25});
+}
+// The projector's seven internal lines are the actual fold sensors. We trace
+// the line strokes on both sides of their predicted bends, then fit the seam
+// through the common bend locations.
+let reusableTagMaskPixels=null;
+let cameraVisualEdges=[],activeTagLandmarks=[],persistedCameraEdges=[],lastCameraEdgePersistAt=0;
+function cameraEdgeStorageKey(){
+  const room=($('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room')||'local');
+  const projector=alignmentProjectorId||alignmentProjectorModel||'projector';
+  return `astrarium:camera-edges:v1:${room}:${projector}`;
+}
+function loadPersistedCameraEdges(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(cameraEdgeStorageKey())||'[]');
+    persistedCameraEdges=Array.isArray(parsed)?parsed.filter(edge=>Array.isArray(edge.points)&&edge.points.length>=2&&edge.points.every(point=>Number.isFinite(point?.u)&&Number.isFinite(point?.v))).slice(-32):[];
+  }catch(_){persistedCameraEdges=[];}
+}
+function projectorFrameTagLandmarks(width,height){
+  const byId=new Map(latestDetections.filter(tag=>tag?.center).map(tag=>[tag.id,tag]));
+  const landmarks=[];
+  const frameCorners=projectorTagCenters();
+  coreTagIds().forEach((id,index)=>{const tag=byId.get(id);if(tag)landmarks.push({u:frameCorners[index][0],v:frameCorners[index][1],x:tag.center.x/width,y:tag.center.y/height,id});});
+  ALIGN_GRID_POINTS.forEach((point,index)=>{const tag=byId.get(gridTagStart()+index);if(tag)landmarks.push({u:point.x,v:point.y,x:tag.center.x/width,y:tag.center.y/height,id:tag.id});});
+  return landmarks;
+}
+function fitLocalTagMap(target,landmarks,direction){
+  if(landmarks.length<4)return null;
+  const distance=direction==='frame-to-camera'
+    ?landmark=>Math.hypot(landmark.u-target.x,landmark.v-target.y)
+    :landmark=>Math.hypot(landmark.x-target.x,landmark.y-target.y);
+  const nearest=[...landmarks].sort((a,b)=>distance(a)-distance(b)).slice(0,10);
+  const spanX=Math.max(...nearest.map(item=>item.u))-Math.min(...nearest.map(item=>item.u));
+  const spanY=Math.max(...nearest.map(item=>item.v))-Math.min(...nearest.map(item=>item.v));
+  if(nearest.length<4||spanX<.045||spanY<.045)return null;
+  const source=direction==='frame-to-camera'?nearest.map(item=>[item.u,item.v]):nearest.map(item=>[item.x,item.y]);
+  const destination=direction==='frame-to-camera'?nearest.map(item=>[item.x,item.y]):nearest.map(item=>[item.u,item.v]);
+  const homography=solveH(source,destination);if(!homography)return null;
+  const residuals=source.map((point,index)=>{const predicted=applyH(homography,point[0],point[1]);return Math.hypot(predicted[0]-destination[index][0],predicted[1]-destination[index][1]);});
+  const rms=Math.sqrt(residuals.reduce((sum,error)=>sum+error*error,0)/residuals.length);
+  if(rms>(direction==='frame-to-camera'?.022:.035))return null;
+  const point=applyH(homography,target.x,target.y);
+  return point.every(Number.isFinite)?{x:point[0],y:point[1]}:null;
+}
+function mapCameraPointToProjectorFrame(point,width,height,landmarks=activeTagLandmarks){
+  const mapped=fitLocalTagMap({x:point.x/width,y:point.y/height},landmarks,'camera-to-frame');
+  return mapped&&mapped.x>=-.04&&mapped.x<=1.04&&mapped.y>=-.04&&mapped.y<=1.04?mapped:null;
+}
+function mapProjectorFramePointToCamera(point,width,height,landmarks=activeTagLandmarks){
+  const mapped=fitLocalTagMap(point,landmarks,'frame-to-camera');
+  return mapped&&mapped.x>=-.03&&mapped.x<=1.03&&mapped.y>=-.03&&mapped.y<=1.03?{x:mapped.x*width,y:mapped.y*height}:null;
+}
+function loadCameraSurfaceModel(key){try{const parse=value=>{const model=JSON.parse(value||'null');return model?.scale==='tag-width-units'&&Array.isArray(model.anchors)&&Array.isArray(model.planes)?model:null;};return parse(localStorage.getItem(`astrarium:surface-map:v1:${key}`))||parse(localStorage.getItem('astrarium:surface-map:v1:'));}catch(_){return null;}}
+const flattenNumbers=value=>Array.isArray(value)?value.flat(Infinity).filter(Number.isFinite):value&&typeof value==='object'?Object.values(value).flatMap(flattenNumbers):Number.isFinite(value)?[value]:[];
+function cameraFromTag(tag){
+  const R=flattenNumbers(tag?.pose?.R),t=flattenNumbers(tag?.pose?.t);
+  if(R.length<9||t.length<3)return null;
+  return [R[0],R[1],R[2],t[0],R[3],R[4],R[5],t[1],R[6],R[7],R[8],t[2],0,0,0,1];
+}
+function composeRigid(a,b){const out=new Array(16).fill(0);for(let row=0;row<3;row++)for(let col=0;col<3;col++)for(let k=0;k<3;k++)out[row*4+col]+=a[row*4+k]*b[k*4+col];for(let row=0;row<3;row++)out[row*4+3]=a[row*4]*b[3]+a[row*4+1]*b[7]+a[row*4+2]*b[11]+a[row*4+3];out[15]=1;return out;}
+function inverseRigid(m){const out=[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,0,0,0,1];for(let row=0;row<3;row++)out[row*4+3]=-(out[row*4]*m[3]+out[row*4+1]*m[7]+out[row*4+2]*m[11]);return out;}
+function transformVector(m,v){return [m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[4]*v[0]+m[5]*v[1]+m[6]*v[2],m[8]*v[0]+m[9]*v[1]+m[10]*v[2]];}
+function transformPoint(m,p){const v=transformVector(m,p);return [v[0]+m[3],v[1]+m[7],v[2]+m[11]];}
+function normalize3(v){const n=Math.hypot(...v);return n>1e-8?v.map(x=>x/n):null;}
+function convexHull(points){const pts=[...new Map(points.map(p=>[`${Math.round(p.x)}:${Math.round(p.y)}`,p])).values()].sort((a,b)=>a.x-b.x||a.y-b.y);if(pts.length<3)return pts;const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lower=[],upper=[];for(const p of pts){while(lower.length>1&&cross(lower.at(-2),lower.at(-1),p)<=0)lower.pop();lower.push(p);}for(const p of [...pts].reverse()){while(upper.length>1&&cross(upper.at(-2),upper.at(-1),p)<=0)upper.pop();upper.push(p);}lower.pop();upper.pop();return lower.concat(upper);}
+function pointInPolygon(point,polygon){let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if(((a.y>point.y)!==(b.y>point.y))&&point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}return inside;}
+function mergeSurfaceTrace(plane,points,now){
+  if(points.length<3)return;
+  let match=null,score=Infinity,reverse=false;
+  for(const edge of plane.edges||[]){if(!edge.points?.length)continue;const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);const f=d(points[0],edge.points[0])+d(points.at(-1),edge.points.at(-1)),r=d(points[0],edge.points.at(-1))+d(points.at(-1),edge.points[0]);if(Math.min(f,r)<score){score=Math.min(f,r);match=edge;reverse=r<f;}}
+  if(match&&score<3.33){const incoming=reverse?[...points].reverse():points,weight=Math.min(12,Math.max(1,Number(match.observations)||1));match.points=match.points.map((p,i)=>incoming[Math.round(i*(incoming.length-1)/Math.max(1,match.points.length-1))].map((v,j)=>(p[j]*weight+v)/(weight+1)));match.observations=weight+1;match.lastSeen=now;}
+  else plane.edges.push({points,observations:1,firstSeen:now,lastSeen:now});
+  plane.edges=plane.edges.sort((a,b)=>(b.observations||1)-(a.observations||1)).slice(0,24);
+}
+function updateCameraSurfaceModel(edges,width,height,detections){
+  if(!cameraIntrinsics)return;
+  const tags=(detections||[]).filter(tag=>tag.id>=gridTagStart()&&tag.id<alignmentTagBase+105&&cameraFromTag(tag)&&Number.isFinite(tag.center?.x));
+  if(!tags.length)return;
+  const anchors=new Map((cameraSurfaceModel.anchors||[]).map(anchor=>[anchor.id,anchor.transform]));
+  const ranked=tags.map(tag=>({tag,T:cameraFromTag(tag),anchor:anchors.get(tag.id),area:Array.isArray(tag.corners)&&tag.corners.length>=4?Math.abs(tag.corners.reduce((sum,p,i)=>{const a=Array.isArray(p)?{x:p[0],y:p[1]}:p,b0=tag.corners[(i+1)%tag.corners.length],b=Array.isArray(b0)?{x:b0[0],y:b0[1]}:b0;return sum+a.x*b.y-b.x*a.y;},0)/2):0,error:Number(tag.pose?.e)||0})).sort((a,b)=>b.area/(1+b.error)-a.area/(1+a.error));
+  let worldFromCamera=null;
+  for(const item of ranked)if(item.anchor){worldFromCamera=composeRigid(item.anchor,inverseRigid(item.T));break;}
+  if(!worldFromCamera){worldFromCamera=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];for(const item of ranked)anchors.set(item.tag.id,composeRigid(worldFromCamera,item.T));}
+  for(const item of ranked)if(!anchors.has(item.tag.id))anchors.set(item.tag.id,composeRigid(worldFromCamera,item.T));
+  cameraWorldFromLocal=worldFromCamera;cameraWorldSeenAt=Date.now();
+  const groups=[];
+  for(const item of ranked){
+    const R=item.T,n=normalize3([R[2],R[6],R[10]]),p=[R[3],R[7],R[11]];if(!n)continue;
+    let nw=normalize3(transformVector(worldFromCamera,n)),pw=transformPoint(worldFromCamera,p),d=nw.reduce((sum,v,i)=>sum+v*pw[i],0);
+    let group=groups.find(g=>{const dot=g.n.reduce((sum,v,i)=>sum+v*nw[i],0),sign=dot<0?-1:1;return Math.abs(dot)>.92&&Math.abs(g.d-d*sign)<1.87;});
+    if(group){const sign=group.n.reduce((sum,v,i)=>sum+v*nw[i],0)<0?-1:1;group.n=normalize3(group.n.map((v,i)=>v+nw[i]*sign));group.d=(group.d+d*sign)/2;group.items.push(item);}
+    else groups.push({n:nw,d,items:[item]});
+  }
+  const now=Date.now();
+  for(const group of groups){
+    if(group.items.length<2)continue;
+    const ids=group.items.map(item=>item.tag.id).sort((a,b)=>a-b),key=`p-${ids[0]}`;
+    let plane=cameraSurfaceModel.planes.find(candidate=>{const dot=candidate.n.reduce((sum,v,i)=>sum+v*group.n[i],0),sign=dot<0?-1:1;return Math.abs(dot)>.93&&Math.abs(candidate.d-group.d*sign)<2.33;});
+    if(!plane){plane={id:key,n:group.n,d:group.d,tagIds:ids,edges:[],observations:0,firstSeen:now,lastSeen:now};cameraSurfaceModel.planes.push(plane);cameraSurfaceModel.planes=cameraSurfaceModel.planes.slice(-4);}
+    else{const sign=plane.n.reduce((sum,v,i)=>sum+v*group.n[i],0)<0?-1:1;plane.n=normalize3(plane.n.map((v,i)=>v*.8+group.n[i]*sign*.2));plane.d=plane.d*.8+group.d*sign*.2;plane.tagIds=[...new Set([...(plane.tagIds||[]),...ids])].sort((a,b)=>a-b).slice(0,100);plane.lastSeen=now;plane.observations=(plane.observations||0)+1;}
+    const hull=convexHull(group.items.flatMap(item=>(item.tag.corners||[]).map(p=>Array.isArray(p)?{x:p[0],y:p[1]}:p)).filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)));
+    if(hull.length<3)continue;
+    const cx=hull.reduce((sum,p)=>sum+p.x,0)/hull.length,cy=hull.reduce((sum,p)=>sum+p.y,0)/hull.length;
+    const expanded=hull.map(p=>({x:cx+(p.x-cx)*1.12,y:cy+(p.y-cy)*1.12}));
+    for(const edge of edges){
+      const trace=[];
+      for(let i=0;i<=20;i++){const f=i/20,x=edge.x1+(edge.x2-edge.x1)*f,y=edge.y1+(edge.y2-edge.y1)*f;if(!pointInPolygon({x,y},expanded))continue;const ray=[(x-cameraIntrinsics.cx)/cameraIntrinsics.fx,(y-cameraIntrinsics.cy)/cameraIntrinsics.fy,1],n=group.items[0].T,normal=normalize3([n[2],n[6],n[10]]),origin=[n[3],n[7],n[11]],denom=normal.reduce((sum,v,j)=>sum+v*ray[j],0);if(Math.abs(denom)<1e-5)continue;const distance=normal.reduce((sum,v,j)=>sum+v*origin[j],0)/denom;if(distance<=0)continue;trace.push(transformPoint(worldFromCamera,ray.map(v=>v*distance)));}
+      if(trace.length>=3)mergeSurfaceTrace(plane,trace,now);
+    }
+  }
+  cameraSurfaceModel.version=2;cameraSurfaceModel.scale='tag-width-units';cameraSurfaceModel.anchors=[...anchors].map(([id,transform])=>({id,transform})).slice(-105);
+  cameraSurfaceModel.updatedAt=now;surfaceAnchorCount=cameraSurfaceModel.anchors.length;surfacePlaneCount=cameraSurfaceModel.planes.length;
+  if(now-lastSurfacePersistAt>1800){
+    lastSurfacePersistAt=now;
+    try{localStorage.setItem(`astrarium:surface-map:v1:${cameraSurfaceRoomKey}`,JSON.stringify(cameraSurfaceModel));}catch(_){ }
+    const merged={...latestRoomCalibration,surfaceModel:cameraSurfaceModel};latestRoomCalibration=merged;
+    publishRoomCalibration({viewport:{...latestRoomViewport,calibration:merged}}).catch(()=>{});
+  }
+}
+function drawPersistedSurface(ctx,width,height){
+  if(!cameraWorldFromLocal||!cameraIntrinsics||Date.now()-cameraWorldSeenAt>900)return;
+  const cameraFromWorld=inverseRigid(cameraWorldFromLocal);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(const plane of cameraSurfaceModel.planes||[])for(const edge of plane.edges||[]){
+    const projected=edge.points.map(point=>{const p=transformPoint(cameraFromWorld,point);return p[2]>.05?{x:cameraIntrinsics.fx*p[0]/p[2]+cameraIntrinsics.cx,y:cameraIntrinsics.fy*p[1]/p[2]+cameraIntrinsics.cy,z:p[2]}:null;});
+    ctx.beginPath();let segments=0;for(let i=1;i<projected.length;i++){const a=projected[i-1],b=projected[i];if(!a||!b)continue;ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);segments++;}if(!segments)continue;
+    ctx.strokeStyle='#05070ddd';ctx.lineWidth=Math.max(12,width/72);ctx.stroke();ctx.strokeStyle=(edge.observations||1)>=3?'#48ffe0':'#d59bff';ctx.lineWidth=Math.max(6,width/135);ctx.shadowColor='#48ffe0';ctx.shadowBlur=Math.max(8,width/110);ctx.stroke();
+  }
+  ctx.restore();
+}
+function persistCameraEdgesToRoomModel(edges,width,height,landmarks){
+  if(!edges.length||Date.now()-lastSharedEdgesPersistAt<4000)return;
+  const now=Date.now();
+  const observations=edges.slice(0,8).map(edge=>{
+    const cameraPoints=Array.from({length:9},(_,index)=>{const f=index/8;return {u:(edge.x1+(edge.x2-edge.x1)*f)/width,v:(edge.y1+(edge.y2-edge.y1)*f)/height};});
+    const projectorPoints=cameraPoints.map(point=>mapCameraPointToProjectorFrame({x:point.u*width,y:point.v*height},width,height,landmarks)).filter(Boolean).map(point=>({u:point.x,v:point.y}));
+    const middle={x:(edge.x1+edge.x2)/(2*width),y:(edge.y1+edge.y2)/(2*height)};
+    const anchors=(landmarks||[]).map(item=>({...item,distance:Math.hypot(item.x-middle.x,item.y-middle.y)})).sort((a,b)=>a.distance-b.distance).slice(0,8).map(({u,v,x,y,id})=>({id,u,v,x,y}));
+    const first=cameraPoints[0],last=cameraPoints.at(-1),canonical=first.u<last.u||first.u===last.u&&first.v<last.v?cameraPoints:[...cameraPoints].reverse();
+    const id=canonical.map(point=>`${Math.round(point.u*24)}-${Math.round(point.v*24)}`).join(':');
+    return {id,coordinateSpace:projectorPoints.length>=5?'projector-image-approx':'camera-image-observation',points:projectorPoints.length>=5?projectorPoints:canonical, cameraPoints:canonical, anchors, phonePose:latestPose?{headingDegrees:latestPose.headingDegrees,rollDegrees:latestPose.rollDegrees,pitchDegrees:latestPose.pitchDegrees,stable:latestPose.stable,headingSource:latestPose.headingSource}:null,quality:{length:Math.round(edge.length),support:edge.support,footprintCoverage:edge.footprintCoverage},lastSeen:now};
+  });
+  const prior=Array.isArray(latestRoomCalibration.edgeObservations)?latestRoomCalibration.edgeObservations:[];
+  for(const incoming of observations){
+    const match=prior.find(item=>item.id===incoming.id);
+    if(match){match.lastSeen=now;match.sightings=(Number(match.sightings)||1)+1;match.points=incoming.points;match.cameraPoints=incoming.cameraPoints;match.anchors=incoming.anchors;match.phonePose=incoming.phonePose;match.quality=incoming.quality;}
+    else prior.push({...incoming,sightings:1,firstSeen:now});
+  }
+  const compact=prior.filter(item=>now-(item.lastSeen||0)<30*24*60*60*1000).slice(-24);
+  roomEdgeObservationCount=compact.length;
+  latestRoomCalibration={...latestRoomCalibration,edgeObservations:compact};
+  const fingerprint=JSON.stringify(compact.map(item=>[item.id,item.sightings,item.lastSeen]));
+  lastSharedEdgesPersistAt=now;
+  if(fingerprint!==lastSharedEdgesFingerprint){
+    lastSharedEdgesFingerprint=fingerprint;
+    const viewport={...latestRoomViewport,calibration:{...latestRoomCalibration}};
+    publishRoomCalibration({viewport}).catch(()=>{lastSharedEdgesFingerprint='';});
+  }
+}
+function updatePersistedCameraEdges(edges,width,height,landmarks){
+  persistCameraEdgesToRoomModel(edges,width,height,landmarks);
+  if(!landmarks||landmarks.length<2||Date.now()-lastCameraEdgePersistAt<500)return;
+  const observations=[];
+  for(const edge of edges){
+    const points=[];
+    for(let step=0;step<=6;step++){
+      const fraction=step/6,cameraPoint={x:edge.x1+(edge.x2-edge.x1)*fraction,y:edge.y1+(edge.y2-edge.y1)*fraction};
+      const framePoint=mapCameraPointToProjectorFrame(cameraPoint,width,height,landmarks);
+      if(framePoint&&framePoint.x>=0&&framePoint.x<=1&&framePoint.y>=0&&framePoint.y<=1)points.push({u:framePoint.x,v:framePoint.y});
+    }
+      if(points.length>=2)observations.push(points);
+  }
+  if(!observations.length)return;
+  const pointDistance=(a,b)=>Math.hypot(a.u-b.u,a.v-b.v);
+  for(const points of observations){
+    let match=null,reverse=false,best=Infinity;
+    for(const saved of persistedCameraEdges){
+      const first=pointDistance(points[0],saved.points[0])+pointDistance(points.at(-1),saved.points.at(-1));
+      const second=pointDistance(points[0],saved.points.at(-1))+pointDistance(points.at(-1),saved.points[0]);
+      const score=Math.min(first,second);
+      if(score<best){best=score;match=saved;reverse=second<first;}
+    }
+    if(match&&best<.14){
+      const incoming=reverse?[...points].reverse():points,weight=Math.min(12,Math.max(1,Number(match.observations)||1));
+      match.points=match.points.map((saved,index)=>{const observed=incoming[Math.round(index*(incoming.length-1)/Math.max(1,match.points.length-1))];return {u:(saved.u*weight+observed.u)/(weight+1),v:(saved.v*weight+observed.v)/(weight+1)};});
+      match.observations=weight+1;match.lastSeen=Date.now();
+    }else persistedCameraEdges.push({points,observations:1,lastSeen:Date.now(),id:`local-${Date.now()}-${Math.random().toString(36).slice(2,7)}`});
+  }
+  persistedCameraEdges=persistedCameraEdges.filter(edge=>Date.now()-(edge.lastSeen||0)<30*24*60*60*1000).sort((a,b)=>(b.observations||1)-(a.observations||1)).slice(0,32);
+  lastCameraEdgePersistAt=Date.now();
+  try{localStorage.setItem(cameraEdgeStorageKey(),JSON.stringify(persistedCameraEdges));}catch(_){ }
+}
+loadPersistedCameraEdges();
+function detectCameraVisualEdges(gray,width,height,detections=[],cornerTags=[]){
+  // AprilTags anchor the active projector footprint and are masked so their
+  // black/white borders do not become false room edges. Camera pixels still
+  // supply every edge candidate; the tags only constrain where candidates
+  // come from and which known markers to ignore.
+  const maxWidth=320,scale=Math.min(1,maxWidth/width),w=Math.max(2,Math.round(width*scale)),h=Math.max(2,Math.round(height*scale));
+  const sample=(x,y)=>gray[Math.min(height-1,Math.max(0,Math.round(y/scale)))*width+Math.min(width-1,Math.max(0,Math.round(x/scale)))];
+  const fiducialMask=new Uint8Array(w*h);
+  for(const tag of detections){
+    if(!tag?.center)continue;
+    const cx=tag.center.x*scale,cy=tag.center.y*scale;
+    const corners=Array.isArray(tag.corners)?tag.corners.map(point=>Array.isArray(point)?{x:point[0],y:point[1]}:point):[];
+    const radius=Math.max(9,...corners.map(point=>Math.hypot((point.x??cx/scale)-cx/scale,(point.y??cy/scale)-cy/scale)*scale))*1.35;
+    for(let y=Math.max(0,Math.floor(cy-radius));y<=Math.min(h-1,Math.ceil(cy+radius));y++)for(let x=Math.max(0,Math.floor(cx-radius));x<=Math.min(w-1,Math.ceil(cx+radius));x++)if((x-cx)**2+(y-cy)**2<=radius*radius)fiducialMask[y*w+x]=1;
+  }
+  const orderedCornerTags=coreTagIds().map(id=>cornerTags.find(tag=>tag.id===id)).filter(tag=>tag?.center);
+  const footprint=orderedCornerTags.length>=3?orderedCornerTags.map(tag=>({x:tag.center.x*scale,y:tag.center.y*scale})):[];
+  const insideFootprint=(x,y)=>{
+    if(footprint.length<3)return false;
+    let inside=false;
+    for(let i=0,j=footprint.length-1;i<footprint.length;j=i++){
+      const a=footprint[i],b=footprint[j];
+      if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;
+    }
+    return inside;
+  };
+  const magnitudes=new Float32Array(w*h),directions=new Uint8Array(w*h),thetaCount=90,rhoStep=2,rhoMax=Math.ceil(Math.hypot(w,h)/rhoStep),rhoCount=rhoMax*2+1,accumulator=new Float32Array(thetaCount*rhoCount);
+  let edgeCount=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(fiducialMask[y*w+x])continue;
+    const gx=-sample(x-1,y-1)+sample(x+1,y-1)-2*sample(x-1,y)+2*sample(x+1,y)-sample(x-1,y+1)+sample(x+1,y+1);
+    const gy=-sample(x-1,y-1)-2*sample(x,y-1)-sample(x+1,y-1)+sample(x-1,y+1)+2*sample(x,y+1)+sample(x+1,y+1);
+    const magnitude=Math.hypot(gx,gy);if(magnitude<38)continue;
+    const index=y*w+x,normal=(Math.round(((Math.atan2(gy,gx)+Math.PI)%Math.PI)*thetaCount/Math.PI)%thetaCount);
+    magnitudes[index]=magnitude;directions[index]=normal;edgeCount++;
+  }
+  if(edgeCount<24)return [];
+  const cos=Array.from({length:thetaCount},(_,i)=>Math.cos(i*Math.PI/thetaCount)),sin=Array.from({length:thetaCount},(_,i)=>Math.sin(i*Math.PI/thetaCount));
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const index=y*w+x,magnitude=magnitudes[index];if(!magnitude)continue;
+    const center=directions[index];
+    for(let offset=-1;offset<=1;offset++){
+      const theta=(center+offset+thetaCount)%thetaCount,rho=Math.round((x*cos[theta]+y*sin[theta])/rhoStep)+rhoMax;
+      if(rho>=0&&rho<rhoCount)accumulator[theta*rhoCount+rho]+=magnitude;
+    }
+  }
+  const peaks=[];
+  for(let theta=0;theta<thetaCount;theta++)for(let rho=1;rho<rhoCount-1;rho++){
+    const value=accumulator[theta*rhoCount+rho];if(value<470)continue;
+    let maximum=true;
+    for(let dt=-2;dt<=2&&maximum;dt++)for(let dr=-3;dr<=3;dr++){
+      if(!dt&&!dr)continue;const t=(theta+dt+thetaCount)%thetaCount,r=rho+dr;
+      if(r>=0&&r<rhoCount&&accumulator[t*rhoCount+r]>value){maximum=false;break;}
+    }
+    if(maximum)peaks.push({theta,rho,value});
+  }
+  peaks.sort((a,b)=>b.value-a.value);
+  const found=[];
+  for(const peak of peaks){
+    const angle=peak.theta*Math.PI/thetaCount,nx=cos[peak.theta],ny=sin[peak.theta],distance=(peak.rho-rhoMax)*rhoStep;
+    const duplicate=found.some(line=>Math.abs(Math.sin(line.angle-angle))<.05&&Math.abs(line.distance-distance)<Math.max(8,w*.025));if(duplicate)continue;
+    const tx=-ny,ty=nx,extent=Math.hypot(w,h),step=2,points=[];let run=[];
+    const flush=()=>{if(run.length>=Math.max(13,Math.min(w,h)*.075))points.push(run);run=[];};
+    for(let along=-extent;along<=extent;along+=step){
+      const x=Math.round(nx*distance+tx*along),y=Math.round(ny*distance+ty*along);
+      if(x<1||y<1||x>=w-1||y>=h-1){flush();continue;}
+      const index=y*w+x,mag=magnitudes[index],directionDifference=Math.min((directions[index]-peak.theta+thetaCount)%thetaCount,(peak.theta-directions[index]+thetaCount)%thetaCount);
+      if(mag>=30&&directionDifference<=6)run.push({x:x/scale,y:y/scale});else flush();
+    }
+    flush();
+    for(const segment of points){
+      const first=segment[0],last=segment[segment.length-1],length=Math.hypot(last.x-first.x,last.y-first.y);
+      if(length<Math.min(width,height)*.075)continue;
+      const inFootprint=footprint.length>=3?segment.filter(point=>insideFootprint(point.x*scale,point.y*scale)).length/segment.length:.5;
+      found.push({x1:first.x,y1:first.y,x2:last.x,y2:last.y,angle,distance,support:segment.length,length,footprintCoverage:inFootprint,rank:length*Math.sqrt(segment.length)*(footprint.length>=3?.45+.55*inFootprint:1)});
+    }
+  }
+  return found.sort((a,b)=>b.rank-a.rank).slice(0,16);
+}
+function alignmentTagMasks(detections,width,height){
+  const tags=(Array.isArray(detections)?detections:[]).filter(tag=>tag?.center&&tag.id>=alignmentTagBase&&tag.id<alignmentTagBase+105).map(tag=>{
+    const corners=Array.isArray(tag.corners)?tag.corners.map(point=>Array.isArray(point)?point:{x:point?.x,y:point?.y}):[];
+    const radius=corners.length?Math.max(...corners.map(point=>Math.hypot((point.x??point[0])-tag.center.x,(point.y??point[1])-tag.center.y))):14;
+    return {x:tag.center.x,y:tag.center.y,radius:Math.max(10,radius*1.15)};
+  });
+  if(!reusableTagMaskPixels||reusableTagMaskPixels.length!==width*height)reusableTagMaskPixels=new Uint8Array(width*height);
+  else reusableTagMaskPixels.fill(0);
+  for(const tag of tags){
+    const radiusSquared=tag.radius*tag.radius,minX=Math.max(0,Math.floor(tag.x-tag.radius)),maxX=Math.min(width-1,Math.ceil(tag.x+tag.radius)),minY=Math.max(0,Math.floor(tag.y-tag.radius)),maxY=Math.min(height-1,Math.ceil(tag.y+tag.radius));
+    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++)if((x-tag.x)**2+(y-tag.y)**2<=radiusSquared)reusableTagMaskPixels[y*width+x]=1;
+  }
+  return {tags,pixels:reusableTagMaskPixels};
+}
+function measureAlignmentGrid(detections,width,height,gray){
+  // The large corner tags are useful for overall calibration, but plane
+  // splitting must continue with partial visibility of the small grid tags.
+  const byId=new Map((Array.isArray(detections)?detections:[]).filter(d=>d?.center&&d.id>=alignmentTagBase&&d.id<alignmentTagBase+105).map(d=>[d.id,d.center]));
+  const gridCount=[...byId.keys()].filter(id=>id>=gridTagStart()).length;
+  const core=coreTagIds().map(id=>byId.get(id));
+  const h=core.every(Boolean)?solveH(projectorAllTagCenters(),core.map(p=>[p.x/width,p.y/height])):null;
+  const upper=[],lower=[];
+  if(h)for(const source of ALIGN_GRID_POINTS){
+    const p=byId.get(gridTagStart()+gridIndexForPoint(source));if(!p)continue;
+    const predicted=applyH(h,source.x,source.y),error=Math.hypot((predicted[0]-p.x/width)*width,(predicted[1]-p.y/height)*height);
+    (source.y<.5?upper:lower).push(error);
+  }
+  const rms=values=>values.length>=4?Math.sqrt(values.reduce((sum,e)=>sum+e*e,0)/values.length):null;
+  const gridPoints=[];
+  for(const source of ALIGN_GRID_POINTS){
+    const point=byId.get(gridTagStart()+gridIndexForPoint(source));if(!point)continue;
+    gridPoints.push({x:source.x,y:source.y,u:point.x/width,v:point.y/height});
+  }
+  const modelRms=points=>{
+    if(points.length<6)return null;
+    const h=solveH(points.map(p=>[p.x,p.y]),points.map(p=>[p.u,p.v]));if(!h)return null;
+    const errors=points.map(p=>{const predicted=applyH(h,p.x,p.y);return Math.hypot((predicted[0]-p.u)*width,(predicted[1]-p.v)*height);});
+    const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+    const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+    return {h,rms:Math.sqrt(errors.reduce((sum,error)=>sum+error*error,0)/errors.length),count:points.length,spanX:maxX-minX,spanY:maxY-minY};
+  };
+  const onePlane=modelRms(gridPoints);let best=null;
+  if(onePlane)onePlane.validationRms=leaveOneOutRms(gridPoints,width,height);
+  const tagMasks=alignmentTagMasks(detections,width,height);
+  const candidates=[];
+  // Search several line orientations in projector-grid coordinates. This
+  // handles a vertical or diagonal fold as well as a horizontal wall/ceiling seam.
+  if(onePlane&&gridPoints.length>=12){
+    for(let angleIndex=0;angleIndex<12;angleIndex++){
+      const angle=angleIndex*Math.PI/12,nx=Math.cos(angle),ny=Math.sin(angle);
+      const projections=[...new Set(gridPoints.map(p=>+(p.x*nx+p.y*ny).toFixed(5)))].sort((a,b)=>a-b);
+      for(let i=0;i<projections.length-1;i++){
+        const threshold=(projections[i]+projections[i+1])/2;
+        const first=gridPoints.filter(p=>p.x*nx+p.y*ny<threshold),second=gridPoints.filter(p=>p.x*nx+p.y*ny>threshold);
+        // Six points barely constrain a homography and make an accidental
+        // split look perfect. Require both surfaces to have real 2-D spread.
+        if(first.length<8||second.length<8)continue;
+        const a=modelRms(first),b=modelRms(second);if(!a||!b)continue;
+        if(a.spanX<.16||a.spanY<.16||b.spanX<.16||b.spanY<.16)continue;
+        const score=Math.sqrt((a.rms*a.rms*a.count+b.rms*b.rms*b.count)/(a.count+b.count));
+        const fitGain=1-score/onePlane.rms;
+        if(fitGain<=0)continue;
+        candidates.push({angle,nx,ny,threshold,lo:projections[i],hi:projections[i+1],first,second,a,b,score,fitGain});
+      }
+    }
+  }
+  // Verify only the strongest tag-based candidates against held-out tag
+  // residuals and traced grid strokes. This avoids rewarding a six-point
+  // overfit or letting bright unrelated pixels choose the seam by themselves.
+  candidates.sort((a,b)=>b.fitGain-a.fitGain);
+  for(const candidate of candidates.slice(0,16)){
+    const validationA=leaveOneOutRms(candidate.first,width,height),validationB=leaveOneOutRms(candidate.second,width,height);
+    if(!Number.isFinite(validationA)||!Number.isFinite(validationB)||!Number.isFinite(onePlane?.validationRms)||onePlane.validationRms<=.01)continue;
+    const validationScore=Math.sqrt((validationA*validationA*candidate.a.count+validationB*validationB*candidate.b.count)/(candidate.a.count+candidate.b.count));
+    const bend=traceGridBendScore(candidate.nx,candidate.ny,candidate.threshold,candidate.a.h,candidate.b.h,width,height,gray,tagMasks);
+    const validationGain=1-validationScore/onePlane.validationRms;
+    const combinedScore=validationGain+Math.min(.16,bend.score*.16);
+    if(!best||combinedScore>best.combinedScore)best={...candidate,validationScore,validationGain,visualScore:bend.score,bendCount:bend.bends,combinedScore};
+  }
+  // Tag centers propose which two surfaces to fit. Actual projected grid
+  // strokes then find their bends and continuously refine both seam angle and
+  // position; the 15-degree coarse tag search no longer limits the final line.
+  if(best&&gray){
+    const baseAngle=Math.atan2(best.ny,best.nx),baseThreshold=best.threshold;
+    let initialBend=traceGridBendScore(best.nx,best.ny,baseThreshold,best.a.h,best.b.h,width,height,gray,tagMasks);
+    let refined={score:best.visualScore,angle:baseAngle,threshold:baseThreshold,bends:best.bendCount,bendPoints:initialBend.points};
+    for(let angleStep=-10;angleStep<=10;angleStep++)for(let offsetStep=-8;offsetStep<=8;offsetStep++){
+      const angle=baseAngle+angleStep*Math.PI/180,nx=Math.cos(angle),ny=Math.sin(angle);
+      const threshold=baseThreshold+offsetStep*.0045;
+      const firstLimit=Math.max(...best.first.map(point=>point.x*nx+point.y*ny));
+      const secondLimit=Math.min(...best.second.map(point=>point.x*nx+point.y*ny));
+      if(firstLimit>=secondLimit||threshold<=firstLimit+.002||threshold>=secondLimit-.002)continue;
+      const bend=traceGridBendScore(nx,ny,threshold,best.a.h,best.b.h,width,height,gray,tagMasks);
+      const penalty=Math.abs(angleStep)*.003+Math.abs(offsetStep)*.0015;
+      const score=bend.score-penalty;
+      if(bend.bends>=2&&score>refined.score){refined={score,angle,threshold,bends:bend.bends,bendPoints:bend.points};}
+    }
+    best.angle=refined.angle;best.nx=Math.cos(refined.angle);best.ny=Math.sin(refined.angle);
+    best.threshold=refined.threshold;best.visualScore=refined.score;best.bendCount=refined.bends;
+    const tracedLine=fitSeamThroughObservedBends(refined.bendPoints,best.a.h,best.b.h,width,height);
+    if(tracedLine){
+      const direction=best.nx*tracedLine.nx+best.ny*tracedLine.ny<0?-1:1;
+      const aligned={nx:tracedLine.nx*direction,ny:tracedLine.ny*direction,threshold:tracedLine.threshold*direction};
+      const angleDifference=Math.acos(Math.max(-1,Math.min(1,best.nx*aligned.nx+best.ny*aligned.ny)));
+      if(angleDifference<Math.PI/9&&Math.abs(best.threshold-aligned.threshold)<.12){best.nx=aligned.nx;best.ny=aligned.ny;best.threshold=aligned.threshold;best.cameraBendPoints=tracedLine.cameraPoints;}
+    }
+  }
+  const ready=Boolean(best&&best.validationGain>=.18&&best.validationScore<onePlane.validationRms*.82&&best.bendCount>=2);
+  const seamLine=ready?clipLineToUnitSquare(best.nx,best.ny,best.threshold):null;
+  const candidateSeamLine=best?clipLineToUnitSquare(best.nx,best.ny,best.threshold):null;
+  const traced=ready&&best.cameraBendPoints?.length>=3?fitSeamThroughObservedBends(best.cameraBendPoints,best.a.h,best.b.h,width,height):null;
+  const seamPath=traced?.sourcePoints?.length>=3?extendSeamPathToFrame(traced.sourcePoints):null;
+  const cameraSeamLine=ready?mapSeamToCamera(seamLine,best.a.h,best.b.h,width,height):null;
+  const candidateCameraSeamLine=candidateSeamLine&&best?mapSeamToCamera(candidateSeamLine,best.a.h,best.b.h,width,height):null;
+  const plane1Rms=ready?best.a.rms:null,plane2Rms=ready?best.b.rms:null;
+  return {visible:gridCount,upperRmsPixels:rms(upper),lowerRmsPixels:rms(lower),aboveRmsPixels:plane1Rms,belowRmsPixels:plane2Rms,aboveCount:best?.a.count||0,belowCount:best?.b.count||0,bendCount:best?.bendCount||0,cameraBendPoints:best?.cameraBendPoints||[],planeFitReady:ready,seamLine,candidateSeamLine,seamPath,cameraSeamLine,candidateCameraSeamLine,firstH:best?.a.h,secondH:best?.b.h,visualSeamScore:best?.visualScore??0,planeFitImprovement:best&&onePlane?best.validationGain:null};
+}
+function gridIndexForPoint(point){return ALIGN_GRID_POINTS.indexOf(point);}
+function fitSeamThroughObservedBends(cameraPoints,firstH,secondH,width,height){
+  if(!Array.isArray(cameraPoints)||cameraPoints.length<2)return null;
+  const inverse=homography=>{
+    const unit=[[0,0],[1,0],[1,1],[0,1]],camera=unit.map(point=>applyH(homography,point[0],point[1]));
+    return solveH(camera,unit);
+  };
+  const inverseFirst=inverse(firstH),inverseSecond=inverse(secondH);if(!inverseFirst||!inverseSecond)return null;
+  const pairedPoints=[];
+  for(const cameraPoint of cameraPoints){
+    const first=applyH(inverseFirst,cameraPoint.x/width,cameraPoint.y/height),second=applyH(inverseSecond,cameraPoint.x/width,cameraPoint.y/height);
+    if(!first.every(Number.isFinite)||!second.every(Number.isFinite)||Math.hypot(first[0]-second[0],first[1]-second[1])>.16)continue;
+    const point={x:(first[0]+second[0])*.5,y:(first[1]+second[1])*.5};
+    if(point.x>=-.05&&point.x<=1.05&&point.y>=-.05&&point.y<=1.05)pairedPoints.push({source:point,camera:cameraPoint});
+  }
+  if(pairedPoints.length<2)return null;
+  const sourcePoints=pairedPoints.map(pair=>pair.source);
+  const mean={x:sourcePoints.reduce((sum,p)=>sum+p.x,0)/sourcePoints.length,y:sourcePoints.reduce((sum,p)=>sum+p.y,0)/sourcePoints.length};
+  const xx=sourcePoints.reduce((sum,p)=>sum+(p.x-mean.x)**2,0),yy=sourcePoints.reduce((sum,p)=>sum+(p.y-mean.y)**2,0),xy=sourcePoints.reduce((sum,p)=>sum+(p.x-mean.x)*(p.y-mean.y),0);
+  const tangentAngle=.5*Math.atan2(2*xy,xx-yy),tx=Math.cos(tangentAngle),ty=Math.sin(tangentAngle);
+  pairedPoints.sort((a,b)=>((a.source.x-mean.x)*tx+(a.source.y-mean.y)*ty)-((b.source.x-mean.x)*tx+(b.source.y-mean.y)*ty));
+  let nx=-ty,ny=tx,threshold=nx*mean.x+ny*mean.y;
+  if(nx<0||(Math.abs(nx)<1e-8&&ny<0)){nx=-nx;ny=-ny;threshold=-threshold;}
+  const cameraMean={x:cameraPoints.reduce((sum,p)=>sum+p.x,0)/cameraPoints.length,y:cameraPoints.reduce((sum,p)=>sum+p.y,0)/cameraPoints.length};
+  return {nx,ny,threshold,cameraPoints:pairedPoints.map(pair=>pair.camera),cameraMean,sourcePoints:pairedPoints.map(pair=>pair.source)};
+}
+function extendSeamPathToFrame(points){
+  if(!Array.isArray(points)||points.length<3)return null;
+  const result=points.map(point=>[point.x,point.y]);
+  const extend=(a,b)=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],hits=[];
+    if(Math.abs(dx)>1e-8){for(const x of [0,1]){const t=(x-b[0])/dx,y=b[1]+t*dy;if(t>0&&y>=0&&y<=1)hits.push({t,x,y});}}
+    if(Math.abs(dy)>1e-8){for(const y of [0,1]){const t=(y-b[1])/dy,x=b[0]+t*dx;if(t>0&&x>=0&&x<=1)hits.push({t,x,y});}}
+    hits.sort((u,v)=>u.t-v.t);return hits[0]?[hits[0].x,hits[0].y]:b;
+  };
+  const start=extend(result[1],result[0]),end=extend(result[result.length-2],result[result.length-1]);
+  return [start,...result,end].flat();
+}
+function resampleSeamPath(path,count=9){
+  if(!Array.isArray(path)||path.length<6||path.length%2)return null;
+  const points=[];for(let i=0;i<path.length;i+=2)points.push([path[i],path[i+1]]);
+  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  const total=lengths[lengths.length-1];if(total<.05)return null;
+  const output=[];for(let i=0;i<count;i++){const distance=total*i/(count-1);let j=1;while(j<lengths.length-1&&lengths[j]<distance)j++;const span=lengths[j]-lengths[j-1],t=span?(distance-lengths[j-1])/span:0;output.push(points[j-1][0]*(1-t)+points[j][0]*t,points[j-1][1]*(1-t)+points[j][1]*t);}
+  return output;
+}
+function stabilizeSeamPath(path){
+  const candidate=resampleSeamPath(path);if(!candidate)return stableSeamPath;
+  const close=(a,b)=>a&&b&&a.length===b.length&&Math.max(...a.map((value,index)=>Math.abs(value-b[index])))<.045;
+  if(pendingSeamPaths.length&&close(candidate,pendingSeamPaths[pendingSeamPaths.length-1]))pendingSeamPaths.push(candidate);else pendingSeamPaths=[candidate];
+  pendingSeamPaths=pendingSeamPaths.slice(-3);
+  if(pendingSeamPaths.length<3)return stableSeamPath;
+  stableSeamPath=candidate.map((_,index)=>pendingSeamPaths.reduce((sum,item)=>sum+item[index],0)/pendingSeamPaths.length);
+  pendingSeamPaths=[];return stableSeamPath;
+}
+function leaveOneOutRms(points,width,height){
+  if(points.length<8)return Infinity;
+  const errors=[];
+  for(let omitted=0;omitted<points.length;omitted++){
+    const training=points.filter((_,index)=>index!==omitted),h=solveH(training.map(p=>[p.x,p.y]),training.map(p=>[p.u,p.v]));
+    if(!h)return Infinity;
+    const point=points[omitted],predicted=applyH(h,point.x,point.y);
+    errors.push(Math.hypot((predicted[0]-point.u)*width,(predicted[1]-point.v)*height));
+  }
+  errors.sort((a,b)=>a-b);
+  const keep=Math.max(6,Math.ceil(errors.length*.8)),trimmed=errors.slice(0,keep);
+  return Math.sqrt(trimmed.reduce((sum,error)=>sum+error*error,0)/trimmed.length);
+}
+function seamCoefficients(line){
+  if(!Array.isArray(line)||line.length!==4)return null;
+  const dx=line[2]-line[0],dy=line[3]-line[1],length=Math.hypot(dx,dy);if(length<1e-6)return null;
+  let nx=-dy/length,ny=dx/length,threshold=nx*line[0]+ny*line[1];
+  if(nx<0||(Math.abs(nx)<1e-8&&ny<0)){nx=-nx;ny=-ny;threshold=-threshold;}
+  return {nx,ny,threshold};
+}
+function stabilizeSeamGeometry(line){
+  const candidate=seamCoefficients(line);if(!candidate)return stableSeamGeometry?clipLineToUnitSquare(stableSeamGeometry.nx,stableSeamGeometry.ny,stableSeamGeometry.threshold):null;
+  const close=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a.nx*b.nx+a.ny*b.ny)))<Math.PI/18&&Math.abs(a.threshold-b.threshold)<.055;
+  if(stableSeamGeometry&&close(candidate,stableSeamGeometry)){
+    stableSeamGeometry={nx:stableSeamGeometry.nx*.8+candidate.nx*.2,ny:stableSeamGeometry.ny*.8+candidate.ny*.2,threshold:stableSeamGeometry.threshold*.8+candidate.threshold*.2};
+    const length=Math.hypot(stableSeamGeometry.nx,stableSeamGeometry.ny);stableSeamGeometry.nx/=length;stableSeamGeometry.ny/=length;pendingSeamGeometries=[];
+    return clipLineToUnitSquare(stableSeamGeometry.nx,stableSeamGeometry.ny,stableSeamGeometry.threshold);
+  }
+  if(pendingSeamGeometries.length&&close(candidate,pendingSeamGeometries[pendingSeamGeometries.length-1]))pendingSeamGeometries.push(candidate);
+  else pendingSeamGeometries=[candidate];
+  pendingSeamGeometries=pendingSeamGeometries.slice(-3);
+  if(pendingSeamGeometries.length<3)return stableSeamGeometry?clipLineToUnitSquare(stableSeamGeometry.nx,stableSeamGeometry.ny,stableSeamGeometry.threshold):null;
+  const mean=pendingSeamGeometries.reduce((out,item)=>({nx:out.nx+item.nx/3,ny:out.ny+item.ny/3,threshold:out.threshold+item.threshold/3}),{nx:0,ny:0,threshold:0});
+  const length=Math.hypot(mean.nx,mean.ny);stableSeamGeometry={nx:mean.nx/length,ny:mean.ny/length,threshold:mean.threshold};pendingSeamGeometries=[];
+  return clipLineToUnitSquare(stableSeamGeometry.nx,stableSeamGeometry.ny,stableSeamGeometry.threshold);
+}
+function clipLineToUnitSquare(nx,ny,threshold){
+  const points=[];const add=(x,y)=>{if(x>=-1e-5&&x<=1.00001&&y>=-1e-5&&y<=1.00001&&!points.some(p=>Math.hypot(p[0]-x,p[1]-y)<1e-4))points.push([Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))]);};
+  if(Math.abs(ny)>1e-8){add(0,threshold/ny);add(1,(threshold-nx)/ny);}
+  if(Math.abs(nx)>1e-8){add(threshold/nx,0);add((threshold-ny)/nx,1);}
+  if(points.length<2)return null;
+  let pair=[points[0],points[1]],longest=0;for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){const d=Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1]);if(d>longest){longest=d;pair=[points[i],points[j]];}}
+  return pair.flat();
+}
+function mapSeamToCamera(line,firstH,secondH,width,height){
+  if(!line||line.length!==4)return null;
+  const mapped=[];
+  for(let i=0;i<4;i+=2){
+    const a=applyH(firstH,line[i],line[i+1]),b=applyH(secondH,line[i],line[i+1]);
+    mapped.push((a[0]+b[0])*.5*width,(a[1]+b[1])*.5*height);
+  }
+  return mapped.every(Number.isFinite)?mapped:null;
+}
+function traceGridBendScore(nx,ny,threshold,firstH,secondH,width,height,gray,tagMasks){
+  if(!gray||gray.length<width*height)return {score:0,bends:0,points:[]};
+  const events=[];
+  for(let index=1;index<=7;index++){
+    const x=index/8;
+    if(Math.abs(ny)>1e-6){const y=(threshold-nx*x)/ny;if(y>.07&&y<.93)events.push({x,y,dx:0,dy:1});}
+    const y=index/8;
+    if(Math.abs(nx)>1e-6){const x=(threshold-ny*y)/nx;if(x>.07&&x<.93)events.push({x,y,dx:1,dy:0});}
+  }
+  const unique=events.filter((event,index)=>events.findIndex(other=>Math.hypot(other.x-event.x,other.y-event.y)<.018)===index);
+  let total=0,bends=0;const bendPoints=[];
+  for(const event of unique){
+    const above=applyH(firstH,event.x,event.y),below=applyH(secondH,event.x,event.y);
+    const seamGap=Math.hypot((above[0]-below[0])*width,(above[1]-below[1])*height);
+    if(!above.every(Number.isFinite)||!below.every(Number.isFinite))continue;
+    const sideScores=[],sideTracks=[];
+    for(const sign of [-1,1]){
+      const scores=[];
+      for(const distance of [.018,.036,.054]){
+        const x=event.x+event.dx*distance*sign,y=event.y+event.dy*distance*sign;
+        if(x<.04||x>.96||y<.04||y>.96)continue;
+        const h=x*nx+y*ny<threshold?firstH:secondH;
+        const traced=traceGridRidge(h,x,y,event.dx,event.dy,width,height,gray,tagMasks);
+        if(traced){scores.push(traced.score);sideTracks.push({sign,point:traced});}
+      }
+      if(scores.length>=2)sideScores.push({score:scores.reduce((sum,value)=>sum+value,0)/scores.length,sign});
+    }
+    if(sideScores.length!==2||sideScores[0].score<.08||sideScores[1].score<.08)continue;
+    const tracks=sideScores.map(side=>sideTracks.filter(track=>track.sign===side.sign).map(track=>track.point));
+    const firstLine=fitCameraLine(tracks[0]),secondLine=fitCameraLine(tracks[1]);if(!firstLine||!secondLine)continue;
+    const bendPoint=intersectCameraLines(firstLine,secondLine);if(!bendPoint)continue;
+    const expectedX=(above[0]+below[0])*.5*width,expectedY=(above[1]+below[1])*.5*height;
+    const bendError=Math.hypot(bendPoint.x-expectedX,bendPoint.y-expectedY);if(bendError>48||bendPoint.x<0||bendPoint.y<0||bendPoint.x>=width||bendPoint.y>=height)continue;
+    const ridge=(sideScores[0].score+sideScores[1].score)*.5;
+    const joins=Math.exp(-seamGap/18);
+    const bendMatch=Math.exp(-bendError/24);
+    total+=ridge*.55+joins*.25+bendMatch*.20;bends++;bendPoints.push(bendPoint);
+  }
+  return {score:bends?total/bends:0,bends,points:bendPoints};
+}
+function fitCameraLine(points){
+  if(!Array.isArray(points)||points.length<2)return null;
+  const x=points.reduce((sum,p)=>sum+p.x,0)/points.length,y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+  const xx=points.reduce((sum,p)=>sum+(p.x-x)**2,0),yy=points.reduce((sum,p)=>sum+(p.y-y)**2,0),xy=points.reduce((sum,p)=>sum+(p.x-x)*(p.y-y),0);
+  const angle=.5*Math.atan2(2*xy,xx-yy);return {x,y,dx:Math.cos(angle),dy:Math.sin(angle)};
+}
+function intersectCameraLines(a,b){
+  const denominator=a.dx*b.dy-a.dy*b.dx;if(Math.abs(denominator)<.08)return null;
+  const t=((b.x-a.x)*b.dy-(b.y-a.y)*b.dx)/denominator;
+  const x=a.x+t*a.dx,y=a.y+t*a.dy;
+  return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
+}
+function traceGridRidge(h,x,y,dx,dy,width,height,gray,tagMasks){
+  const point=applyH(h,x,y),tangent=applyH(h,x+dx*.006,y+dy*.006);
+  if(!point.every(Number.isFinite)||!tangent.every(Number.isFinite))return null;
+  const px=point[0]*width,py=point[1]*height,tx=(tangent[0]-point[0])*width,ty=(tangent[1]-point[1])*height,length=Math.hypot(tx,ty);
+  if(length<1||px<24||py<24||px>=width-24||py>=height-24||tagMasks.pixels[Math.round(py)*width+Math.round(px)])return null;
+  const tangentX=tx/length,tangentY=ty/length,normalX=-tangentY,normalY=tangentX,baseX=Math.round(px),baseY=Math.round(py);
+  let bestScore=0,bestPoint={x:px,y:py};
+  for(let shift=-10;shift<=10;shift+=2){
+    const cx=baseX+normalX*shift,cy=baseY+normalY*shift;
+    if(tagMasks.pixels[Math.round(cy)*width+Math.round(cx)])continue;
+    let stroke=0,background=0,samples=0;
+    let peakX=cx,peakY=cy;
+    for(const along of [-1,0,1]){
+      for(const across of [-1,0,1]){
+        const xx=Math.round(cx+tangentX*along+normalX*across),yy=Math.round(cy+tangentY*along+normalY*across);
+        const value=gray[yy*width+xx];if(value>stroke){stroke=value;peakX=xx;peakY=yy;}
+      }
+      for(const side of [-1,1])for(const offset of [5,8]){
+        const xx=Math.round(cx+tangentX*along+normalX*side*offset),yy=Math.round(cy+tangentY*along+normalY*side*offset);
+        background+=gray[yy*width+xx];samples++;
+      }
+    }
+    const contrast=Math.max(0,stroke-background/samples);
+    const score=Math.max(0,contrast/210-Math.abs(shift)*.012);
+    if(score>bestScore){bestScore=score;bestPoint={x:peakX,y:peakY};}
+  }
+  return {score:Math.min(1,bestScore),x:bestPoint.x,y:bestPoint.y};
+}
+async function clearProjectorSeam(){
+  try{await projectorFetch('/api/align/pattern',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true,clearSeam:true})});}catch(_){ }
+}
+async function autoCalibrateFromTags(source,tags) {
+  if(autoCalibrationBusy||autoCalibrationSaved||tags.length<4)return;
+  autoCalibrationBusy=true;
+  try {
+    const ordered=coreTagIds().map(id=>tags.find(tag=>tag.id===id)).filter(Boolean);
+    if(ordered.length!==4)throw new Error(`Need AprilTag corner IDs ${alignmentTagBase}–${alignmentTagBase+3}`);
+    const width=source.videoWidth,height=source.videoHeight,scale=Math.min(1200/width,1),W=Math.round(width*scale),H=Math.round(height*scale);
+    for(const id of ['shot','dots']){$(id).width=W;$(id).height=H;}
+    $('shot').getContext('2d').drawImage(source,0,0,W,H);
+    const cameraCorners=ordered.slice(0,4).map(tag=>[tag.normalizedCenter.x*W,tag.normalizedCenter.y*H]);
+    const aspect=width/height;
+    const cameraCenters=ordered.map(tag=>[tag.normalizedCenter.x,tag.normalizedCenter.y/aspect]);
+    autoCalibrationTagCenters=cameraCenters;
+    const homography=solveH(projectorAllTagCenters(),cameraCenters);
+    if(!homography)throw new Error('Could not map the four projector markers');
+    // The four frame tags are a calibrated rectangle inset from the image
+    // edges. Extrapolating their homography to the full image rectangle
+    // computes the keystone correction; the source quad stays level and
+    // horizontal/vertical while the projector maps it onto the wall.
+    const screenCorners=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>applyH(homography,x,y)).map(([x,y])=>[x*W,y*H]);
+    pts=[...cameraCorners,...screenCorners];tagCornerCount=4;img={calibrationScale:scale};drawPts();$('stage').style.display='block';
+    $('tagStatus').textContent='Projector frame measured · correcting four-corner keystone…';
+    const response=await $('bSend').onclick();
+    autoCalibrationSaved=true;
+    $('tagStatus').textContent='Alignment saved · projector window calibrated.';
+    document.body.classList.remove('needs-alignment');
+    return response;
+  } catch(error) {
+    $('tagStatus').textContent='Automatic calibration: '+error.message;
+    autoTagFrames=0;
+  } finally { autoCalibrationBusy=false; }
+}
+async function openWidestRearCamera(){
+  const base={width:{ideal:1920},height:{ideal:1080}};
+  // Camera labels are usually hidden until the user has granted camera
+  // permission, so open the default rear camera once before enumerating.
+  const permissionStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},...base},audio:false});
+  const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+  const cameras=devices.filter(device=>device.kind==='videoinput');
+  const labelledRear=cameras.filter(device=>/back|rear|environment|ultra.?wide|wide angle/i.test(device.label));
+  const ultraWide=labelledRear.find(device=>/ultra.?wide|ultrawide|0\.5x|wide angle/i.test(device.label));
+  if(!ultraWide)return permissionStream;
+  try{
+    const wideStream=await navigator.mediaDevices.getUserMedia({video:{...base,deviceId:{exact:ultraWide.deviceId}},audio:false});
+    permissionStream.getTracks().forEach(track=>track.stop());
+    return wideStream;
+  }catch(_){return permissionStream;}
+}
+$('bCamera').onclick = async () => {
+  try {
+    await clearProjectorSeam();
+    const identityResponse=await projectorFetch('/api/constellation/peers');
+    if(identityResponse.ok)setAlignmentProjector(await identityResponse.json());
+    cameraStream = await openWidestRearCamera();
+    const track=cameraStream.getVideoTracks()[0], capabilities=track?.getCapabilities?.();
+    const cameraSettings=track?.getSettings?.(), cameraDevices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]), cameraLabel=cameraDevices.find(device=>device.deviceId===cameraSettings?.deviceId)?.label||'';
+    cameraFocalRatio=/ultra.?wide|0\.5x|wide angle/i.test(cameraLabel) ? 0.36 : 0.9;
+    if(capabilities){
+      const advanced=[];
+      if(Array.isArray(capabilities.focusMode)&&capabilities.focusMode.includes('continuous'))advanced.push({focusMode:'continuous'});
+      // Keep the full camera field of view on projector-sized displays. The
+      // detector benefits more from seeing all projected fiducials than from
+      // magnifying the center of the room.
+      if(capabilities.zoom&&capabilities.zoom.min<=1&&capabilities.zoom.max>=1)advanced.push({zoom:1});
+      if(advanced.length)await track.applyConstraints({advanced}).catch(()=>{});
+    }
+    const settings=track?.getSettings?.(), cameraDetail=settings?.width?` · ${settings.width}×${settings.height}${settings.zoom>1?` · ${settings.zoom.toFixed(1)}× zoom`:''}`:'';
+    $('camera').srcObject = cameraStream; $('cameraWrap').style.display = 'block'; $('cameraWrap').style.aspectRatio=`${settings?.width||16} / ${settings?.height||9}`; $('bCapture').disabled = false; $('bCamera').hidden = true;
+    await ensureTagDetector();
+    requestAnimationFrame(scanAprilTag);
+    $('tagStatus').textContent='Live camera running · full-resolution marker scan'+cameraDetail+(motionPermissionNote?' · '+motionPermissionNote:'');
+    log('live camera ready · AprilTag detection runs locally on this projector');
+  } catch (error) { $('bCamera').hidden=false; const reason=error.name==='NotAllowedError'?'Camera access needs approval in the browser.':error.name==='NotFoundError'?'No camera was found on this phone.':error.message; $('tagStatus').textContent='Camera unavailable: '+reason; log('camera unavailable: ' + reason); }
+};
+async function scanAprilTag() {
+  if (!cameraStream || tagScanBusy) return;
+  if (!$('camera').videoWidth) { setTimeout(scanAprilTag,150); return; }
+  tagScanBusy = true;
+  try { await detectAprilTagImage($('camera'));
+  } catch(error) { $('tagStatus').textContent='AprilTag scan error: '+error.message; }
+  finally { tagScanBusy=false; if(cameraStream) setTimeout(scanAprilTag,180); }
+}
+function drawDetectedTags(sourceWidth,sourceHeight){
+  const canvas=$('tagOverlay');
+  if(canvas.width!==sourceWidth||canvas.height!==sourceHeight){canvas.width=sourceWidth;canvas.height=sourceHeight;}
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,sourceWidth,sourceHeight);
+  drawLevelGuide(sourceWidth,sourceHeight);
+  for(const tag of latestAllDetections){
+    const currentProjector=tag.id>=alignmentTagBase&&tag.id<alignmentTagBase+105;
+    const core=tag.id>=alignmentTagBase&&tag.id<gridTagStart();
+    const color=!currentProjector?'#b48cff':core?'#ffcb68':'#38e3c5';
+    const corners=tag.corners;
+    const points=Array.isArray(corners)?corners.map(point=>Array.isArray(point)?{x:point[0],y:point[1]}:point):[];
+    ctx.strokeStyle=color;ctx.lineWidth=Math.max(3,sourceWidth/360);
+    if(points.length>=4&&points.every(point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y))){
+      ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.stroke();
+    }else{ctx.beginPath();ctx.arc(tag.center.x,tag.center.y,Math.max(16,sourceWidth/55),0,Math.PI*2);ctx.stroke();}
+    const center=tag.center,label=`${tag.id}`;ctx.font=`bold ${Math.max(18,sourceWidth/42)}px ui-monospace,monospace`;
+    const tw=ctx.measureText(label).width,th=Math.max(18,sourceWidth/42);ctx.fillStyle='#070910dd';ctx.fillRect(center.x-tw/2-6,center.y-th-5,tw+12,th+8);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,center.x,center.y-th/2+1);
+  }
+  const visibleCameraEdges=cameraVisualEdges||[];
+  if(visibleCameraEdges.length){
+    ctx.save();ctx.lineCap='round';
+    visibleCameraEdges.forEach((edge,index)=>{
+      ctx.beginPath();ctx.moveTo(edge.x1,edge.y1);ctx.lineTo(edge.x2,edge.y2);
+      ctx.strokeStyle='#05070ddd';ctx.lineWidth=Math.max(11,sourceWidth/85);ctx.stroke();
+      ctx.strokeStyle=index===0?'#48ffe0':'#ffcb68';ctx.lineWidth=Math.max(5,sourceWidth/190);
+      ctx.shadowColor=index===0?'#1de8d0':'#ff9966';ctx.shadowBlur=Math.max(8,sourceWidth/100);ctx.stroke();
+    });
+    ctx.restore();
+  }
+  if(activeTagLandmarks.length>=4&&persistedCameraEdges.length){
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    for(const saved of persistedCameraEdges){
+      const points=saved.points.map(point=>mapProjectorFramePointToCamera(point,sourceWidth,sourceHeight)).filter(Boolean);
+      if(points.length<2)continue;
+      ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const point of points.slice(1))ctx.lineTo(point.x,point.y);
+      ctx.strokeStyle='#05070ddd';ctx.lineWidth=Math.max(13,sourceWidth/75);ctx.stroke();
+      const stable=(saved.observations||1)>=3;
+      ctx.strokeStyle=stable?'#48ffe0':'#d59bff';ctx.lineWidth=Math.max(7,sourceWidth/145);ctx.shadowColor=stable?'#1de8d0':'#b48cff';ctx.shadowBlur=Math.max(10,sourceWidth/90);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  drawPersistedSurface(ctx,sourceWidth,sourceHeight);
+  const coreCount=latestDetections.filter(tag=>tag.id<gridTagStart()).length,gridCount=latestDetections.filter(tag=>tag.id>=gridTagStart()).length;
+  const otherCount=latestAllDetections.length-coreCount-gridCount;
+  $('tagOverlayStatus').textContent=`${alignmentProjectorModel||'projector'} · corners ${coreCount}/4 · grid ${gridCount}/100 · live ${visibleCameraEdges.length} · saved ${persistedCameraEdges.length} · 3D planes ${surfacePlaneCount} · anchors ${surfaceAnchorCount}`;
+}
+function drawLevelGuide(width,height){
+  const canvas=$('levelGuide');
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,width,height);
+  const angle=Number(latestPose?.rollDegrees);
+  const cx=width/2,cy=height/2,half=Math.min(width,height)*.38;
+  ctx.save();ctx.translate(cx,cy);
+  // Phone roll is a direct level reference for landscape camera capture.
+  const roll=Number.isFinite(angle)?angle*Math.PI/180:0;ctx.rotate(-roll);
+  ctx.strokeStyle='#ffcc66cc';ctx.lineWidth=Math.max(2,width/700);ctx.setLineDash([width/90,width/110]);
+  ctx.beginPath();ctx.moveTo(-half,0);ctx.lineTo(half,0);ctx.moveTo(0,-half);ctx.lineTo(0,half);ctx.stroke();
+  ctx.restore();
+}
+$('bTagPose').onclick = async () => {
+  if(!latestTag?.pose) { $('tagStatus').textContent='No AprilTag pose detected yet.'; return; }
+  if(!poseStable) { $('tagStatus').textContent='Hold the phone still until the magnetometer and IMU pose is stable.'; return; }
+  if(latestPose?.headingDegrees == null) { $('tagStatus').textContent='Calibrate the phone magnetometer + IMU first, then capture the tag pose.'; return; }
+  if(!roleIdentified) { $('tagStatus').textContent='Identify the projector view or choose its role before saving AprilTag pose.'; return; }
+  const tagPose={family:'tag36h11',id:latestTag.id,sizeMeters:.15,rotation:latestTag.pose.R,translationMeters:latestTag.pose.t,error:latestTag.pose.e,centerPixels:latestTag.center,cornersPixels:latestTag.corners};
+  const phonePose={...(latestPose||{}),aprilTag:tagPose,capturedAt:Date.now()};
+  try {
+    const viewResult=await projectorFetch('/api/constellation/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({surface:$('surface').value,facingDegrees:phonePose.headingDegrees,pose:phonePose})});
+    const viewState=await viewResult.json();
+    await publishRoomCalibration({role:$('surface').value,pose:phonePose,tagId:latestTag.id,tagSizeMeters:.15,cameraAzimuthDegrees:viewState.cameraAzimuthDegrees});
+    $('tagStatus').textContent=`Saved ${$('surface').value} pose · AprilTag ID ${latestTag.id} · ${Math.hypot(...latestTag.pose.t).toFixed(2)} m from camera`;
+  } catch(error) { $('tagStatus').textContent='Could not save AprilTag pose: '+error.message; }
+};
+$('dots').onclick = e => {
+  if (!img || pts.length < 4 || pts.length >= 8) return;
+  const d=$('dots'), r=d.getBoundingClientRect();
+  pts.push([(e.clientX-r.left)*(d.width/r.width),(e.clientY-r.top)*(d.height/r.height)]);
+  drawPts();
+};
+$('bTagCorner').onclick = () => {
+  if(!img||!latestTag?.normalizedCenter){$('tagStatus').textContent='Capture the camera frame and detect the AprilTag first.';return;}
+  if(!img.calibrationScale){$('tagStatus').textContent='Capture the camera frame before placing AprilTag frame corners.';return;}
+  if(pts.length>=4){$('tagStatus').textContent='All four frame corners are already captured.';return;}
+  const names=['top-left','top-right','bottom-right','bottom-left'], p=latestTag.normalizedCenter;
+  pts.push([p.x*img.naturalWidth*img.calibrationScale,p.y*img.naturalHeight*img.calibrationScale]); drawPts();
+  tagCornerCount++;
+  $('tagStatus').textContent=`Captured ${names[pts.length-1]} AprilTag center (${pts.length}/4).`;
+};
+$('bCapture').onclick = () => {
+  const video = $('camera'); if (!video.videoWidth) return;
+  const canvas = document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  canvas.toBlob(blob => {
+    const file = new File([blob], 'astrarium-surface.jpg', {type:'image/jpeg'});
+    const url=URL.createObjectURL(file), probe=new Image();
+    probe.onload=()=>{
+      img=probe; const scale=Math.min(1200/probe.width,1), W=Math.round(probe.width*scale), H=Math.round(probe.height*scale);
+      img.calibrationScale=scale;
+      for(const id of ['shot','dots']) { $(id).width=W; $(id).height=H; }
+      $('shot').getContext('2d').drawImage(probe,0,0,W,H); $('stage').style.display='block'; pts=[]; tagCornerCount=0; drawPts(); URL.revokeObjectURL(url);
+    }; probe.src=url;
+  },'image/jpeg',0.9);
+};
+$('bCompass').onclick = async () => {
+  try {
+    let motionAllowed=userGestureMotionPermission?await userGestureMotionPermission:(automaticMotionPermission?await automaticMotionPermission:false);
+    if(!motionAllowed)motionAllowed=await requestPhoneMotionAccess();
+    if(motionAllowed)motionPermissionNote='';
+    if(!motionAllowed)log('motion sensors need a user tap on iPhone; AprilTag camera calibration will continue');
+    const room=$('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room');
+    if(room){
+      try{const state=await (await projectorFetch('/api/constellation?room='+encodeURIComponent(room))).json();const front=Object.values(state.members||{}).find(member=>member?.role==='front');const heading=Number(front?.pose?.headingDegrees??front?.heading??front?.facing);if(Number.isFinite(heading))frontReferenceHeading=wrapPoseDegrees(heading);}catch(_){}
+    }
+    if(poseCaptureHandler){window.removeEventListener('deviceorientation',poseCaptureHandler,true);window.removeEventListener('deviceorientationabsolute',poseCaptureHandler,true);}
+    if(motionCaptureHandler)window.removeEventListener('devicemotion',motionCaptureHandler,true);
+    latestPose=null;poseSamples=[];poseStable=false;orientationEventCount=0;poseWaitStartedAt=Date.now();
+    motionCaptureHandler = e => { lastImu={acceleration:e.accelerationIncludingGravity?{x:e.accelerationIncludingGravity.x,y:e.accelerationIncludingGravity.y,z:e.accelerationIncludingGravity.z}:null,rotationRate:e.rotationRate?{alpha:e.rotationRate.alpha,beta:e.rotationRate.beta,gamma:e.rotationRate.gamma}:null,intervalMs:e.interval||null}; };
+    window.addEventListener('devicemotion', motionCaptureHandler, true);
+    const capturePose = async e => {
+      orientationEventCount++;
+      const sensedPose=poseFromOrientationEvent(e);
+      if(!sensedPose){
+        $('poseReadout').textContent='Orientation events arrived, but tilt or heading values are unavailable.';
+        return;
+      }
+      poseSamples.push(sensedPose);if(poseSamples.length>12)poseSamples.shift();
+      const headings=poseSamples.map(sample=>sample.headingDegrees).filter(Number.isFinite);
+      const headingStdDegrees=circularStdDegrees(headings);
+      const magneticHeadingDegrees=headings.length?wrapPoseDegrees(Math.atan2(headings.reduce((sum,value)=>sum+Math.sin(value*Math.PI/180),0),headings.reduce((sum,value)=>sum+Math.cos(value*Math.PI/180),0))*180/Math.PI):null;
+      const surfaceNormalAltitudeDegrees=poseSamples.reduce((sum,sample)=>sum+sample.surfaceNormalAltitudeDegrees,0)/poseSamples.length;
+      const tiltStdDegrees=Math.sqrt(poseSamples.reduce((sum,sample)=>sum+(sample.surfaceNormalAltitudeDegrees-surfaceNormalAltitudeDegrees)**2,0)/poseSamples.length);
+      const verticalHeadingUnavailable=headings.length===0&&Math.abs(surfaceNormalAltitudeDegrees)>=45;
+      poseStable=poseSamples.length>=8&&tiltStdDegrees<=5&&(verticalHeadingUnavailable||(headings.length>=6&&headingStdDegrees<=12));
+      const headingDegrees=magneticHeadingDegrees??(verticalHeadingUnavailable?frontReferenceHeading:null);
+      const headingSource=magneticHeadingDegrees!=null?'magnetometer+imu':headingDegrees!=null?'front-reference':'magnetometer+imu';
+      const imuPose={...sensedPose,headingDegrees,surfaceNormalAltitudeDegrees,pitchDegrees:e.beta,rollDegrees:e.gamma,screenAngleDegrees:screen.orientation?.angle||0,headingSource,headingStdDegrees:Number.isFinite(headingStdDegrees)?headingStdDegrees:null,tiltStdDegrees,stable:poseStable,imu:lastImu,capturedAt:Date.now()};
+      latestPose=latestPose?{...latestPose,...imuPose}:imuPose;
+      $('poseReadout').textContent=verticalHeadingUnavailable
+        ?poseStable?`Stable ceiling tilt ${(latestPose.surfaceNormalAltitudeDegrees??0).toFixed(0)}° · ${headingDegrees!=null?'front reference '+headingDegrees.toFixed(0)+'°':'identify the front view first'}`:`Settling ceiling pose · tilt variation ${tiltStdDegrees.toFixed(1)}°`
+        :poseStable?`Stable magnetic heading ${latestPose.headingDegrees.toFixed(0)}° · tilt ${(latestPose.surfaceNormalAltitudeDegrees??0).toFixed(0)}° · spread ${headingStdDegrees.toFixed(1)}°`:`Hold phone still · heading spread ${headingStdDegrees.toFixed(1)}° · tilt variation ${tiltStdDegrees.toFixed(1)}°`;
+      if(!poseStable||latestPose.headingDegrees==null)return;
+      if(Date.now()-lastPosePublishAt<1200||posePublishBusy)return;
+      posePublishBusy=true;lastPosePublishAt=Date.now();
+      try {
+      const viewResult=await projectorFetch('/api/constellation/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({surface:$('surface').value,pose:latestPose})});
+      const viewState=await viewResult.json();
+      if(roleIdentified){await publishRoomCalibration({role:$('surface').value,pose:latestPose,cameraAzimuthDegrees:viewState.cameraAzimuthDegrees});log($('surface').value+' projector pose captured from magnetometer + IMU');}
+      } finally {posePublishBusy=false;}
+    };
+    poseCaptureHandler=capturePose;
+    window.addEventListener('deviceorientation',capturePose,true);
+    window.addEventListener('deviceorientationabsolute',capturePose,true);
+    if(poseDiagnosticTimer)clearInterval(poseDiagnosticTimer);
+    poseDiagnosticTimer=window.setInterval(()=>{
+      if(latestPose?.headingDegrees!=null)return;
+      if(poseStable&&Math.abs(latestPose?.surfaceNormalAltitudeDegrees??0)>=45){$('poseReadout').textContent='Ceiling tilt is stable · identify the front projector to provide its azimuth reference.';return;}
+      if(orientationEventCount===0&&Date.now()-poseWaitStartedAt>5000)$('poseReadout').textContent='No orientation events received · allow motion/orientation access in browser settings.';
+      else if(orientationEventCount>0&&Date.now()-poseWaitStartedAt>5000)$('poseReadout').textContent='Tilt may be available, but no absolute magnetic heading arrived · use a phone with a magnetometer.';
+    },2000);
+    window.setTimeout(()=>{window.removeEventListener('deviceorientation',capturePose,true);window.removeEventListener('deviceorientationabsolute',capturePose,true);if(poseCaptureHandler===capturePose)poseCaptureHandler=null;if(motionCaptureHandler){window.removeEventListener('devicemotion',motionCaptureHandler,true);motionCaptureHandler=null;}if(poseDiagnosticTimer){clearInterval(poseDiagnosticTimer);poseDiagnosticTimer=null;}},12*60*60*1000);
+    log('hold phone still, facing the projected surface; waiting for magnetometer and IMU pose…');
+  } catch(error) { const reason=error.name==='NotAllowedError'?'iPhone requires one tap to allow motion sensors.':error.message; motionPermissionNote=reason; $('poseReadout').textContent='Pose unavailable: '+reason; if(autoAlignmentRequested){$('bEnableMotion').hidden=false;$('bEnableMotion').disabled=false;$('tagStatus').textContent='Camera alignment continues. Tap once to enable phone motion and RP.';} log('compass unavailable: '+reason); }
+};
+$('bIdentify').onclick = async () => {
+  if(!latestPose){$('poseReadout').textContent='Calibrate magnetometer + IMU first';return;}
+  if(!poseStable){$('poseReadout').textContent='Hold the phone still until heading and tilt readings stabilize';return;}
+  const room=$('roomCode').value.trim().toLowerCase()||localStorage.getItem('astrarium_constellation_room');
+  if(!room){$('poseReadout').textContent='Join a constellation room first';return;}
+  let members={},roomState={};
+  if(room){try{roomState=await (await projectorFetch('/api/constellation?room='+encodeURIComponent(room))).json();if(roomState.room===room)members=roomState.members||{};}catch(_){}}
+  const pinnedFront=roomState.frontId?members[roomState.frontId]:null;
+  const front=pinnedFront?.role==='front'&&(pinnedFront.pose?.headingDegrees!=null||pinnedFront.heading!=null||pinnedFront.facing!=null)?pinnedFront:Object.entries(members).filter(([,member])=>member?.role==='front'&&(member.pose?.headingDegrees!=null||member.heading!=null||member.facing!=null)).sort(([a],[b])=>a.localeCompare(b))[0]?.[1];
+  const ceilingThreshold=$('surface').value==='ceiling'?45:60;
+  const ceiling=Math.abs(latestPose.surfaceNormalAltitudeDegrees??0)>=ceilingThreshold;
+  if(!ceiling&&latestPose.headingDegrees==null){$('poseReadout').textContent='Absolute magnetometer heading is needed while the phone faces a wall';return;}
+  if(!front){
+    if(ceiling){$('poseReadout').textContent='Identify a front projector first so the ceiling view can share its azimuth reference';return;}
+    $('surface').value='front';
+    frontReferenceHeading=latestPose.headingDegrees;
+    $('surface').value='front';roleIdentified=true;
+    const viewResponse=await projectorFetch('/api/constellation/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({surface:'front',pose:latestPose})});
+    if(!viewResponse.ok)throw new Error('could not apply the identified front pose');
+    await publishRoomCalibration({role:'front',heading:latestPose.headingDegrees,pose:latestPose,autoIdentified:true,seenAt:Date.now()});
+    $('poseReadout').textContent='Set as front reference · identify other views against this heading';
+    return;
+  }
+  const reference=Number(front.pose?.headingDegrees??front.heading??front.facing), delta=latestPose.headingDegrees==null?0:((latestPose.headingDegrees-reference+540)%360)-180;
+  frontReferenceHeading=Number.isFinite(reference)?reference:frontReferenceHeading;
+  if(ceiling){$('surface').value='ceiling';$('dir').value='U';}
+  else if(Math.abs(delta)<45){$('surface').value='front';$('dir').value='F';}
+  else if(Math.abs(delta)<135){$('surface').value='side';$('dir').value=delta<0?'L':'R';}
+  else {$('surface').value='front';$('dir').value='B';}
+  $('poseReadout').textContent=$('surface').value==='ceiling'?`Identified ceiling view · shared azimuth ${frontReferenceHeading.toFixed(0)}°`:`Identified ${$('surface').value} · ${delta.toFixed(0)}° from front · surface tilt ${(latestPose.surfaceNormalAltitudeDegrees??0).toFixed(0)}°`;
+  roleIdentified=true;
+  const identifiedPose=ceiling?{...latestPose,headingDegrees:reference,headingSource:'front-reference'}:latestPose;
+  if(ceiling)latestPose=identifiedPose;
+  const viewResponse=await projectorFetch('/api/constellation/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({surface:$('surface').value,pose:identifiedPose})});
+  if(!viewResponse.ok)throw new Error('could not apply the identified projector pose');
+  const viewState=await viewResponse.json();
+  await publishRoomCalibration({role:$('surface').value,heading:ceiling?reference:latestPose.headingDegrees,pose:identifiedPose,cameraAzimuthDegrees:viewState.cameraAzimuthDegrees,autoIdentified:true,seenAt:Date.now()});
+};
+async function beginAutomaticAlignment() {
+  try {
+    let state=await (await projectorFetch('/api/constellation')).json();
+    const room=state.room||localStorage.getItem('astrarium_constellation_room')||'castalia-room';
+    $('roomCode').value=room;
+    localStorage.setItem('astrarium_constellation_room',room);
+    if(!state.room) await $('bJoinRoom').onclick();
+    state=await (await projectorFetch('/api/constellation?room='+encodeURIComponent(room))).json();
+    const identity=await (await projectorFetch('/api/constellation/peers')).json();
+    setAlignmentProjector(identity);
+    const member=state.members?.[identity.id];
+    if(member)selectRegisteredView(member,state);
+    const aligned=member?.viewport?.quad?.length===8;
+    if(aligned){
+      autoCalibrationSaved=true;
+      $('tagStatus').textContent='Window already aligned · starting camera and motion sensors for live LCARS pose and grid metrics…';
+    }else{
+      document.body.classList.add('needs-alignment');
+      $('tagStatus').textContent='Starting camera · preparing projector markers…';
+    }
+    const pattern=await projectorFetch('/api/align/pattern',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});
+    if(!pattern.ok)throw new Error('projector marker pattern could not start');
+    $('bPat').classList.add('on');
+    await $('bCompass').onclick();
+    if(cameraStream){$('tagStatus').textContent='Projector AprilTags active · phone sensors and camera already running.';return;}
+    $('bCamera').click();
+  } catch(error) { $('bCamera').hidden=false; $('tagStatus').textContent='Could not start automatic alignment: '+error.message; }
+}
+if(autoAlignmentRequested) setTimeout(beginAutomaticAlignment,250);
+window.addEventListener('pagehide',()=>{cameraStream?.getTracks().forEach(track=>track.stop());if(poseCaptureHandler){window.removeEventListener('deviceorientation',poseCaptureHandler,true);window.removeEventListener('deviceorientationabsolute',poseCaptureHandler,true);}if(motionCaptureHandler)window.removeEventListener('devicemotion',motionCaptureHandler,true);if(poseDiagnosticTimer){clearInterval(poseDiagnosticTimer);poseDiagnosticTimer=null;}});
 </script>
 </body>
 </html>

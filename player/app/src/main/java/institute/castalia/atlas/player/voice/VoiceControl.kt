@@ -38,10 +38,16 @@ class VoiceControl(private val ctx: Context, private val sleepGuide: SleepGuide)
             matches(text, "art off", "hide art", "constellation art off", "turn art off", "hide figures") -> act("art-off") { sleepGuide.setConsArt(false) }
 
             matches(text, "faster", "speed up", "more warp", "full speed", "warp nine") -> act("warp-up") {
-                sleepGuide.setTimeScale((currentScale() * 2).coerceAtMost(1000f))
+                val current = currentScale()
+                sleepGuide.setTimeScale((current * 2).coerceIn(-1000f, 1000f))
             }
             matches(text, "slower", "slow down", "less warp", "half speed") -> act("warp-down") {
-                sleepGuide.setTimeScale((currentScale() / 2).coerceAtLeast(0.25f))
+                val current = currentScale()
+                sleepGuide.setTimeScale(if (current < 0f) -((-current / 2).coerceAtLeast(0.25f)) else (current / 2).coerceAtLeast(0.25f))
+            }
+            matches(text, "reverse time", "run backward", "time backward", "go back in time") -> act("warp-reverse") {
+                val current = currentScale()
+                sleepGuide.setTimeScale(-(kotlin.math.abs(current).takeIf { it > 0f } ?: 1f))
             }
             matches(text, "normal speed", "stop warping", "real time", "regular speed") -> act("warp-normal") { sleepGuide.setTimeScale(1f) }
 

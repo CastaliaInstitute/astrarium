@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+set(IDF_TARGET esp32s3)
+set(ASTROLABE "${CMAKE_CURRENT_LIST_DIR}/../../../astrolabe/astrolabe175c" CACHE PATH "Astrolabe 175C checkout")
+set(EXTRA_COMPONENT_DIRS "${ASTROLABE}/managed_components/lvgl__lvgl")
+set(COMPONENTS main)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(astrarium)

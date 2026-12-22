@@ -1,0 +1,419 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "apollo11-sivb",
+      "label": "Apollo 11 S-IVB · post-separation departure · 1969",
+      "body": "Solar System",
+      "phase": "post-separation Earth departure",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "source": "JPL Horizons target -399110 · NASA-contracted reconstruction by Daniel R. Adamo",
+      "sampleCount": 303,
+      "nominalCadenceSeconds": 1800.0,
+      "coverage": [
+        "1969-07-17T17:00:00",
+        "1969-07-24T00:00:00"
+      ]
+    },
+    {
+      "id": "apollo11-lm-p66-descent",
+      "label": "Apollo 11 Eagle · P-66 final descent · 140 s local reconstruction",
+      "body": "Moon",
+      "phase": "P-66 manual landing phase",
+      "status": "available",
+      "coordinateFrame": "MOON_LOCAL_PROFILE",
+      "frameName": "LUNAR_LOCAL_DOWNRANGE_ALTITUDE",
+      "source": "NASA TM 20220007267, digitized Figure 11 reconstruction",
+      "sampleCount": 281,
+      "nominalCadenceSeconds": 0.5,
+      "timeReversible": true,
+      "coverage": [
+        "1969-07-20T20:15:20Z",
+        "1969-07-20T20:17:40Z"
+      ]
+    },
+    {
+      "id": "phoenix-cruise-2007-08-04-to-2008-05-25",
+      "label": "Phoenix \u00b7 Earth to Mars cruise \u00b7 2007\u201308",
+      "body": "Solar System",
+      "phase": "interplanetary cruise",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "source": "NAIF Phoenix phx_cruise.bsp",
+      "sampleCount": 14187,
+      "nominalCadenceSeconds": 1800.0,
+      "coverage": [
+        "2007-08-04T10:47:06",
+        "2008-05-25T23:30:00"
+      ]
+    },
+    {
+      "id": "phoenix-edl-2008-05-25",
+      "label": "Phoenix \u00b7 Mars entry, descent, landing \u00b7 2008-05-25",
+      "body": "Mars",
+      "phase": "entry-descent-landing",
+      "status": "available",
+      "coordinateFrame": "IAU_BODY_FIXED",
+      "source": "NAIF Phoenix phx_edl_rec_traj.bsp",
+      "sampleCount": 453,
+      "nominalCadenceSeconds": 1.0,
+      "coverage": [
+        "2008-05-25T23:30:58",
+        "2008-05-25T23:38:30"
+      ]
+    },
+    {
+      "id": "bepicolombo",
+      "label": "BepiColombo \u00b7 mission trajectory \u00b7 2018\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 2916,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2018-10-22",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -121"
+    },
+    {
+      "id": "cassini",
+      "label": "Cassini \u00b7 mission trajectory \u00b7 1997\u20132017",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 7274,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "1997-10-17",
+        "2017-09-15"
+      ],
+      "source": "JPL Horizons target -82"
+    },
+    {
+      "id": "curiosity",
+      "label": "Curiosity \u00b7 mission trajectory \u00b7 2011\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 5436,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2011-11-28",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -76"
+    },
+    {
+      "id": "dawn",
+      "label": "Dawn \u00b7 mission trajectory \u00b7 2007\u20132018",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 4052,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2007-09-29",
+        "2018-11-01"
+      ],
+      "source": "JPL Horizons target -203"
+    },
+    {
+      "id": "galileo",
+      "label": "Galileo \u00b7 mission trajectory \u00b7 1989\u20132003",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 5085,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "1989-10-20",
+        "2003-09-21"
+      ],
+      "source": "JPL Horizons target -77"
+    },
+    {
+      "id": "insight",
+      "label": "InSight \u00b7 mission trajectory \u00b7 2018\u20132022",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 1690,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2018-05-07",
+        "2022-12-21"
+      ],
+      "source": "JPL Horizons target -189"
+    },
+    {
+      "id": "juno",
+      "label": "Juno \u00b7 mission trajectory \u00b7 2011\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 5549,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2011-08-07",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -61"
+    },
+    {
+      "id": "mars-express",
+      "label": "Mars Express \u00b7 mission trajectory \u00b7 2003\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 8535,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2003-06-04",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -41"
+    },
+    {
+      "id": "mars-odyssey",
+      "label": "Mars Odyssey \u00b7 mission trajectory \u00b7 2001\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 9321,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2001-04-09",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -53"
+    },
+    {
+      "id": "mro",
+      "label": "Mars Reconnaissance Orbiter \u00b7 mission trajectory \u00b7 2005\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 7733,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2005-08-14",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -74"
+    },
+    {
+      "id": "maven",
+      "label": "MAVEN \u00b7 mission trajectory \u00b7 2013\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 4484,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2013-11-20",
+        "2026-02-28"
+      ],
+      "source": "JPL Horizons target -202"
+    },
+    {
+      "id": "messenger",
+      "label": "MESSENGER \u00b7 mission trajectory \u00b7 2004\u20132015",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 3921,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2004-08-05",
+        "2015-04-30"
+      ],
+      "source": "JPL Horizons target -236"
+    },
+    {
+      "id": "mro-psp-jezero-2007-01-29",
+      "label": "MRO \u00b7 Jezero orbital pass \u00b7 2007-01-29",
+      "body": "Mars",
+      "phase": "orbital pass",
+      "status": "available",
+      "coordinateFrame": "IAU_BODY_FIXED",
+      "source": "MRO PDS SPICE archive \u00b7 mro_psp2.bsp",
+      "sampleCount": 722,
+      "nominalCadenceSeconds": 10.0,
+      "coverage": null
+    },
+    {
+      "id": "near-shoemaker",
+      "label": "NEAR Shoemaker \u00b7 mission trajectory \u00b7 1996\u20132001",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 1820,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "1996-02-20",
+        "2001-02-12"
+      ],
+      "source": "JPL Horizons target -93"
+    },
+    {
+      "id": "new-horizons",
+      "label": "New Horizons \u00b7 mission trajectory \u00b7 2006\u20132025",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 7285,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2006-01-21",
+        "2025-12-31"
+      ],
+      "source": "JPL Horizons target -98"
+    },
+    {
+      "id": "osiris-rex",
+      "label": "OSIRIS-REx \u00b7 mission trajectory \u00b7 2016\u20132023",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 2571,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2016-09-10",
+        "2023-09-24"
+      ],
+      "source": "JPL Horizons target -64"
+    },
+    {
+      "id": "parker-solar-probe",
+      "label": "Parker Solar Probe \u00b7 mission trajectory \u00b7 2018\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 2985,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2018-08-14",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -96"
+    },
+    {
+      "id": "perseverance",
+      "label": "Perseverance \u00b7 mission trajectory \u00b7 2020\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 2028,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2020-08-01",
+        "2026-02-18"
+      ],
+      "source": "JPL Horizons target -168"
+    },
+    {
+      "id": "rosetta",
+      "label": "Rosetta \u00b7 mission trajectory \u00b7 2004\u20132016",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 4594,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2004-03-04",
+        "2016-09-30"
+      ],
+      "source": "JPL Horizons target -226"
+    },
+    {
+      "id": "tianwen-1",
+      "label": "Tianwen-1 \u00b7 mission trajectory \u00b7 2020\u20132021",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 201,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "2020-07-25",
+        "2021-02-10"
+      ],
+      "source": "JPL Horizons target -9901491"
+    },
+    {
+      "id": "voyager-1",
+      "label": "Voyager 1 \u00b7 mission trajectory \u00b7 1977\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 17936,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "1977-09-07",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -31"
+    },
+    {
+      "id": "voyager-2",
+      "label": "Voyager 2 \u00b7 mission trajectory \u00b7 1977\u20132026",
+      "body": "Solar System",
+      "phase": "mission trajectory",
+      "status": "available",
+      "coordinateFrame": "J2000_INERTIAL",
+      "origin": "Sun (NAIF 10)",
+      "sampleCount": 17952,
+      "nominalCadenceSeconds": 86400.0,
+      "coverage": [
+        "1977-08-22",
+        "2026-10-15"
+      ],
+      "source": "JPL Horizons target -32"
+    }
+  ]
+}

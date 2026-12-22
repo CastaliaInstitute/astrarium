@@ -33,7 +33,7 @@ class SleepGuide(
     private val onPhase: (Phase) -> Unit
 ) {
 
-    enum class Phase { IDLE, LESSONS, MUSIC, JOURNEY, FADE, DARK, SOOTHE }
+    enum class Phase { IDLE, SKY, LESSONS, MUSIC, JOURNEY, FADE, DARK, SOOTHE }
 
     private val handler = Handler(Looper.getMainLooper())
     private val nocturne = NocturneSynth()
@@ -104,7 +104,12 @@ class SleepGuide(
 
     fun skyNow() {
         debugMode = false
-        handler.post { transition(Phase.MUSIC) }
+        handler.post { transition(Phase.SKY) }
+    }
+
+    fun showLiveSky() {
+        debugMode = true
+        handler.post { transition(Phase.SKY) }
     }
 
     fun debugSky(name: String?, stage: Int) {
@@ -123,12 +128,29 @@ class SleepGuide(
 
     fun debugSkyJson(): org.json.JSONObject = skyView.debugJson()
 
+    fun resetSkyCamera() = skyView.resetCamera()
+    fun setSkyCameraAzimuth(azimuthDegrees: Double) {
+        val current = skyView.cameraStateJson().optDouble("cameraAzimuthDegrees", 0.0)
+        skyView.rotateCameraBy((azimuthDegrees - current).toFloat(), 0f)
+    }
+    fun setSkyCameraPose(azimuthDegrees: Double, altitudeDegrees: Double) {
+        val current = skyView.cameraStateJson()
+        val currentAzimuth = current.optDouble("cameraAzimuthDegrees", 0.0)
+        val currentAltitude = current.optDouble("cameraAltitudeDegrees", 90.0)
+        val azimuthDelta = ((azimuthDegrees - currentAzimuth + 540.0) % 360.0) - 180.0
+        skyView.rotateCameraBy(azimuthDelta.toFloat(), (altitudeDegrees.coerceIn(0.0, 90.0) - currentAltitude).toFloat())
+    }
+    fun cameraStateJson(): org.json.JSONObject = skyView.cameraStateJson()
+
     fun setAlign(mode: String, windows: List<institute.castalia.atlas.player.sky.StarField3D.SkyWindow>) {
         starField.setAlign(mode, windows)
     }
 
-    fun setAlignPattern(on: Boolean) {
-        starField.setPattern(on)
+    fun setAlignPattern(on: Boolean, seamY: FloatArray? = null, seamLine: FloatArray? = null, seamPath: FloatArray? = null, clearSeam: Boolean = false) {
+        starField.setPattern(on, seamY, seamLine, seamPath, clearSeam)
+        // Re-evaluate the active projector view so the alignment overlay is
+        // actually visible during the ordinary sky phase as well as a journey.
+        onPhase(phase)
     }
 
     fun setDebugAtDest(on: Boolean) {
@@ -138,6 +160,22 @@ class SleepGuide(
     fun setTimeScale(scale: Float) {
         starField.setTimeScale(scale)
     }
+
+    fun setStellarEpochYear(year: Double) {
+        starField.setStellarEpochYear(year)
+        skyView.setStellarEpochYear(year)
+        // Manual epoch changes should hold at the selected historical year,
+        // matching exact-instant and step controls on the shared sky clock.
+        starField.setTimeScale(0f)
+    }
+
+    fun setSkyTimeMillis(timestampMs: Long) {
+        skyView.setSkyTimeMillis(timestampMs)
+        starField.setSkyTimeMillis(timestampMs)
+    }
+
+    fun stellarEpochYear(): Double = skyView.stellarEpochYear()
+    fun skyTimeMillis(): Long = skyView.skyTimeMillis()
 
     fun alignState(): org.json.JSONObject = starField.alignJson()
 
@@ -163,7 +201,21 @@ class SleepGuide(
 
     fun lookAtStar(name: String): Boolean = starField.lookAtStar(name)
 
+    fun lookAtRaDec(raHours: Double, decDegrees: Double): Boolean = starField.lookAtRaDec(raHours, decDegrees)
+
+    fun startOrbitSimulation(spec: org.json.JSONObject): Boolean = starField.startOrbitSimulation(spec)
+
+    fun stopOrbitSimulation() = starField.stopOrbitSimulation()
+
     fun lookAtCons(name: String): Boolean = starField.lookAtCons(name)
+
+    fun lookAtPlanet(name: String): Boolean = starField.lookAtPlanet(name)
+
+    fun prepareAstrologyEarthView() = starField.prepareAstrologyEarthView()
+
+    fun setSkyZoom(factor: Float) = starField.setSkyZoom(factor)
+
+    fun resetSkyZoom() = starField.resetSkyZoom()
 
     fun clearLook() = starField.clearLook()
 
@@ -203,6 +255,17 @@ class SleepGuide(
         phase = next
         onPhase(next)
         when (next) {
+            Phase.SKY -> {
+                restoreScreen(0.85f)
+                nocturne.stop()
+                tour?.stop()
+                tour = null
+                player.stop()
+                player.clearMediaItems()
+                starField.stop()
+                skyView.setTour(null, 0)
+                skyView.resetCamera()
+            }
             Phase.LESSONS -> {
                 restoreScreen()
                 nocturne.stop()

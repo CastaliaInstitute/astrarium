@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "mission": "Apollo 11",
+  "timeStandard": "UTC",
+  "elapsedTimeStandard": "Ground elapsed time from launch",
+  "positionCoverage": "Events and times only; this file does not contain spacecraft state vectors.",
+  "sources": [
+    {
+      "title": "Apollo 11 Record of Lunar Events",
+      "url": "https://www.nasa.gov/wp-content/uploads/static/history/ap11ann/ap11events.html"
+    },
+    {
+      "title": "Apollo Mission 11, Trajectory Reconstruction and Postflight Analysis, Volume I (NASA-CR-108349)",
+      "url": "https://ntrs.nasa.gov/citations/19700014995"
+    },
+    {
+      "title": "Apollo 11 Mission Overview",
+      "url": "https://www.nasa.gov/history/apollo-11-mission-overview/"
+    }
+  ],
+  "events": [
+    { "id": "launch", "name": "Launch", "utc": "1969-07-16T13:32:00Z", "met": "000:00:00", "phase": "Earth departure" },
+    { "id": "tli-ignition", "name": "Translunar injection ignition", "utc": "1969-07-16T16:16:16.2Z", "met": "002:44:16.2", "phase": "Translunar coast" },
+    { "id": "loi", "name": "Lunar orbit insertion", "utc": "1969-07-19T17:27:52Z", "met": "075:55:52", "phase": "Lunar orbit" },
+    { "id": "csm-separation", "name": "Command/service module separation", "utc": "1969-07-20T18:11:52.9Z", "met": "100:39:52.9", "phase": "Lunar descent" },
+    { "id": "landing", "name": "Lunar module landing", "utc": "1969-07-20T20:17:39.9Z", "met": "102:45:39.9", "phase": "Lunar surface" },
+    { "id": "hatch-open", "name": "Lunar module hatch open", "utc": "1969-07-21T02:39:35Z", "met": "109:07:35", "phase": "EVA" },
+    { "id": "armstrong-surface", "name": "Armstrong on lunar surface", "utc": "1969-07-21T02:56:15Z", "met": "109:24:15", "phase": "EVA" },
+    { "id": "aldrin-surface", "name": "Aldrin on lunar surface", "utc": "1969-07-21T03:15:15Z", "met": "109:43:15", "phase": "EVA" },
+    { "id": "lm-liftoff", "name": "Lunar module ascent-stage liftoff", "utc": "1969-07-21T17:54:00Z", "met": "124:22:00", "phase": "Lunar ascent and rendezvous" },
+    { "id": "tei", "name": "Trans-Earth injection", "utc": "1969-07-22T04:55:42Z", "met": "135:23:42", "phase": "Earth return" },
+    { "id": "splashdown", "name": "Splashdown", "utc": "1969-07-24T16:50:35Z", "met": "195:18:35", "phase": "Earth arrival" }
+  ]
+}

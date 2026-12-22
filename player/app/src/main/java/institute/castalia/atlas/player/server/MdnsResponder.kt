@@ -17,9 +17,6 @@ class MdnsResponder(private val advertisedPort: Int) {
     private companion object {
         const val GROUP = "224.0.0.251"
         const val PORT = 5353
-        const val HOST_NAME = "astrarium.local"
-        const val WWW_NAME = "www.astrarium.local"
-        const val INSTANCE_FQDN = "Astrarium._http._tcp.local"
         const val TYPE_FQDN = "_http._tcp.local"
         const val SERVICES_FQDN = "_services._dns-sd._udp.local"
         const val TTL = 120
@@ -32,12 +29,20 @@ class MdnsResponder(private val advertisedPort: Int) {
     private var sock: MulticastSocket? = null
     private var lock: WifiManager.MulticastLock? = null
     private var ipBytes: ByteArray = ByteArray(4)
+    @Volatile private var instanceFqdn = "Astrarium-device._http._tcp.local"
+    @Volatile private var hostName = "astrarium-device.local"
 
     fun start(ctx: Context) {
         if (running) return
         running = true
+        val deviceId = android.provider.Settings.Secure.getString(ctx.contentResolver, android.provider.Settings.Secure.ANDROID_ID)?.takeLast(8) ?: "device"
+        instanceFqdn = "Astrarium-$deviceId._http._tcp.local"
+        hostName = "astrarium-$deviceId.local"
+        val interfaces = runCatching { java.util.Collections.list(NetworkInterface.getNetworkInterfaces()) }.getOrDefault(emptyList())
+        val networkInterface = interfaces.firstOrNull { it.isUp && !it.isLoopback && it.name.startsWith("wlan") }
+            ?: interfaces.firstOrNull { it.isUp && !it.isLoopback && !it.name.startsWith("dummy") }
         try {
-            ipBytes = findIp()
+            ipBytes = findIp(networkInterface)
         } catch (_: Exception) {
             ipBytes = ByteArray(4)
         }
@@ -56,8 +61,7 @@ class MdnsResponder(private val advertisedPort: Int) {
                 socket.reuseAddress = true
                 socket.bind(InetSocketAddress("0.0.0.0", PORT))
                 val group = InetAddress.getByName(GROUP)
-                for (nif in java.util.Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                    if (!nif.isUp || nif.isLoopback) continue
+                for (nif in listOfNotNull(networkInterface)) {
                     try {
                         socket.joinGroup(InetSocketAddress(group, 0), nif)
                         joined.add(nif)
@@ -67,6 +71,7 @@ class MdnsResponder(private val advertisedPort: Int) {
                     }
                 }
                 if (joined.isEmpty()) throw IllegalStateException("no multicast-capable interface")
+                socket.networkInterface = joined.first()
                 socket.soTimeout = 300
                 sock = socket
                 announce(socket, 4)
@@ -96,19 +101,14 @@ class MdnsResponder(private val advertisedPort: Int) {
                 sock = null
             }
         }
-        android.util.Log.i("MdnsResponder", "advertising $HOST_NAME port $advertisedPort")
+        android.util.Log.i("MdnsResponder", "advertising $hostName port $advertisedPort")
     }
 
-    private fun findIp(): ByteArray {
-        for (nif in java.util.Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            if (!nif.isUp || nif.isLoopback) continue
-            for (addr in java.util.Collections.list(nif.inetAddresses)) {
-                if (addr.isAnyLocalAddress || addr.isLinkLocalAddress || addr.isMulticastAddress) continue
-                val raw = addr.address
-                if (raw.size == 4) return raw
-            }
-        }
-        return ByteArray(4)
+    private fun findIp(nif: NetworkInterface?): ByteArray {
+        if (nif == null) return ByteArray(4)
+        return java.util.Collections.list(nif.inetAddresses)
+            .firstOrNull { it is java.net.Inet4Address && !it.isAnyLocalAddress && !it.isLinkLocalAddress && !it.isMulticastAddress }
+            ?.address ?: ByteArray(4)
     }
 
     private fun announce(sock: MulticastSocket, times: Int) {
@@ -151,8 +151,11 @@ class MdnsResponder(private val advertisedPort: Int) {
         var answered = false
         for (q in questions) {
             val n = q.name.lowercase()
-            val ok = q.qclass == 1 || q.qclass == 255
-            val isHost = n == HOST_NAME || n == WWW_NAME
+            // mDNS reuses the top class bit as the QU (unicast-response) flag.
+            // Ignore it when matching IN, or normal host lookups can be dropped.
+            val dnsClass = q.qclass and 0x7fff
+            val ok = dnsClass == 1 || dnsClass == 255
+            val isHost = n == hostName || n == "astrarium.local" || n == "www.astrarium.local"
             when {
                 isHost && ok && q.qtype == 28 -> {
                     // RFC 6762 negative response: NSEC asserting no AAAA exists
@@ -166,7 +169,7 @@ class MdnsResponder(private val advertisedPort: Int) {
                     answered = true
                 }
                 n == TYPE_FQDN && ok && (q.qtype == 12 || q.qtype == 255) -> {
-                    answers.write(ptrRecord(TYPE_FQDN, INSTANCE_FQDN))
+                    answers.write(ptrRecord(TYPE_FQDN, instanceFqdn))
                     count++
                     answered = true
                 }
@@ -175,13 +178,13 @@ class MdnsResponder(private val advertisedPort: Int) {
                     count++
                     answered = true
                 }
-                n == INSTANCE_FQDN.lowercase() && ok && (q.qtype == 33 || q.qtype == 255) -> {
-                    answers.write(srvRecord(INSTANCE_FQDN, advertisedPort, HOST_NAME))
+                n == instanceFqdn.lowercase() && ok && (q.qtype == 33 || q.qtype == 255) -> {
+                    answers.write(srvRecord(instanceFqdn, advertisedPort, hostName))
                     count++
                     answered = true
                 }
-                n == INSTANCE_FQDN.lowercase() && ok && (q.qtype == 16 || q.qtype == 255) -> {
-                    answers.write(txtRecord(INSTANCE_FQDN))
+                n == instanceFqdn.lowercase() && ok && (q.qtype == 16 || q.qtype == 255) -> {
+                    answers.write(txtRecord(instanceFqdn))
                     count++
                     answered = true
                 }
@@ -206,11 +209,11 @@ class MdnsResponder(private val advertisedPort: Int) {
     private fun buildAdvert(): ByteArray {
         val answers = ByteArrayOutputStream()
         answers.write(ptrRecord(SERVICES_FQDN, TYPE_FQDN))
-        answers.write(ptrRecord(TYPE_FQDN, INSTANCE_FQDN))
-        answers.write(srvRecord(INSTANCE_FQDN, advertisedPort, HOST_NAME))
-        answers.write(txtRecord(INSTANCE_FQDN))
-        answers.write(aRecord(HOST_NAME, ipBytes))
-        answers.write(aRecord(WWW_NAME, ipBytes))
+        answers.write(ptrRecord(TYPE_FQDN, instanceFqdn))
+        answers.write(srvRecord(instanceFqdn, advertisedPort, hostName))
+        answers.write(txtRecord(instanceFqdn))
+        answers.write(aRecord(hostName, ipBytes))
+        answers.write(aRecord("www.astrarium.local", ipBytes))
         val hdr = ByteBuffer.allocate(12)
         hdr.putShort(0)
         hdr.putShort(0x8400.toShort())
@@ -234,12 +237,12 @@ class MdnsResponder(private val advertisedPort: Int) {
         return out.toByteArray()
     }
 
-    private fun rr(name: String, rtype: Int, rdata: ByteArray): ByteArray {
+    private fun rr(name: String, rtype: Int, rdata: ByteArray, cacheFlush: Boolean = true): ByteArray {
         val n = nameBytes(name)
         val hdr = ByteBuffer.allocate(10)
         hdr.putShort(rtype.toShort())
-        // cache-flush bit (0x8001) on unique records so clients adopt new answers immediately
-        hdr.putShort(0x8001.toShort())
+        // PTR records are shared sets; only unique host, SRV, and TXT records flush.
+        hdr.putShort((if (cacheFlush) 0x8001 else 0x0001).toShort())
         hdr.putInt(TTL)
         hdr.putShort(rdata.size.toShort())
         val out = ByteArrayOutputStream()
@@ -251,7 +254,7 @@ class MdnsResponder(private val advertisedPort: Int) {
 
     private fun aRecord(name: String, ip: ByteArray): ByteArray = rr(name, 1, ip)
 
-    private fun ptrRecord(name: String, target: String): ByteArray = rr(name, 12, nameBytes(target))
+    private fun ptrRecord(name: String, target: String): ByteArray = rr(name, 12, nameBytes(target), cacheFlush = false)
 
     private fun srvRecord(name: String, port: Int, target: String): ByteArray {
         val r = ByteBuffer.allocate(6 + 1 + target.length + 1)

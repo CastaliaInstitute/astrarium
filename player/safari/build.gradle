@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'institute.castalia.safari'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'institute.castalia.safari'
+        minSdk 23
+        targetSdk 34
+        versionCode 2
+        versionName '1.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('tour'))
+tasks.register('bundleSafari', Exec) {
+    commandLine 'node', 'bundle.cjs'
+}
+preBuild.dependsOn 'bundleSafari'
+
+dependencies { implementation project(':nautilusgl') }
+tasks.register('exportNativeScene', Exec) {
+    dependsOn 'bundleSafari'
+    commandLine 'node', 'build/export-scene.mjs'
+}
+preBuild.dependsOn 'exportNativeScene'
+
+// The projector flavor embeds compact models for offline use. Run with
+// -PprojectorModels and gltfpack 1.0, Python 3 and Pillow on PATH.
+if (project.hasProperty('projectorModels')) {
+    android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('projector'))
+    android.androidResources.noCompress += ['glb']
+    tasks.register('packProjectorModels', Exec) {
+        inputs.files('pack-projector.py', 'src/main/assets/tour-files.tsv',
+                     fileTree('../../parent-pwa/dinosaurs/animated'))
+        outputs.dir(layout.buildDirectory.dir('projector/animated'))
+        commandLine 'python3','pack-projector.py'
+    }
+    android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('actors'))
+    android.androidResources.noCompress += ['cycle']
+    tasks.register('bakeActors', Exec) {
+        dependsOn 'packProjectorModels'
+        inputs.dir(layout.buildDirectory.dir('projector/animated'))
+        inputs.files('bake-actors.mjs','../../parent-pwa/dinosaurs/browse-motion.js','../../parent-pwa/dinosaurs/brachiosaurus-grove.js','../../parent-pwa/dinosaurs/island-continuous-flight.js',
+                     '../../parent-pwa/dinosaurs/island-habitats.js','../../parent-pwa/dinosaurs/animated-models.js')
+        outputs.dir(layout.buildDirectory.dir('actors'))
+        outputs.file(layout.buildDirectory.file('actor-index.json'))
+        commandLine 'node','bake-actors.mjs'
+    }
+    bundleSafari.dependsOn 'bakeActors'
+    bundleSafari.environment 'NATIVE_ACTORS','1'
+}

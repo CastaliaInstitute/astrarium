@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'institute.castalia.astrarium.unesco'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'institute.castalia.astrarium.unesco'
+        minSdk 23
+        targetSdk 34
+        versionCode 54
+        versionName '1.54'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation project(':nautilusgl') }
+
+tasks.register('bundleEarth', Sync) {
+    from(rootProject.file('../parent-pwa')) { include 'sky/planets/earth-blue-marble.jpg' }
+    into layout.buildDirectory.dir('nativeEarth')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('nativeEarth'))
+preBuild.dependsOn 'bundleEarth'
+
+// Refresh the native flight and parked meshes when the shared ship changes.
+tasks.register('exportNautilus', Exec) {
+    inputs.files('export-ship.mjs', '../nautilusgl/mesh.mjs', '../nautilusgl/export-ship.mjs',
+        '../../parent-pwa/models/nautilus-layout.js', '../../parent-pwa/models/aluminum-saucer.js', '../../parent-pwa/models/saucer-boarding.js',
+        '../../parent-pwa/saucer-paint.js', '../../parent-pwa/vendor/three.module.js')
+    outputs.files('src/main/assets/nautilus.mesh', 'src/main/assets/parked.mesh')
+    commandLine 'node', 'export-ship.mjs'
+}
+preBuild.dependsOn 'exportNautilus'
