@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=332';
 
 export const diskSource = 'https://science.nasa.gov/astrobiology/learning-resources/alp/how-did-our-solar-system-form/';
 export const youngEarthSource = 'https://science.nasa.gov/astrobiology/learning-resources/alp/earth-right-after-it-formed/';
@@ -298,24 +298,20 @@ export async function createEarthFormation(scene, ship) {
   const tracing = [V(1, 3.5, 15), V(13, 3.2, 10), V(18.3, 1.75, 4), V(18.8, 1.12, 1.25)];
   const shipPath = new THREE.CatmullRomCurve3(tracing);
   const at = V(15, 0, 0);
-  const orbitEye = V(), orbitAim = V(), orbitShip = V(), orbitNose = V();
 
   function show(camera, stage, u, time, look) {
     group.visible = true;
     const diskStage = stage === 'disk';
     const accreting = stage === 'accretion';
     const cool = stage === 'cooling' ? smoothstep(u, .08, .95) : 0;
-    const growth = diskStage ? lerp(.64, .94, smoothstep(u, 0, 1)) : accreting ? lerp(.94, 2.82, smoothstep(u, .05, .96)) : 2.82;
-    const phase = smoothstep(u, 0, 1);
-    const diskFade = diskStage ? 1 : accreting ? lerp(1, .22, phase) : lerp(.22, 0, phase);
-    const infall = diskStage ? 0 : accreting ? phase : 1;
-    const debrisSpan = lerp(8.1, 6, infall);
+    const growth = diskStage ? lerp(.64, .94, u) : accreting ? lerp(.94, 2.82, smoothstep(u, .05, .96)) : 2.82;
+    const diskFade = diskStage ? 1 : accreting ? lerp(1,.22,u) : lerp(.22,0.,u);
     clock.value = time;
     const epoch = diskStage ? .32 * u : accreting ? .32 + .44 * u : .76 + .24 * u;
     neighbors.update(epoch, diskFade, time);
     disk.material.uniforms.strength.value = diskFade;
     grains.material.opacity = .79 * diskFade;
-    grains.visible = diskFade > 0;
+    grains.visible = diskFade > .02;
     for (let i = 0; i < dustCount && grains.visible; i++) {
       const grain = orbit[i], r = grain.radius;
       const heading = grain.angle + time * .86 * (r / 9.) ** -1.5;
@@ -332,9 +328,9 @@ export async function createEarthFormation(scene, ship) {
     impact.scale.setScalar(.64 + flash * 2.2);
     impact.material.opacity = flash;
     for (let i = 0; i < debris.count; i++) {
-      const start = ((i * .6180339) % 1), offset = (start + time * .08 + infall * 1.4) % 1;
+      const start = ((i * .6180339) % 1), offset = (start + (accreting ? u * 1.4 : time * .08)) % 1;
       const orbitAngle = i * 2.39996 + offset * 2.8;
-      const distance = growth + (1 - offset) * debrisSpan;
+      const distance = growth + (1 - offset) * (diskStage ? 8.1 : 6.0);
       stone.position.copy(at).add(ahead.set(Math.cos(orbitAngle) * distance, Math.sin(orbitAngle * 1.6) * distance * .31,
         Math.sin(orbitAngle) * distance));
       stone.rotation.set(orbitAngle, time * .56, i);
@@ -344,29 +340,20 @@ export async function createEarthFormation(scene, ship) {
     }
     debris.instanceMatrix.needsUpdate = true;
 
-    const startAngle = Math.atan2(10.5, 18);
-    const startDistance = Math.hypot(10.5, 18);
-    const angle = diskStage ? startAngle : accreting ? lerp(startAngle, .17, phase) : lerp(.17, -.32, phase);
-    const distance = diskStage ? startDistance : accreting ? lerp(startDistance, 12.7, phase)
-      : lerp(12.7, 3.56, smoothstep(u, .53, 1));
-    const lift = diskStage ? 0 : .82 * Math.sin(phase * Math.PI);
-    orbitEye.copy(at).add(ahead.set(Math.sin(angle) * distance, diskStage ? 11.4 : accreting ? lerp(11.4, 4.4, phase) : lerp(4.4, .53, cool), Math.cos(angle) * distance));
-    orbitAim.copy(at).add(ahead.set(0, lerp(.22, .47, cool), 0));
-    orbitShip.copy(at).add(ahead.set(Math.sin(angle + .40) * distance * .54,
-      1 + lift - .21 * cool, Math.cos(angle + .40) * distance * .54 + growth * .42));
-    orbitNose.copy(orbitAim).sub(orbitShip).normalize();
-
     if (diskStage) {
-      const join = smoothstep(u, .48, 1);
-      shipPath.getPointAt(phase, ship.position).lerp(orbitShip, join);
-      shipPath.getTangentAt(phase, nose).lerp(orbitNose, join).normalize();
-      camera.position.set(lerp(25, 25.5, phase), lerp(44, 11.4, phase), lerp(55, 18, phase)).lerp(orbitEye, join);
-      aim.set(lerp(2.3, 15, phase), .28, lerp(-8, 0, phase)).lerp(orbitAim, join);
+      const flight = smoothstep(u, 0, 1);
+      shipPath.getPointAt(flight, ship.position);
+      shipPath.getTangentAt(flight, nose);
+      camera.position.set(lerp(25, 25.5, flight), lerp(44, 11.4, flight), lerp(55, 18, flight));
+      aim.set(lerp(2.3, 15, flight), .28, lerp(-8, 0, flight));
     } else {
-      camera.position.copy(orbitEye);
-      aim.copy(orbitAim);
-      ship.position.copy(orbitShip);
-      nose.copy(orbitNose);
+      const angle = accreting ? lerp(Math.atan2(10.5, 18), .17, u) : lerp(.17, -.32, u);
+      const distance = accreting ? lerp(Math.hypot(10.5, 18), 12.7, u) : lerp(12.7, 3.56, smoothstep(u, .53, 1));
+      camera.position.copy(at).add(ahead.set(Math.sin(angle) * distance, accreting ? lerp(11.4, 4.4, u) : lerp(4.4, .53, cool), Math.cos(angle) * distance));
+      aim.copy(at).add(ahead.set(0, lerp(.22, .47, cool), 0));
+      ship.position.copy(at).add(ahead.set(Math.sin(angle + .40) * distance * .54,
+        1.0 + .82 * Math.sin(u*Math.PI) - .21 * cool, Math.cos(angle + .40) * distance * .54 + growth*.42));
+      nose.copy(aim).sub(ship.position).normalize();
     }
     aim.x += look.x * 4.3;
     aim.y += look.y * 3.1;
@@ -385,8 +372,8 @@ export async function createEarthFormation(scene, ship) {
     gaia.position.copy(camera.position);
     side.crossVectors(nose, localUp).normalize();
     ship.quaternion.setFromRotationMatrix(orientation.makeBasis(nose, ahead.crossVectors(side,nose), side));
-    ship.rotateX(.20 * Math.sin(phase * tau));
-    const scale = diskStage ? lerp(.99, .59, phase) : lerp(.59, .114, cool);
+    ship.rotateX(.20 * Math.sin(u*Math.PI*2));
+    const scale = diskStage ? lerp(.99, .40, u) : lerp(.59, .114, cool);
     ship.scale.set(scale * hullLengthScale, scale, scale);
     if (ship.parent !== scene) scene.add(ship);
     ship.visible = true;

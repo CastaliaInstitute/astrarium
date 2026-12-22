@@ -44,7 +44,6 @@
     <label id="cameraControl" hidden>Camera <select id="camera"></select></label>
     <p>D-pad or arrow keys switch windows. A opens the cockpit. B or ↓ follows the ship.</p>
     <a id="remoteLink" target="_blank" rel="noopener" hidden>Open Wi-Fi camera remote</a>
-    <p><a href="http://127.0.0.1:8951/projector/devices.html" target="_blank" rel="noopener">Crew devices and firmware</a></p>
     <p><a href="./install.html">Install on an Android projector</a></p>
     </div>
   </details>
@@ -61,7 +60,7 @@
     }
   </script>
   <script type="module">
-    import { bindCameraViews, cameraViews, watchProjectedFlight } from '../saucer-projection.js?v=446';
+    import { bindCameraViews, cameraViews, watchProjectedFlight } from '../saucer-projection.js?v=280';
 
     import { projectorScreens, bindLocalCameraInput, sendCamera, receiveCamera } from './input.js?v=284';
 
@@ -143,7 +142,7 @@
         if (displayedSource === source) return;
         displayedSource = source;
         frame.src = source === 'sky' ? sky :
-          (source === 'local' ? '../saucer-flight.html?v=444' : '../saucer-world.html?v=444') + '&projection=' + camera;
+          (source === 'local' ? '../saucer-flight.html?v=302' : '../saucer-world.html?v=302') + '&projection=' + camera;
       }
 
       function updateFrame() {

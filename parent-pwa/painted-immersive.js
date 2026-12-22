@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js'
-import {registerPaint} from './painted-projection.js?v=volume1'
+import {registerPaint} from './painted-projection.js?v=continuity1'
 
 // Stage coordinates: the opening eye is at z=12, the channel follows -Z.
 // The original print supplies the opening colour, never the collision surface.

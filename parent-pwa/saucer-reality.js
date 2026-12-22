@@ -37,7 +37,7 @@ function trajectory() {
 }
 
 const widths = [-1, -.83, .83, 1];
-function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor, unit=1) {
+function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor) {
   const positions = mesh.geometry.attributes.position;
   // Show an aim guide at rest. Limit tight turns to less than half a circle.
   const distance = Math.min(ground ? Math.max(42, speed * 5) : clamp(speed * 4, 70, 1700),
@@ -48,13 +48,13 @@ function trace(mesh, origin, heading, speed, turnRate, vertical, ground, floor, 
   for (let i = 0; i <= segments; i++) {
     const angle = heading + i * delta;
     if (i) {
-      x += Math.sin(angle - delta / 2) * step * unit;
-      z -= Math.cos(angle - delta / 2) * step * unit;
+      x += Math.sin(angle - delta / 2) * step;
+      z -= Math.cos(angle - delta / 2) * step;
     }
     for (let j = 0; j < 4; j++) {
-      const side = widths[j] * width * unit;
+      const side = widths[j] * width;
       const px = x + Math.cos(angle) * side, pz = z + Math.sin(angle) * side;
-      const y = ground ? floor(px, pz) + .56 * unit : origin.y + vertical * step * i / Math.max(speed, 4) * unit;
+      const y = ground ? floor(px, pz) + .56 : origin.y + vertical * step * i / Math.max(speed, 4);
       positions.setXYZ(i*4+j, px, y, pz);
     }
   }
@@ -218,8 +218,7 @@ export function createRealityHud(root,hasGrid=()=>false) {
     const relative=s.bearing-heading;
     const phase=s.phase || (landing?'Landing':flying?'Flight':driving?'Drive':'Parked');
     mode.textContent=phase+(overhead?' · Overhead':'');
-    if(!s.orbit) altitude.previousElementSibling.textContent=s.depth!=null?'Est. depth':'Above ground';
-    const metres=Math.max(0,s.depth??height);
+    const metres=Math.max(0,height);
     altitude.textContent=metres>=10000?(metres/1000).toFixed(1)+' km':Math.round(metres)+' m';
     speedText.textContent=Math.round(speed*3.6);
     headingText.textContent=String((Math.round(degrees)+360)%360).padStart(3,'0')+'°';
@@ -292,19 +291,17 @@ export function createRealityHud(root,hasGrid=()=>false) {
   return {panel,instruments};
 }
 
-export function createReality(scene, camera, root, floor, compactGpu=false, localMap=false) {
+export function createReality(scene, camera, root, floor, compactGpu=false) {
   const ribbon = trajectory();
-  // Local worlds provide their own navigation instead of geographic road tiles.
-  const surround=localMap ? {hide(){}} : createSurround(root);
-  const terrain=localMap ? {mesh:{visible:false}} : survey(scene,floor,surround,compactGpu);
+  const surround=createSurround(root);
+  const terrain=survey(scene,floor,surround,compactGpu);
   const fill=new THREE.HemisphereLight(0xf2f8ff,0x9bb3ce,1.6);
   const key=new THREE.DirectionalLight(0xfff6e5,2);
   fill.visible=key.visible=false;
   scene.add(ribbon,fill,key,key.target);
   const {panel,instruments}=createRealityHud(root,()=>terrain.mesh.visible);
   const offset = new THREE.Vector3(), aim = new THREE.Vector3(), desired = new THREE.Vector3();
-  const upAxis = new THREE.Vector3(0,1,0);
-  let active = false, manual = null, automatic = false, guide = true, local=null;
+  let active = false, manual = null, automatic = false, guide = true;
   const siteView=new URLSearchParams(location.search).get('view');
   const porchView=siteView==='porch';
   const homeView=porchView || siteView==='courtyard';
@@ -333,7 +330,6 @@ export function createReality(scene, camera, root, floor, compactGpu=false, loca
     if (!active) root.classList.add('reality-active');
 
     const { origin, dt, speed, heading, driving, flying, landing, height, yaw, tilt, zoom } = s;
-    const unit=local?.unit??1, groundAt=local?.floor??floor;
     const ground = !flying;
     automatic = landing || (automatic && flying && height<8 && speed<32) || (ground && (!driving || speed < (automatic ? 3 : 1.5)));
     const drivewayParked=s.driveway && !driving && !flying &&
@@ -347,24 +343,19 @@ export function createReality(scene, camera, root, floor, compactGpu=false, loca
     key.intensity=2.25*(1-daylight);
     key.target.position.copy(origin);
     key.position.set(origin.x+32,origin.y+47,origin.z+22);
-    if(guide && !localMap && !local && s.shoreTime==null) terrain.update(s);
+    if(guide && s.shoreTime==null) terrain.update(s);
     else {terrain.mesh.visible=false;surround.hide();}
     const air = flying ? smoothstep(height, 0, 85) : 0;
     const fast = smoothstep(speed, 0, 155);
     const distance = (overhead ? (drivewayParked ? 105 : 70) : (homeView && drivewayParked ? 43 : 54) + 12 * air + 35 * fast) * Math.max(.85, zoom) *
       Math.max(1, .86 / camera.aspect);
     const elevation = overhead ? (drivewayParked ? 1.16 : 1.43) : clamp((drivewayParked ? .79 : landing ? .94 : lerp(driving ? .68 : .57, .33, air)) - tilt, .14, 1.52);
-    const angle = s.cameraHeading ?? (drivewayParked && !overhead ? Math.PI : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
+    const angle = (drivewayParked && !overhead ? Math.PI : heading + (overhead ? 0 : lerp(driving ? .14 : .49, 0, air))) - yaw;
     desired.set(-Math.sin(angle)*Math.cos(elevation), Math.sin(elevation),
       Math.cos(angle)*Math.cos(elevation)).multiplyScalar(distance);
     // Keep the drive camera above the trees and out of the roof line, even
     // when a parked inspection or a touch drag left the view near ground level.
-    if(s.rail && !overhead){
-      // A low three-quarter chase keeps the driving wheels and the track visible.
-      const az=heading+.93-yaw, el=clamp(.29-tilt,.12,1.48);
-      const radius=52*zoom*Math.max(1,1.18/camera.aspect);
-      desired.set(-Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(radius);
-    }else if(driving && !overhead)desired.y=Math.max(desired.y,24);
+    if(driving && !overhead)desired.y=Math.max(desired.y,24);
     const alpha = 1 - Math.exp(-dt * 5);
     if (!active) {
       offset.copy(desired);
@@ -380,15 +371,6 @@ export function createReality(scene, camera, root, floor, compactGpu=false, loca
       const az=.36-yaw, el=clamp(.49-tilt,.18,1.4);
       desired.set(-30.2+range*Math.sin(az)*Math.cos(el),range*Math.sin(el),
         19+range*Math.cos(az)*Math.cos(el));
-    }
-    if(s.coaster && !overhead){
-      // Follow the track behind the ship, retaining the normal orbit controls.
-      desired.copy(s.coaster.behind);
-      desired.y+=15;
-      desired.z+=28;
-      desired.applyAxisAngle(upAxis, yaw);
-      desired.y=Math.max(3,desired.y-tilt*desired.length());
-      desired.multiplyScalar(Math.max(.85,zoom));
     }
     const sequence = s.transformTime;
     const growth = sequence == null ? 1 : 1+1.1*THREE.MathUtils.smootherstep(sequence,1.3,5);
@@ -423,11 +405,9 @@ export function createReality(scene, camera, root, floor, compactGpu=false, loca
         const submerged=smoothstep(s.shoreDive ?? 0,0,.34);
         // Show both hands as the jetpack lifts off, retaining the pilot's orbit offset.
         const jetLift=smoothstep(s.shorePilot.jet,0,1);
-        // Frame the raised cab and both wheel sizes, including while rolling.
-        const rail=weights[7];
-        const viewAngle=lerp(lerp(1.02+1.74*chase,.46+2.42*chase,jetLift),.98+1.19*chase,rail);
+        const viewAngle=lerp(1.02+1.74*chase,.46+2.42*chase,jetLift);
         az=heading-lerp(viewAngle,Math.PI/2,submerged)+yaw;
-        el=clamp(.24+.12*chase+.14*air-.075*rail-tilt,.1,1.48);
+        el=clamp(.24+.12*chase+.14*air-tilt,.1,1.48);
         range=(11.7+9*s.shorePilot.cameraRise+6*air+2.8*s.shorePilot.water)*zoom*Math.max(1,1.09/camera.aspect);
       }
       offset.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)).multiplyScalar(range);
@@ -442,129 +422,30 @@ export function createReality(scene, camera, root, floor, compactGpu=false, loca
       active=false;
       return;
     }
-    const chaseScale = (sequence != null ? s.hullSize : s.chaseScale ?? 1)*unit;
+    const chaseScale = (sequence != null ? s.hullSize : s.chaseScale ?? 1);
     offset.lerp(desired.multiplyScalar(chaseScale), alpha);
-    if(driving && !s.rail)offset.y=Math.max(offset.y,s.driveClearance??20);
-    const ahead = overhead ? 0 : s.rail ? 3 : driving ? 9 : flying ? 11 + fast * 13 : 5;
+    if(driving)offset.y=Math.max(offset.y,20);
+    const ahead = overhead ? 0 : driving ? 9 : flying ? 11 + fast * 13 : 5;
     desired.set(Math.sin(heading)*ahead, 0, -Math.cos(heading)*ahead);
     if(drivewayParked)desired.set(overhead ? -12 : homeView ? -26 : -20,0,overhead ? 3 : homeView ? 8 : 7);
     if(porchView && drivewayParked && !overhead)desired.set(-30.2,-.8,19);
-    if(s.coaster && !overhead)desired.copy(s.coaster.ahead);
-    if(s.cameraHeading!=null && !overhead)desired.set(Math.sin(s.cameraHeading)*ahead,0,-Math.cos(s.cameraHeading)*ahead);
     if (sequence != null) desired.set(0,rise+1,0);
     aim.lerp(desired.multiplyScalar(chaseScale), alpha);
     const eye = camera.position.copy(origin).add(offset);
     // Lift the camera if the slope between it and the hull obscures the ship.
     for (let i = 2; i <= 12; i++) {
       const t = i / 12;
-      const y = groundAt(origin.x + t * offset.x, origin.z + t * offset.z);
-      if (Number.isFinite(y)) eye.y = Math.max(eye.y, origin.y + (y + 1.6 * (s.hullSize ?? 1)*unit - origin.y) / t);
+      const y = floor(origin.x + t * offset.x, origin.z + t * offset.z);
+      if (Number.isFinite(y)) eye.y = Math.max(eye.y, origin.y + (y + 1.6 * (s.hullSize ?? 1) - origin.y) / t);
     }
     offset.y = eye.y - origin.y;
-    // Local art worlds retain their surveyed composition until the pilot
-    // explicitly orbits the hull. The chase position still follows the ship.
-    if(local?.focus && !overhead && Math.abs(yaw)+Math.abs(tilt)<.0001)camera.lookAt(local.focus);
-    else camera.lookAt(desired.copy(origin).add(aim));
-    ribbon.visible = guide && !s.rail;
-    if (ribbon.visible) trace(ribbon, origin, heading, speed, s.turnRate ?? 0, s.vertical, ground, groundAt,unit);
+    camera.lookAt(desired.copy(origin).add(aim));
+    ribbon.visible = guide;
+    if (guide) trace(ribbon, origin, heading, speed, s.turnRate, s.vertical, ground, floor);
     instruments(s,overhead);
-    const clearance=eye.y-groundAt(eye.x,eye.z);
-    if(Number.isFinite(clearance))panel.dataset.clearance = (clearance/unit).toFixed(2);
+    panel.dataset.clearance = (eye.y - floor(eye.x,eye.z)).toFixed(2);
     panel.dataset.path = guide ? 'on' : 'off';
   }
-  function enterLocal(world,unit,focus,localFloor=()=>NaN){
-    hide();local={unit,focus,floor:localFloor};world.add(ribbon);manual=false;automatic=false;
-  }
-  function leaveLocal(){
-    if(!local)return;
-    hide();scene.add(ribbon);local=null;manual=null;
-  }
-  return { hide, update, instruments, enterLocal,leaveLocal,planDrive:surround.planDrive, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
+  return { hide, update, instruments, planDrive:surround.planDrive, steer:surround.steer, resetRoad:surround.resetRoad, toggleOverhead(){ manual = !(manual ?? automatic); },
     chase(){ manual=false; active=false; }, toggleGuide(){ guide = !guide; }, reset(){ manual = null; } };
-}
-
-// HY320F exposes the remote's motion sensor through Android's mouse device.
-// Hover is a temporary glance. A drag acts like a spring-centred flight stick.
-export function bindRemoteFlight(canvas, enabled, story=false) {
-  const limit = x => Math.min(1,Math.max(-1,x))
-  const axis = x => Math.sign(x)*Math.max(0,Math.abs(limit(x))-.08)/.92
-  let drag=null, hover=null, until=0, yaw=0, pitch=0
-  const state={x:0,y:0,lookX:0,lookY:0,turn:0,climb:0}
-  const keys=new Set()
-  const release=()=>{
-    drag=null
-    state.x=state.y=0
-  }
-  const reset=()=>{
-    release()
-    hover=null
-    keys.clear()
-    until=yaw=pitch=0
-    state.lookX=state.lookY=state.turn=state.climb=0
-  }
-  const pointer=(e)=>{
-    if(!enabled()){reset();return}
-    if(e.pointerType!=='mouse' && !story)return
-    if(e.type==='pointerdown'){
-      if(e.button!==0)return
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY}
-      canvas.setPointerCapture(e.pointerId)
-    }else if(drag && e.pointerId===drag.id){
-      if(e.type!=='pointermove')release()
-      else {
-        const scale=Math.max(1,canvas.clientHeight*.21)
-        state.x=axis((e.clientX-drag.x)/scale)
-        state.y=axis((drag.y-e.clientY)/scale)
-      }
-    }else if(story && e.type==='pointermove' && !e.buttons){
-      if(hover && Math.hypot(e.clientX-hover.x,e.clientY-hover.y)<3)return
-      hover={x:e.clientX,y:e.clientY}
-      const box=canvas.getBoundingClientRect()
-      yaw=axis(2*(e.clientX-box.left)/box.width-1)
-      pitch=axis(1-2*(e.clientY-box.top)/box.height)
-      until=performance.now()+1050
-      return
-    }else return
-    e.stopImmediatePropagation()
-    if(story)e.preventDefault()
-  }
-  for(const name of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])
-    canvas.addEventListener(name,pointer,true)
-  if(story){
-    const key=e=>{
-      const k=e.code||e.key
-      if(!/^Arrow(Left|Right|Up|Down)$/.test(k))return
-      if(e.type==='keyup')keys.delete(k)
-      if(!enabled())return
-      if(e.type==='keydown')keys.add(k)
-      e.preventDefault()
-      e.stopImmediatePropagation()
-    }
-    window.addEventListener('keydown',key,true)
-    window.addEventListener('keyup',key,true)
-  }
-  window.addEventListener('blur',reset)
-  document.addEventListener('visibilitychange',reset)
-  function step(dt,now,flying){
-    if(!enabled()){reset();return state}
-    const x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))||state.x
-    const y=Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown'))||state.y
-    const ease=1-Math.exp(-Math.min(dt,.16)*5)
-    const settle=(a,b)=>Math.abs(a-b)<.002?b:a+(b-a)*ease
-    state.turn=settle(state.turn,flying?x:0)
-    state.climb=settle(state.climb,flying?y:0)
-    state.lookX=settle(state.lookX,(!flying&&x)||(now<until?yaw:0))
-    state.lookY=settle(state.lookY,(!flying&&y)||(now<until?pitch:0))
-    return state
-  }
-  return {state,step,reset}
-}
-
-// The selected atlas entry owns the dimension. A single landmark may have
-// both a present-day entry (Great Meteor) and a Fae entry (Atlantis).
-export function selectDestinationDimension(dimension, item) {
-  if (item.interior) return // Cross at the visible entrance.
-  if (item.dimension === 'fae') dimension.select('fae')
-  else if (item.dimension === 'reality' || (dimension.fae && item.type === 'earth' && !item.coast))
-    dimension.select('reality')
 }

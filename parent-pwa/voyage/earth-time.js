@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { setWindowCamera } from '../saucer-projection.js?v=446';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { createHerd } from './jurassic-herd.js';
 import { canyonWater } from './canyon-water.js';

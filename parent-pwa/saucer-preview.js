@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { bindSaucerPaint } from './saucer-paint.js?v=444';
-import { createNautilus, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=446';
+import { bindSaucerPaint } from './saucer-paint.js?v=294';
+import { createAluminumSaucer, createSaucerInterior, hullLengthScale } from './models/aluminum-saucer.js?v=337';
 
 export function mountSaucerPreview(canvas, paintSelect) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -10,10 +10,9 @@ export function mountSaucerPreview(canvas, paintSelect) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x090e1c);
-  const nautilus = createNautilus();
-  const { ship, setUnderway, updateLandingGear, setPaint } = nautilus;
+  const { ship, setUnderway, updateLandingGear, setPaint } = createAluminumSaucer();
   ship.scale.x = hullLengthScale;
-  const cabin = createSaucerInterior(nautilus.cabin);
+  const cabin = createSaucerInterior();
   cabin.visible = false;
   scene.add(cabin);
   scene.add(ship, new THREE.HemisphereLight(0xdceeff, 0x4c536d, 1.6));

@@ -1,4 +1,4 @@
-import { cameraViews } from '../saucer-projection.js?v=446';
+import { cameraViews } from '../saucer-projection.js?v=280';
 
 export const projectorScreens = {
   front: 'Front',

@@ -24,7 +24,7 @@ if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { 
 <meta name="theme-color" content="#081421"><title>Nautilus Flight · Astrarium</title>
 <link rel="stylesheet" href="./saucer-reality.css?v=hud5">
 <link rel="stylesheet" href="./saucer-pilot.css?v=281">
-<link rel="stylesheet" href="./saucer-displays.css?v=440">
+<link rel="stylesheet" href="./saucer-displays.css?v=shared56">
 <link rel="stylesheet" href="./meteor-dimension.css">
 <link rel="stylesheet" href="./meteor-swim.css">
 <style>
@@ -48,7 +48,7 @@ if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { 
 #flightDrawer > .display-panel {
   position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(max(6px,env(safe-area-inset-bottom)) + 44px) max(8px,env(safe-area-inset-left));
   width:auto;max-width:560px;margin-inline:auto;box-sizing:border-box;
-  max-height:min(68dvh,620px);overflow:auto;overscroll-behavior:contain;
+  max-height:min(68vh,620px);overflow:auto;overscroll-behavior:contain;
   border-radius:18px;background:linear-gradient(155deg,#192938f5,#091522f5);
   z-index:4;padding:14px 16px;
 }
@@ -57,7 +57,7 @@ if (!globalThis.FinalizationRegistry) globalThis.FinalizationRegistry = class { 
 }
 
 :root{color-scheme:dark;font:15px system-ui;background:#081421;color:#edf8fc}body{margin:0;overflow:hidden}
-main{height:100vh;height:100dvh;position:relative}canvas{width:100%;height:100%;display:block}
+main{height:100vh;height:100vh;position:relative}canvas{width:100%;height:100%;display:block}
 a{color:#ffd298}button,input,select{font:inherit}
 button{border:1px solid #64879e;background:#172a3d;color:#edf8fc;border-radius:5px;min-height:40px;padding:4px 9px;touch-action:none}
 button[aria-pressed=true]{background:#22656d}button:disabled{opacity:.5}
@@ -188,14 +188,14 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 .body-mode .console #start{display:inline-block}
 #parkRideView{width:min(960px,94vw);border:1px solid #a77463;background:#201623;color:#fff1d9;padding:.75rem}
 #parkRideView::backdrop{background:#08050be8}
-#parkRideView iframe{display:block;width:100%;height:min(72dvh,690px);border:0}
+#parkRideView iframe{display:block;width:100%;height:min(72vh,690px);border:0}
 #bodyStomachView,#pancreasRideView{width:min(880px,calc(100% - 30px));max-width:none;box-sizing:border-box;border:1px solid #64879e;
   border-radius:10px;background:#081421;color:#edf8fc;padding:12px}
 #bodyStomachView::backdrop,#pancreasRideView::backdrop{background:#030811db}
 #bodyStomachView header,#pancreasRideView header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
 #bodyStomachView h2,#pancreasRideView h2{margin:0;font-size:1.1rem}
 #bodyStomachView p{margin:0 0 8px;color:#d7e9f2;font-size:.88rem}
-#bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65dvh,560px);border:0;background:#101c2c}
+#bodyStomachView iframe,#pancreasRideView iframe{display:block;width:100%;height:min(65vh,560px);border:0;background:#101c2c}
 #bodyStomachView small{display:block;margin-top:7px;color:#bdd5eb}
 
 #voyagerMission:not([hidden]){position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 82px);left:50%;transform:translateX(-50%);
@@ -217,11 +217,11 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 </style><link rel="stylesheet" href="./nautilus-atlas.css?v=508">
 <link rel="stylesheet" href="./astrolabe-mirrors.css?v=bridge9">
 <script type="module" src="./astrolabe-mirrors.js?v=planets1"></script>
-<link rel="stylesheet" href="./nautilus-console.css?v=511">
+<link rel="stylesheet" href="./nautilus-console.css?v=bottom61">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
-<link rel="stylesheet" href="./lcars-navigation.css?v=art42">
-<script type="module" src="./lcars-navigation.js?v=planets1"></script>
-<link rel="stylesheet" href="./atlantis-dock.css?v=bottom1">
+<link rel="stylesheet" href="./lcars-navigation.css?v=helm10">
+<script type="module" src="./lcars-navigation.js?v=gallery39"></script>
+<link rel="stylesheet" href="./atlantis-dock.css?v=bottom61">
 <meta name="astrarium-build" content="510">
 <script type="module" src="./pwa-refresh.js?v=510"></script>
 <style>
@@ -262,7 +262,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 @media(max-width:600px){#pilotBar:not([hidden]){width: min(90vw,360px)}}
 @media(max-height:500px){#pilotBar:not([hidden]){top:calc(var(--display-top) + 35px);bottom:auto;width:42vw}#pilotReply:not(:empty){top:105%;bottom:auto}}
 </style>
-<style>
+<link rel="manifest" href="./manifest.webmanifest"><style>
 #world #pilotBar[hidden],#world #pilotBar:not(.expanded),#world #pilotToggle[hidden],#world.projectorScreen #touchFlight{display:none!important}
 #world #pilotToggle:not([hidden]){display:grid;place-items:center;min-width:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:#10263b;color:#bdeeea;cursor:pointer}
 #world #pilotToggle[aria-expanded=true]{background:#ffc184;color:#071525}
@@ -457,9 +457,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <section class="display-panel" aria-label="Navigation">
 
 <button type="button" id="openRail">World Rail Atlas · Train mode</button>
-<button type="button" id="openStaffCoaster">Musical Staff Coaster</button>
-<button type="button" id="openNautilusConductor">Nautilus Conductor</button>
-<div id="siteThemeDock"></div>
 <div id="atlasDock" hidden>
   <div role="group" aria-labelledby="landmarkViewName" id="landmarkView" hidden>
     <span id="landmarkViewName"></span>
@@ -469,13 +466,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     <small id="cenoteNote" hidden>Illustrative chamber and water level. No connecting tunnel is assumed.</small>
     <button id="islandScale"  type="button" hidden>Visit observatory</button>
     <button id="swimStart" type="button" hidden>Swim</button>
-    <div id="portControls" hidden><button id="portPlay" type="button">Pause</button>
-      <label><span id="flightLabel">Waterfront flight</span> <input id="portPosition" type="range" min="0" max="1" step=".001" value="0"></label>
-      <select hidden id="chanRoute" aria-label="Chan Hol passage">
-        <option value="xibalba">El Castillo via Xibalba</option><option value="south">South loop approach</option><option value="north">North passage</option><option value="west">West passage</option>
-      </select>
-      <small id="flightNote">Illustrative 1692 reconstruction · drag to look</small></div>
-    <button id="exitLandmark"  type="button">Back to ship</button>
+    <button id="exitLandmark" type="button">Back to ship</button>
   </div>
   <div class="atlasSearch">
     <input id="atlasQuery" type="search" placeholder="Find a destination…" aria-label="Find a destination" autocomplete="off">
@@ -955,20 +946,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   <button id="dockLayers"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Layers</button>
  </nav>
 </section>
- <details id="yucatan" hidden style="position:fixed;top:112px;left:12px;z-index:92;background:#092131ef;color:white;border-radius:12px;padding:10px;max-width:90vw;pointer-events:auto">
-   <summary style="cursor:pointer">Explore Yucatán</summary>
-   <select id="yucatanStop" aria-label="Yucatán destination" style="max-width:70vw;margin:8px 0">
-     <option value="chan-hol">Chan Hol · dive</option>
-   </select>
-   <button id="yucatanGo" type="button">Go</button>
-   <small style="display:block">Chan Hol · Mapzen elevation (~30 m)<br>
-   <a style="color:#9de8de" href="https://doi.org/10.5069/G9TH8JX9" target="_blank" rel="noopener">G-LiHT · Britton 2026, NASA / OpenTopography</a><br>
-   Teal 1.4 m → gold 4.9 m<br>256 m crop, reprojected · <a style="color:#9de8de" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
- </details>
- <div id="chanPanel" hidden style="position:fixed;z-index:90;bottom:96px;left:50%;transform:translateX(-50%);width:min(94vw,440px);background:#092131eb;border:1px solid #629994;border-radius:14px;padding:8px;color:white;text-align:center;pointer-events:auto">
-   <button type="button" id="chanNext">Skip to Fae</button>
-   <button type="button" id="chanExit">Back to ship</button>
- </div>
 </main>
 <script>
 (()=>{
@@ -1078,5 +1055,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
 </dialog>
 <div id="trainBar" hidden><span id="trainStatus"></span>
 <button id="railReverse">Reverse</button> <button id="railExit">Exit train</button></div>
-<script type="module" src="./saucer-world.js?v=train38"></script>
+<script type="module" src="./saucer-world.js?v=frame42rail2"></script>
 </body></html>

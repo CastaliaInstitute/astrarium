@@ -73,8 +73,7 @@
 .artGrid small{display:block;color:#ffc385;margin-top:3px}
 
 #paintingHelm{display:none}
-#world.paintingFlight > :not(#view):not(#paintingHelm):not(#flightRecovery):not(#sceneDock):not(#realityHud):not(.astrolabeMirror):not(.cockpitMonitor):not(.ship-display):not(#renderStats){display:none!important}
-#world.paintingFlight .cameraModes button[hidden]{display:none!important}
+#world.paintingFlight > :not(#view):not(#paintingHelm):not(#flightRecovery):not(#sceneDock):not(.astrolabeMirror):not(.cockpitMonitor):not(.ship-display):not(#renderStats){display:none!important}
 #world.paintingFlight #sceneDock:not([hidden]){display:flex!important}
 #world.paintingFlight #sceneDock nav:not(.cameraModes){display:none}
 #world.paintingFlight #paintingHelm output{display:block;max-width:100%;grid-column:1/-1;white-space:normal}

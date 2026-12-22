@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/DRACOLoader.js';
-import { setWindowCamera } from '../saucer-projection.js?v=446';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
 import { addSaturnRings } from '../saucer-saturn.js?v=316';
 import { equatorialDirection, gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 import { createVoyagerLaunch, launchEvent } from './voyager-launch.js?v=2';
-import { hullLengthScale, hullMetresPerUnit } from '../models/aluminum-saucer.js?v=446';
+import { hullLengthScale, hullMetresPerUnit } from '../models/aluminum-saucer.js?v=332';
 
 const horizons = 'https://ssd.jpl.nasa.gov/horizons/';
 const nasaModel = 'https://science.nasa.gov/3d-resources/voyager-probe-b/';

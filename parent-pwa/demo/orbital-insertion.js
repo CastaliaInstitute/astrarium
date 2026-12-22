@@ -1,6 +1,6 @@
 import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 import * as THREE from '../vendor/three.module.js';
-import { createNautilus, hullLengthScale, hullMetresPerUnit } from '../models/aluminum-saucer.js?v=446';
+import { createAluminumSaucer, hullLengthScale, hullMetresPerUnit } from '../models/aluminum-saucer.js?v=321';
 import { burnSeconds, createInsertion, earthRadiusKm } from './orbital-trajectory.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -104,7 +104,7 @@ const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(earthRadiusKm + 78, 1
 planet.add(atmosphere);
 scene.add(planet);
 
-const { ship, setPaint, setUnderway, updateLandingGear } = createNautilus();
+const { ship, setPaint, setUnderway, updateLandingGear } = createAluminumSaucer();
 setPaint('red');
 setUnderway(true);
 updateLandingGear(false);

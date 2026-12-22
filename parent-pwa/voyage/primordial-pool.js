@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=332';
 
 export const poolSource = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7133448/';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

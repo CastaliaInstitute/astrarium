@@ -218,13 +218,13 @@ export function createTrack(scene){
     scene.add(mesh);
     let n=0;
     function put(p,x,z){positions.setXYZ(n++,p.x+x,p.y+.18,p.z+z)}
-    function trace(path,from,to,project,halfGauge){
+    function trace(path,from,to,project){
       let p=project(...path.point(from));
       const dir=Math.sign(to-from);
       while(from!==to && n+6<=positions.count){
         from=Math.abs(to-from)<.004?to:from+dir*.004;
         const q=project(...path.point(from)),angle=Math.atan2(q.z-p.z,q.x-p.x);
-        const x=-Math.sin(angle)*halfGauge,z=Math.cos(angle)*halfGauge;
+        const x=-Math.sin(angle)*.8,z=Math.cos(angle)*.8;
         for(const sign of [-1,1]){put(p,x*sign,z*sign);put(q,x*sign,z*sign)}
         put(p,-x*1.5,-z*1.5);put(p,x*1.5,z*1.5);
         p=q;
@@ -248,17 +248,17 @@ export function createTrack(scene){
   sign.visible=false;
   scene.add(sign);
   let last=-Infinity,previous='';
-  return (route,project,now,halfGauge=.8)=>{
+  return (route,project,now)=>{
     if(!route){main.flush();side.flush();sign.visible=false;last=-Infinity;return}
     if(now-last<100)return;
     last=now;
     const start=Math.max(0,route.d-(route.dir>0?.24:.48));
     const end=Math.min(route.length,route.d+(route.dir>0?.48:.24));
-    main.trace(route,start,end,project,halfGauge);
+    main.trace(route,start,end,project);
     for(const {d,arc} of route.branches){
       if(d<start || d>end)continue;
       const to=arc.from===0?Math.min(.24,arc.to):Math.max(0,arc.from-.24);
-      side.trace(arc.edge,arc.from,to,project,halfGauge);
+      side.trace(arc.edge,arc.from,to,project);
     }
     main.flush();side.flush();
     let nearest;

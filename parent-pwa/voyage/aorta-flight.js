@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
 import { createDigestiveFeatures } from './digestive-features.js?v=2';
-import { setWindowCamera } from '../saucer-projection.js?v=446';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const SIDES = 48;
 const ENTRY = .108;

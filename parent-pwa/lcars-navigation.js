@@ -1,4 +1,4 @@
-import { artKey, requested } from './mission-links.js?v=2';
+import { artKey, requested } from './mission-links.js?v=gallery39';
 // Retain the existing form nodes and event handlers in both the drawer and kiosk.
 const navigationDrawer=document.getElementById('navigationDrawer')
 const flightDrawer=document.getElementById('flightDrawer')
@@ -213,14 +213,6 @@ function showTours(){
       choices.push(b)
     }
     if(position>0 && position<count)start(position,'Resume UNESCO · '+(position+1)+' / '+count)
-    if(window.NautilusGL?.heritageDirectory){
-      const choose=make('tourChoice','button')
-      choose.type='button'
-      choose.dataset.tour='directory'
-      choose.innerHTML='<span>Choose a UNESCO destination</span><small>By country ↗</small>'
-      choose.onclick=()=>document.dispatchEvent(new Event('heritage-directory'))
-      choices.push(choose)
-    }
     start(0,'UNESCO · All '+count.toLocaleString()+' properties')
   }
   const planets=make('tourChoice','button')
@@ -228,14 +220,6 @@ function showTours(){
   planets.innerHTML='<span>The Planets · Gustav Holst</span><small>Orchestral flight ↗</small>'
   planets.onclick=()=>document.dispatchEvent(new Event('planet-tour'))
   choices.unshift(planets)
-  if(window.RealityEpisodes?.playLula){
-    const lula=make('tourChoice','button')
-    lula.type='button'
-    lula.dataset.tour='lula'
-    lula.innerHTML='<span>Finn &amp; Aleia · Lula in Xibalba</span><small>Live episode ↗</small>'
-    lula.onclick=()=>window.RealityEpisodes.playLula()
-    choices.splice(1,0,lula)
-  }
   tours.replaceChildren(...choices)
   if(selected && navigationDrawer.open)focusControl(choices.find(button=>button.dataset.tour===selected))
   if(!choices.length)tours.textContent='Loading tours…'
@@ -249,7 +233,7 @@ async function showArt(){
   if(art.childElementCount) return
   art.textContent='Loading paintings…'
   try {
-    const {default:works}=await import('./landscapes/works.js')
+    const {default:works}=await import('./landscapes/works.js?v=gallery39')
     art.replaceChildren()
     let linked
     works.forEach(({properties:p})=>{

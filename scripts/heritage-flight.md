@@ -19,7 +19,7 @@ Supply `-PheritageReliefDir="$out/relief"` to the projector Gradle build. The ro
 
 ## Flight and review
 
-Open Navigation, then Tours, then UNESCO. The control strip pauses, moves forward and back, toggles destination music and exits to Earth. The current location is saved for Resume. The selected site’s piece plays at the first stop and each subsequent destination’s piece accompanies the flight there. The music catalog pairs subjects with short reductions of local MIDI editions. See parent-pwa/missions/CREDITS.md for edition credits and licenses.
+Open Navigation, then Tours, then UNESCO. The control strip pauses, moves forward and back, toggles the Bach prelude and exits to Earth. The current location is saved for Resume. The score is Bach’s Prelude in C major BWV 846, played using the project's public-domain Mutopia MIDI transcription by Tobias Erbsland.
 
 The device appends a local row after the first ten seconds on each site. Each row contains the property ID, elapsed milliseconds, frames drawn, frames with camera motion, width, height and imagery status. Runs on the same installation share this file. The review uses the latest value per property. For a debug build, mirror those counters with the first command below. The optional second command processes a local foreground screenshot on each new UNESCO leg. Use only for the intended projector and tour. Both commands accept the ADB device address and verified hardware serial. The capture process stops after three minutes without a new stop, and both tools have an eight-hour upper bound.
 

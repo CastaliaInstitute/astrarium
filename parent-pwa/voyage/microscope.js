@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=321';
 import { bacterium, createBacterialInterior } from './bacteria.js?v=3';
 import { cellSurface } from './cell-surface.js';
 import { createMatterLens } from './matter-lens.js?v=5';
-import { setWindowCamera } from '../saucer-projection.js?v=446';
+import { setWindowCamera } from '../saucer-projection.js?v=280';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sphere = new THREE.SphereGeometry(1, 32, 20);

@@ -750,180 +750,6 @@ function createMarineGear(parent,{paint,metal,trim,joint},motors) {
   };
 }
 
-function createTrainGear(parent,{paint,metal,trim,joint}){
-  const {group,shell}=primitives();
-  const train=group(parent);
-  train.name='Nautilus train';
-  const chassis=group(train);
-  const brass=new T.MeshStandardMaterial({color:0xeab753,metalness:.58,roughness:.35});
-  const lamp=new T.MeshStandardMaterial({color:0xffe3a4,emissive:0xffad3b,emissiveIntensity:1.8});
-  function add(parent,geometry,material,x,y,z){
-    const mesh=new T.Mesh(geometry,material);
-    mesh.position.set(x,y,z);
-    parent.add(mesh);
-    return mesh;
-  }
-  function box(parent,material,x,y,z,length,height,width){
-    return add(parent,new T.BoxGeometry(length,height,width),material,x,y,z);
-  }
-  const blue=new T.MeshStandardMaterial({color:0x274d9e,metalness:.24,roughness:.36});
-  const blueTrim=new T.MeshStandardMaterial({color:0x608ad3,metalness:.36,roughness:.31});
-  const cabGlass=new T.MeshStandardMaterial({color:0x16445f,metalness:.4,roughness:.25});
-  box(chassis,joint,-.09,-.43,0,5.73,.26,1.41);
-  box(chassis,paint,-.07,-.32,0,5.79,.24,1.56);
-  for(const side of [-1,1]){
-    box(chassis,blue,-.25,-.39,side*.798,4.78,.115,.12);
-    box(chassis,brass,-.25,-.318,side*.868,4.75,.035,.03);
-  }
-
-  // The rear cab overlaps the aft seam, with shoulders that taper into the hull.
-  const cab=group(chassis,-2.05,-.30,0);
-  cab.name='Train cab';
-  const cabSide=new T.Shape([
-    new T.Vector2(-.62,.06),new T.Vector2(.63,.06),
-    new T.Vector2(.63,1.77),new T.Vector2(-.62,1.77)
-  ]);
-  const cabBody=new T.ExtrudeGeometry(cabSide,{
-    depth:1.30,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:5
-  });
-  add(cab,cabBody,paint,0,0,-.65);
-  shell(cab,paint,.40,.42,0,1.24,.43,.84);
-  shell(cab,paint,-.52,.41,0,.46,.35,.73);
-  for(const side of [-1,1]){
-    // The trim curves down from the seam and wraps into the cab sill.
-    const points=[
-      [-.75,.21,.58],[-.46,.23,.72],[.17,.23,.76],
-      [.57,.22,.78],[.96,.25,.88],[1.36,.26,1.05]
-    ].map(([x,y,z])=>new T.Vector3(x,y,side*z));
-    add(cab,new T.TubeGeometry(new T.CatmullRomCurve3(points),36,.033,8),metal,0,0,0);
-    const pinstripe=points.map(point=>point.clone().add(new T.Vector3(0,.067,0)));
-    add(cab,new T.TubeGeometry(new T.CatmullRomCurve3(pinstripe),36,.017,7),brass,0,0,0);
-  }
-  const gable=new T.Shape([
-    new T.Vector2(-.71,0),new T.Vector2(.71,0),new T.Vector2(0,.22)
-  ]);
-  const roofEnds=new T.ExtrudeGeometry(gable,{depth:1.44,bevelEnabled:false});
-  roofEnds.rotateY(-Math.PI/2);
-  add(cab,roofEnds,paint,.72,1.83,0);
-  for(const side of [-1,1]){
-    const roof=box(cab,blue,-.02,1.97,side*.426,1.78,.105,.912);
-    roof.rotation.x=side*Math.atan2(.27,.87);
-    for(const x of [-.41,.24]){
-      box(cab,blueTrim,x,1.11,side*.719,.43,.72,.055);
-      box(cab,cabGlass,x,1.11,side*.751,.33,.60,.024);
-    }
-    sunDisk(cab,-.05,.43,side*.732,.135,side>0?0:Math.PI);
-  }
-  box(cab,blue,0,2.105,0,1.79,.065,.085);
-  add(cab,new T.TorusGeometry(.227,.044,10,36),blueTrim,.735,1.61,0).rotation.y=Math.PI/2;
-  shell(cab,cabGlass,.742,1.61,0,.04,.223,.223);
-  for(const z of [-.36,.36]){
-    box(cab,blueTrim,-.731,1.08,z,.045,.62,.47);
-    box(cab,cabGlass,-.76,1.08,z,.026,.52,.37);
-  }
-  shell(cab,brass,-.16,2.16,0,.11,.062,.11);
-  shell(cab,paint,-.16,2.24,0,.072,.086,.072);
-
-  // Seat the stack on the crown of the cockpit, ahead of the existing mast.
-  shell(chassis,paint,1.92,-.09,0,.80,.36,.52);
-  const stack=group(chassis,.48,1.40,0);
-  stack.name='Train smokestack';
-  shell(stack,paint,0,.024,0,.32,.13,.26);
-  shell(stack,brass,0,.111,0,.264,.047,.223);
-  add(stack,new T.CylinderGeometry(.203,.245,.47,28),paint,0,.20,0);
-  const stackProfile=[
-    [.17,0],[.17,.49],[.23,.74],[.26,.92],[.26,.99],
-    [.215,.99],[.215,.92],[.182,.77],[.138,.52],[.138,0]
-  ].map(([r,y])=>new T.Vector2(r,y));
-  add(stack,new T.LatheGeometry(stackProfile,28),blue,0,.43,0);
-  add(stack,new T.TorusGeometry(.23,.027,8,28),blueTrim,0,1.414,0).rotation.x=Math.PI/2;
-
-  // The slats run diagonally down the face of the red wedge pilot.
-  const wedge=new T.Shape([
-    new T.Vector2(2.63,-.19),new T.Vector2(2.67,-.87),new T.Vector2(3.40,-.87)
-  ]);
-  const pilot=new T.ExtrudeGeometry(wedge,{depth:1.32,bevelEnabled:false});
-  add(chassis,pilot,paint,0,0,-.66);
-  box(chassis,paint,2.72,-.21,0,.23,.18,1.43);
-  box(chassis,paint,3.38,-.86,0,.14,.12,1.53);
-  for(let i=-4;i<=4;i++){
-    const slat=box(chassis,blueTrim,3.033,-.53,i*.149,1.0,.06,.065);
-    slat.rotation.z=-.755;
-  }
-  for(const side of [-1,1]){
-    shell(chassis,brass,2.777,-.088,side*.437,.102,.127,.127);
-    shell(chassis,lamp,2.852,-.088,side*.437,.037,.089,.089);
-  }
-
-  const driveRadius=.51;
-  const wheelbase=group(train,0,-.95,0);
-  wheelbase.name='Train wheel carriage';
-  const runningGear=group(wheelbase);
-  // Cancel the hull stretch for round wheels and a consistent rolling radius.
-  runningGear.scale.x=1/hullLengthScale;
-  const driverXs=[-2.64,-1.70].map(x=>x*hullLengthScale);
-  const axles=[
-    ...driverXs.map(x=>({x,radius:driveRadius})),
-    ...[.63,1.55].map(x=>({x:x*hullLengthScale,radius:.255}))
-  ];
-  for(const {x,radius} of axles){
-    const axle=add(runningGear,new T.CylinderGeometry(.054,.054,1.62,16),metal,x,radius,0);
-    axle.rotation.x=Math.PI/2;
-    for(const side of [-1,1]) box(runningGear,joint,x,(radius+.61)/2,side*.64,.15,.65-radius,.1);
-  }
-  const rods=[];
-  for(const side of [-1,1]){
-    const wheels=axles.map(({x,radius})=>{
-      const wheel=group(runningGear,x,radius,side*.81);
-      wheel.name='Train drive wheel';
-      wheel.userData.radius=radius;
-      const tread=new T.CylinderGeometry(radius,radius,.124,40,1,true);
-      tread.rotateX(Math.PI/2);
-      add(wheel,tread,joint,0,0,0);
-      for(const ringSide of [-1,1]){
-        add(wheel,new T.TorusGeometry(radius-.026,.026,10,40),brass,0,0,ringSide*.063);
-      }
-      const spoke=new T.BoxGeometry(.10*radius,1.82*radius,.049);
-      for(let i=0;i<5;i++){
-        add(wheel,spoke,brass,0,0,side*.046).rotation.z=i*Math.PI/5;
-      }
-      shell(wheel,brass,0,0,side*.102,.24*radius,.24*radius,.062);
-      if(radius===driveRadius){
-        shell(wheel,metal,.17,0,side*.131,.075,.075,.04);
-      }
-      return wheel;
-    });
-    const rodLength=driverXs[1]-driverXs[0];
-    const rod=group(runningGear,(driverXs[0]+driverXs[1])/2,driveRadius,side*.968);
-    box(rod,blue,0,0,0,rodLength+.21,.106,.064);
-    for(const x of driverXs){
-      shell(rod,brass,x-rod.position.x,0,side*.042,.077,.077,.032);
-    }
-    rods.push({side,wheels,rod,x:rod.position.x});
-  }
-  train.visible=false;
-  return function poseTrain(weight,distance,deckHeight){
-    train.visible=weight>0;
-    if(!weight) return;
-    chassis.position.y=deckHeight-.12*(1-weight);
-    chassis.scale.setScalar(weight);
-    stack.scale.y=.82*weight;
-    cab.scale.y=1.12*weight;
-    // Swing the wheel assembly down from the belly onto the running surface.
-    wheelbase.position.y=T.MathUtils.lerp(deckHeight-.28,-.95,weight);
-    wheelbase.scale.setScalar(weight);
-    for(const {side,wheels,rod,x} of rods){
-      const crankOffset=side>0?Math.PI/2:0;
-      for(const wheel of wheels){
-        wheel.rotation.z=-distance/wheel.userData.radius+crankOffset;
-      }
-      const crankAngle=-distance/driveRadius+crankOffset;
-      rod.position.x=x+.17*Math.cos(crankAngle);
-      rod.position.y=driveRadius+.17*Math.sin(crankAngle);
-    }
-  };
-}
-
 // Match corresponding joints in local space. The dog shell expands as the
 // four leg chains spread, then their fairings give way to the swimming limbs.
 export function createSequence(vehicle) {
@@ -937,7 +763,6 @@ export function createSequence(vehicle) {
   root.add(marine);
   const poseMarine=createMarineGear(marine,vehicle.transformationParts,
     swimmer.sides.map(({engine,wing,side})=>({motor:engine,wing,side})));
-  const poseTrain=createTrainGear(root,vehicle.transformationParts);
   const pairs=dog.legs.map(({side,end,hip,knee,paw})=>{
     const source=[hip,knee,paw];
     const limbs=swimmer.limbs.find(pair=>pair.side===side);
@@ -992,26 +817,18 @@ export function createSequence(vehicle) {
     marine.visible=p.boat+p.submarine>0;
     marine.position.y=head.position.y+lift;
     poseMarine(p.boat,p.submarine,path.pitch);
-    const train=p.weights[7] ?? 0;
-    poseTrain(train,p.railDistance ?? 0,head.position.y+lift);
     for(const {engine,wing,side} of swimmer.sides){
       engine.position.x+=.52*hullLengthScale*hound;
       engine.position.z-=side*.44*hound;
       wing.position.x+=.32*hound;
-      engine.position.y-=.38*train;
-      engine.position.x+=.90*hullLengthScale*train;
-      engine.position.z-=side*.36*train;
-      wing.position.x+=.86*train;
-      wing.position.y-=.25*train;
-      engine.scale.multiplyScalar(1-serpent-.46*train);
-      wing.scale.multiplyScalar(1-serpent-.56*train);
+      engine.scale.multiplyScalar(1-serpent);
+      wing.scale.multiplyScalar(1-serpent);
     }
   }
   function pose(time,reach,clock=time,path=null) {
     if(path?.manual) return poseManual(time,clock,path);
     // Restore the movie rigs after manual control or scrubbing.
     marine.visible=false;
-    poseTrain(0,0,0);
     swimmer.root.position.y=0;
     dog.root.position.y=0;
     dog.root.scale.setScalar(1);

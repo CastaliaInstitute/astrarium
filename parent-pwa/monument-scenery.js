@@ -245,7 +245,7 @@ export function addDrivewayStructure(group, ground) {
   function box(x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
     piece(cube.clone().scale(w,h,d),color,x,y,z,rx,ry,rz);
   }
-  const cream=0xf4f0df,slate=0x516155,stone=0x799985,wall=0xa2bf9f,pane=0x203e40;
+  const cream=0xf4f0df,slate=0x868993,stone=0xb0aca3,wall=0xd8d3c7,pane=0x314457;
   // Hip roof with a ridge along the longer axis. Individual faces have flat normals.
   function hip(x,z,w,d,h,rise,colour=slate){
     const a=w/2,b=d/2,rx=Math.max(0,a-b),rz=Math.max(0,b-a);
@@ -294,11 +294,11 @@ export function addDrivewayStructure(group, ground) {
   function gardenPorch(w,d){
     const a=w/2,b=d/2;
     const stations=[
-      [-a,-b,-a-2.17,-b-2.16],[-a,b,-a-2.17,b+.8],
+      [-a,-4.55,-a-2.17,-4.55],[-a,b,-a-2.17,b+.8],
       [-a,b,-a-.8,b+2.17],[-3.25,b,-3.25,b+2.17],
       [-1.9,b,-1.9,b+3.08],[1.9,b,1.9,b+3.08],
       [3.25,b,3.25,b+2.17],[a,b,a+.8,b+2.17],
-      [a,b,a+2.17,b+.8],[a,-b,a+2.17,-b-2.16]
+      [a,b,a+2.17,b+.8],[a,-5.7,a+2.17,-5.7]
     ];
     function panel(i,inner,outer,color){
       const [x,z,u,v]=stations[i],[X,Z,U,V]=stations[i+1];
@@ -325,12 +325,12 @@ export function addDrivewayStructure(group, ground) {
       const [,,x,z]=stations[i],[,,u,v]=stations[i+1];
       const len=Math.hypot(u-x,v-z),yaw=-Math.atan2(v-z,u-x);
       panel(i,.59,.59,0x705746);
-      panel(i,3.91,3.16,0x536859);
+      panel(i,3.91,3.16,0x91969c);
       transform.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z));
       box(len/2,.47,0,len+.04,.24,.16,cream);
       box(len/2,.07,0,len,.61,.09,0x64584e);
       box(len/2,3.075,0,len+.09,.21,.22,cream);
-      box(len/2,3.19,0,len+.12,.07,.26,0x37675a);
+      box(len/2,3.19,0,len+.12,.07,.26,0xb9c2cb);
       // Recessed boards in the covered areas, with a lighter outer edge.
       if(i===0||i===2||i===4||i===6||i===8){
         const depth=i===4?3.08:2.17;
@@ -356,123 +356,7 @@ export function addDrivewayStructure(group, ground) {
     box(0,1.7,b+.09,1.66,2.27,.18,cream);
     box(0,1.67,b+.21,1.44,2.12,.1,0x55594f);
     box(0,1.96,b+.28,1.19,1.23,.06,pane);
-    hip(0,b+1.79,4.13,3.31,3.3,.99,0x516155);
-  }
-  // Local -Z faces the driveway. Positive X is left in a front elevation.
-  function victorianHome(width,depth,h){
-    const front=-depth/2, green=0x347469, roof=0x516155, rose=0x9c5d51;
-    shell(width,depth,h,wall);
-    gardenPorch(width,depth);
-    hip(0,0,width+.86,depth+.92,h,3.28,roof);
-    for(const sign of [-1,1])for(const y of [1.87,4.93]){
-      for(const z of [-5.35,-2.52,.16,2.92,5.35])
-        sash(sign*(width/2+.04),y,z,-sign*Math.PI/2);
-      for(const x of [1.65,4.74])sash(sign*x,y,depth/2+.04,Math.PI);
-    }
-    function triangle(x,y,z,a,rise,color){
-      const g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute([-a,0,0,0,rise,0,a,0,0],3));
-      g.setIndex([0,1,2]);g.computeVertexNormals();piece(g,color,x,y,z);
-    }
-    function gable(x,z,y,a,rise,run,color){
-      triangle(x,y,z,a,rise,color);
-      const angle=Math.atan2(rise,a),length=Math.hypot(a,rise);
-      for(const side of [-1,1]){
-        const cx=x+side*a/2,cy=y+rise/2,tilt=-side*angle;
-        box(cx,cy,z+run/2,length+.18,.135,run,roof,0,0,tilt);
-        box(cx,cy,z-.045,length+.19,.15,.12,cream,0,0,tilt);
-        box(cx,cy,z-.12,length+.18,.069,.045,green,0,0,tilt);
-      }
-      box(x,y,z,a*2,.12,.15,cream);
-    }
-    for(const side of [-1,1]){
-      const x=side*4.48;
-      gable(x,front-.47,h,2.13,1.99,4.4,green);
-      for(let j=1;j<10;j++)box(x,h+j*.18,front-.485,4.11-j*.38,.026,.03,0x265a54);
-      // Arched fanlights and paired upper sashes under the cross gables.
-      piece(new THREE.CircleGeometry(.7,20,0,Math.PI),pane,x,h+.015,front-.54,0,Math.PI);
-      piece(new THREE.TorusGeometry(.73,.077,5,22,Math.PI),cream,x,h,front-.56,0,Math.PI);
-      for(let j=1;j<6;j++){
-        const t=j*Math.PI/6;
-        box(x+.34*Math.cos(t),h+.34*Math.sin(t),front-.57,.68,.027,.028,cream,0,0,t);
-      }
-      for(const dx of [-.61,.61])sash(x+dx,5.2,front-.06,0,1,1.84);
-      for(const dx of [-.68,.68])sash(x+dx,1.97,front-.06,0,.96,1.89);
-      sash(side*2.67,5.18,front-.05,0,.86,1.56);
-    }
-    // Faceted tower. Each band overlaps the one below like a course of shingles.
-    const bx=.06,bz=front-.63,oct=Math.PI/8;
-    function octagon(top,bottom,height,y,color){
-      piece(new THREE.CylinderGeometry(top,bottom,height,8),color,bx,y,bz,0,oct);
-    }
-    octagon(1.89,1.89,h+1.43,(h-.57)/2,wall);
-    for(let i=0;i<32;i++)octagon(1.895,1.912,.028,.12+i*.207,stone);
-    for(let j=0;j<8;j++){
-      const t=oct+j*Math.PI/4;
-      box(bx-1.888*Math.sin(t),3.39,bz-1.888*Math.cos(t),.135,6.78,.14,cream,0,t);
-    }
-    for(let j=-2;j<=2;j++){
-      const t=j*Math.PI/4;
-      for(const y of [1.96,5.07]){
-        const x=bx-1.76*Math.sin(t),z=bz-1.76*Math.cos(t);
-        sash(x,y,z,t,.97,1.86);
-        const save=transform.clone();
-        transform.multiply(new THREE.Matrix4().makeRotationY(t).setPosition(x,y,z));
-        for(const dy of [.36,.66])box(0,dy,-.132,.97,.032,.04,cream);
-        if(y>4){
-          box(0,1.22,0,1.17,.48,.13,cream);
-          box(0,1.22,-.08,.98,.3,.06,0x638080);
-        }
-        transform=save;
-      }
-    }
-    octagon(2.2,2.12,.17,6.82,cream);
-    octagon(2.23,2.23,.075,6.94,green);
-    for(let i=0;i<26;i++){
-      const radius=2.27-i*.085;
-      octagon(radius-.1,radius,.184,7.05+i*.17,i%2?0x465c50:roof);
-    }
-    piece(new THREE.CylinderGeometry(.015,.07,1,8),0x293c39,bx,11.56,bz);
-    for(const y of [11.42,11.8])piece(new THREE.SphereGeometry(.085,8,5),metal,bx,y,bz);
-    // The porch returns stop at the tower. The entry breaks the left railing.
-    const lip=front-2.16,door=3.16;
-    for(const side of [-1,1]){
-      const x=side*5.14;
-      box(x,.29,front-1.05,6.56,.58,2.23,green);
-      box(x,.56,front-1.05,6.57,.12,2.27,cream);
-      box(x,3.48,front-1,6.65,.15,2.69,roof,-.29);
-      box(x,3.09,lip,6.61,.2,.2,cream);
-      box(x,2.94,lip,6.6,.09,.15,green);
-      const points=side===1?[2.01,4.31,6.3,8.42]:[-8.42,-6.3,-4.15,-2.01];
-      for(const u of points){
-        piece(new THREE.CylinderGeometry(.07,.09,2.48,8),cream,u,1.82,lip);
-        for(const y of [.97,2.48,2.8,2.93])box(u,y,lip,.205,.099,.205,y===2.48?rose:cream);
-        box(u,.87,lip,.22,.62,.22,cream);
-      }
-      for(let j=0;j<3;j++){
-        const a=points[j],b=points[j+1];
-        if(side===1&&j===0)continue;
-        for(const y of [.72,1.48])box((a+b)/2,y,lip,b-a,.086,.11,cream);
-        for(let u=a+.18;u<b-.09;u+=.18)box(u,1.09,lip,.049,.73,.05,cream);
-      }
-    }
-    box(door,1.8,front-.17,1.49,2.48,.23,cream);
-    box(door,1.78,front-.31,1.26,2.36,.12,0x493a30);
-    for(const side of [-1,1]){
-      box(door+side*1.22,.97,lip-.84,.09,.105,1.87,cream,-.37);
-      for(let i=0;i<5;i++)box(door+side*1.22,.96-i*.13,lip-.21-i*.31,.075,.78,.075,cream);
-    }
-    box(door,2.12,front-.39,.94,1.32,.07,pane);
-    for(let i=0;i<5;i++)box(door,.53-i*.13,lip-.21-i*.31,2.23,.16,.34,cream);
-    gable(door,lip-.24,3.15,1.48,.9,2.4,rose);
-    for(let i=-3;i<=3;i++){
-      const angle=i*.31;
-      box(door+.37*Math.sin(angle),3.15+.37*Math.cos(angle),lip-.27,.054,.74,.063,0x633934,0,0,-angle);
-    }
-    box(door,3.15,lip-.3,2.48,.21,.18,cream);
-    box(-2.9,h+1.39,-3.65,.84,3.19,.9,0x955f46);
-    box(-2.9,h+3,-3.65,.99,.19,1.05,0x744b3e);
-    piece(new THREE.CylinderGeometry(.1,.13,.5,8),metal,-2.9,h+3.28,-3.65);
+    hip(0,b+1.79,4.13,3.31,3.3,.99,0x878d92);
   }
   for(const [index,r] of roofs.entries()){
     const {x,z,w,d,h,angle}=r;
@@ -480,11 +364,39 @@ export function addDrivewayStructure(group, ground) {
     if(!Number.isFinite(level))continue;
     transform.makeRotationY(angle).setPosition(x,level,z);
     if(index===0){
-      transform.multiply(new THREE.Matrix4().makeRotationY(-Math.PI/2));
-      victorianHome(d,w,h);
+      shell(w,d,h,wall);
+      gardenPorch(w,d);
+      hip(0,0,w+.92,d+.92,h,3.38);
+      hip(.8,3.1,8.6,10.2,h+.25,2.98,0x91939a);
+      hip(2.1,-1.9,7.8,10.3,h+.15,3.41,0x969aa5);
+      hip(-5.3,-3.7,4.7,6.15,h+.05,1.96,0x777f8b);
+      box(-5.7,h+1.1,-3.8,.86,3.55,.88,0xc2a48b);
+      box(-5.7,h+2.87,-3.8,1.02,.16,1.02,cream);
+      for(const side of [-1,1])for(const y of [1.72,4.82]){
+        for(const a of [-4.9,-1.7,1.65,4.9])sash(a,y,d/2+.04,Math.PI);
+        for(const a of [-3.5,.1,3.8])sash(side*(w/2+.04),y,a,-side*Math.PI/2);
+      }
+      // Projecting octagonal bay with two tiers of glazing and a pointed cap.
+      const bx=3.35,bz=-d/2+.08;
+      piece(new THREE.CylinderGeometry(2.05,2.05,h+.25,8),wall,bx,h/2,bz,0,Math.PI/8);
+      for(const y of [.36,3.22,h-.08])
+        piece(new THREE.CylinderGeometry(2.15,2.15,.19,8),cream,bx,y,bz,0,Math.PI/8);
+      for(const yaw of [-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2]){
+        for(const y of [1.74,4.75])
+          sash(bx-1.93*Math.sin(yaw),y,bz-1.93*Math.cos(yaw),yaw,1.06,1.8);
+      }
+      piece(new THREE.CylinderGeometry(.04,2.48,3.05,8),0x747c8c,bx,h+1.53,bz,0,Math.PI/8);
+      for(const x of [-5.65,-3.37,-.65,6.32])sash(x,4.78,-d/2-.06);
+      for(const x of [-5.65,-3.37,6.32])sash(x,1.67,-d/2-.06);
+      box(-.65,1.34,-d/2-.06,1.92,2.7,.28,cream);
+      box(-.65,1.25,-d/2-.23,1.55,2.48,.12,0x594438);
+      box(-.65,1.78,-d/2-.31,1.03,1,.06,pane);
+      for(let i=0;i<3;i++)box(-1.45,.09+i*.135,-d/2-1.8+i*.34,5.1,.18,2.4-i*.3,stone);
+      for(const x of [-3.72,.82])box(x,1.68,-d/2-2.13,.21,3.1,.21,cream);
+      hip(-1.45,-d/2-1.16,5.7,3.25,3.34,1.15);
     }else if(index===1){
       shell(w,d,h,wall);
-      hip(0,0,w+.85,d+.85,h,2.58,0x516155);
+      hip(0,0,w+.85,d+.85,h,2.58,0x92959c);
       // Door faces east onto the shared court.
       for(const a of [-3.55,0,3.55]){
         box(w/2+.06,1.47,a,.18,2.98,3.32,cream);
@@ -513,7 +425,7 @@ export function addDrivewayStructure(group, ground) {
   transform.identity();
   const random=seeded(912);
   // Low plantings at the edges of the lawn and around the foundation.
-  for(const [x,z] of [[-4.4,14],[-4.4,23.9],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
+  for(const [x,z] of [[-3.55,17],[-3.55,21],[-10,10],[-25,-1.7],[-27,10],[-4,27],[1,24],[4,23],[6,25]]){
     for(let j=0;j<6;j++){
       const a=x+random()*2-1,b=z+random()*2-1;
       piece(new THREE.SphereGeometry(.52+random()*.54,7,5).scale(1,.78,1),

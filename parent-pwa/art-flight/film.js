@@ -1,5 +1,3 @@
-import {regionalCues} from '../regional-art-cues.js';
-
 // A recording in the existing Reality View flight controls.
 export function installFilm(bar, pause, resume, running) {
   const start = Number(new URLSearchParams(location.search).get("chapter"));
@@ -26,10 +24,10 @@ export function installFilm(bar, pause, resume, running) {
     #artFilm footer button {font-size:14px;background:#88eedf}
   </style>
   <header><select aria-label="Art chapter"></select><button type="button">Close</button></header>
-  <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg"></video>
-  <footer><span></span><button type="button" aria-expanded="false">Full score</button>
-    <a download>MIDI cue</a><a download>Full MIDI</a><a href="./art-flight/art-scores.zip?v=reality43" download>All 39 scores</a></footer>
-  <section hidden><audio controls preload="none" aria-label="Full score performance"></audio><a download>Download audio</a></section>`;
+  <video controls playsinline preload="metadata" poster="./art-flight/poster.jpg?v=fullframe1"></video>
+  <footer><span></span><button type="button" aria-expanded="false">Full orchestra</button>
+    <a download>MIDI cue</a><a download>Full MIDI</a><a href="./art-flight/orchestra-midi.zip?v=regional1" download>All 39 scores</a></footer>
+  <section hidden><audio controls preload="none" aria-label="Full orchestral performance"></audio><a download>Download audio</a></section>`;
   document.body.append(dialog);
   const chapterSeconds = 16;
   const video = dialog.querySelector('video');
@@ -45,7 +43,7 @@ export function installFilm(bar, pause, resume, running) {
     audio.pause();
     orchestra.hidden = true;
     listen.setAttribute('aria-expanded','false');
-    listen.textContent = 'Full score';
+    listen.textContent = 'Full orchestra';
   }
   listen.disabled = true;
   listen.onclick = () => {
@@ -66,19 +64,19 @@ export function installFilm(bar, pause, resume, running) {
     const item = items[i];
     listen.disabled = false;
     menu.selectedIndex = i;
-    const regional = regionalCues[item.id];
-    label.textContent = regional ? regional[0] : item.name+' · bar '+item.bar;
-    cue.href = regional ? './art-flight/regional/'+item.id+'.mid' : './art-flight/midi/'+item.id+'.mid?v=gallery39';
+    label.textContent = item.composer+' · '+item.name+' · bar '+item.bar;
+    label.title = item.selection || '';
+    cue.href = './art-flight/midi/'+item.id+'.mid?v=regional1';
     cue.download = item.key+'.mid';
-    movement.href = regional ? './art-flight/regional/'+item.id+'.mid' : './art-flight/scores/'+item.score+'.mid';
-    const title = regional ? regional[0] : item.name;
+    movement.href = './art-flight/scores/'+item.score+'.mid';
+    const title = item.composer+' - '+item.name;
     movement.download = title+'.mid';
-    download.href = regional ? './art-flight/audio/'+item.id+'.m4a' : './art-flight/orchestra/'+item.score+'.m4a';
+    download.href = './art-flight/orchestra/'+item.score+'.m4a';
     download.download = title+'.m4a';
   }
   menu.onchange = () => { video.currentTime = menu.selectedIndex * chapterSeconds; show(menu.selectedIndex); };
   video.ontimeupdate = () => {
-    if(items && !video.seeking) show(Math.min(items.length-1, Math.floor(video.currentTime/chapterSeconds)));
+    if(items) show(Math.min(items.length-1, Math.floor(video.currentTime/chapterSeconds)));
   };
   dialog.querySelector('button').onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -92,10 +90,10 @@ export function installFilm(bar, pause, resume, running) {
     wasRunning = running();
     pause();
     dialog.showModal();
-    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=reality43';
+    if(!video.hasAttribute('src')) video.src='./art-flight/art-flight.mp4?v=painted39c';
     if(items) return;
     try {
-      items = await fetch('./art-flight/items.json?v=reality43').then(r=>r.json());
+      items = await fetch('./art-flight/items.json?v=regional1').then(r=>r.json());
       items.forEach((x,i)=>menu.add(new Option((i+1)+' · '+x.title,i)));
       if (Number.isInteger(start) && start >= 1 && start <= items.length) {
         if (!video.readyState) await new Promise(resolve => video.addEventListener("loadedmetadata", resolve, {once:true}));
