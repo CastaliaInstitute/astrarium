@@ -3,29 +3,43 @@ import * as THREE from './vendor/three.module.js';
 
 const $ = id => document.getElementById(id);
 const world = $('view');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const nativeSky = window.NautilusGL;
+const renderer = new THREE.WebGLRenderer({ alpha: Boolean(nativeSky), antialias: !nativeSky, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 world.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x02040a);
+if (nativeSky) {
+  document.documentElement.style.background = document.body.style.background = 'transparent';
+  renderer.setClearColor(0, 0);
+} else scene.background = new THREE.Color(0x02040a);
 const camera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.02, 1e7);
 scene.add(new THREE.HemisphereLight(0x9eb9df, 0x392715, 1.15));
 const sun = new THREE.DirectionalLight(0xffdfb1, 2.1);
 sun.position.set(-4, 5, 7);
 scene.add(sun);
 
-gaiaCatalog().then(catalog => {
+if (!nativeSky) gaiaCatalog().then(catalog => {
   scene.add(gaiaPoints(catalog, { radius: 7000, size: 1.2 }));
 }).catch(() => {});
+
+const skyProjection = new THREE.Matrix4();
+function drawScene() {
+  if (nativeSky) {
+    camera.updateMatrixWorld();
+    skyProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    nativeSky.camera(skyProjection.elements);
+  }
+  renderer.render(scene, camera);
+}
 
 const bodies = {
   Mercury: { radiusKm: 2439.7, texture: 'mercury.jpg', color: 0x9a8a78 },
   Venus: { radiusKm: 6051.8, texture: 'venus.jpg', color: 0xc58d50 },
   Earth: { radiusKm: 6371.0, texture: 'earth.jpg', color: 0x3b77b8 },
-  Moon: { radiusKm: 1737.4, texture: 'moon.png', color: 0xaaa9a1 },
+  Moon: { radiusKm: 1737.4, texture: 'moon.jpg', color: 0xaaa9a1 },
   Mars: { radiusKm: 3389.5, texture: 'mars.jpg', color: 0xc45d37 },
   Jupiter: { radiusKm: 69911, texture: 'jupiter-cassini.webp', color: 0xc69a69 },
   Io: { radiusKm: 1821.6, texture: null, color: 0xb88856 },
@@ -39,10 +53,14 @@ const bodies = {
   Charon: { radiusKm: 606.0, texture: null, color: 0x8c969b }
 };
 const TERRAIN_FLYOVER_ALTITUDE_KM = 350;
+// Large immutable products live under the site's /lcars tree. The Android
+// player's local server streams them into a bounded on-device cache.
+const TERRAIN_REMOTE_ROOT = 'https://astrarium.castalia.institute/lcars/terrain-data/';
+const lunarRoot = './lunar/';
 const textureLoader = new THREE.TextureLoader();
 function solarBodyMaterial(name, fallbackColor, emissive = false) {
   if (name === 'Sun') return new THREE.MeshStandardMaterial({ color: fallbackColor, emissive: fallbackColor, emissiveIntensity: 0.8 });
-  const map = textureLoader.load(new URL(`sky/planets/${bodies[name]?.texture ?? name.toLowerCase() + '.jpg'}`, document.baseURI).href);
+  const map = textureLoader.load(new URL(name === 'Moon' ? lunarRoot + 'moon.jpg' : `sky/planets/${bodies[name]?.texture ?? name.toLowerCase() + '.jpg'}`, document.baseURI).href);
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 1, metalness: 0, emissive: emissive ? fallbackColor : 0, emissiveIntensity: emissive ? 0.8 : 0 });
 }
@@ -54,6 +72,10 @@ let flightPath = null;
 let mission = null;
 let missionKey = '';
 let missionReceivedAt = 0;
+const J2000_TDB_TO_UNIX_UTC_MS = 946727935816;
+let lastSharedSkySyncAt = 0;
+let sharedSkyEpochSyncPending = false;
+let sharedSkySyncFinished = false;
 let radius = 1;
 let scale = 1;
 let lowOrbitDistance = 1;
@@ -85,7 +107,7 @@ function clearBody() {
       object.traverse(child => {
         child.geometry?.dispose();
         const materials = Array.isArray(child.material) ? child.material : [child.material];
-        for (const material of materials) { material?.map?.dispose(); material?.dispose(); }
+        for (const material of materials) { material?.normalMap?.dispose(); material?.displacementMap?.dispose(); material?.map?.dispose(); material?.dispose(); }
       });
     }
   }
@@ -101,6 +123,9 @@ function setMission(s) {
   const key = s.trajectoryId ? `${s.body}/trajectory/${s.trajectoryId}` : `${s.body}/${s.latitude}/${s.longitude}`;
   if (key === missionKey) { mission = s; missionReceivedAt = performance.now(); return; }
   missionKey = key;
+  lastSharedSkySyncAt = 0;
+  sharedSkyEpochSyncPending = false;
+  sharedSkySyncFinished = false;
   mission = s;
   missionReceivedAt = performance.now();
   clearBody();
@@ -116,12 +141,41 @@ function setMission(s) {
   north.crossVectors(targetNormal, east).normalize();
   surfacePoint.copy(targetNormal).multiplyScalar(radius);
 
-  const map = data.texture ? textureLoader.load(new URL(`sky/planets/${data.texture}`, document.baseURI).href, undefined, undefined, () => {
+  const map = data.texture ? textureLoader.load(new URL(s.body === 'Moon' ? lunarRoot + data.texture : `sky/planets/${data.texture}`, document.baseURI).href, undefined, undefined, () => {
     $('data').textContent = 'Base imagery unavailable; elevation remains source driven.';
   }) : null;
   if (map) map.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : data.color, roughness: 1, metalness: 0 });
-  bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 160, 112), material);
+  const lunar = s.body === 'Moon';
+  bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, lunar ? 720 : 160, lunar ? 360 : 112), material);
+  if (lunar) {
+    // Simulated morning light keeps the selected site visible on either hemisphere.
+    sun.color.setHex(0xfffcf5);
+    sun.intensity = 5;
+    sun.position.copy(targetNormal).addScaledVector(east, -0.9);
+    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  } else {
+    sun.color.setHex(0xffdfb1);
+    sun.intensity = 2.1;
+    sun.position.set(-4, 5, 7);
+  }
+  if (lunar) {
+    // Keep the reference sphere until both survey layers have decoded.
+    const globe = bodyMesh;
+    const layers = ['height.png', 'slopes.webp'].map(file => textureLoader.loadAsync(lunarRoot + file));
+    Promise.allSettled(layers).then(results => {
+      if (bodyMesh !== globe || results.some(r => r.status === 'rejected')) {
+        results.forEach(r => r.value?.dispose());
+        return;
+      }
+      // Global LOLA displacement spans -11 to +11 km.
+      material.displacementMap = results[0].value;
+      material.displacementScale = 22 * scale;
+      material.displacementBias = -11 * scale;
+      material.normalMap = results[1].value;
+      material.needsUpdate = true;
+    });
+  }
   bodyMesh.rotation.y = -Math.PI / 2;
   scene.add(bodyMesh);
 
@@ -213,6 +267,60 @@ async function loadRecordedTrajectory(s) {
     terrainState = `${data.missionName} · ${data.source.shortName} · ${data.samples.length} barycentric SPICE samples`;
     return;
   }
+  if (data.schemaVersion === 1 && data.body === 'Moon' && data.coordinateFrame === 'MOON_LOCAL_PROFILE' &&
+      data.frameName === 'LUNAR_LOCAL_DOWNRANGE_ALTITUDE' && Array.isArray(data.samples) && data.samples.length > 1) {
+    const profileScale = 6000;
+    const points = data.samples.map(sample => {
+      const et = Number(sample.etSeconds), downrangeKm = Number(sample.downrangeKm), altitudeKm = Number(sample.altitudeKm);
+      const utcEpochMs = Number(sample.utcEpochMs);
+      if (![et, downrangeKm, altitudeKm, utcEpochMs].every(Number.isFinite)) throw new Error('Invalid lunar local-profile sample');
+      return { et, utcEpochMs, downrangeKm, altitudeKm, missionElapsedSeconds: Number(sample.missionElapsedSeconds),
+        point: new THREE.Vector3(downrangeKm * profileScale, altitudeKm * profileScale, 0) };
+    });
+    for (let i = 1; i < points.length; i++) {
+      if (points[i].et <= points[i - 1].et || points[i].utcEpochMs <= points[i - 1].utcEpochMs) throw new Error('Trajectory epochs must increase');
+    }
+    const minimumReferenceSurfaceClearanceKm = Math.min(...points.map(point => point.altitudeKm));
+    let referenceSurfaceCrossing = points[0].altitudeKm <= 0
+      ? { et: points[0].et, utcEpochMs: points[0].utcEpochMs } : null;
+    for (let i = 1; !referenceSurfaceCrossing && i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      if (a.altitudeKm > 0 && b.altitudeKm <= 0) {
+        const fraction = a.altitudeKm / (a.altitudeKm - b.altitudeKm);
+        referenceSurfaceCrossing = { et: a.et + (b.et - a.et) * fraction,
+          utcEpochMs: a.utcEpochMs + (b.utcEpochMs - a.utcEpochMs) * fraction };
+        break;
+      }
+    }
+    recordedTrajectory = { data, points, duration: points.at(-1).et - points[0].et, localProfile: true,
+      minimumReferenceSurfaceClearanceKm, referenceSurfaceCrossing };
+    bodyMesh.visible = false;
+    routeLine.visible = true;
+    const minRange = Math.min(...points.map(point => point.point.x));
+    const maxRange = Math.max(...points.map(point => point.point.x));
+    routeLine.geometry.dispose();
+    routeLine.material.dispose();
+    routeLine.geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(minRange - 120, 0, 0), new THREE.Vector3(maxRange + 120, 0, 0)
+    ]);
+    routeLine.material = new THREE.LineDashedMaterial({ color: 0xb7bdc8, dashSize: 80, gapSize: 40, transparent: true, opacity: 0.65 });
+    routeLine.computeLineDistances();
+    recordedApproachLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(point => point.point)),
+      new THREE.LineBasicMaterial({ color: 0xffb548, transparent: true, opacity: 0.9 }));
+    scene.add(recordedApproachLine);
+    probeMarker.position.copy(points[0].point);
+    const center = new THREE.Vector3((minRange + maxRange) / 2,
+      Math.max(...points.map(point => point.point.y)) / 2, 0);
+    const profileWidth = maxRange - minRange + 240;
+    const profileHeight = Math.max(...points.map(point => point.point.y)) * 1.35;
+    const requiredViewHeight = Math.max(profileHeight, profileWidth / Math.max(camera.aspect, 0.25)) * 1.2;
+    const cameraDistance = requiredViewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    camera.position.copy(center).add(new THREE.Vector3(0, 0, cameraDistance));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(center);
+    terrainState = `${data.missionName} · ${data.source.shortName} · ${points.length} chart-digitized samples · local profile view`;
+    return;
+  }
   if (data.schemaVersion !== 1 || data.body !== s.body || data.coordinateFrame !== 'IAU_BODY_FIXED' ||
       data.coordinateType !== 'PLANETOCENTRIC latitude and east longitude' ||
       !Array.isArray(data.samples) || data.samples.length < 2) throw new Error('Unsupported trajectory schema');
@@ -259,6 +367,20 @@ async function loadRecordedTrajectory(s) {
   camera.position.copy(approachPoints[0]);
   camera.lookAt(surfacePoint);
   terrainState = `${data.missionName} · ${data.source.shortName} · ${data.samples.length} SPICE samples`;
+}
+
+function syncSharedSkyEpoch(etSeconds, force = false, epochMsOverride = null) {
+  if (sharedSkyEpochSyncPending || (sharedSkySyncFinished && !force)) return;
+  const epochMs = epochMsOverride !== null && Number.isFinite(Number(epochMsOverride))
+    ? Math.round(Number(epochMsOverride))
+    : Math.round(J2000_TDB_TO_UNIX_UTC_MS + etSeconds * 1000);
+  sharedSkyEpochSyncPending = true;
+  lastSharedSkySyncAt = performance.now();
+  if (force) sharedSkySyncFinished = true;
+  fetch('/api/debug/epoch', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ epochMs })
+  }).catch(() => {}).finally(() => { sharedSkyEpochSyncPending = false; });
 }
 
 async function updateTrajectoryTerrain(sample) {
@@ -359,11 +481,32 @@ async function loadTerrainTile(s) {
 async function getTerrainManifest(body) {
   const slug = body.toLowerCase().replaceAll(' ', '-');
   if (!terrainManifestPromises.has(slug)) {
-    terrainManifestPromises.set(slug, fetch(`/terrain-data/${slug}/manifest.json`, { cache: 'no-store' })
+    terrainManifestPromises.set(slug, fetchTerrainResource(`${slug}/manifest.json`, { cache: 'no-cache' })
       .then(response => { if (!response.ok) throw new Error('No terrain manifest'); return response.json(); })
       .catch(error => { terrainManifestPromises.delete(slug); throw error; }));
   }
   return terrainManifestPromises.get(slug);
+}
+
+async function fetchTerrainResource(relativePath, options = {}) {
+  let localError = null;
+  // Resolve against the PWA's own base path. On the projector this reaches the
+  // local server's cache, which streams canonical /lcars content on demand and
+  // retains it for offline use. On the hosted PWA it resolves under /lcars.
+  try {
+    const local = await fetch(new URL(`terrain-data/${relativePath}`, document.baseURI), options);
+    if (local.ok) return local;
+    localError = new Error(`Local terrain route returned ${local.status}`);
+  } catch (error) {
+    localError = error;
+  }
+  try {
+    const remote = await fetch(new URL(relativePath, TERRAIN_REMOTE_ROOT), options);
+    if (remote.ok) return remote;
+    throw new Error(`Hosted terrain returned ${remote.status}`);
+  } catch (error) {
+    throw new AggregateError([localError, error], `Terrain unavailable: ${relativePath}`);
+  }
 }
 
 async function loadTerrainTileAt(latitude, longitude, body, requestToken = ++terrainRequestToken, maxLevelOverride = null) {
@@ -373,16 +516,37 @@ async function loadTerrainTileAt(latitude, longitude, body, requestToken = ++ter
   const layers = (manifest.layers || []).filter(layer => {
     const b = layer.coverageLonLat;
     return b && longitudeInBounds(longitude, b) && latitude >= b[1] && latitude <= b[3];
-  }).sort((a, b) => b.maxLevel - a.maxLevel);
+  }).sort((a, b) => {
+    const area = layer => {
+      const bounds = layer.coverageLonLat;
+      const longitudeSpan = bounds[0] <= bounds[2] ? bounds[2] - bounds[0] : bounds[2] + 360 - bounds[0];
+      return longitudeSpan * (bounds[3] - bounds[1]);
+    };
+    return area(b) - area(a);
+  });
+  let loadedAny = false;
   for (const layer of layers) {
-    for (let z = Math.min(layer.maxLevel, maxLevelOverride ?? layer.maxLevel); z >= layer.minLevel; z--) {
+    const coarsestLevel = Math.max(0, Number(layer.minLevel) || 0);
+    const finestLevel = Math.min(Number(layer.maxLevel), maxLevelOverride ?? Number(layer.maxLevel));
+    for (let z = coarsestLevel; z <= finestLevel; z++) {
+      if (requestToken !== terrainRequestToken) return;
       const tile = layer.tileScheme === 'projected-square'
         ? projectedTileFor(latitude, longitude, z, layer)
         : tileFor(latitude, longitude, z);
-      const url = `/terrain-data/${slug}/${layer.urlTemplate.replace('{z}', z).replace('{x}', tile.x).replace('{y}', tile.y)}`;
-      const r = await fetch(url);
+      const tilePath = `${slug}/${layer.urlTemplate.replace('{z}', z).replace('{x}', tile.x).replace('{y}', tile.y)}`;
+      let r;
+      try { r = await fetchTerrainResource(tilePath); } catch { continue; }
       if (!r.ok) continue;
-      const buffer = await r.arrayBuffer();
+      let buffer = await r.arrayBuffer();
+      // Terrain tiles are published as gzip-compressed raw samples. Static
+      // hosts serve .gz as application/gzip (without Content-Encoding), so
+      // fetch returns the compressed bytes and they must be expanded here.
+      if (tilePath.endsWith('.gz')) {
+        if (typeof DecompressionStream !== 'function') throw new Error('Gzip decompression is unavailable');
+        buffer = await new Response(
+          new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))
+        ).arrayBuffer();
+      }
       const sampleBytes = layer.sampleType === 'int16' ? 2 : 4;
       if (buffer.byteLength !== 256 * 256 * sampleBytes) continue;
       let heights;
@@ -402,6 +566,7 @@ async function loadTerrainTileAt(latitude, longitude, body, requestToken = ++ter
         : makeTerrainPatch(heights, tile, z, selected, layer);
       clearTerrainMesh();
       terrainMesh = nextMesh;
+      loadedAny = true;
       if (layer.tileScheme === 'projected-square') {
         flyoverLimit = tile.span / 1000 * 0.8 * scale;
         mission.flyoverSign = 1;
@@ -414,14 +579,15 @@ async function loadTerrainTileAt(latitude, longitude, body, requestToken = ++ter
       }
       scene.add(terrainMesh);
       terrainState = `${layer.name} · ${layer.verticalDatum} · level ${z}`;
-      return;
     }
   }
   if (requestToken === terrainRequestToken) {
-    clearTerrainMesh();
-    terrainState = 'No installed elevation tiles cover this trajectory position';
+    if (!loadedAny) {
+      clearTerrainMesh();
+      terrainState = 'No elevation tiles cover this trajectory position';
+    }
   }
-  throw new Error('No elevation tile covers the selected coordinates');
+  if (!loadedAny) throw new Error('No elevation tile covers the selected coordinates');
 }
 
 function bodyRadiusKm(body) { return (bodies[body] || bodies.Mars).radiusKm; }
@@ -490,10 +656,15 @@ function makeTerrainMesh(heights, s, layer, normalAt) {
 function animate() {
   animationFrame = 0;
   if (!mission?.running) {
-    renderer.render(scene, camera);
+    drawScene();
     return;
   }
   const elapsed = mission.elapsedMs + (mission.paused ? 0 : performance.now() - missionReceivedAt);
+  const lunarPass = mission.body === 'Moon';
+  const hasTerrain = terrainMesh || (lunarPass && bodyMesh?.material.displacementMap);
+  // Clear the highest global lunar elevations even away from regional tiles.
+  const passKm = lunarPass ? 22 : 8;
+  const passLimit = terrainMesh ? flyoverLimit : 60 * scale;
   const approachSeconds = 32;
   const descentSeconds = 16;
   const t = Math.max(0, elapsed / 1000);
@@ -502,13 +673,24 @@ function animate() {
     if (recordedTrajectory.solar) {
       const replaySeconds = 240;
       const replayT = Math.max(0, t);
-      const progress = Math.min(recordedTrajectory.duration, replayT / replaySeconds * recordedTrajectory.duration);
+      const routeFraction = THREE.MathUtils.clamp(replayT / replaySeconds, 0, 1);
+      const timeDirection = Number(mission.timeDirection) < 0 ? -1 : 1;
+      const progress = recordedTrajectory.duration * (timeDirection < 0 ? 1 - routeFraction : routeFraction);
+      const routeEt = samples[0].et + progress;
       let index = 0;
-      while (index < samples.length - 2 && samples[index + 1].et < samples[0].et + progress) index++;
+      while (index < samples.length - 2 && samples[index + 1].et < routeEt) index++;
       const a = samples[index], b = samples[index + 1];
-      const fraction = THREE.MathUtils.clamp((samples[0].et + progress - a.et) / (b.et - a.et), 0, 1);
+      const fraction = THREE.MathUtils.clamp((routeEt - a.et) / (b.et - a.et), 0, 1);
+      const utcEpochMs = a.utcEpochMs + (b.utcEpochMs - a.utcEpochMs) * fraction;
+      const now = performance.now();
+      if (replayT >= replaySeconds) {
+        if (!sharedSkySyncFinished) syncSharedSkyEpoch(routeEt, true, utcEpochMs);
+      } else if (!mission.paused && now - lastSharedSkySyncAt >= 300) {
+        syncSharedSkyEpoch(routeEt, false, utcEpochMs);
+      }
       probeMarker.position.copy(a.point).lerp(b.point, fraction);
       const tangent = b.point.clone().sub(a.point).normalize();
+      if (timeDirection < 0) tangent.negate();
       probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
       for (const mesh of solarBodies) {
         const positions = mesh.userData.positions;
@@ -517,10 +699,52 @@ function animate() {
       camera.position.copy(probeMarker.position).addScaledVector(tangent, -5).add(new THREE.Vector3(0, 2.5, 0));
       camera.up.set(0, 1, 0);
       camera.lookAt(probeMarker.position.clone().addScaledVector(tangent, 2));
-      $('phase').textContent = replayT >= replaySeconds ? `RECORDED ${recordedTrajectory.data.missionName.toUpperCase()} · END OF TRACK` : `RECORDED ${recordedTrajectory.data.missionName.toUpperCase()} · CRUISE`;
-      $('coords').textContent = `${(progress / 86400).toFixed(0)} mission days · heliocentric J2000`;
+      const routeEpochMs = J2000_TDB_TO_UNIX_UTC_MS + routeEt * 1000;
+      const missionDate = Number.isFinite(routeEpochMs) ? new Date(routeEpochMs).toISOString().replace('T', ' ').replace('.000Z', ' UTC') : 'unknown epoch';
+      $('phase').textContent = replayT >= replaySeconds
+        ? `RECORDED ${recordedTrajectory.data.missionName.toUpperCase()} · END OF TRACK`
+        : `RECORDED ${recordedTrajectory.data.missionName.toUpperCase()} · ${timeDirection < 0 ? 'REVERSE' : 'CRUISE'}`;
+      $('coords').textContent = `${missionDate} · ${timeDirection < 0 ? 'backward' : 'forward'} · heliocentric J2000`;
       $('data').textContent = `${terrainState} · ${recordedTrajectory.data.source.citation}`;
-      renderer.render(scene, camera);
+      drawScene();
+      animationFrame = requestAnimationFrame(animate);
+      return;
+    }
+    if (recordedTrajectory.localProfile) {
+      const replaySeconds = 240;
+      const replayT = Math.max(0, t);
+      const routeFraction = THREE.MathUtils.clamp(replayT / replaySeconds, 0, 1);
+      const timeDirection = Number(mission.timeDirection) < 0 ? -1 : 1;
+      const progress = recordedTrajectory.duration * (timeDirection < 0 ? 1 - routeFraction : routeFraction);
+      const routeEt = samples[0].et + progress;
+      let index = 0;
+      while (index < samples.length - 2 && samples[index + 1].et < routeEt) index++;
+      const a = samples[index], b = samples[index + 1];
+      const fraction = THREE.MathUtils.clamp((routeEt - a.et) / (b.et - a.et), 0, 1);
+      const utcEpochMs = a.utcEpochMs + (b.utcEpochMs - a.utcEpochMs) * fraction;
+      const now = performance.now();
+      if (replayT >= replaySeconds) {
+        if (!sharedSkySyncFinished) syncSharedSkyEpoch(routeEt, true, utcEpochMs);
+      } else if (!mission.paused && now - lastSharedSkySyncAt >= 300) {
+        syncSharedSkyEpoch(routeEt, false, utcEpochMs);
+      }
+      probeMarker.position.copy(a.point).lerp(b.point, fraction);
+      const tangent = b.point.clone().sub(a.point).normalize();
+      if (timeDirection < 0) tangent.negate();
+      probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+      const downrangeKm = a.downrangeKm + (b.downrangeKm - a.downrangeKm) * fraction;
+      const altitudeKm = a.altitudeKm + (b.altitudeKm - a.altitudeKm) * fraction;
+      const getSeconds = a.missionElapsedSeconds + (b.missionElapsedSeconds - a.missionElapsedSeconds) * fraction;
+      const missionDate = new Date(utcEpochMs).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
+      $('phase').textContent = replayT >= replaySeconds
+        ? `RECORDED APOLLO 11 LM P-66 · END OF TRACK`
+        : `RECORDED APOLLO 11 LM P-66 · ${timeDirection < 0 ? 'REVERSE' : 'FINAL DESCENT'}`;
+      $('coords').textContent = `${missionDate} · GET ${(getSeconds / 3600).toFixed(4)} h · downrange ${(downrangeKm * 1000).toFixed(0)} m · altitude ${(altitudeKm * 1000).toFixed(0)} m`;
+      const surfaceScreen = recordedTrajectory.referenceSurfaceCrossing
+        ? `reference-plane crossing at ${new Date(recordedTrajectory.referenceSurfaceCrossing.utcEpochMs).toISOString()}`
+        : `no sampled reference-plane crossing; minimum centerline clearance ${(recordedTrajectory.minimumReferenceSurfaceClearanceKm * 1000).toFixed(2)} m`;
+      $('data').textContent = `${terrainState} · centerline reference-surface screen: ${surfaceScreen} · terrain relief, vehicle radius, lateral position, and reconstruction uncertainty are unmodeled · ${recordedTrajectory.data.source.citation}`;
+      drawScene();
       animationFrame = requestAnimationFrame(animate);
       return;
     }
@@ -538,18 +762,22 @@ function animate() {
       $('phase').textContent = `RECORDED ${recordedTrajectory.data.missionName.toUpperCase()} · APPROACH`;
       $('coords').textContent = 'Interplanetary approach';
       $('data').textContent = `${terrainState} · ${recordedTrajectory.data.source.citation}`;
-      renderer.render(scene, camera);
+      drawScene();
       animationFrame = requestAnimationFrame(animate);
       return;
     }
     const replayT = Math.max(0, t - approachSeconds);
-    const progress = Math.min(recordedTrajectory.duration, replayT / replaySeconds * recordedTrajectory.duration);
+    const timeDirection = Number(mission.timeDirection) < 0 ? -1 : 1;
+    const progress = recordedTrajectory.duration * (timeDirection < 0
+      ? 1 - Math.min(1, replayT / replaySeconds)
+      : Math.min(1, replayT / replaySeconds));
     let index = 0;
     while (index < samples.length - 2 && samples[index + 1].et < samples[0].et + progress) index++;
     const a = samples[index], b = samples[index + 1];
     const fraction = THREE.MathUtils.clamp((samples[0].et + progress - a.et) / (b.et - a.et), 0, 1);
     probeMarker.position.copy(interpolateTrajectoryPoint(a, b, fraction));
     const tangent = b.point.clone().sub(a.point).normalize();
+    if (timeDirection < 0) tangent.negate();
     probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
     const radial = probeMarker.position.clone().normalize();
     camera.position.copy(probeMarker.position).addScaledVector(tangent, -Math.max(radius * 0.003, 12));
@@ -580,9 +808,16 @@ function animate() {
         : sample.alt <= TERRAIN_FLYOVER_ALTITUDE_KM && terrainMesh
           ? `RECORDED ${trajectoryLabel} · ORBITAL TERRAIN PASS`
           : `RECORDED ${trajectoryLabel} TRAJECTORY`;
-    $('coords').textContent = `${sample.lat.toFixed(3)}° · ${sample.lon.toFixed(3)}° · ${sample.alt.toFixed(1)} km`;
+    const routeEt = samples[0].et + progress;
+    const now = performance.now();
+    if (replayT >= replaySeconds) {
+      if (!sharedSkySyncFinished) syncSharedSkyEpoch(routeEt, true);
+    } else if (!mission.paused && now - lastSharedSkySyncAt >= 300) {
+      syncSharedSkyEpoch(routeEt);
+    }
+    $('coords').textContent = `${new Date(J2000_TDB_TO_UNIX_UTC_MS + routeEt * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC')} · ${sample.lat.toFixed(3)}° · ${sample.lon.toFixed(3)}° · ${sample.alt.toFixed(1)} km · ${timeDirection < 0 ? 'backward' : 'forward'}`;
     $('data').textContent = `${terrainState} · ${recordedTrajectory.data.source.citation}`;
-    renderer.render(scene, camera);
+    drawScene();
     animationFrame = requestAnimationFrame(animate);
     return;
   }
@@ -600,30 +835,34 @@ function animate() {
     $('phase').textContent = `INTERPLANETARY APPROACH · ${(distance / radius).toFixed(2)} body radii`;
     $('coords').textContent = `${mission.latitude.toFixed(4)}° · ${mission.longitude.toFixed(4)}°`;
     $('data').textContent = `Planned direct approach · schematic probe marker · ${terrainState}`;
-    renderer.render(scene, camera);
+    drawScene();
     animationFrame = requestAnimationFrame(animate);
     return;
-  } else if (t < approachSeconds + descentSeconds && terrainMesh) {
+  } else if (t < approachSeconds + descentSeconds && hasTerrain) {
     const p = (t - approachSeconds) / descentSeconds;
-    distance = radius + (100 - 8 * p) * scale;
+    distance = radius + (100 - (100 - passKm) * p) * scale;
     probeMarker.position.copy(targetNormal).multiplyScalar(distance);
     probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), targetNormal.clone().negate());
-    $('phase').textContent = `ATMOSPHERIC DESCENT · ${(100 - 92 * p).toFixed(1)} km AGL`;
-  } else if (terrainMesh) {
-    const drift = Math.min(flyoverLimit, (t - approachSeconds - descentSeconds) * 0.35 * scale) * (mission.flyoverSign || 1);
-    distance = radius + 8 * scale;
+    $('phase').textContent = lunarPass
+      ? `LUNAR DESCENT · ${(100 - (100 - passKm) * p).toFixed(1)} km above mean radius`
+      : `ATMOSPHERIC DESCENT · ${(100 - 92 * p).toFixed(1)} km AGL`;
+  } else if (hasTerrain) {
+    const drift = Math.min(passLimit, (t - approachSeconds - descentSeconds) * 0.35 * scale) * (mission.flyoverSign || 1);
+    distance = radius + passKm * scale;
     probeMarker.position.copy(targetNormal).multiplyScalar(distance).add(north.clone().multiplyScalar(drift));
     probeMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), north.clone().multiplyScalar(mission.flyoverSign || 1));
-    $('phase').textContent = `LOW ALTITUDE TERRAIN PASS · ${(8).toFixed(1)} km AGL`;
-    const chaseOffset = radius * 0.0008;
+    $('phase').textContent = lunarPass
+      ? `LUNAR TERRAIN PASS · ${passKm} km above mean radius`
+      : `LOW ALTITUDE TERRAIN PASS · ${(8).toFixed(1)} km AGL`;
+    const chaseOffset = lunarPass ? 7 * scale : radius * 0.0008;
     camera.position.copy(targetNormal).multiplyScalar(distance + chaseOffset)
       .add(north.clone().multiplyScalar(drift - (mission.flyoverSign || 1) * chaseOffset));
     camera.up.copy(north);
-    const lookAhead = Math.min(10 * scale, flyoverLimit * 0.5);
+    const lookAhead = lunarPass && !terrainMesh ? 100 * scale : Math.min(10 * scale, passLimit * 0.5);
     camera.lookAt(surfacePoint.clone().add(north.clone().multiplyScalar(drift + (mission.flyoverSign || 1) * lookAhead)));
-    $('data').textContent = terrainState;
+    $('data').textContent = lunarPass && !terrainMesh ? 'NASA LRO · global LOLA elevation / LROC imagery' : terrainState;
     $('coords').textContent = `${mission.latitude.toFixed(4)}° · ${mission.longitude.toFixed(4)}°`;
-    renderer.render(scene, camera);
+    drawScene();
     animationFrame = requestAnimationFrame(animate);
     return;
   } else {
@@ -637,7 +876,7 @@ function animate() {
   camera.lookAt(surfacePoint);
   $('coords').textContent = `${mission.latitude.toFixed(4)}° · ${mission.longitude.toFixed(4)}°`;
   $('data').textContent = terrainState;
-  renderer.render(scene, camera);
+  drawScene();
   animationFrame = requestAnimationFrame(animate);
 }
 
@@ -662,7 +901,7 @@ async function poll() {
         clearBody();
         camera.position.set(0, 0, 2400);
         camera.lookAt(0, 0, 0);
-        renderer.render(scene, camera);
+        drawScene();
       }
     }
   } catch (_) { $('data').textContent = 'Projector mission link unavailable'; }
@@ -676,5 +915,5 @@ addEventListener('resize', () => {
 });
 camera.position.set(0, 0, 2400);
 camera.lookAt(0, 0, 0);
-renderer.render(scene, camera);
+drawScene();
 poll();

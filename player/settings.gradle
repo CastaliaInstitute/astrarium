@@ -15,3 +15,5 @@ rootProject.name = 'atlas-player'
 include ':app'
 
 include ':projectorlauncher'
+
+include ':nautilusgl'

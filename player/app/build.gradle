@@ -4,8 +4,33 @@ plugins {
     id 'com.google.devtools.ksp'
 }
 
+def projectorPwaAssets = layout.buildDirectory.dir('generated/projectorPwaAssets')
+def projectorPwaSource = layout.projectDirectory.dir('../../parent-pwa')
+def optionalSafariAssets = projectorPwaSource.dir('dinosaurs').asFile.listFiles()?.findAll { asset ->
+    asset.name == 'animated' || (asset.name.startsWith('isla-nublar-') && asset.name.endsWith('.mp4'))
+} ?: []
+def unavailableSafariAssets = optionalSafariAssets.findAll { asset ->
+    java.nio.file.Files.isSymbolicLink(asset.toPath()) && !asset.exists()
+}.collect { asset -> "dinosaurs/${asset.name}" }
+
+tasks.register('syncProjectorPwaAssets', Sync) {
+    from(projectorPwaSource) {
+        exclude 'observations/**', 'terrain-data/**'
+        exclude(unavailableSafariAssets)
+    }
+    from('../../simulators/astrology-tour') {
+        into 'astrology-tour'
+    }
+    into(projectorPwaAssets)
+    if (unavailableSafariAssets) {
+        doFirst {
+            logger.lifecycle("Skipping unavailable Saurian Safari media: ${unavailableSafariAssets.sort().join(', ')}")
+        }
+    }
+}
+
 android {
-    namespace 'institute.castalia.atlas.player'
+    namespace 'institute.castalia.astrarium'
     compileSdk 34
 
     defaultConfig {
@@ -24,8 +49,19 @@ android {
 
     sourceSets {
         main {
-            assets.srcDirs += file('../../parent-pwa')
-            assets.exclude 'observations/**'
+            assets {
+                srcDir projectorPwaAssets
+            }
+        }
+    }
+
+    androidResources {
+        noCompress += ['bin']
+    }
+
+    packagingOptions {
+        resources {
+            pickFirsts += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']
         }
     }
 
@@ -39,6 +75,12 @@ android {
     }
 }
 
+tasks.configureEach { task ->
+    if (task.name.startsWith('merge') && task.name.endsWith('Assets')) {
+        task.dependsOn('syncProjectorPwaAssets')
+    }
+}
+
 dependencies {
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
@@ -48,4 +90,7 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-ui:1.4.1'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.79'
 }
+
+dependencies { implementation project(':nautilusgl') }
