@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=332';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
 import { gaiaCatalog, gaiaPoints } from '../sky/gaia-starfield.js';
 
 export const solarImageSource = 'https://sdo.gsfc.nasa.gov/assets/img/browse/2024/05/10/20240510_120000_4096_HMIIC.jpg';

@@ -1,3 +1,5 @@
+import {regionalCues} from './regional-art-cues.js';
+
 // Art MIDI selections. Each cue begins at the indicated score bar.
 export const cues = {
   0: ["Chinese traditional · Shier Chonglou", 1, 0],
@@ -39,6 +41,7 @@ export const cues = {
   38: ["Saint-Saëns · Aquarium", 1, 0],
   39: ["Mozart · Oboe Concerto, K. 314", 1, 0],
   40: ["Elgar · Enigma Variations · Nimrod", 1, 0],
+  ...regionalCues,
 };
 
 // Each sampled cue starts at its selected score bar. A blocked deep link can be
@@ -117,8 +120,9 @@ export function installArtScore(bar) {
     play(){playing=true;blocked=false;paint();resume();},
     pause(){playing=false;audio?.pause();},
     reset(){if(audio){audio.currentTime=0;audio.volume=.65;}},
-    step(progress){
-      if(audio&&playing)audio.volume=.65*Math.min(1,Math.max(0,(1-progress)*16));
+    step(progress,tempo=1,expression=1){
+      if(audio&&playing&&Math.abs(audio.playbackRate-tempo)>.01)audio.playbackRate=tempo;
+      if(audio&&playing)audio.volume=.65*expression*Math.min(1,Math.max(0,(1-progress)*16));
     },
     close
   };

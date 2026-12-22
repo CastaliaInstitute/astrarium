@@ -2,15 +2,15 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=(v,a,b)=>{const u=clamp((v-a)/(b-a),0,1);return u*u*(3-2*u)};
 // Deployment is independent of the order of icons on the dial.
-const durations=[1.5,1.6,2.2,3.8,3.6,1.65,1.65];
+const durations=[1.5,1.6,2.2,3.8,3.6,1.65,1.65,2.4];
 const speeds=[6,3.9,1.6,2.65,9];
-export const BOAT=5, SUBMARINE=6;
+export const BOAT=5, SUBMARINE=6, TRAIN=7;
 export function createPilot(target=0){
   const form=target;
   const weights=durations.map((_,i)=>Number(i===form));
   return {form,target,weights,boat:Number(target===BOAT),submarine:Number(target===SUBMARINE),changing:false,jet:0,flying:false,
     x:-4,z:-5,heading:0,destination:target,water:0,stroke:0,diving:false,canDive:false,dive:0,speed:0,turn:0,
-    stride:0,wave:0,gait:0,clock:0,chase:0};
+    railDistance:0,stride:0,wave:0,gait:0,clock:0,chase:0};
 }
 export function selectPilotForm(p,index){
   p.target=index;
@@ -55,10 +55,11 @@ export function advancePilot(p,dt,throttle,steer){
   p.submarine=p.weights[SUBMARINE];
   const speed=p.jet>0 ? 2.65+6.35*ease(p.jet,.18,.9)
     : target===BOAT ? 3+5*p.water : target===SUBMARINE ? 2.5+2*p.water
-    : target===2 ? 1.6+2.4*p.water : speeds[target];
+    : target===TRAIN ? 7 : target===2 ? 1.6+2.4*p.water : speeds[target];
   const approach=(v,target,k)=>v+(target-v)*(1-Math.exp(-k*dt));
-  p.speed=approach(p.speed,p.changing?0:throttle*speed,10);
-  p.turn=approach(p.turn,p.changing?0:-steer*1.85,13);
+  p.speed=approach(p.speed,p.changing?0:throttle*speed,target===TRAIN && !p.changing ? 3 : 10);
+  const yawRate=target===TRAIN ? p.speed*.12 : 1.85;
+  p.turn=approach(p.turn,p.changing?0:-steer*yawRate,13);
   if(Math.abs(p.speed)<.008)p.speed=0;
   if(Math.abs(p.turn)<.008)p.turn=0;
   p.heading+=p.turn*dt;
@@ -69,6 +70,7 @@ export function advancePilot(p,dt,throttle,steer){
   if(x>65 || x< -55 || z< -65 || z>24 || (Math.abs(x+24)<14 && Math.abs(z-9)<14)){
     p.speed=0;
   }else{
+    if(p.weights[TRAIN]) p.railDistance+=step;
     p.x=x;p.z=z;
   }
   p.water=ease(p.x,6,11);
@@ -102,7 +104,7 @@ export function applyPilot(state,p){
   const support=ax*(1-p.water);
   p.cameraRise=rise+flight*(1-rise);
   state.manual=p;
-  state.swim=p.water;
+  state.swim=p.water*(1-p.weights[TRAIN]);
   state.walk=human>.999 ? {steps:4,stepLength:1.35,progress:2}:null;
   state.crawl=support>0 ? {steps:4,stepLength:.5125,progress:2,support}:null;
   state.land=human+support;
@@ -111,6 +113,14 @@ export function applyPilot(state,p){
   state.heading=p.heading;
   state.x=state.course=p.x;
   state.y=(.95+state.floor(p.x))*(1-p.water)-.06*p.water;
+  // The preview track follows the beach grade and levels out over water.
+  const trackHeight=x=>Math.max(.2,state.floor(x)+.10);
+  const rail=p.weights[TRAIN];
+  if(rail){
+    const grade=(trackHeight(p.x+1.5)-trackHeight(p.x-1.5))/3;
+    state.pitch=rail*Math.atan(grade*Math.cos(p.heading));
+    state.y+=(trackHeight(p.x)+.95-state.y)*rail;
+  }
   state.dive=p.dive;
   const hover=ease(p.jet,.18,1);
   const wade=rise*(1-flight)*p.water*(1-hover);

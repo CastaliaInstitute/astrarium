@@ -52,6 +52,7 @@ export function createRide(root){
         const gain=audio.createGain()
         gain.gain.value=.7
         gain.connect(audio.destination)
+        if(window.astralTap)window.astralTap(gain,audio)
         layer={theme,gain}
         next=0
       }

@@ -59,13 +59,112 @@ public final class ProjectorActivity extends Activity {
     private final Runnable timeout = this::openOffline;
     private SharedPreferences settings;
     private WebView web;
+    private BleMidiHub bleMidi;
+    private android.webkit.PermissionRequest pendingWebAudio;
+    private static final int WEB_AUDIO_REQUEST=44;
     private FrameLayout viewerRoot;
     private RealitySurface surface;
-    private Uri activePage;
-    private boolean offline;
+    private volatile Uri activePage;
+    private volatile boolean offline;
+    private volatile String library;
+    // A pack is a media source only. Never give an HTTP page the native JS bridges.
+    private static boolean packAddress(String value){
+        try{
+            URI uri=URI.create(value);
+            String host=uri.getHost();
+            return "http".equals(uri.getScheme()) && uri.getPort()==8932 && host!=null &&
+                host.matches("[0-9]{1,3}([.][0-9]{1,3}){3}") && uri.getRawUserInfo()==null &&
+                uri.getPath().isEmpty() && uri.getQuery()==null && uri.getFragment()==null &&
+                java.net.InetAddress.getByName(host).isSiteLocalAddress();
+        }catch(Exception invalid){return false;}
+    }
+
+    private WebResourceResponse localMedia(String path){
+        String mime=mimeType(path);
+        String base=library;
+        if(base!=null && path.matches("([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.](ogg|mid|m4a|jpg|webp|png|mp4|glb|i16|f32|bin|gz|tif|wav)")){
+            java.net.HttpURLConnection conn=null;
+            try{
+                conn=(java.net.HttpURLConnection)new java.net.URL(base+"/"+path).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(900);conn.setReadTimeout(4000);
+                if(conn.getResponseCode()==200)
+                    return new WebResourceResponse(mime,null,conn.getInputStream());
+            }catch(IOException ignored){/* Radio unavailable. Try the APK. */}
+            if(conn!=null)conn.disconnect();
+        }
+        try{return new WebResourceResponse(mime,null,getAssets().open("pwa/"+path));}
+        catch(IOException absent){return missingLocal();}
+    }
+    private static WebResourceResponse missingLocal(){
+        return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+    }
+    private boolean lulaEpisode;
+    private LulaStage episode;
+    private boolean pointerPressed;
+    private View shade;
+    private boolean episodePlaying;
+    private boolean profiling;
+    private final Runnable endProfile=()->{
+        profiling=false;
+        surface.setUncapped(false);
+        viewerRoot.setKeepScreenOn(episodePlaying);
+        activeDisplay();
+    };
+    private long lastInput;
+    private final Runnable idleCheck=new Runnable(){
+        public void run(){
+            if(shade==null || profiling || episodePlaying || isFinishing())return;
+            long left=120000-(android.os.SystemClock.uptimeMillis()-lastInput);
+            if(left>0){handler.postDelayed(this,left);return;}
+            if(surface!=null)surface.setVisibility(View.INVISIBLE);
+            shade.setVisibility(View.VISIBLE);
+            android.view.WindowManager.LayoutParams p=getWindow().getAttributes();
+            p.screenBrightness=0;getWindow().setAttributes(p);
+            android.util.Log.i("AstrariumIdle","Idle display blanked");
+        }
+    };
+    private void activeDisplay(){
+        if(shade==null)return;
+        lastInput=android.os.SystemClock.uptimeMillis();
+        handler.removeCallbacks(idleCheck);
+        if(!profiling && !episodePlaying)handler.postDelayed(idleCheck,120000);
+        if(shade.getVisibility()==View.VISIBLE){
+            shade.setVisibility(View.GONE);
+            if(surface!=null)surface.setVisibility(View.VISIBLE);
+            android.view.WindowManager.LayoutParams p=getWindow().getAttributes();
+            p.screenBrightness=-1;getWindow().setAttributes(p);
+        }
+    }
+    private void onPerformance(boolean on){
+        runOnUiThread(()->{
+            episodePlaying=on;
+            viewerRoot.setKeepScreenOn(on);
+            activeDisplay();
+        });
+    }
+    @Override public void onUserInteraction(){super.onUserInteraction();activeDisplay();}
+    private boolean hasLula() {
+        try (java.io.InputStream ignored=getAssets().open("lula/stage/mesh.bin")) { return true; }
+        catch(IOException missing) { return false; }
+    }
     private volatile boolean navigationKeys;
     private final android.util.SparseBooleanArray captured=new android.util.SparseBooleanArray();
+    private final class EpisodeMenu {
+        @android.webkit.JavascriptInterface public void playLula(){
+            runOnUiThread(()->{
+                if(isFinishing() || !hasWindowFocus() || activePage==null ||
+                    !activePage.toString().startsWith(PUBLIC_HOST+"/saucer-world.html?"))return;
+                startActivity(new android.content.Intent(ProjectorActivity.this,ProjectorActivity.class)
+                    .putExtra("episode","lula"));
+                finish();
+            });
+        }
+    }
     private final class NavigationKeys {
+        @android.webkit.JavascriptInterface public void beat(){
+            runOnUiThread(()->{if(hasWindowFocus() && !isFinishing())activeDisplay();});
+        }
         @android.webkit.JavascriptInterface public void enabled(boolean value){navigationKeys=value;}
     }
     private GeolocationPermissions.Callback locationCallback;
@@ -75,16 +174,47 @@ public final class ProjectorActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         settings = getSharedPreferences("projector", MODE_PRIVATE);
+        SpatialLink.start(this);
+        if(BuildConfig.PHONE_MUSIC && !settings.contains("output"))
+            settings.edit().putInt("output",0).apply();
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
+        lulaEpisode=!BuildConfig.PHONE_MUSIC && "lula".equals(getIntent().getStringExtra("episode")) && hasLula();
         web = new WebView(this);
+        if(lulaEpisode)web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new NavigationKeys(),"NautilusNavigationKeys");
         web.setBackgroundColor(0xff000000);
         web.getSettings().setJavaScriptEnabled(true);
+        if(BuildConfig.PHONE_MUSIC)
+            web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()+" AstrariumPhoneBLE");
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                if((message.message().startsWith("Lula ") ||
+                    message.messageLevel()==android.webkit.ConsoleMessage.MessageLevel.ERROR))
+                    android.util.Log.i("AstrariumLula",message.message());
+                return super.onConsoleMessage(message);
+            }
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                runOnUiThread(()->{
+                    if(!BuildConfig.PHONE_MUSIC || !sameOrigin(request.getOrigin(),activePage)
+                            || !java.util.Arrays.asList(request.getResources()).contains(
+                                android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                        request.deny(); return;
+                    }
+                    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+                        request.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    else if(pendingWebAudio==null) {
+                        pendingWebAudio=request;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WEB_AUDIO_REQUEST);
+                    } else request.deny();
+                });
+            }
+            @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest request) {
+                if(pendingWebAudio==request) pendingWebAudio=null;
+            }
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 if (!sameOrigin(Uri.parse(origin), activePage) || locationCallback != null) {
@@ -103,13 +233,47 @@ public final class ProjectorActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                WebResourceResponse phone = BuildConfig.PHONE_MUSIC ? phoneModule(view.getContext(),url) : null;
+                if(phone!=null) return phone;
+                // The bundled scripts keep the Reality View camera and native renderer.
+                if(library!=null && url.toString().startsWith(PUBLIC_HOST+"/flight-music/") &&
+                   url.getPath().matches("/lcars/flight-music/[0-9]+[.]ogg"))
+                    return localMedia(url.getPath().substring(7));
                 WebResourceResponse local = bundledModule(view.getContext(),url);
                 if (local!=null) return local;
-                return OFFLINE_HOST.equals(url.getHost()) ? offlineAsset(url) : null;
+                // Resolve the pinned projector entry's remaining imports from the same APK.
+                Uri page=activePage;
+                if(!BuildConfig.PHONE_MUSIC && page!=null && "gles60".equals(page.getQueryParameter("v"))
+                        && url.toString().startsWith(PUBLIC_HOST+"/")){
+                    String path=url.getPath().substring("/lcars/".length());
+                    if("earth-landing/noaa-global-relief.i16".equals(path)){
+                        try{return new WebResourceResponse("application/octet-stream",null,getAssets().open("pwa/"+path));}
+                        catch(IOException missing){return null;}
+                    }
+                    if(path.matches("([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.]m?js")){
+                        for(String dir:new String[]{"pwa/","lula/"}){
+                            try{return new WebResourceResponse("text/javascript","UTF-8",getAssets().open(dir+path));}
+                            catch(IOException missing){/* Try the next packaged source. */}
+                        }
+                    }
+                }
+                if(OFFLINE_HOST.equals(url.getHost()))return offlineAsset(url);
+                if(offline && surface!=null && !lulaEpisode){
+                    if(url.toString().startsWith(PUBLIC_HOST+"/") && "GET".equals(request.getMethod())){
+                        String path=url.getPath().substring(7);
+                        if(!path.contains("..") && path.matches("([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+"))return localMedia(path);
+                    }
+                    return missingLocal();
+                }
+                return null;
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if(request.isForMainFrame() && "nautilus://kano".equals(request.getUrl().toString())) {
+                    if(request.hasGesture() && view.hasWindowFocus() && bleMidi!=null) bleMidi.open();
+                    return true;
+                }
                 if(request.isForMainFrame() && "nautilus://voice".equals(request.getUrl().toString())){
                     if(request.hasGesture() && view.hasWindowFocus()) voiceCommand();
                     return true;
@@ -124,6 +288,8 @@ public final class ProjectorActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                if(BuildConfig.PHONE_MUSIC && url!=null && url.startsWith(PUBLIC_HOST+"/"))
+                    view.evaluateJavascript("import('/lcars/phone-local-synth.mjs').then(m=>m.installPhoneSynth()).catch(console.error)",null);
                 view.evaluateJavascript("""
                     (()=>{
                       const drawer=document.getElementById('navigationDrawer');
@@ -189,16 +355,76 @@ public final class ProjectorActivity extends Activity {
             }
         });
         viewerRoot = new FrameLayout(this);
-        if (getSystemService(android.app.ActivityManager.class).getDeviceConfigurationInfo().reqGlEsVersion>=0x30000
-                && PUBLIC_HOST.equals(settings.getString("host", PUBLIC_HOST)) && !settings.getBoolean("offline",false)) {
+        if(lulaEpisode){
+            episode=new LulaStage(getAssets(),this::onPerformance);
+            surface=new RealitySurface(this,episode);
+            viewerRoot.addView(surface,new FrameLayout.LayoutParams(-1,-1));
+            web.setBackgroundColor(0);
+            web.addJavascriptInterface(episode,"LulaStage");
+        } else if (!BuildConfig.PHONE_MUSIC && getSystemService(android.app.ActivityManager.class).getDeviceConfigurationInfo().reqGlEsVersion>=0x30000
+                && (PUBLIC_HOST.equals(settings.getString("host", PUBLIC_HOST)) || settings.getBoolean("offline",false)
+                    || packAddress(settings.getString("host","")))) {
             surface = new RealitySurface(this);
+            if("localOptimized".equals(BuildConfig.BUILD_TYPE) && getIntent().getBooleanExtra("profileGles",false)){
+                profiling=true;
+                surface.setUncapped(true);
+                viewerRoot.setKeepScreenOn(true);
+                handler.postDelayed(endProfile,8*60_000L);
+            }
             viewerRoot.addView(surface,new FrameLayout.LayoutParams(-1,-1));
             web.setBackgroundColor(0);
             web.addJavascriptInterface(surface.bridge,"NautilusGL");
+            if(hasLula())web.addJavascriptInterface(new EpisodeMenu(),"RealityEpisodes");
         }
         viewerRoot.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        if(BuildConfig.PHONE_MUSIC || surface!=null)bleMidi=new BleMidiHub(this,web);
+        if(BuildConfig.PHONE_MUSIC) {
+            android.widget.Button midiButton=new android.widget.Button(this);
+            midiButton.setTextSize(12);
+            midiButton.setMinHeight(0);
+            midiButton.setMinimumHeight(0);
+            bleMidi.attach(midiButton);
+            android.widget.LinearLayout tools=new android.widget.LinearLayout(this);
+            android.widget.Button games=new android.widget.Button(this);
+            games.setText("Games");
+            games.setTextSize(12);
+            games.setOnClickListener(v->{
+                String current=web.getUrl();
+                if(current!=null && !current.contains("/saucer-world.html") && web.canGoBack()) web.goBack();
+                else web.loadUrl(PUBLIC_HOST+"/midi-missions.html");
+            });
+            tools.addView(games);
+            tools.addView(midiButton);
+            FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,
+                android.view.Gravity.BOTTOM | android.view.Gravity.RIGHT);
+            badge.rightMargin=8; badge.bottomMargin=8;
+            viewerRoot.addView(tools,badge);
+        }
+        if(!BuildConfig.PHONE_MUSIC){
+            shade=new View(this);
+            shade.setBackgroundColor(0xff000000);
+            shade.setVisibility(View.GONE);
+            viewerRoot.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        }
         setContentView(viewerRoot);
-        if (!settings.contains("output")) {
+        // Explicit local QA only. No navigation events, music or resume writes.
+        int check=getIntent().getIntExtra("surveyCheck",-1);
+        if(profiling && check>=0 && check<surface.bridge.heritageCount()){
+            handler.removeCallbacks(endProfile);
+            handler.postDelayed(endProfile,45*60_000L);
+            web.setVisibility(View.GONE);
+            surface.checkSurveys(check,getIntent().getIntExtra("surveyCount",Integer.MAX_VALUE),
+                    getIntent().getIntExtra("surveyMillis",1000),()->{
+                handler.removeCallbacks(endProfile);
+                endProfile.run();
+                finish();
+            });
+            return;
+        }
+        if(lulaEpisode) {
+            load(Uri.parse("https://"+OFFLINE_HOST+"/native.html")
+                .buildUpon().appendQueryParameter("start",Integer.toString(Math.max(0,Math.min(1429,getIntent().getIntExtra("start",0))))).build(),true);
+        } else if (!settings.contains("output")) {
             showSettings();
         } else {
             openSavedSource();
@@ -207,13 +433,22 @@ public final class ProjectorActivity extends Activity {
 
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
         int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_HOVER_MOVE || action==android.view.MotionEvent.ACTION_SCROLL)activeDisplay();
+        if(episode!=null && action==android.view.MotionEvent.ACTION_HOVER_MOVE)
+            episode.glance(event.getX(),event.getY(),web.getWidth(),web.getHeight());
         if(surface!=null && (action==android.view.MotionEvent.ACTION_HOVER_ENTER ||
                 action==android.view.MotionEvent.ACTION_HOVER_MOVE)) surface.interact();
         return super.dispatchGenericMotionEvent(event);
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-        if(surface!=null && event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN) surface.interact();
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN)pointerPressed=true;
+        if(action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_CANCEL)pointerPressed=false;
+        if(episode!=null && !pointerPressed && action==android.view.MotionEvent.ACTION_MOVE &&
+                event.isFromSource(android.view.InputDevice.SOURCE_MOUSE))
+            episode.glance(event.getX(),event.getY(),web.getWidth(),web.getHeight());
+        if(surface!=null && action==android.view.MotionEvent.ACTION_DOWN) surface.interact();
         return super.dispatchTouchEvent(event);
     }
 
@@ -244,8 +479,21 @@ public final class ProjectorActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        if(surface!=null && event.getAction()==android.view.KeyEvent.ACTION_DOWN) surface.interact();
+        if(event.getAction()==KeyEvent.ACTION_DOWN){
+            activeDisplay();
+            if(surface!=null)surface.interact();
+        }
         int code=event.getKeyCode();
+        if(lulaEpisode && (code==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code==KeyEvent.KEYCODE_P)){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)
+                web.evaluateJavascript("window.lulaToggle?.()",null);
+            return true;
+        }
+        if(lulaEpisode && (code==KeyEvent.KEYCODE_DPAD_CENTER || code==KeyEvent.KEYCODE_ENTER || code==KeyEvent.KEYCODE_SPACE)){
+            if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)
+                web.evaluateJavascript("window.lulaTap?.()",null);
+            return true;
+        }
         if(code==KeyEvent.KEYCODE_VOICE_ASSIST || code==KeyEvent.KEYCODE_ASSIST || code==KeyEvent.KEYCODE_SEARCH){
             if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)voiceCommand();
             return true;
@@ -306,14 +554,21 @@ public final class ProjectorActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if(profiling){
+            handler.removeCallbacks(endProfile);
+            endProfile.run();
+        }
         handler.removeCallbacks(centerVoice);
         centerDown=null;
         if(speech!=null)speech.cancel();
+        if(lulaEpisode) web.evaluateJavascript("window.lulaPause?.()",null);
+        handler.removeCallbacks(idleCheck);
         if (surface!=null) surface.onPause();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        activeDisplay();
         if (surface!=null) surface.onResume();
     }
 
@@ -325,6 +580,19 @@ public final class ProjectorActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if(requestCode==WEB_AUDIO_REQUEST) {
+            if(pendingWebAudio!=null) {
+                if(results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)
+                    pendingWebAudio.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else pendingWebAudio.deny();
+                pendingWebAudio=null;
+            }
+            return;
+        }
+        if(requestCode==BleMidiHub.PERMISSION && bleMidi!=null) {
+            bleMidi.permissionResult();
+            return;
+        }
         if(requestCode==VOICE_REQUEST){
             if(results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)
                 voiceCommand();
@@ -341,6 +609,20 @@ public final class ProjectorActivity extends Activity {
 
     private void useOfflineIfMain(WebResourceRequest request) {
         if (request.isForMainFrame() && !offline && request.getUrl().equals(activePage)) openOffline();
+    }
+
+    private static WebResourceResponse phoneModule(android.content.Context context, Uri url) {
+        if(!"https".equals(url.getScheme()) || !"astrarium.castalia.institute".equals(url.getHost())
+                || url.getPath()==null || !url.getPath().startsWith("/lcars/")) return null;
+        String asset=url.getPath().substring("/lcars/".length());
+        if(!asset.matches("[A-Za-z0-9_./-]+[.](js|mjs|css)")
+                && !java.util.Arrays.asList("saucer-world.html","midi-missions.html",
+                    "rockstar-stage.html","nautilus-staff-coaster.html","nautilus-conductor.html").contains(asset)) return null;
+        if(asset.contains("..")) return null;
+        String mime=asset.endsWith(".css")?"text/css":asset.endsWith(".html")?"text/html":"text/javascript";
+        try {
+            return new WebResourceResponse(mime,"UTF-8",context.getAssets().open("phone/"+asset));
+        } catch(IOException missing) { return null; }
     }
 
     static WebResourceResponse bundledModule(android.content.Context context, Uri url) {
@@ -362,6 +644,10 @@ public final class ProjectorActivity extends Activity {
                         context.getAssets().open("pwa/"+asset));
                 }catch(IOException unavailable){return null;}
             }
+            if(asset.matches("flight-music/[0-9]+[.]ogg") || asset.matches("art-flight/(audio/[0-9]+[.]m4a|(midi|regional)/[0-9]+[.]mid|items[.]json)")){
+                try{return new WebResourceResponse(mimeType(asset),null,context.getAssets().open("pwa/"+asset));}
+                catch(IOException missing){return null;}
+            }
             if(asset.matches("planets/[a-z]+[.](js|json|png|vert|frag|m4a|mid)")){
                 String mime=asset.endsWith(".js")?"text/javascript":asset.endsWith(".json")?"application/json":
                     asset.endsWith(".png")?"image/png":asset.endsWith(".mid")?"audio/midi":
@@ -374,16 +660,17 @@ public final class ProjectorActivity extends Activity {
                 try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("scene/unesco/"+asset));}
                 catch(IOException absent){return null;}
             }
+            if(url.getQuery()==null && asset.matches("landscapes/(images/[0-9]+[.]jpg|terrain/([0-9]+|oxbow)[.]i16|depth/[0-9]+[.]png|horizons/[0-9]+[.]webp)")){
+                String mime=asset.endsWith(".jpg")?"image/jpeg":asset.endsWith(".png")?"image/png":
+                    asset.endsWith(".webp")?"image/webp":"application/octet-stream";
+                try{return new WebResourceResponse(mime,null,context.getAssets().open("pwa/"+asset));}
+                catch(IOException missing){return null;}
+            }
             switch(key){
                 case "dinosaurs/collections.json?navigation=1":
                     try{return new WebResourceResponse("application/json","UTF-8",context.getAssets().open("pwa/dinosaurs/navigation.json"));}
                     catch(IOException missing){return null;}
-                case "landscapes/terrain/oxbow.i16?null":
-                case "landscapes/terrain/9.i16?null":
-                    try{return new WebResourceResponse("application/octet-stream",null,context.getAssets().open("pwa/"+asset));}
-                    catch(IOException missing){return null;}
                 case "sky/planets/earth-blue-marble.jpg?null":
-                case "landscapes/images/9.jpg?null":
                 case "lunar/half-moon.jpg?null":
                     try{return new WebResourceResponse("image/jpeg",null,context.getAssets().open("pwa/"+asset));}
                     catch(IOException missing){return null;}
@@ -413,6 +700,17 @@ public final class ProjectorActivity extends Activity {
                 case "saucer-collection.js?v=1":
                 case "saucer-transit.js?v=1":
                 case "orbit-cloud.js?v=508":
+                case "painting-flight.js?v=gallery2":
+                case "painting-launch.js?v=gallery2":
+                case "landscapes/works.js?null":
+                case "mission-links.js?v=1":
+                case "painted-score.js?v=gallery2":
+                case "painted-terrain.js?v=gallery2":
+                case "painted-immersive.js?v=gallery2":
+                case "painted-village.js?v=gallery2":
+                case "painted-mountains.js?v=gallery2":
+                case "niagara.js?v=gallery2":
+                case "painted-projection.js?v=11":
                 case "painting-launch.js?v=bridge7":
                 case "painted-village.js?v=bridge7":
                 case "painted-terrain.js?v=falls8":
@@ -420,6 +718,7 @@ public final class ProjectorActivity extends Activity {
                 case "saucer-terrain.js?v=439":
                 case "painting-launch.js?v=crest15":
                 case "painted-village.js?v=crest15":
+                case "kanagawa.js?v=gallery2":
                 case "kanagawa.js?v=crest15":
                 case "painted-terrain.js?v=colorado11":
                 case "painting-flight.js?v=chart12":
@@ -436,6 +735,7 @@ public final class ProjectorActivity extends Activity {
                 case "kanagawa.js?v=10":
                 case "painted-projection.js?v=10":
                 case "saucer-terrain.js?v=roof10":
+                case "nautilus-site-themes.js?null":
                 case "nautilus-engine.js?null":
                 case "warp-horizon.js?null":
                 case "niagara-flow.js?v=9":
@@ -496,6 +796,9 @@ public final class ProjectorActivity extends Activity {
         boolean chichen = getIntent().getBooleanExtra("xibalba", false)
                 || (getIntent().getComponent() != null
                     && getIntent().getComponent().getClassName().endsWith(".ChichenTourActivity"));
+        library=surface!=null && packAddress(host)?host:null;
+        if(library!=null)host=PUBLIC_HOST;
+        if(surface!=null)surface.localOnly(library!=null);
         Uri source = PUBLIC_HOST.equals(host)
                 ? Uri.parse(host + "/saucer-world.html").buildUpon()
                     .appendQueryParameter("camera", "reality")
@@ -506,17 +809,27 @@ public final class ProjectorActivity extends Activity {
                     .appendQueryParameter("v", "gles60").build()
                 : Uri.parse(host + "/projector/").buildUpon()
                     .appendQueryParameter("output", selectedOutput()).build();
+        // Enter the same Reality View tour as Navigation > Tours > UNESCO.
+        int survey=getIntent().getIntExtra("unescoIndex",-1);
+        if (!chichen && survey>=0 && PUBLIC_HOST.equals(host) && "localOptimized".equals(BuildConfig.BUILD_TYPE))
+            source=source.buildUpon().appendQueryParameter("unescoIndex",Integer.toString(survey)).build();
         if (chichen && PUBLIC_HOST.equals(host)) {
             String stop=getIntent().getStringExtra("stop");
             if ("osario".equals(stop)||"shaft".equals(stop)||"holtun".equals(stop))
                 source=source.buildUpon().appendQueryParameter("stop",stop).build();
         }
-        load(source, false);
-        handler.postDelayed(timeout, 90000);
+        load(source,library!=null);
+        if(library==null)handler.postDelayed(timeout,90000);
     }
 
     private void openOffline() {
         web.stopLoading();
+        library=null;
+        if(surface!=null && !lulaEpisode){
+            surface.localOnly(true);
+            load(Uri.parse(PUBLIC_HOST+"/saucer-world.html?camera=reality&atlas=earth&dimension=reality&hy320=1&v=gles60"),true);
+            return;
+        }
         load(Uri.parse("https://" + OFFLINE_HOST + "/saucer-world.html").buildUpon()
                 .appendQueryParameter("camera", selectedOutput()).build(), true);
     }
@@ -557,14 +870,15 @@ public final class ProjectorActivity extends Activity {
                 .setNeutralButton("Play offline", (item, button) -> {
                     settings.edit().putInt("output", output.getSelectedItemPosition())
                             .putBoolean("offline", true).apply();
-                    openOffline();
+                    if(surface==null&&!BuildConfig.PHONE_MUSIC)recreate();else openOffline();
                 }).setNegativeButton("Cancel", null).create();
         dialog.setOnShowListener(item -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             try {
                 String address = hostAddress(host.getText().toString());
                 settings.edit().putInt("output", output.getSelectedItemPosition())
                         .putString("host", address).putBoolean("offline", false).apply();
-                openSavedSource();
+                if(!BuildConfig.PHONE_MUSIC && ((surface!=null)!=(PUBLIC_HOST.equals(address)||packAddress(address))))recreate();
+                else openSavedSource();
                 dialog.dismiss();
             } catch (IllegalArgumentException invalid) {
                 host.setError("Enter an HTTP or HTTPS address, such as http://192.168.1.20:8900");
@@ -600,6 +914,10 @@ public final class ProjectorActivity extends Activity {
             try {
                 String type = mimeType(path);
                 String encoding = type.startsWith("text/") || type.equals("application/json") ? "UTF-8" : null;
+                if(lulaEpisode) {
+                    try {return new WebResourceResponse(type,encoding,getAssets().open("lula"+path));}
+                    catch(IOException sharedAsset) { /* Use the shared terrain and models. */ }
+                }
                 return new WebResourceResponse(type, encoding, getAssets().open("pwa" + path));
             } catch (IOException missing) {
                 // Local requests must stay local when the file was not packaged.
@@ -611,7 +929,11 @@ public final class ProjectorActivity extends Activity {
 
     private static String mimeType(String path) {
         if (path.endsWith(".html")) return "text/html";
-        if (path.endsWith(".js")) return "text/javascript";
+        if (path.endsWith(".js") || path.endsWith(".mjs")) return "text/javascript";
+        if (path.endsWith(".mp4")) return "video/mp4";
+        if (path.endsWith(".ogg")) return "audio/ogg";
+        if (path.endsWith(".m4a")) return "audio/mp4";
+        if (path.endsWith(".mid")) return "audio/midi";
         if (path.endsWith(".md")) return "text/plain";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".json")) return "application/json";
@@ -639,7 +961,17 @@ public final class ProjectorActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if(lulaEpisode){
+            startActivity(new android.content.Intent(this,ProjectorActivity.class));
+            finish();
+            return;
+        }
         if(speech!=null){speech.cancel();return;}
+        if(BuildConfig.PHONE_MUSIC && web.getUrl()!=null && !web.getUrl().contains("/saucer-world.html")) {
+            if(web.canGoBack()) web.goBack();
+            else web.loadUrl(PUBLIC_HOST+"/saucer-world.html?camera=reality&atlas=earth&dimension=reality");
+            return;
+        }
         // Keep the running WebView and its camera. Android Back dismisses
         // one layer, even when a painting covers an open navigation drawer.
         web.evaluateJavascript("""
@@ -684,6 +1016,8 @@ public final class ProjectorActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        SpatialLink.stop();
+        if(bleMidi!=null) bleMidi.close();
         web.destroy();
         super.onDestroy();
     }

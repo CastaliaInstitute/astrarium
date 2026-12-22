@@ -19,6 +19,7 @@ export function createVehicleCues(toggle) {
       output = context.createGain();
       output.gain.value = listening ? 0 : .35;
       output.connect(context.destination);
+      if (window.astralTap) window.astralTap(output, context);
     }
     if (context.state === 'suspended') context.resume().catch(() => {});
   }

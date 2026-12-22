@@ -1,9 +1,9 @@
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, normalizeSpeech } from './saucer-voice.js?v=312';
 import * as THREE from './vendor/three.module.js';
-import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=280';
-import { bindSaucerPaint } from './saucer-paint.js?v=294';
-import { createAluminumSaucer, createSaucerCockpit, hullLengthScale, hullMetresPerUnit, wheelClearance } from './models/aluminum-saucer.js?v=337';
+import { bindCameraViews, setWindowCamera, syncProjection } from './saucer-projection.js?v=446';
+import { bindSaucerPaint } from './saucer-paint.js?v=444';
+import { createNautilus, flight as hullEngine, wheelClearance } from './nautilus-engine.js';
 
 import { defaultSite, loadLandingTerrain, planetRadius } from './saucer-terrain.js?v=261';
 import { createSiteWeather } from './saucer-weather.js?v=315';
@@ -25,8 +25,8 @@ const keyActions = new Map([
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp;
 const home = V(0, 0, 0);
-const craftScale = hullMetresPerUnit;
-const landingClearance = wheelClearance * craftScale;
+const craftScale = hullEngine.metres;
+const landingClearance = hullEngine.clearance;
 const horizontalLimit = 910;
 const position = home.clone();
 const velocity = V(0, 0, 0);
@@ -221,11 +221,13 @@ function startSimulator() {
   });
 
   const vehicle = new THREE.Group();
-  vehicle.scale.set(craftScale * hullLengthScale, craftScale, craftScale);
+  hullEngine.applyScale(vehicle);
   scene.add(vehicle);
-  const { ship, setUnderway, updateLandingGear, setPaint, boarding: boardingGear } =
-    createAluminumSaucer({ animateBoarding: true });
-  bindSaucerPaint(get('saucerPaint'), setPaint);
+  const nautilus = createNautilus({ animateBoarding: true });
+  const { ship, setUnderway, setGlassTransparency, updateGimbals, updateLandingGear, setPaint, boarding: boardingGear } = nautilus;
+  const glassTransparency = get('glassTransparency');
+  glassTransparency.oninput = () => setGlassTransparency(glassTransparency.valueAsNumber / 100);
+  glassTransparency.oninput();
   vehicle.add(ship);
   ship.traverse(part => { if (part.isMesh && !part.isInstancedMesh) part.castShadow = true; });
 
@@ -289,7 +291,8 @@ function startSimulator() {
     return boardingGear.contains(hit?.object);
   }
 
-  const { cockpit: cabin, display, controls, needles, helmDisplays } = createSaucerCockpit({ boardingAccess: true });
+  const { cockpit: cabin, display, controls, needles, helmDisplays } = nautilus.cabin;
+  bindSaucerPaint(get('saucerPaint'), setPaint);
   cabin.visible = false;
   vehicle.add(cabin);
   const helmButton = get('helmToggle');
@@ -731,6 +734,7 @@ function startSimulator() {
   }
 
   function updateFlight(dt) {
+    if (state !== 'manual') updateGimbals(dt);
     normal.copy(landingNormal);
     if (driving()) {
       const braking = held('brake');
@@ -750,8 +754,9 @@ function startSimulator() {
       }
       position.y = supportHeight(position.x, position.z);
     } else if (state === 'manual') {
-      steer(dt * 1.15 * (Number(held('left')) - Number(held('right'))),
-        dt * 1.15 * (Number(held('up')) - Number(held('down'))));
+      const vector = updateGimbals(dt, Number(held('left')) - Number(held('right')),
+        Number(held('up')) - Number(held('down')));
+      steer(dt * 1.15 * vector.x, dt * 1.15 * vector.y);
       const thrustChange = Number(held('thrust')) - Number(held('reduce'));
       if (thrustChange) setThrottle(thrust + thrustChange * dt * 90);
       if (performance.now() - lastPitchInput > 650) {
@@ -831,7 +836,7 @@ function startSimulator() {
         setCockpit(true);
         flightState(state);
       }
-    } else if (cockpit && ['front', 'port', 'starboard'].includes(cameraView)) {
+    } else if (cockpit && ['front', 'port', 'starboard', 'rearLeft', 'rearRight'].includes(cameraView)) {
       setWindowCamera(camera, vehicle, cameraView, look);
     } else if (cockpit) {
       camera.position.copy(pilotEye);
@@ -964,14 +969,14 @@ function startSimulator() {
     if (activeSite) daylight.update(now, activeSite.latitude, activeSite.longitude, position, atmosphere);
     weather.update(dt, camera.position, position);
     googleTerrain?.update(now);
-    helm.renderFeeds(now, cockpit && cameraView === 'cockpit');
-    const cabinThroughHatch = !cabin.visible && ship.visible && stairs.visible;
-    if (cabinThroughHatch) {
+    helm.renderFeeds(now, cockpit && ['cockpit', 'rearLeft', 'rearRight'].includes(cameraView));
+    const showExteriorCabin = !cabin.visible && ship.visible && (stairs.visible || glassTransparency.valueAsNumber > 0);
+    if (showExteriorCabin) {
       cabin.scale.setScalar(.993);
       cabin.visible = true;
     }
     renderer.render(scene, camera);
-    if (cabinThroughHatch) {
+    if (showExteriorCabin) {
       cabin.scale.setScalar(1);
       cabin.visible = false;
     }

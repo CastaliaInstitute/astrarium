@@ -1,9 +1,88 @@
-<!doctype html><meta charset="utf-8"><title>Nautilus Reality View</title>
-<script>
-const url=new URL("/lcars/saucer-world.html",location.href)
-const params=new URLSearchParams(location.search)
-url.searchParams.set("camera","reality")
-url.searchParams.set("atlas",params.get("q")||params.get("site")||params.get("view")||"dinosaurs")
-location.replace(url)
-</script>
-<a href="/lcars/saucer-world.html?camera=reality&amp;atlas=dinosaurs">Open Nautilus Reality View</a>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dinosaur Fossil Atlas</title>
+  <link rel="icon" href="../favicon-32.png">
+  <link rel="stylesheet" href="./atlas.css">
+  <script type="module" src="./atlas.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../">Astrarium</a> · <a href="./island.html">Isla Nublar Dinosaur Park</a>
+      <h1>Dinosaur Fossil Atlas</h1>
+      <p>Explore fossil collections around the world and examine dinosaurs and marine reptiles in 3D.</p>
+    </header>
+    <section aria-labelledby="sites-heading">
+      <h2 id="sites-heading">Fossil collections</h2>
+      <div class="filters">
+        <label>Taxon or collection <select id="taxon"><option value="">All taxa</option></select></label>
+        <label>Search <input id="search" type="search" placeholder="Taxon, site, or formation"></label>
+        <label>Country or territory <select id="country"><option value="">All</option></select></label>
+        <label>Fossil group <select id="group">
+          <option value="">All groups</option>
+          <option value="dinosaur">Non-avian dinosaurs</option>
+          <option value="trace">Dinosaur trace fossils</option>
+          <option value="swim">Dinosaur swim traces</option>
+          <option value="spinosaurus">Spinosaurus</option>
+          <option value="marine">All marine reptiles</option>
+          <option value="mosasaur">Mosasaurs</option>
+          <option value="plesiosaur">Plesiosaurs</option>
+          <option value="ichthyosaur">Ichthyosaurs</option>
+        </select></label>
+        <label>Geologic period <select id="period">
+          <option value="">All</option><option>Triassic</option><option>Jurassic</option><option>Cretaceous</option>
+        </select></label>
+      </div>
+      <p id="park-resident-link" hidden><a id="view-park-resident">View this resident in Isla Nublar</a></p>
+      <p id="summary" role="status">Loading fossil collections…</p>
+      <canvas id="map" width="1000" height="500" aria-label="World map of matching fossil collections. Use the collection list to select a site by keyboard."></canvas>
+      <div class="columns">
+        <div>
+          <ul id="results" aria-label="Matching collections"></ul>
+          <div class="pages">
+            <button id="prev" disabled>Previous</button><span id="page"></span><button id="next" disabled>Next</button>
+          </div>
+        </div>
+        <article id="detail" aria-live="polite"><p>Select a collection to see its age, formation, and fossil evidence.</p></article>
+      </div>
+      <p class="sources">Data from the <a href="https://paleobiodb.org/">Paleobiology Database</a> ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+        <a href="./collections.json" download>Download catalog JSON</a> <span id="snapshot"></span>.
+        Markers use present-day coordinates. Collections can share a locality. Swim-trace records added from published studies link to those studies.</p>
+    </section>
+    <section aria-labelledby="swimming-heading">
+      <h2 id="swimming-heading">Swimming and aquatic life</h2>
+      <p>Spinosaurus was a fish-eating dinosaur. Researchers debate whether it regularly hunted underwater.
+        Mosasaurs, plesiosaurs, and ichthyosaurs were marine reptiles with their own evolutionary histories.
+        <a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0298957">Spinosaurus research</a> ·
+        <a href="https://ocean.si.edu/through-time/ocean-through-time">Smithsonian marine reptile overview</a></p>
+      <p>Published swim traces preserve claw marks interpreted as evidence of dinosaurs moving through water.</p>
+      <ul>
+        <li><a href="./?group=swim&amp;site=carreras-pampa#sites-heading">Carreras Pampa, Bolivia</a></li>
+        <li><a href="./?group=swim&amp;site=56131#sites-heading">St. George Dinosaur Discovery Site, Utah</a></li>
+        <li><a href="./?group=swim&amp;site=59092#sites-heading">La Virgen del Campo, Spain</a></li>
+      </ul>
+    </section>
+    <section aria-labelledby="models-heading">
+      <h2 id="models-heading">3D models</h2>
+      <label>Model <select id="model"></select></label>
+      <p>Models are displayed at a common viewing scale. The stylized animations illustrate movement and pose.</p>
+      <p id="model-credit"></p>
+      <button id="load-model">Open interactive model</button>
+      <p id="model-status" role="status"></p>
+      <div id="animation-controls" hidden>
+        <label>Animation <select id="animation"></select></label>
+        <button id="animation-play" type="button">Play</button>
+      </div>
+      <div id="viewer" hidden></div>
+      <p class="sources">More museum viewers:
+        <a href="https://3d.si.edu/object/3d/tyrannosaurus-and-triceratops%3Ad8c62d28-4ebc-11ea-b77f-2e728ce88125">Tyrannosaurus and Triceratops</a> ·
+        <a href="https://www.nhm.ac.uk/discover/dippy.html">Diplodocus cast skull</a>.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

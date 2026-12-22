@@ -24,6 +24,38 @@ final class SurveyLeg {
         bearing=Math.atan2(east,north);
         climb=Math.min(1500000,EARTH*angle*.25);
     }
+    private double arrival=-Math.PI/2, cruiseYaw=-1.31;
+    SurveyLeg follow(double heading){
+        arrival=heading;
+        cruiseYaw=0;
+        return this;
+    }
+    private int[] melody,onsets;
+    private double centre;
+    SurveyLeg coaster(String phrase){
+        if(phrase==null || phrase.length()>512)return this;
+        String[] notes=phrase.split(",");
+        if(notes.length!=16 && notes.length!=64)return this;
+        int[] ticks=new int[notes.length];
+        int low=127,high=0;
+        int[] line=new int[notes.length];
+        try {
+            for(int i=0;i<line.length;i++){
+                // Destination themes encode each onset in sixteenths of a bar.
+                int split=notes[i].indexOf(':');
+                if(notes.length==64 && split<1)return this;
+                ticks[i]=split<0?i*8:Integer.parseInt(notes[i].substring(0,split));
+                if(ticks[i]>=128 || (i==0?ticks[i]!=0:ticks[i]<=ticks[i-1]))return this;
+                line[i]=Integer.parseInt(notes[i].substring(split+1));
+                if(line[i]<36 || line[i]>96)return this;
+                low=Math.min(low,line[i]);high=Math.max(high,line[i]);
+            }
+            centre=(low+high)*.5;
+            onsets=ticks;
+            melody=line;
+        }catch(NumberFormatException ignored){}
+        return this;
+    }
     private double at(long now){
         return Math.min(1,progress+Math.max(0,now-epoch)*1e-9*rate);
     }
@@ -49,13 +81,29 @@ final class SurveyLeg {
         // Project the path tangent onto the local east/north axes.
         double course=Math.atan2(east*cc,c*north*cc-s*sc);
         double launch=heading+wrap(course-heading)*rise;
-        double direction=launch+wrap(-Math.PI/2-launch)*(1-fall);
+        double direction=launch+wrap(arrival-launch)*(1-fall);
         double altitude=initial+(finish-initial)*p+climb*Math.sin(Math.PI*p);
+        double roll=0;
+        if(melody!=null){
+            // The same normalized clock drives the staff, music and renderer.
+            // Taper the hills into the existing departure and landing tangents.
+            double tick=u*128;
+            int i=0;
+            while(i+1<onsets.length && onsets[i+1]<=tick)i++;
+            double pitch=melody[i];
+            if(i+1<onsets.length){
+                double phase=(tick-onsets[i])/(onsets[i+1]-onsets[i]);
+                pitch+=(melody[i+1]-pitch)*smooth(phase);
+            }
+            double envelope=rise*fall;
+            altitude+=climb*Math.sin(Math.PI*p)*envelope*Math.max(-.34,Math.min(.34,(pitch-centre)*.035));
+            roll=envelope*.22*Math.sin(2*Math.PI*u*2);
+        }
         Patch patch=u<.5?from:to;
         double x=wrap(longitude-patch.lon)*EARTH*Math.cos(patch.lat);
         double z=(patch.lat-latitude)*EARTH;
         double blend=Math.max(rise*fall,smooth(Math.min(p,1-p)*angle*EARTH/(.34*patch.span)));
         return new Fix(patch.key,u,p,latitude,longitude,x,z,altitude,direction,blend,
-            yaw*(1-rise)-1.31*rise*fall,bank*(1-rise),zoom,lens);
+            yaw*(1-rise)+cruiseYaw*rise*fall,bank*(1-rise)+roll,zoom,lens);
     }
 }

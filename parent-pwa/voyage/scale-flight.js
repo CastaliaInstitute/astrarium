@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { hullLengthScale } from '../models/aluminum-saucer.js?v=332';
+import { hullLengthScale } from '../models/aluminum-saucer.js?v=446';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 const axis = new THREE.Vector3(0, 1, 0);

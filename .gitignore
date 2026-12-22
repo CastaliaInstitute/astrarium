@@ -15,3 +15,4 @@ firmware/ghl-mdk/.build/
 docs/_build/
 .opencode/
 node_modules/
+scripts/__pycache__/

@@ -1,4 +1,4 @@
-import {applyPilot} from './nautilus-pilot.js?v=6';
+import {applyPilot,TRAIN} from './nautilus-pilot.js?v=7';
 import {buildSanctuaries} from './xolotl-regalia.js?v=18';
 import * as T from '../vendor/three.module.js';
 import {hullLengthScale} from '../nautilus-engine.js';
@@ -188,6 +188,40 @@ export function createShore(){
  spray.frustumCulled=false;
  scene.add(spray);
  const seeds=Array.from({length:drops.count},()=>[rand(),rand()*6.283,rand()]);
+ // Keep the preview sleepers fixed relative to the wheel travel, including reverse.
+ let rails;
+ function previewTrack(p,state){
+   const amount=p?.weights[TRAIN] ?? 0;
+   if(rails) rails.visible=amount>0;
+   if(!amount)return;
+   if(!rails){
+     rails=new T.Group();
+     scene.add(rails);
+     const steel=new T.MeshStandardMaterial({color:0xa4abae,metalness:.55,roughness:.36});
+     const timber=new T.MeshStandardMaterial({color:0x533425});
+     const beam=new T.BoxGeometry(16,.085,.088);
+     const tie=new T.BoxGeometry(.24,.085,2.25);
+     for(const side of [-1,1]){
+       const line=new T.Mesh(beam,steel);
+       line.position.set(0,-.0425,side*.81);
+       rails.add(line);
+     }
+     for(let i=0;i<20;i++) rails.add(new T.Mesh(tie,timber));
+   }
+   rails.position.copy(state.origin);
+   rails.rotation.set(0,p.heading,state.pitch,'YXZ');
+   rails.translateY(-.95);
+   rails.scale.set(1,amount,1);
+   const length=8*amount;
+   for(let i=0;i<2;i++)rails.children[i].scale.x=amount;
+   for(let i=0;i<20;i++){
+     const tie=rails.children[i+2];
+     const x=T.MathUtils.euclideanModulo(i*.8-p.railDistance,16)-8;
+     tie.position.set(x,-.122,0);
+     tie.scale.z=s(length-Math.abs(x),0,.65);
+     tie.visible=tie.scale.z>0;
+   }
+ }
  function update(t,manual=null){
    if(manual) t=0;
    // A constant-speed half circle connects the outbound and inbound lanes.
@@ -272,8 +306,9 @@ export function createShore(){
    const crawlSpeed=crawlLength*6*crawlTime*(1-crawlTime)/(crawlEnd-crawlStart);
    const state={origin,focus,swim,flight,conversion:Math.max(0,t-conversionStart),walk,crawl,course,x,y:base,heading,dive,pitch,strokeDelay,land:s(t,24.8,28.5),floor:beachHeight,
      speed:t<3.5?0:t<11?2.15:t<28.5?cruise*(1-braking):crawlSpeed+walkSpeed+run*2.7};
-   if(!manual) return state;
+   if(!manual){previewTrack(null,state);return state;}
    applyPilot(state,manual);
+   previewTrack(manual,state);
    uniforms.wet.value=manual.boat*manual.water*s(Math.abs(manual.speed),.2,4);
    uniforms.t.value=manual.clock;
    uniforms.course.value=manual.x;

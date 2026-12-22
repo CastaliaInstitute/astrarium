@@ -1,4 +1,4 @@
-import {pigmentWeight} from './painted-projection.js?v=continuity1';
+import {pigmentWeight} from './painted-projection.js?v=11';
 import * as THREE from './vendor/three.module.js';
 
 const {lerp,clamp,smoothstep}=THREE.MathUtils;

@@ -229,6 +229,15 @@ final class HeritageTour {
     }
     private boolean plates;
     boolean hasPlates(){return plates;}
+    String directory(){
+        try(InputStream in=assets.open("scene/unesco/directory.json");
+            ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] buffer=new byte[8192];
+            for(int n;(n=in.read(buffer))!=-1;)out.write(buffer,0,n);
+            return out.toString("UTF-8");
+        }catch(IOException e){return "[]";}
+    }
+    String keyAt(int index){return route.get(index);}
     int size(){return route.size();}
     String row(int index){
         if(index<0||index>=route.size())return "";
@@ -289,7 +298,9 @@ final class HeritageTour {
             }catch(Exception unavailable){Log.i("RealityGL","Relief only "+key+" "+unavailable.getClass().getSimpleName());}
         });
     }
+    volatile boolean localOnly;
     private Bitmap imagery(String key,JSONObject item)throws Exception{
+        if(localOnly)return null;
         int zoom=item.getInt("zoom")+1,n=1<<zoom;
         double lat=Math.toRadians(item.getDouble("latitude"));
         double x=(item.getDouble("longitude")/360+.5)*n;

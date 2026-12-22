@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 import statistics
+import re
 import subprocess
 
 PACKAGE = 'institute.castalia.astrarium.projector'
@@ -44,9 +45,26 @@ def report(stamps,period):
                 median_ms=statistics.median(gaps),p95_ms=gaps[math.ceil(.95*len(gaps))-1],
                 max_ms=gaps[-1],over_50ms=sum(x>50 for x in gaps))
 
+def native_intervals(log, start, end):
+    """Drop the first partial interval. Renderer counts are distinct from display FPS."""
+    rows=[]
+    for line in log.splitlines():
+        match=re.search(r'^\s*(\d+[.]\d+).*RealityGL.*?(\d+)×(\d+).*?draws=(\d+) changed=(\d+)',line)
+        if match and start<float(match[1])<=end:
+            rows.append((float(match[1]),*map(int,match.groups()[1:])))
+    if len(rows)<2 or rows[-1][0]<=rows[0][0]:
+        return None
+    seconds=rows[-1][0]-rows[0][0]
+    draws=sum(row[3] for row in rows[1:])
+    changes=sum(row[4] for row in rows[1:])
+    return dict(span_seconds=seconds, viewports=sorted(set(f'{r[1]}x{r[2]}' for r in rows)),
+                native_draws=draws, changed_samples=changes, repeated_samples=draws-changes,
+                changed_per_second=changes/seconds)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--device',default='192.168.86.76:5555')
+    parser.add_argument('--device',required=True)
     parser.add_argument('--seconds',type=int,default=30,choices=range(5,61),metavar='5..60')
     parser.add_argument('--layer',choices=('gles','window'),default='gles',
                         help='Use window for WebGL or gles for native orbit and flight')
@@ -58,6 +76,10 @@ def main():
                    for line in device('dumpsys activity activities').splitlines())
     if not foreground():
         raise SystemExit('Reality View is not foreground. Display left unchanged.')
+    model=device('getprop ro.product.model').strip()
+    pid=device('pidof '+PACKAGE).strip()
+    if not pid.isdigit():
+        raise SystemExit('Expected one foreground projector process')
     layers=device('dumpsys SurfaceFlinger --list').splitlines()
     if args.layer=='window':
         candidates=[s for s in layers if s.startswith(PACKAGE+'/'+PACKAGE+'.ProjectorActivity#')]
@@ -72,7 +94,11 @@ def main():
     fresh=set()
     # Poll on-device so Wi-Fi delays cannot overflow the presentation ring.
     command=f'{command}; for i in $(seq 1 {args.seconds}); do sleep 1; echo SAMPLE; {command}; done'
+    start=float(device("date +%s.%N").strip())
     data=subprocess.check_output(['adb','-s',args.device,'shell',command],text=True,timeout=args.seconds*2+12)
+    end=float(device("date +%s.%N").strip())
+    if device('pidof '+PACKAGE).strip()!=pid:
+        raise SystemExit('Projector process restarted during measurement')
     initial,*blocks=data.split('SAMPLE')
     period,history=samples(initial)
     cutoff=max(history,default=0)
@@ -88,7 +114,10 @@ def main():
     result=report(fresh,period)
     if result['span_seconds'] < args.seconds*.9:
         raise SystemExit('Insufficient fresh presentations across the measurement interval')
-    print(json.dumps(dict(layer=candidates[0],**result),indent=2))
+    if args.layer=='gles':
+        log=device('logcat -d -v epoch --pid='+pid+' -s RealityGL:I')
+        result['renderer_intervals']=native_intervals(log,start,end)
+    print(json.dumps(dict(model=model,layer=candidates[0],**result),indent=2))
 
 if __name__=='__main__':
     main()

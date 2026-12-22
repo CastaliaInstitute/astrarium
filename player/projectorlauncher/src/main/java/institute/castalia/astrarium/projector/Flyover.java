@@ -21,10 +21,15 @@ final class Flyover {
     record Pose(String id,float x,float y,float z,float heading,float speed,float bank,
                 float yaw,float pitch,float zoom,int lens,long stamp,Link link,boolean guided,float turnRate) {}
     private static final int N=257;
-    private final int program,vao,buffer,vpLoc,kindLoc,eyeLoc,modelLoc,spanLoc;
+    private final int program,vao,buffer,vpLoc,modelLoc,spanLoc;
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16];
     private float[] terrain;
-    private int count,localCount;
+    private final SurveyGrid grid=new SurveyGrid();
+    private int indexBuffer;
+    private float gridRatio=-1;
+    private boolean gridClose;
+    private final int sky,skySpan,building,buildingVP,buildingModel,buildingFlight,surfaceChart;
+    private int surfaceProgram,surfaceVP,surfaceSpan,surfaceEye,surfaceDetail;
     private float span;
     private String region;
     private boolean island,heritage;
@@ -39,7 +44,7 @@ final class Flyover {
         structure=new SiteStructure.Mesh(model);
     }
     private float mapX,mapY,mapScale;
-    private final int flightLoc,chartLoc,basisLoc,extentLoc;
+    private final int chartLoc,basisLoc,extentLoc;
     private final float[] basis=new float[9];
     boolean photo;
     private static final String VERTEX="""
@@ -54,6 +59,7 @@ final class Flyover {
         const highp int kind=FIXED_KIND;
         #endif
         uniform vec3 eye;
+        uniform float detailRatio;
         uniform vec4 flight;
         uniform mat3 basis;
         uniform vec2 extent;
@@ -63,6 +69,7 @@ final class Flyover {
         out vec2 uv;
         out vec3 rgb,local;
         out float haze;
+
         void main(){
           if(kind==3){
             // Intersect the chase camera rays with a sphere in the local
@@ -101,6 +108,8 @@ final class Flyover {
             gl_Position=vp*model*vec4(position,1.);
           }else if(kind==1){
             uv=position.xz/span+.5;
+            mapUV=position.xz*(detailRatio/span)+.5;
+
             vec3 point=position-eye;
             point.y-=dot(point.xz,point.xz)/12742000.;
             gl_Position=vp*vec4(point,1.);
@@ -155,9 +164,9 @@ final class Flyover {
             vec4 texel=texture(building,uv);
             result=vec4(texel.rgb*rgb,1.-flight.w);return;
           }else if(kind==1){
-            vec2 nearUV=(uv-.5)*detailRatio+.5;
+            vec2 nearUV=mapUV;
             float border=max(abs(nearUV.x-.5),abs(nearUV.y-.5));
-            vec3 ground;
+            mediump vec3 ground;
             if(detailRatio>0. && border<.42)ground=texture(siteMap,nearUV).rgb;
             else{
               ground=texture(relief,uv).rgb;
@@ -181,6 +190,19 @@ final class Flyover {
           result=vec4(c,1.);
         }
         """;
+    private static final int SINGLE_CHART=5;
+    private static final String SURFACE_FRAGMENT="""
+        #version 300 es
+        precision mediump float;
+        uniform sampler2D singleChart;
+        in highp vec2 mapUV;
+        in highp float haze;
+        out vec4 result;
+        void main(){
+            vec3 ground=texture(singleChart,mapUV).rgb;
+            result=vec4(mix(ground,vec3(.72,.83,.91),haze),1.);
+        }
+        """;
     private static int shader(int type,String code){
         int s=glCreateShader(type);
         glShaderSource(s,code);glCompileShader(s);
@@ -192,10 +214,10 @@ final class Flyover {
     // shared shader so the driver can discard unused varyings and branches.
     private static int link(int kind){
         String header="#version 300 es";
-        String prefix=kind<0?header:header+"\n#define FIXED_KIND "+kind;
+        String prefix=kind<0?header:header+"\n#define FIXED_KIND "+(kind==SINGLE_CHART?1:kind);
         int program=glCreateProgram();
         for(int s:new int[]{shader(GL_VERTEX_SHADER,VERTEX.replace(header,prefix)),
-                shader(GL_FRAGMENT_SHADER,FRAGMENT.replace(header,prefix))}){
+                shader(GL_FRAGMENT_SHADER,kind==SINGLE_CHART?SURFACE_FRAGMENT:FRAGMENT.replace(header,prefix))}){
             glAttachShader(program,s);glDeleteShader(s);
         }
         glLinkProgram(program);
@@ -216,41 +238,32 @@ final class Flyover {
         chartLoc=glGetUniformLocation(globeProgram,"chart");
         basisLoc=glGetUniformLocation(globeProgram,"basis");
         extentLoc=glGetUniformLocation(globeProgram,"extent");
+        sky=link(0);
+        skySpan=glGetUniformLocation(sky,"span");
+        building=link(4);
+        buildingVP=glGetUniformLocation(building,"vp");
+        buildingModel=glGetUniformLocation(building,"model");
+        buildingFlight=glGetUniformLocation(building,"flight");
+        surfaceProgram=link(SINGLE_CHART);
+        surfaceChart=glGetUniformLocation(surfaceProgram,"singleChart");
+        surfaceVP=glGetUniformLocation(surfaceProgram,"vp");
+        surfaceSpan=glGetUniformLocation(surfaceProgram,"span");
+        surfaceEye=glGetUniformLocation(surfaceProgram,"eye");
+        surfaceDetail=glGetUniformLocation(surfaceProgram,"detailRatio");
         terrainProgram=link(1);
         terrainFlight=glGetUniformLocation(terrainProgram,"flight");
         terrainVP=glGetUniformLocation(terrainProgram,"vp");
         terrainEye=glGetUniformLocation(terrainProgram,"eye");
         terrainSpan=glGetUniformLocation(terrainProgram,"span");
         detailLoc=glGetUniformLocation(terrainProgram,"detailRatio");
-        program=link(-1);
-        flightLoc=glGetUniformLocation(program,"flight");
+        program=link(2);
         vpLoc=glGetUniformLocation(program,"vp");modelLoc=glGetUniformLocation(program,"model");
-        spanLoc=glGetUniformLocation(program,"span");eyeLoc=glGetUniformLocation(program,"eye");
-        kindLoc=glGetUniformLocation(program,"kind");
+        spanLoc=glGetUniformLocation(program,"span");
         glGenVertexArrays(1,ids,0);vao=ids[0];glBindVertexArray(vao);
         glGenBuffers(2,ids,0);buffer=ids[0];glBindBuffer(GL_ARRAY_BUFFER,buffer);
         glVertexAttribPointer(0,3,GL_FLOAT,false,12,0);glEnableVertexAttribArray(0);
-        int[] ix=new int[(N-1)*(2*N+2)*2];int at=0;
-        for(int j=0;j<N-1;j++){
-            if(j!=0)ix[at++]=j*N;
-            for(int i=0;i<N;i++){ix[at++]=j*N+i;ix[at++]=(j+1)*N+i;}
-            if(j!=N-2)ix[at++]=(j+2)*N-1;
-        }
-        count=at;
-        // Sample the complete source grid around the landmark. Thin only
-        // the peripheral strips, sharing rows and columns across LOD edges.
-        int[] axis=new int[N];int size=0;
-        for(int i=0;i<N;i++)if(Math.abs(i-128)<=44 || i%4==0)axis[size++]=i;
-        for(int j=0;j<size-1;j++){
-            int a=axis[j]*N,b=axis[j+1]*N;
-            if(j!=0)ix[at++]=a;
-            for(int i=0;i<size;i++){ix[at++]=a+axis[i];ix[at++]=b+axis[i];}
-            if(j!=size-2)ix[at++]=b+N-1;
-        }
-        localCount=at-count;
-        IntBuffer packed=ByteBuffer.allocateDirect(at*4).order(ByteOrder.nativeOrder()).asIntBuffer();
-        packed.put(ix,0,at).flip();
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ids[1]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,packed.remaining()*4,packed,GL_STATIC_DRAW);
+        indexBuffer=ids[1];
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indexBuffer);
         glBindVertexArray(0);glGenTextures(1,ids,0);texture=ids[0];
     }
     private int chartTexture(int unit,Bitmap bitmap,boolean wrap){
@@ -259,6 +272,7 @@ final class Flyover {
         GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,wrap?GL_REPEAT:GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_NEAREST);
         glGenerateMipmap(GL_TEXTURE_2D);glActiveTexture(GL_TEXTURE0);return t[0];
     }
     void setDetail(HeritageTour.Detail patch){
@@ -368,6 +382,7 @@ final class Flyover {
         HeritageTour.Photo wide=tour.takePhoto(id);
         Bitmap image=wide==null?active.fallback:wide.bitmap();
         GLUtils.texImage2D(GL_TEXTURE_2D,0,image,0);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_NEAREST);
         if(wide!=null){tour.release(image);photo=true;}
         active.clear();
         android.util.Log.i("RealityGL","Terrain "+id+" prepared="+prepared+" imagery="+photo);
@@ -400,7 +415,7 @@ final class Flyover {
         glUseProgram(program);
         glUniformMatrix4fv(vpLoc,1,false,vp,0);
         glUniformMatrix4fv(modelLoc,1,false,model,0);
-        glUniform1i(kindLoc,2);
+
         glBindVertexArray(hull);
         glDrawElements(GL_TRIANGLES,elements,type,0);
         glBindVertexArray(0);
@@ -486,9 +501,9 @@ final class Flyover {
         Matrix.setLookAtM(view,0,0,0,0,s,-(float)Math.tan(tilt)+(cockpit?0:.095f),-c,0,1,0);
         Matrix.multiplyMM(vp,0,projection,0,view,0);
         glUseProgram(program);glUniformMatrix4fv(vpLoc,1,false,vp,0);
-        glUniform1f(spanLoc,span);glUniform3f(eyeLoc,ex,ey,ez);
+        glUniform1f(spanLoc,span);
         glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);
-        glDepthMask(true);glClear(GL_DEPTH_BUFFER_BIT);
+        glDepthMask(true);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         if(p.link!=null){
             glUseProgram(globeProgram);
             glUniform4f(globeFlight,p.link.latitude,p.link.longitude,Math.max(1,ey),blend);
@@ -501,29 +516,58 @@ final class Flyover {
             glDepthMask(true);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         }
         if(blend<1){
-            glUseProgram(terrainProgram);
-            glUniformMatrix4fv(terrainVP,1,false,vp,0);
-            glUniform1f(terrainSpan,span);glUniform3f(terrainEye,ex,ey,ez);
-            glUniform1f(detailLoc,detailRatio);glUniform4f(terrainFlight,0,0,0,blend);
             glBindVertexArray(vao);
             boolean close=heritage && orbitRadius*3<span;
-            glDrawElements(GL_TRIANGLE_STRIP,close?localCount:count,GL_UNSIGNED_INT,close?count*4:0);
+            if(gridRatio!=detailRatio || gridClose!=close){
+                grid.build(detailRatio,close);
+                glBufferData(GL_ELEMENT_ARRAY_BUFFER,grid.indices.remaining()*4,grid.indices,GL_STATIC_DRAW);
+                gridRatio=detailRatio;
+                gridClose=close;
+            }
+            glEnable(GL_CULL_FACE);
+            glCullFace(GL_BACK);
+            if(blend==0){
+                glUseProgram(surfaceProgram);
+                glUniformMatrix4fv(surfaceVP,1,false,vp,0);
+                glUniform1f(surfaceSpan,span);
+                glUniform3f(surfaceEye,ex,ey,ez);
+                for(int k=0;k<2;k++)if(grid.count[k]>0){
+                    glUniform1i(surfaceChart,k==0?15:12);
+                    glUniform1f(surfaceDetail,k==0?1:detailRatio);
+                    glDrawElements(GL_TRIANGLE_STRIP,grid.count[k],GL_UNSIGNED_INT,grid.start[k]);
+                }
+            }
+            if(blend!=0 || grid.count[2]>0){
+                glUseProgram(terrainProgram);
+                glUniformMatrix4fv(terrainVP,1,false,vp,0);
+                glUniform1f(terrainSpan,span);glUniform3f(terrainEye,ex,ey,ez);
+                glUniform1f(detailLoc,detailRatio);glUniform4f(terrainFlight,0,0,0,blend);
+                for(int k=blend==0?2:0;k<3;k++)if(grid.count[k]>0)
+                    glDrawElements(GL_TRIANGLE_STRIP,grid.count[k],GL_UNSIGNED_INT,grid.start[k]);
+            }
+            glDisable(GL_CULL_FACE);
         }
-        glUseProgram(program);
-        glUniform4f(flightLoc,0,0,0,blend);
         if(structure!=null && blend<1){
+            glUseProgram(building);
+            glUniformMatrix4fv(buildingVP,1,false,vp,0);
+            glUniform4f(buildingFlight,0,0,0,blend);
             Matrix.setIdentityM(model,0);
             Matrix.translateM(model,0,-ex,height(0,0)-ey-.35f,-ez);
-            glUniformMatrix4fv(modelLoc,1,false,model,0);
-            glUniform1i(kindLoc,4);glEnable(GL_CULL_FACE);glCullFace(GL_BACK);structure.draw();glDisable(GL_CULL_FACE);
+            glUniformMatrix4fv(buildingModel,1,false,model,0);
+            glEnable(GL_CULL_FACE);glCullFace(GL_BACK);structure.draw();glDisable(GL_CULL_FACE);
         }
-        glBindVertexArray(0);glUniform1i(kindLoc,0);
-        if(p.link==null)glDrawArrays(GL_TRIANGLES,0,3);else glDisable(GL_BLEND);
+        glBindVertexArray(0);
+        if(p.link==null){
+            glUseProgram(sky);
+            glUniform1f(skySpan,span);
+            glDrawArrays(GL_TRIANGLES,0,3);
+        }else glDisable(GL_BLEND);
+        glUseProgram(program);
         if(!cockpit){
             Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x-ex,altitude-ey,z-ez);
             Matrix.rotateM(model,0,90-heading*57.29578f,0,1,0);
             Matrix.rotateM(model,0,p.bank*57.29578f,1,0,0);
-            glUniformMatrix4fv(modelLoc,1,false,model,0);glUniform1i(kindLoc,2);
+            glUniformMatrix4fv(modelLoc,1,false,model,0);
             glBindVertexArray(shipVao);glDrawElements(GL_TRIANGLES,shipCount,shipIndexType,0);
             glBindVertexArray(0);
         }

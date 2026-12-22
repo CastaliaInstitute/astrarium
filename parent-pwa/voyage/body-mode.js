@@ -134,7 +134,50 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   missionPlay.onclick = () => toggle();
   missionRate.onchange = () => { missionTick = null; };
 
+  const park = el('anatomyPark'), parkRide = el('parkRideView'), parkFrame = el('parkRideFrame');
+  const piratesCourse = el('piratesCourse'), parkBoard = el('piratesBoard');
+  const parkPreference = 'atlas.anatomyPark';
+  try { park.checked = localStorage.getItem(parkPreference) === 'true'; } catch {}
+  function closeParkRide() {
+    if (!parkRide.open) return;
+    parkFrame.removeAttribute('src');
+    parkRide.close();
+  }
+  function syncPark() {
+    current?.anatomyPark?.(park.checked && kind === 'atlas');
+    piratesCourse.hidden = !park.checked;
+    parkBoard.hidden = !park.checked || kind !== 'atlas' || focus.value !== 'pancreas' || !current;
+  }
+  function boardPirates() {
+    if (!park.checked || parkRide.open) return;
+    running = false;
+    dismiss();
+    parkFrame.src = new URL('./anatomy-park/pirates.html?view=atlas&v=7', import.meta.url).href;
+    parkRide.showModal();
+  }
+  park.onchange = () => {
+    try { localStorage.setItem(parkPreference, String(park.checked)); } catch {}
+    if (!park.checked) closeParkRide();
+    syncPark();
+  };
+  piratesCourse.onclick = async () => {
+    if (kind !== 'atlas' || !current) await set('atlas');
+    if (!park.checked || kind !== 'atlas' || !current) return;
+    focus.value = 'pancreas';
+    focus.onchange();
+  };
+  parkBoard.onclick = boardPirates;
+  el('closeAnatomyPark').onclick = () => {
+    park.checked = false;
+    park.onchange();
+    park.focus();
+  };
+  parkRide.addEventListener('close', () => {
+    if (!parkRide.open) parkFrame.removeAttribute('src');
+  });
+
   function deactivate() {
+    closeParkRide();
     if (piratesView.open) piratesView.close();
     piratesPortal.hidden = piratesMenu.hidden = true;
     running = false;
@@ -196,6 +239,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   function syncPanel() {
+    syncPark();
     el('bodyLayers').hidden = !atlas();
     el('bodyFocusLabel').hidden = kind !== 'atlas';
     el('bodyRoute').hidden = !guided() || pending || !current;
@@ -241,6 +285,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   async function set(name, { play = false, position = 0, keepReturn = false, profile, restore } = {}) {
+    closeParkRide();
     missionActive = true;
     missionTick = null;
     name = Object.hasOwn(aliases, name) ? aliases[name] : name;
@@ -356,6 +401,7 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   environment.onchange = () => set(environment.value);
   focus.onchange = () => {
     if (!current?.focus(focus.value)) return;
+    syncPark();
     const survey = atlasFlights.get(current);
     if (survey) {
       survey.arrived = visualTime;
@@ -500,6 +546,10 @@ export function createBodyMode(ship, cabin, { resetCamera, change, dismiss, meas
   }
 
   function pick(ray) {
+    const sign = park.checked && kind === 'atlas' && current?.pickParkSign?.(ray);
+    if (sign) return { point: sign.point, board: boardPirates,
+      detail: { title: 'Pirates of the Pancreas', category: 'Anatomy Park', facts: [], links: [] } };
+
     const matter = lens();
     const matterHit = matter?.pick(ray);
     if (matterHit?.detail.zoom) {

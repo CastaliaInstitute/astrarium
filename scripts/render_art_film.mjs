@@ -13,7 +13,7 @@ import works from '../parent-pwa/landscapes/works.js';
 
 const out=path.resolve('parent-pwa/art-flight');
 const tmp=path.resolve(process.env.ART_FILM_TMP || '/tmp/astrarium-art-film');
-const width=1920,height=1080,fps=30,seconds=16,frames=fps*seconds;
+const width=1280,height=720,fps=15,seconds=16,frames=fps*seconds;
 const port=Number(process.env.ART_FILM_PORT || 0);
 await fs.mkdir(tmp,{recursive:true});
 const previous=JSON.parse(await fs.readFile(path.join(out,'items.json'),'utf8'));
@@ -41,7 +41,7 @@ try {
   const base='http://127.0.0.1:'+first.value+'/';
   browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']});
   // Old canvas-only clips have no instruments. Never reuse them as UI footage.
-  const clips=path.join(tmp,'reality-view-fullframe-1080p');
+  const clips=path.join(tmp,'reality-view-720p');
   await fs.mkdir(clips,{recursive:true});
   const limit=Number(process.env.ART_FILM_LIMIT || items.length);
   if(!Number.isInteger(limit)||limit<1||limit>items.length)throw Error('Invalid chapter count');
@@ -99,9 +99,9 @@ try {
           try{
             // Compress the 24-second flight into 16 seconds at 30 fps.
             for(let i=0;i<2;i++){
-              time+=1000/60;
+              time+=1000/30;
               window.__draw=i===1;
-              window.__movie.step(1/40);
+              window.__movie.step(1/20);
             }
             window.dispatchEvent(new Event('film-frame'));
           }finally{window.__capture=false;}
@@ -109,14 +109,15 @@ try {
       },{title:item.title,width,height});
       const session=await page.context().newCDPSession(page);
       ff=spawn('ffmpeg',['-nostdin','-loglevel','error','-y','-f','image2pipe','-framerate',String(fps),'-c:v','mjpeg','-i','-',
-        '-an','-vf','scale=out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-preset','fast','-crf','20',
+        '-an','-vf','scale=out_color_matrix=bt709,format=yuv420p,fps=30','-c:v','libx264','-preset','fast','-crf','20',
         '-maxrate','1110k','-bufsize','1440k','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-threads','5','-g','60',dest+'.tmp.mp4'],{stdio:['pipe','ignore','inherit']});
       const done=once(ff,'close');
       for(let f=0;f<frames;f++){
         await page.evaluate(()=>window.__captureFrame());
         // Capture the browser compositor so DOM controls and dial canvases
         // appear in exactly the positions used by Reality View.
-        const frame=await session.send('Page.captureScreenshot',{format:'jpeg',quality:92,optimizeForSpeed:true});
+        const frame=await session.send('Page.captureScreenshot',{format:'jpeg',quality:92,optimizeForSpeed:true,
+          captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:1}});
         const data=Buffer.from(frame.data,'base64');
         if(!ff.stdin.write(data))await once(ff.stdin,'drain');
         if(errors.length)throw Error(errors.join(' ').slice(0,500));

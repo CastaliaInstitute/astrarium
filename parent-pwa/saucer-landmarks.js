@@ -21,6 +21,8 @@ export async function loadRidgeLandmark(landmark, localTerrain) {
 }
 
 export async function loadLandmarkModel(landmark) {
+  if (landmark.id === 'chan-hol') return (await import('./models/landmarks/chan-hol.js?v=road1')).buildChanHol();
+  if (landmark.id === 'port-royal') return (await import('./models/landmarks/port-royal.js')).buildPortRoyal();
   if (landmark.id === 'qin-estate') return new THREE.Group();
   if (landmark.id === 'atlantis') {
     const { buildAtlantis } = await import('./models/landmarks/atlantis.js');
@@ -55,6 +57,13 @@ export async function loadLandmarkModel(landmark) {
 
   const group = new THREE.Group();
   group.name = landmark.name;
+  // The Ritz-Carlton study model is georeferenced in its own metric frame:
+  // origin at the property centre at sea level, east +X, north -Z. Keep the
+  // original basis instead of rescaling to the landmark height.
+  if (landmark.id === 'ritz-carlton-grand-cayman') {
+    group.add(model);
+    return group;
+  }
   // The temple is registered in the Chichén site frame. Keep its original
   // basis and remove only the plaza offset, not the asymmetric stair bounds.
   if (landmark.id === 'el-castillo') {

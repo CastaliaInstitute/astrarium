@@ -24,7 +24,7 @@ The stereo performances use recorded orchestral instruments from the [VS Chamber
 
 The Aquarium and Mozart transcriptions include arrangements by Josh Combs and Carson Weichers respectively.
 
-The film uses a 16-second excerpt per scene. Open **Full orchestra** in the Reality View film controls to listen to the corresponding full MIDI performance.
+The film uses a 16-second excerpt per scene. Open **Full score** in the Reality View film controls to listen to the corresponding full MIDI performance.
 
 | Artwork | Composer or tradition | Score | First bar | Edition or PDMX ID |
 |---|---|---|---:|---|
@@ -69,3 +69,34 @@ The film uses a 16-second excerpt per scene. Open **Full orchestra** in the Real
 | River Wye (Liber Studiorum, part X, plate 48) | Elgar | Enigma Variations · Nimrod | 1 | 5925819 |
 
 The geometry uses artistic reconstructions and [elevation data](../landscapes/terrain/credits.html).
+
+## Regional scores
+
+The Chinese, Japanese, Korean, Andean, Australian and North American
+landscapes use original regional-inspired compositions in the live fly-through.
+The regional MIDI files are in `regional/` and the rendered performances are
+in `audio/`. The scores use General MIDI approximations of plucked zithers,
+bamboo flutes, panpipes, guitars and fiddle. These are synthesized arrangements
+with regional influences, and do not purport to be historical performances or
+transcriptions of traditional pieces.
+
+The compositions can be regenerated with
+`python3 scripts/compose_regional_art_scores.py /path/to/GeneralUser-GS.sf2`
+from the repository root. Rendering requires FluidSynth and FFmpeg.
+The sound bank is [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS),
+whose [license](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt)
+permits use in music recordings. The film soundtrack was remixed using
+`scripts/remix_regional_art_film.py` with NumPy and FFmpeg.
+
+
+## Art film
+
+The current film contains 39 chapters of 16 seconds each, rendered from the
+Nautilus Reality View flight scenes at 1280 × 720, including the live HUD and controls. It uses the corresponding live-flight
+scores, including regional compositions. The video is encoded at 30 fps from
+15 sampled frames per second.
+
+Run `node scripts/render_art_film.mjs` followed by
+`python3 scripts/assemble_art_film.py` from the repository root to rebuild.
+The renderer resumes existing chapter files in `/tmp/astrarium-art-film`.
+Set `ART_FILM_TMP` to a fresh directory to render every chapter again.

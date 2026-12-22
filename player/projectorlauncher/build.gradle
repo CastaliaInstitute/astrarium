@@ -5,6 +5,16 @@ plugins {
 android {
     namespace 'institute.castalia.astrarium.projector'
     compileSdk 34
+    buildFeatures { buildConfig true }
+    flavorDimensions 'device'
+    productFlavors {
+        projector { dimension 'device'; buildConfigField 'boolean', 'PHONE_MUSIC', 'false' }
+        phone {
+            dimension 'device'
+            applicationIdSuffix '.phone'
+            buildConfigField 'boolean', 'PHONE_MUSIC', 'true'
+        }
+    }
     androidResources { noCompress += ["terrain.bin","terrain.idx","cenote.bin","flight.bin"] }
     defaultConfig {
         applicationId 'institute.castalia.astrarium.projector'
@@ -71,7 +81,11 @@ tasks.register('bundleProjectorPwa', Sync) {
     from(rootProject.file('../parent-pwa')) {
         include 'saucer-world.html', 'astrolabe-mirrors.js', 'warp-horizon.js', 'saucer-*.js', 'saucer-*.css', 'exoplanets.json'
         include 'planets/**'
-        include 'kanagawa.js','landscapes/terrain/oxbow.i16','nautilus-engine.js','niagara.js','niagara-flow.js','landscapes/terrain/9.i16','landscapes/images/9.jpg'
+        include 'kanagawa.js','nautilus-site-themes.js','nautilus-engine.js','niagara.js','niagara-flow.js','mission-links.js'
+        include 'flight-music/*.ogg','flight-music/*.txt'
+        include 'regional-art-cues.js','art-flight/*.js','art-flight/items.json','art-flight/audio/*.m4a','art-flight/midi/*.mid','art-flight/regional/*.mid'
+        include 'landscapes/works.js','landscapes/images/*.jpg','landscapes/depth/*.png',
+                'landscapes/horizons/*.webp','landscapes/terrain/*.i16'
         include 'atlas-motion.js','orbit-cloud.js','painting-flight.js','painting-launch.js','painted-*.js','astrolabe-mirrors.css','lcars-navigation.js','lcars-navigation.css','models/landmarks/el-castillo.glb','castillo-path.js',
                 'xibalba/grounds.js','xibalba/osario.js','xibalba/scan.js','xibalba/section.js',
                 'xibalba/sculptures.js','xibalba/surfaces.js','xibalba/night.js'
@@ -210,9 +224,12 @@ if (project.hasProperty('heritageReliefDir')) {
     def heritageAssets = layout.buildDirectory.dir('heritageAssets')
     tasks.register('stageHeritage', Sync) {
         inputs.property('closeOrbitVersion',2)
+        def modelPacker=rootProject.file('../scripts/pack_heritage_models.py')
+        inputs.file(modelPacker)
         from(relief) { include '*.dem','*.jpg','*.structure','route.json','specimens/*.jpg' }
         into heritageAssets.map { it.dir('scene/unesco') }
         doLast {
+            project.exec { commandLine 'python3',modelPacker.absolutePath,relief.absolutePath,destinationDir.absolutePath }
             def sites = new groovy.json.JsonSlurper().parse(new File(relief,'route.json'))
             if (!sites || sites.collect{it.id}.unique().size()!=sites.size()) throw new GradleException("Invalid UNESCO manifest")
             sites.each { site ->
@@ -232,6 +249,8 @@ if (project.hasProperty('heritageReliefDir')) {
             }
             // Keep each row independently decodable on low-memory projectors.
             new File(destinationDir,'route.json').text=groovy.json.JsonOutput.toJson(sites)
+            new File(destinationDir,'directory.json').text=groovy.json.JsonOutput.toJson(
+                sites.collect { [id:it.id,name:it.name,country:it.country] })
             new File(destinationDir,'route.bin').withDataOutputStream { out ->
                 out.writeInt(sites.size())
                 sites.each { site ->
@@ -246,3 +265,27 @@ if (project.hasProperty('heritageReliefDir')) {
     android.sourceSets.main.assets.srcDir(heritageAssets)
     tasks.named('preBuild').configure { dependsOn 'stageHeritage' }
 }
+
+// The phone runs the current Reality View and its JavaScript modules locally.
+def phoneModules = layout.buildDirectory.dir('phoneModules')
+tasks.register('stagePhoneModules', Sync) {
+    from(rootProject.file('../parent-pwa')) {
+        include '**/*.js', '**/*.mjs', 'saucer-world.html', 'midi-missions.html', 'rockstar-stage.html', 'nautilus-staff-coaster.html', 'nautilus-conductor.html', '**/*.css'
+        exclude '**/node_modules/**', '**/.git/**'
+    }
+    into phoneModules.map { it.dir('phone') }
+}
+android.sourceSets.phone.assets.srcDir(phoneModules)
+tasks.named('preBuild').configure { dependsOn 'stagePhoneModules' }
+
+// Optional scripted episodes. Prepare with node scripts/lula/live.cjs.
+android.sourceSets.projector.assets.srcDir(layout.buildDirectory.dir('episodeAssets'))
+tasks.register('stageLulaModules', Sync) {
+    dependsOn 'stagePhoneModules'
+    from(phoneModules.map { it.dir('phone') }) {
+        exclude 'saucer-terrain.js', 'saucer-world.js', 'saucer-world.html', 'vendor/**'
+    }
+    into layout.buildDirectory.dir('lulaModules/lula')
+}
+android.sourceSets.projector.assets.srcDir(layout.buildDirectory.dir('lulaModules'))
+tasks.named('preBuild').configure { dependsOn 'stageLulaModules' }

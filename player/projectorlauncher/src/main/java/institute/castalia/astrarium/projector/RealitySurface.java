@@ -22,7 +22,9 @@ import android.webkit.JavascriptInterface;
 // A GPU layer under the shared HTML controls. No route or navigation lives here.
 final class RealitySurface extends GLSurfaceView {
     private final Layer layer=new Layer();
+    private final LulaStage episode;
     private volatile Packet packet;
+    void localOnly(boolean enabled){heritage.localOnly=enabled;}
     private final HeritageTour heritage=new HeritageTour(getContext().getAssets());
     private final java.util.concurrent.ExecutorService analysis=HeritageTour.background("AtlasAnalysis");
     @Override protected void onDetachedFromWindow(){heritage.close();super.onDetachedFromWindow();analysis.shutdown();}
@@ -52,7 +54,7 @@ final class RealitySurface extends GLSurfaceView {
     private volatile boolean front;
     private volatile long interactUntil;
     private final FlightHud hud=new FlightHud();
-    private boolean nativeSupported(){return android.os.Build.VERSION.SDK_INT>=30;}
+    private boolean dynamicHudSupported(){return android.os.Build.VERSION.SDK_INT>=30;}
     boolean nativeVisible(){return front;}
     String renderStats(){return stats;}
     private volatile long movingFrames, renderedFrames;
@@ -95,12 +97,50 @@ final class RealitySurface extends GLSurfaceView {
     private volatile boolean planetFailed;
     private volatile int drawnPlanet;
     private volatile boolean orbitFailed;
+    // Copy the composited GLES scene, never the WebView or other app windows.
+    // One outstanding readback and one latest image bound preview memory.
+    private final java.util.concurrent.atomic.AtomicBoolean copying=new java.util.concurrent.atomic.AtomicBoolean();
+    private final java.util.concurrent.atomic.AtomicReference<String> preview=new java.util.concurrent.atomic.AtomicReference<>();
+    private void copyOrbit(){
+        if(orbitFrame==null || !isAttachedToWindow() || !getHolder().getSurface().isValid()){
+            copying.set(false);
+            return;
+        }
+        Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);
+        try{
+            PixelCopy.request(this,image,result->{
+                if(result==PixelCopy.SUCCESS && !analysis.isShutdown()){
+                    try{
+                        analysis.execute(()->{
+                            try{
+                                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                                if(image.compress(Bitmap.CompressFormat.JPEG,82,out) && orbitFrame!=null)
+                                    preview.set(android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP));
+                            }finally{image.recycle();copying.set(false);}
+                        });
+                        return;
+                    }catch(java.util.concurrent.RejectedExecutionException stopped){ /* detached */ }
+                }
+                image.recycle();
+                copying.set(false);
+            },new android.os.Handler(android.os.Looper.getMainLooper()));
+        }catch(IllegalArgumentException unavailable){
+            image.recycle();
+            copying.set(false);
+        }
+    }
     final class Bridge {
+        @JavascriptInterface public String orbitPreview(){
+            if(orbitFrame==null || !"orbit".equals(drawnRoute))return "";
+            if(copying.compareAndSet(false,true) && !post(RealitySurface.this::copyOrbit))copying.set(false);
+            String image=preview.getAndSet(null);
+            return image==null?"":image;
+        }
         @JavascriptInterface public boolean planetReady(int body){
             return planetFailed || (ready && drawnPlanet==body && "planets".equals(drawnRoute));
         }
         @JavascriptInterface public String planetSequence(String encoded){
-            if(encoded==null || encoded.length()>2400 || planetFailed || !nativeSupported())return "fallback";
+            if(encoded==null || encoded.length()>2400 || planetFailed)return "fallback";
             try{
                 byte[] raw=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
                 float[] frames=new float[PlanetFrames.WIDTH*PlanetFrames.COUNT];
@@ -110,7 +150,7 @@ final class RealitySurface extends GLSurfaceView {
             }catch(IllegalArgumentException bad){return "fallback";}
         }
         @JavascriptInterface public String planetFrame(String csv){
-            if(csv==null || csv.length()>2048 || !nativeSupported())return "fallback";
+            if(csv==null || csv.length()>2048)return "fallback";
             if(csv.isEmpty()){
                 planetPose=null;drawnPlanet=0;ready=false;drawnRoute="";
                 setRenderMode(RENDERMODE_WHEN_DIRTY);
@@ -155,6 +195,7 @@ final class RealitySurface extends GLSurfaceView {
                 }
             }catch(NumberFormatException bad){return "fallback";}
             if(orbitFrame==null){
+                preview.set(null);
                 endFlyover();packet=null;ready=false;drawnRoute="";revealControls();
             }
             orbitFrame=new OrbitPass.Frame(matrices,seconds,System.nanoTime(),mask);
@@ -176,6 +217,7 @@ final class RealitySurface extends GLSurfaceView {
         @JavascriptInterface public void prepareSurvey(int index){
             if(flight==null)heritage.prepareStop(index);
         }
+        @JavascriptInterface public String heritageDirectory(){return heritage.directory();}
         @JavascriptInterface public int heritageCount(){return heritage.size();}
         @JavascriptInterface public String heritageStop(int index){return heritage.row(index);}
         @JavascriptInterface public void corridor(String from,String to,double lat,double lon,double metres){
@@ -188,10 +230,21 @@ final class RealitySurface extends GLSurfaceView {
         }
         @JavascriptInterface public String navigationChart(String key){return heritage.chart(key);}
         @JavascriptInterface public void beginLeg(String from,String to,double lat,double lon,
-                double start,double finishLat,double finish,double heading,double bank,double yaw){
+                double start,double finishLat,double finish,double heading,double bank,double yaw,String phrase){
             if(!heritage.has(from)||!heritage.has(to)||!Double.isFinite(lat+lon+start+finishLat+finish+heading+bank+yaw))return;
             heritage.request(to);
-            leg=new SurveyLeg(heritage.patch(from),heritage.patch(to),lat,lon,start,finishLat,finish,heading,bank,yaw,System.nanoTime());
+            leg=new SurveyLeg(heritage.patch(from),heritage.patch(to),lat,lon,start,finishLat,finish,heading,bank,yaw,System.nanoTime()).coaster(phrase);
+        }
+        @JavascriptInterface public boolean connectTerrain(String from,String to,double originLat,double originLon,
+                double lat,double lon,double start,double destLat,double destLon,double finish,
+                double heading,double bank,double yaw,double arrival,String phrase){
+            if(!Flyover.supported(from)||!Flyover.supported(to)||flight==null||
+               !Double.isFinite(originLat+originLon+lat+lon+start+destLat+destLon+finish+heading+bank+yaw+arrival))return false;
+            SurveyLeg.Patch a=new SurveyLeg.Patch(from,originLat,originLon,17000);
+            SurveyLeg.Patch b=new SurveyLeg.Patch(to,destLat,destLon,17000);
+            leg=new SurveyLeg(a,b,lat,lon,start,destLat,finish,heading,bank,yaw,System.nanoTime())
+                .follow(arrival).coaster(phrase);
+            return true;
         }
         @JavascriptInterface public String legState(double rate,float zoom,int lens){
             SurveyLeg path=leg;
@@ -232,7 +285,7 @@ final class RealitySurface extends GLSurfaceView {
             return id.equals(drawnRoute)&&ready ? stats+"|"+flownAltitude+"|"+clearance : "";
         }
         @JavascriptInterface public boolean hud(String json){
-            if(!nativeSupported() || json==null || json.length()>8192 || json.isEmpty() ||
+            if(!dynamicHudSupported() || json==null || json.length()>8192 || json.isEmpty() ||
                     packet==null || System.nanoTime()<interactUntil){revealControls();return false;}
             try{
                 FlightHud.State state=new FlightHud.State(json);
@@ -294,6 +347,7 @@ final class RealitySurface extends GLSurfaceView {
     final Bridge bridge=new Bridge();
     RealitySurface(Context context,boolean test){
         super(context);
+        this.episode=null;
         layer.onSurfaceCreated(null,null);
         layer.onSurfaceChanged(null,1920,1080);
     }
@@ -302,20 +356,28 @@ final class RealitySurface extends GLSurfaceView {
         for(int i=0;i<16;i++)System.arraycopy(pose,0,a,i*13,13);
         packet=new Packet(a);layer.onDrawFrame(null);
     }
-    RealitySurface(Context context){
+    RealitySurface(Context context){this(context,null);}
+    RealitySurface(Context context,LulaStage episode){
         super(context);
+        this.episode=episode;
         setEGLContextClientVersion(3);
         setEGLConfigChooser(8,8,8,0,24,0);
         getHolder().setFixedSize(1920,1080);
         setPreserveEGLContextOnPause(true);
         setRenderer(layer);
-        setRenderMode(RENDERMODE_WHEN_DIRTY);
+        setRenderMode(episode==null?RENDERMODE_WHEN_DIRTY:RENDERMODE_CONTINUOUSLY);
     }
     // Used only by the private-display instrumentation to isolate composition.
     interface FrameProbe {default void entered(long time){} default void mark(int index){} boolean replay();void afterDraw();}
     volatile FrameProbe probe;
     private static final long FRAME_NS=1_000_000_000L/30;
     private long due;
+    private volatile boolean uncapped;
+    private boolean terrainPass;
+    void setUncapped(boolean enabled){
+        uncapped=enabled;
+        Log.i("RealityGL","Application frame cap "+(enabled?"off":"30 FPS"));
+    }
     private static int leInt(DataInputStream in)throws IOException{return Integer.reverseBytes(in.readInt());}
     private DataInputStream open(String name)throws IOException{
         return new DataInputStream(new BufferedInputStream(getContext().getAssets().open("scene/"+name),65536));
@@ -327,8 +389,63 @@ final class RealitySurface extends GLSurfaceView {
         int chamberMask=-1;
         float x,y,z,r;
     }
+    // A localOptimized launch can exercise the actual packaged GLES path
+    // without requesting thousands of remote imagery tiles. No web bridge.
+    void checkSurveys(int start,int count,int millis,Runnable done){
+        queueEvent(()->{
+            layer.sweep=new SurveyCheck(start,count,millis,done);
+            layer.sweep.begin();
+        });
+        setRenderMode(RENDERMODE_CONTINUOUSLY);
+    }
+    private final class SurveyCheck {
+        final int end;
+        final long duration;
+        final Runnable done;
+        int index,error;
+        long start,frames,motion;
+        float minimum;
+        SurveyCheck(int first,int count,int millis,Runnable done){
+            index=first;
+            end=first+Math.min(heritage.size()-first,Math.max(1,count));
+            duration=Math.max(250,Math.min(1500,millis))*1_000_000L;
+            this.done=done;
+        }
+        void begin(){
+            String id=heritage.keyAt(index);
+            float radius=heritage.orbitRadius(id);
+            flight=new Flyover.Pose(id,0,heritage.entryAltitude(id),radius,
+                    -(float)Math.PI/2,radius*.225f,0,0,0,1,0,System.nanoTime(),null,true,.225f);
+            minimum=Float.POSITIVE_INFINITY;
+            error=0;start=0;
+            if(index+1<end)heritage.prepareStop(index+1);
+        }
+        void sample(long now,int w,int h){
+            int status=glGetError();
+            if(status!=GL_NO_ERROR)error=status;
+            minimum=Math.min(minimum,clearance);
+            if(start==0){
+                start=System.nanoTime();frames=renderedFrames;motion=movingFrames;
+                return;
+            }
+            if(now-start<duration)return;
+            Log.i("SurveyCheck",index+","+flight.id()+","+start+","+now+","+
+                (renderedFrames-frames)+","+(movingFrames-motion)+","+w+","+h+","+minimum+","+error);
+            if(++index<end)begin();
+            else{
+                flight=null;
+                setRenderMode(RENDERMODE_WHEN_DIRTY);
+                Log.i("SurveyCheck","finished "+end);
+                post(done);
+            }
+        }
+    }
     private class Layer implements GLSurfaceView.Renderer {
+        SurveyCheck sweep;
         ArrayList<Part> parts=new ArrayList<>();
+        // Keep parts in asset order for chamber masks. Only the outdoor
+        // vegetation pass uses the smaller draw ranges.
+        final ArrayList<Part> vegetation=new ArrayList<>();
         final ArrayList<Part> chambers=new ArrayList<>();
         final ArrayList<Part> plaza=new ArrayList<>();
         Part osario;
@@ -737,6 +854,10 @@ final class RealitySurface extends GLSurfaceView {
             presentTimed=extensions!=null && extensions.contains("EGL_ANDROID_presentation_time");
             Log.i("RealityGL","Timed presentation "+presentTimed);
             Log.i("RealityGL","GL "+glGetString(GL_VERSION)+" renderer "+glGetString(GL_RENDERER));
+            if(episode!=null){
+                try {episode.create();}catch(Exception e){Log.e("AstrariumLula","Stage load failed",e);}
+                return;
+            }
             if(track==null)try(DataInputStream input=open("flight.bin")){
                 track=new FlightTrack(input);
             }catch(IOException unavailable){Log.w("RealityGL","Using queued flight samples",unavailable);}
@@ -747,7 +868,7 @@ final class RealitySurface extends GLSurfaceView {
         }
         private boolean sceneLoaded;
         private void loadScene(){
-            if(nativeSupported())hud.setup();
+            if(dynamicHudSupported())hud.setup();
             initForest();
             program=glCreateProgram();glAttachShader(program,compile(GL_VERTEX_SHADER,vertex));
             glAttachShader(program,compile(GL_FRAGMENT_SHADER,fragment));glLinkProgram(program);
@@ -769,7 +890,7 @@ final class RealitySurface extends GLSurfaceView {
                     if(b==null)throw new IOException("Decode "+files[i]);
                     GLUtils.texImage2D(GL_TEXTURE_2D,0,b,0);b.recycle();
                 }catch(IOException e){throw new IllegalStateException(e);}
-                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
@@ -996,7 +1117,7 @@ final class RealitySurface extends GLSurfaceView {
             glTexImage2D(GL_TEXTURE_2D,0,GL_R8,side,side,0,GL_RED,GL_UNSIGNED_BYTE,data);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_NEAREST);
             glGenerateMipmap(GL_TEXTURE_2D);
             glUseProgram(program);glUniform1i(loc("groundLight"),8);
         }
@@ -1020,6 +1141,37 @@ final class RealitySurface extends GLSurfaceView {
                 Log.w("RealityGL","Using frustum culling only",unavailable);
             }
         }
+        void addVegetation(TerrainData.Mesh mesh,Part tile,int bytes){
+            if(tile.kind!=12 || tile.farCount==0){
+                if(tile.kind==3 || tile.kind==7 || tile.kind==11 || tile.kind==12)vegetation.add(tile);
+                return;
+            }
+            // The exporter stores 22 vertices and 105 indices per crown.
+            // Fall back to the original bounds if a future mesh shares vertices.
+            for(int i=0;i<mesh.count;i++){
+                int v=mesh.indices.get(i);
+                if(v<0 || v/22!=i/105){vegetation.add(tile);return;}
+            }
+            int trees=mesh.vertices/22;
+            for(int first=0;first<trees;first+=16){
+                int n=Math.min(16,trees-first);
+                Part group=new Part();
+                group.array=tile.array;group.kind=tile.kind;
+                group.count=n*105;group.offset=tile.offset+first*105*bytes;
+                group.farCount=n*63;group.farOffset=tile.farOffset+first*63*bytes;
+                float x0=Float.MAX_VALUE,y0=x0,z0=x0,x1=-x0,y1=x1,z1=x1;
+                for(int i=first*22;i<(first+n)*22;i++){
+                    int at=i*TerrainData.STRIDE;
+                    float x=mesh.points.getFloat(at),y=mesh.points.getFloat(at+4),z=mesh.points.getFloat(at+8);
+                    x0=Math.min(x0,x);y0=Math.min(y0,y);z0=Math.min(z0,z);
+                    x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,z);
+                }
+                group.x=(x0+x1)/2;group.y=(y0+y1)/2;group.z=(z0+z1)/2;
+                float dx=x1-x0,dy=y1-y0,dz=z1-z0;
+                group.r=.5f*(float)Math.sqrt(dx*dx+dy*dy+dz*dz)+.01f;
+                vegetation.add(group);
+            }
+        }
         void loadSite()throws IOException{
             loadGroundLight();
             TerrainData terrain;
@@ -1035,6 +1187,7 @@ final class RealitySurface extends GLSurfaceView {
             glGenBuffers(2,ids,0);glBindBuffer(GL_ARRAY_BUFFER,ids[0]);
             glBufferData(GL_ARRAY_BUFFER,vertices*stride,null,GL_STATIC_DRAW);
             parts.clear();
+            vegetation.clear();
             osario=null;
             ByteBuffer elements;
             try(android.content.res.AssetFileDescriptor asset=getContext().getAssets().openFd("scene/terrain.idx");
@@ -1064,6 +1217,7 @@ final class RealitySurface extends GLSurfaceView {
                 p.offset=m.indexBase*bytes;
                 p.farCount=m.farCount;p.farOffset=p.offset+p.count*bytes;
                 glBufferSubData(GL_ARRAY_BUFFER,m.vertexBase*stride,m.points.remaining(),m.points);
+                addVegetation(m,p,bytes);
                 if(p.kind==10)osario=p;
                 parts.add(p);
             }
@@ -1329,7 +1483,12 @@ final class RealitySurface extends GLSurfaceView {
                     stagedFlyover=null;
                 }
                 if(shipVao==0)loadShip();
+                if(change || path!=null)flyover.prepareGlobe(getContext().getAssets());
                 flyover.load(getContext().getAssets(),pose.id(),heritage);
+                if(sweep!=null && change && heritage.modelHeight(pose.id())>0){
+                    flyover.setStructure(SiteStructure.read(getContext().getAssets(),pose.id()));
+                    Log.i("RealityGL","3D structure "+pose.id());
+                }
             }catch(IOException e){throw new IllegalStateException("Missing flyover asset",e);}
             if(change){
                 Log.i("RealityGL","Patch upload "+pose.id()+" "+((System.nanoTime()-now)/1_000_000)+" ms");
@@ -1379,15 +1538,16 @@ final class RealitySurface extends GLSurfaceView {
             clearance=flyover.clearance;
             // Give the compositor a stable target during guided flight.
             // Allow part of a refresh for GPU jitter without buffering input.
-            if(presentTimed && (path!=null || pose.guided()) && now>=interactUntil && due>System.nanoTime()){
+            if(!uncapped && !terrainPass && presentTimed && (path!=null || pose.guided()) && now>=interactUntil && due>System.nanoTime()){
                 presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
                     android.opengl.EGL14.eglGetCurrentDisplay(),
                     android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
             }
             recordFrame(now,flyover.drawX,flownAltitude,flyover.drawZ);
+            if(sweep!=null)sweep.sample(now,width,height);
         }
         private void presentGuidedFrame(long now){
-            if(presentTimed && now>=interactUntil && due>System.nanoTime()){
+            if(!uncapped && !terrainPass && presentTimed && now>=interactUntil && due>System.nanoTime()){
                 presentTimed=android.opengl.EGLExt.eglPresentationTimeANDROID(
                     android.opengl.EGL14.eglGetCurrentDisplay(),
                     android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW),due+FRAME_NS*3/8);
@@ -1432,8 +1592,10 @@ final class RealitySurface extends GLSurfaceView {
                 long now=pace();
                 float time=frame.seconds()+(now-frame.stamp())*2.5e-8f;
                 orbitPass.draw(frame,time);
+                // Orbit clears depth on every draw. Avoid a full 1080p depth store.
+                glInvalidateFramebuffer(GL_FRAMEBUFFER,1,transientDepth,0);
                 presentGuidedFrame(now);
-                recordFrame(now,time,frame.matrices()[0],frame.matrices()[1]);
+                recordFrame(now,(frame.mask()&3)==0?0:time,frame.matrices()[0],frame.matrices()[1]);
                 drawnRoute="orbit";
             }catch(IOException|RuntimeException e){
                 orbitFailed=true;orbitFrame=null;Log.w("RealityGL","Orbit unavailable",e);
@@ -1441,7 +1603,17 @@ final class RealitySurface extends GLSurfaceView {
         }
         @Override public void onDrawFrame(GL10 gl){
 
+            if(episode!=null){
+                long now=pace();
+                try {episode.draw(now,width,height);}
+                catch(Exception e){Log.e("AstrariumLula","Cue draw failed",e);return;}
+                recordFrame(now,episode.position(),0,0);
+                return;
+            }
             if(sampleFence!=0)collectRelief();
+            Packet scenePacket=packet;
+            terrainPass=planetPose==null && orbitFrame==null &&
+                (flight!=null || (scenePacket!=null && !scenePacket.held && !scenePacket.subsurface));
             if(planetPose!=null && width>0 && height>0){renderPlanet();return;}
             if(flight!=null && width>0 && height>0){renderFlight();return;}
             Packet batch=packet;
@@ -1609,8 +1781,7 @@ final class RealitySurface extends GLSurfaceView {
                 glUniformMatrix4fv(forestVP,1,false,vp,0);
                 glUniform3f(forestEye,ex,ey,ez);
                 int current=-1;
-                for(Part p:parts){
-                    if(p.kind!=3&&p.kind!=7&&p.kind!=11&&p.kind!=12)continue;
+                for(Part p:vegetation){
                     float ax=p.x-ex,az=p.z-ez,limit=p.r+(p.kind==12?175:p.kind==3?420:850);
                     if((p.kind!=7&&ax*ax+az*az>limit*limit)||!visible(p))continue;
                     if(p.kind==11){
@@ -1651,7 +1822,8 @@ final class RealitySurface extends GLSurfaceView {
         }
         private long pace(){
             long entry=System.nanoTime();
-
+            // Leave swap and display synchronization intact during profiling.
+            if(uncapped || terrainPass){due=0;return entry;}
             long wait=due-entry;
             if(wait>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
             long now=System.nanoTime();

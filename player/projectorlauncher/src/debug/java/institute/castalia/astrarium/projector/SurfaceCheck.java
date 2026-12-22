@@ -9,8 +9,8 @@ import static android.opengl.EGL14.*;
 import static android.opengl.GLES30.*;
 
 public class SurfaceCheck extends Instrumentation {
-    private boolean scan,temple;
-    public void onCreate(Bundle args){temple=args!=null && "true".equals(args.getString("temple"));scan=args!=null && "true".equals(args.getString("scan"));start();}
+    private boolean scan,temple,orbit;
+    public void onCreate(Bundle args){orbit=args!=null && "true".equals(args.getString("orbit"));temple=args!=null && "true".equals(args.getString("temple"));scan=args!=null && "true".equals(args.getString("scan"));start();}
     public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -22,6 +22,12 @@ public class SurfaceCheck extends Instrumentation {
             EGLContext c=eglCreateContext(d,cfg[0],EGL_NO_CONTEXT,new int[]{EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE},0);
             EGLSurface surf=eglCreatePbufferSurface(d,cfg[0],new int[]{EGL_WIDTH,1920,EGL_HEIGHT,1080,EGL_NONE},0);
             if(!eglMakeCurrent(d,surf,surf,c))throw new IOException("EGL "+eglGetError());
+            if(orbit){
+                checkOrbit();
+                result.putString("report","Orbit colors and overlay toggles passed on "+glGetString(GL_RENDERER));
+                finish(-1,result);
+                return;
+            }
             RealitySurface surface=new RealitySurface(getTargetContext(),true);
             BufferedReader lines=new BufferedReader(new InputStreamReader(getContext().getAssets().open("poses.txt")));
             FlightTrack track=null;
@@ -86,5 +92,34 @@ public class SurfaceCheck extends Instrumentation {
             }else result.putString("report",(i-16)+" completed frames at "+(i-16)*1e9/(System.nanoTime()-begin)+" fps");
             finish(-1,result);
         }catch(Throwable e){result.putString("failure",android.util.Log.getStackTraceString(e));finish(0,result);}
+    }
+
+    private void checkOrbit() throws IOException {
+        OrbitPass.Catalog catalog=new OrbitPass.Catalog();
+        for(int i=0;i<8;i++){
+            ByteBuffer bytes=ByteBuffer.allocateDirect(i>=6?24:i==3||i==5?16:12).order(ByteOrder.nativeOrder());
+            if(i>=6)bytes.asFloatBuffer().put(new float[]{-.5f,0,1,.5f,0,1});
+            bytes.position(bytes.capacity());
+            catalog.buffers[i]=bytes;
+        }
+        OrbitPass pass=new OrbitPass(catalog);
+        float[] matrices=new float[49];
+        for(int i=0;i<48;i+=16){
+            android.opengl.Matrix.setIdentityM(matrices,i);
+            matrices[i+11]=-.25f;
+        }
+        matrices[48]=1;
+        glViewport(0,0,128,128);
+        ByteBuffer pixels=ByteBuffer.allocateDirect(4*4*4);
+        for(int mask:new int[]{4,12,20,4}){
+            pass.draw(new OrbitPass.Frame(matrices,0,0,mask),0);
+            glReadPixels(62,62,4,4,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+            int error=glGetError();
+            if(error!=0)throw new IOException("Orbit GL error "+error);
+            int green=mask==4?65:mask==12?245:118;
+            int matches=0;
+            for(int i=1;i<64;i+=4)if(Math.abs((pixels.get(i)&255)-green)<=1)matches++;
+            if(matches<(mask==4?16:4))throw new IOException("Unexpected orbit color for mask "+mask);
+        }
     }
 }

@@ -165,7 +165,9 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
     contactHeight = (east, south) => Math.abs(east) <= x && Math.abs(south) <= z
       ? near(east, south) : meshHeight(east, south);
   }
+  const beforeForest = group.children.length;
   const trees = cover ? addForest(group, cover, contactHeight, minX, maxX, minZ, maxZ, localTerrain?.woodland, compactGpu, photoU, photoV) : 0;
+  for (const tree of group.children.slice(beforeForest)) tree.userData.terrainForest = true;
   if (localTerrain?.woodland) addDrivewayStructure(group, contactHeight);
   cover?.close();
   return {

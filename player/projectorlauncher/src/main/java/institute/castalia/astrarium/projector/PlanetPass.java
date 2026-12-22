@@ -18,7 +18,10 @@ final class PlanetPass {
     private final int clip,axes,rays,eye,light,radius,angle,air,bounds,heights,clock,planet,pass;
     private String read(String path)throws IOException{
         try(InputStream stream=assets.open("pwa/planets/"+path)){
-            return new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            byte[] chunk=new byte[8192];
+            for(int n;(n=stream.read(chunk))!=-1;)bytes.write(chunk,0,n);
+            return bytes.toString("UTF-8");
         }
     }
     private int loc(String name){return glGetUniformLocation(program,name);}

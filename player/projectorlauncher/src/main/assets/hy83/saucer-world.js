@@ -1,5 +1,9 @@
+import {artPulse} from './saucer-art-pulse.js';
+import {visitMode} from './saucer-tour-library.js';
+import {createRide} from './saucer-ride.js';
+import {bindBeatEngine} from './saucer-beat.js';
 import {installPlanets} from './planets/tour.js?v=1';
-import {createMissionMusic} from './saucer-mission-music.js?v=305';
+import {installWand} from './saucer-wand.js';
 import { transit } from './saucer-transit.js?v=1';
 import { restoreSculptures } from "./xibalba/sculptures.js?v=pbr3";
 import { createScan, bubbles } from "./xibalba/scan.js?v=journey1";
@@ -45,7 +49,7 @@ import { createLandmarkScenery } from "./saucer-landmarks.js?v=xib1";
 import { createFlightFeed } from "./saucer-fpv.js?v=309";
 import { bindMissions } from "./saucer-missions.js?v=links1";
 import * as THREE from "./vendor/three.module.js";
-import { createReality } from "./saucer-reality.js?v=bridge7";
+import { createReality, bindRemoteFlight, selectDestinationDimension } from "./saucer-reality.js?v=bridge7";
 import { cameraViews, bindCameraViews, setWindowCamera, syncProjection } from "./saucer-projection.js?v=446";
 import { watchStationCommands } from "./saucer-crew.js?v=285";
 import { bindSaucerPaint } from "./saucer-paint.js?v=444";
@@ -164,7 +168,32 @@ async function start() {
     alpha:true, antialias:!compactGpu, desynchronized:false, powerPreference:"high-performance"
   }) : null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !compactGpu, logarithmicDepthBuffer: true });
-  const sceneRatio = projectorGPU ? 1920 / Math.max(1, canvas.clientWidth) : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
+  // Keep text at display resolution. Only resize the 3D drawing buffer.
+  const widths = [480, 640, 800, 960, 1280]
+  let quality = 2, artMode = false, fastSamples = 0
+  const projectorRatio = () => Math.min(1,widths[quality]/Math.max(1,canvas.clientWidth))
+  let sceneRatio = projectorGPU ? projectorRatio() : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
+  function adaptProjector(art, fps) {
+    if (!projectorGPU || document.hidden) return
+    const previous = quality
+    if (art !== artMode) {
+      artMode = art
+      quality = art ? 1 : 2
+      fastSamples = 0
+    } else if (fps < 26) {
+      quality = Math.max(0,quality-1)
+      fastSamples = 0
+    } else if (fps > 38) {
+      if (++fastSamples >= 4) {
+        quality = Math.min(art ? 2 : widths.length-1,quality+1)
+        fastSamples = 0
+      }
+    } else fastSamples = 0
+    if (previous !== quality) {
+      sceneRatio = projectorRatio()
+      renderer.setPixelRatio(sceneRatio)
+    }
+  }
   renderer.setPixelRatio(sceneRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = !compactGpu;
@@ -325,6 +354,7 @@ async function start() {
     yokeYaw = yokePitch = 0;
   }
   const reality = createReality(earth, camera, $("world"), cameraFloor, compactGpu);
+  let midiEngine, midiBoost=0
   let realitySelected = false, turnRate = 0;
   let freeAnchor = null;
   const lenses = [...document.querySelectorAll("#sceneDock [data-lens]")];
@@ -1717,6 +1747,10 @@ async function start() {
       return;
     }
     setFae(pass.submerged ? "Xibalba" : "");
+    if(pass.autoEnter && pass.submerged && !pass.held){
+      pass.autoEnter=false
+      beginFae('Xibalba')
+    }
     if (pass.destination) {
       const selected = index ?? approachPath.stops.length + 1 + (pass.submerged ? 5 : underground ? 4 : pass.scan ? 3 : pass.distance >= templeEnd - 1.55 ? 2 : pass.distance >= templeEnd - 4.3 ? 1 : 0);
       if (document.activeElement !== siteMenu && siteMenu.selectedIndex !== selected) siteMenu.selectedIndex = selected;
@@ -1873,8 +1907,8 @@ async function start() {
     sync();
   }
   let inspectionId=0;
-  async function inspectLandmark(landmark, requestedProgress) {
-    if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress));
+  async function inspectLandmark(landmark, requestedProgress, enterFae=false) {
+    if (transit.available) return transit.go(landmark.name,()=>inspectLandmark(landmark,requestedProgress,enterFae));
     const siteId=({'el-castillo':'483',xibalba:'483','taj-mahal':'252','eiffel-tower':'600','statue-of-liberty':'307','big-ben':'426','qin-estate':'441'})[landmark.id]
     $('scienceReadout').site=siteId?{catalogId:siteId,name:landmark.name}:null
     const request=++inspectionId;
@@ -1914,8 +1948,8 @@ async function start() {
         $("touchFlight").hidden = true;
         $("qin-bar").hidden = false;
         warpDrawer.open = true;
-        updateQinBar();
-        status.textContent = "Approach the surface gate in Reality View.";
+        if(enterFae) goQin(1); else updateQinBar();
+        status.textContent = enterFae ? "Entering Mount Li Estate" : "Approach the surface gate in Reality View.";
         return;
       }
       const interior = landmark.id === "xibalba";
@@ -1985,6 +2019,7 @@ async function start() {
         cameraYaw = cameraPitch = 0;
         cameraZoom = 1;
         startXibalbaFlight(landmark, progress);
+        insideCastillo.autoEnter=enterFae;
         if(earlyFlight){
           // Earth must be able to resume immediately if the pilot exits
           // before the background model and terrain promises settle.
@@ -2055,12 +2090,13 @@ async function start() {
     $("visitLandmark").disabled = $("plotLandmark").disabled = false;
     $("visitLandmark").onclick = async () => {
       const landmark = refreshCredits();
-      if (landmark.id !== "xibalba" || !window.NautilusGL) return inspectLandmark(landmark);
+      selectDestinationDimension(dimension,landmark);
+      if (landmark.id !== "xibalba" || !window.NautilusGL) return inspectLandmark(landmark,undefined,landmark.dimension==="fae");
       // Use the same native approach as a direct Xibalba launch.
       nublarView = false;
       if (nublarTerrain) nublarTerrain.visible = false;
       $("world").dataset.loadingSite = "true";
-      try { await inspectLandmark(landmark); }
+      try { await inspectLandmark(landmark,undefined,true); }
       finally { delete $("world").dataset.loadingSite; }
     };
     $("plotLandmark").onclick = () => {
@@ -2118,7 +2154,8 @@ async function start() {
     if (!region?.heritage && transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing2,region));
     $('scienceReadout').site=null
     endLandmarkInspection();
-    if(flyover?.heritage && !region?.heritage){leg=null;tripControls.style.display="none";}
+    if(flyover?.heritage && !region?.heritage){endRide();tripControls.style.display="none";}
+    if(leg?.ordinary)endRide();
     flyover=region;
     if(region?.heritage)$('scienceReadout').site=region;
     nextWeatherPosition = 0;
@@ -2840,8 +2877,17 @@ async function start() {
     status: $("travelStatus"),
     onCourse: configureCourse
   });
+  // Only an active vehicle may respond. A beat cannot start a parked ship.
+  function enginePower(){
+    const manual=$('power').valueAsNumber/100
+    return manual+(1-manual)*(midiBoost||0)
+  }
+  function clearBeatPower(){
+    midiEngine?.release()
+    if(midiBoost){midiBoost=0;updateThrottleReadout()}
+  }
   function updateThrottleReadout() {
-    const value = Math.round($("power").valueAsNumber) + "%";
+    const value = Math.round(100*enginePower()) + "%";
     $("throttleValue").value = value;
     $("touchThrottleLabel").textContent = value + " thrust";
   }
@@ -2988,6 +3034,7 @@ async function start() {
     if (!projectionMode) updateTouchPilot();
   };
   function adjustBridgeThrottle(delta) {
+    if(delta<0)clearBeatPower()
     if (following || orbitAscent) clearCourseHold();
     const power = $("power");
     power.valueAsNumber = clamp(power.valueAsNumber + delta, 0, 100);
@@ -3154,8 +3201,17 @@ async function start() {
     const label = realitySelected && domain === "earth" && medium === "air" ? (driving ? (trigger ? "Braking" : roadReady ? "B1 brake" : "Pull to idle") + " \xB7 B5 park" : (canBoard() ? "B5 drive \xB7 " : "") + "B3 " + hatch) + " \xB7 " + $("throttleValue").value + " \xB7 B6 overhead \xB7 B7 path \xB7 B8 center" : "HOTAS \xB7 " + road + $("throttleValue").value + " \xB7 B3 " + hatch + " \xB7 " + (course ? $("plottedCourse").textContent : "HAT \u2190 \u2192 Target \xB7 \u2191 Nearest \xB7 \u2193 Clear");
     if (hotas.display.textContent !== label) hotas.display.textContent = label;
   }
+  $('roadBrake').addEventListener('click',clearBeatPower)
+  $('power').addEventListener('input',clearBeatPower)
+  const remoteStick = projectorGPU && bindRemoteFlight(canvas, () =>
+    realitySelected && isFlying && !driving && !bodyActive &&
+    !displays.some(drawer=>drawer.open) && !document.querySelector('dialog[open]'))
   function demand(plus, minus) {
     if (actions.has(plus) || actions.has(minus)) return Number(actions.has(plus)) - Number(actions.has(minus));
+    if(remoteStick && isFlying && realitySelected){
+      const axis=plus==='right'?remoteStick.state.x:remoteStick.state.y
+      if(axis)return axis
+    }
     const touch = plus === "right" ? yokeYaw || touchYaw : yokePitch || touchPitch;
     if (touch) return touch;
     const stick = plus === "right" ? hotas.yaw : hotas.pitch;
@@ -3274,7 +3330,7 @@ async function start() {
       return;
     }
     const openWater = floorHere < -minimumDiveDepth;
-    const power = $("power").valueAsNumber / 100;
+    const power = enginePower();
     if (pitchInput || !power || !openWater && waterManeuver === "dive" || floorHere >= -minimumFloatingDepth && waterManeuver === "alight") waterManeuver = null;
     if (waterManeuver === "surface") pitchInput = 1;
     else if (waterManeuver === "dive") pitchInput = underwater ? -0.55 : -0.8;
@@ -3677,7 +3733,7 @@ async function start() {
       boarding.update(dt, worldWheelGround);
     } else sealHatch();
     cabin.getObjectByName("Interior boarding hatch cover").visible = !stairs.visible;
-    updatePropellers(submerged, dt, Math.max($("power").valueAsNumber / 100, speed / 24));
+    updatePropellers(submerged, dt, Math.max(enginePower(), speed / 24));
     const narrow = camera.aspect < 0.85;
     const openWater = floor < -minimumDiveDepth;
     const diveBlend = openWater ? 1 - smooth(altitude, -14, 20) : 0;
@@ -3716,7 +3772,7 @@ async function start() {
         cockpit: !realitySelected,
         pitch,
         bank,
-        throttle: $("power").valueAsNumber,
+        throttle: Math.round(100*enginePower()),
         latitude,
         longitude,
         sun: earthSun.intensity,
@@ -3822,7 +3878,7 @@ async function start() {
       Math.cos(galacticPitch) * Math.sin(galacticYaw)
     );
     if (projectionMode) return;
-    const power = Number($("power").value) / 100;
+    const power = enginePower();
     let desiredSpeed = spaceCruiseSpeed(galactic) * power;
     let remaining = Infinity;
     if (running && following) {
@@ -3936,13 +3992,31 @@ async function start() {
     #world #heritageControls button:focus{outline:2px solid #ffbd76;outline-offset:-2px}
   `;
   document.head.append(tourStyle);
-  let musicPlayer,loopScore=false,scoreLaunch=null;
-  const score={name:"Bach · Prelude in C · BWV 846",midi:true,url:"./demo/music/bach-prelude.mid"};
+  let loopScore=true,openingScore=false,artPlaying=false;
+  const ride=createRide($("world"));
+  const wand=installWand($("world"),()=>!document.hidden && !displays.some(d=>d.open) &&
+    (paintings.active?artPlaying:ride.theme?.mode==='play' &&
+      !!(leg?.ordinary || (loopScore && flyover?.heritage && !heritagePause && (leg||openingScore)))));
+  function startMusic(stop){
+    const phrase=ride.start(stop);
+    wand.setScore(ride.theme);
+    return phrase;
+  }
+  const pairWand=document.createElement("button");
+  pairWand.type="button";
+  pairWand.textContent="Connect conducting wand";
+  pairWand.onclick=()=>{location.href="nautilus://kano"};
+  $("connectBoards").before(pairWand);
+  function endRide(){
+    openingScore=false;
+    ride.stop();
+    wand.reset();
+    leg=null;
+  }
   function toggleScore(){
-    scoreLaunch=null;
     loopScore=!loopScore;
     musicButton.textContent=loopScore?"♫ On":"♫ Off";
-    if(loopScore)musicPlayer.play(score);else musicPlayer.stop();
+    if(!loopScore)ride.stop();
   }
   let leg=null, lastHeight=0, autoWarp=true, prepared=-1;
   function readStop(i){
@@ -3970,12 +4044,24 @@ async function start() {
       length+=Math.hypot(y-prior,distance/64*(1+(y+prior)/(2*earthRadius)));
     }
     const seconds=Math.max(1,length/180);
-    const rate=Math.max(1,Math.round(seconds/clamp(4+Math.log10(1+distance/100),6,12)));
-    return {point,initial,distance,seconds,rate,stop,u:0};
+
+    return {point,initial,distance,seconds,stop,u:0};
   }
   function prepareRoute(stop){
     const route=routeTo(stop),[lat,lon]=route.point(.5);
     glLayer.corridor(flyover.id,stop.id,lat/radians,lon/radians,Math.max(3000,route.distance*2,stop.span*2,flyover.span*2));
+  }
+  // Skip sites reserved for an adult-led visit in both automatic travel
+  // and the next/previous controls. Keep the original catalog indices.
+  const tourModes=new Map();
+  function neighbor(index,direction){
+    let i=index+direction;
+    while(i>=0 && i<propertyCount){
+      if(!tourModes.has(i))tourModes.set(i,visitMode(readStop(i)));
+      if(tourModes.get(i)!=='guided')break;
+      i+=direction;
+    }
+    return i;
   }
   function propertyAt(i){
     if(!propertyCount||i<0||i>=propertyCount||transit.active)return;
@@ -3995,9 +4081,10 @@ async function start() {
     if(flyover?.heritage){
       navigationDrawer.open=false;
       if(i!==prepared)prepareRoute(stop);
-      leg={...routeTo(stop),i};
+      openingScore=false;
+      leg={...routeTo(stop),i,phrase:startMusic(stop)};
       glLayer.beginLeg(flyover.id,stop.id,latitude,longitude,leg.initial,
-        (stop.latitude-stop.radius/111195)*radians,stop.altitude,nativePosition().heading,bank,cameraYaw);
+        (stop.latitude-stop.radius/111195)*radians,stop.altitude,nativePosition().heading,bank,cameraYaw,leg.phrase);
       nextDisplay=0;
       $('scienceReadout').site=stop;
       heritageStart=performance.now();
@@ -4008,13 +4095,16 @@ async function start() {
     enterStop(i,stop,false);
   }
   function enterStop(i,stop,landing){
-    leg=null;prepared=-1;lastHeight=0;orbitStamp=0;
+    endRide();
+    openingScore=!landing;
+    if(openingScore)startMusic(stop);
+    prepared=-1;lastHeight=0;orbitStamp=0;
     circling=false;circleButton.textContent="Circle";
     heritageIndex=i;
     heritageStart=heritageElapsed=0;heritagePause=false;
     pauseButton.textContent="Pause";
     navigationDrawer.open=false;
-    localStorage.setItem("atlas.heritage.position",String(i));
+    if(!route.has("unescoIndex") && visitMode(stop)!=="guided")localStorage.setItem("atlas.heritage.position",String(i));
     if(landing){
       // Continue in the existing chase camera. The completed leg already
       // established the vehicle configuration and the destination patch.
@@ -4032,25 +4122,32 @@ async function start() {
     $('scienceReadout').site=stop;
   }
   function flyLeg(now,held){
-    const r=leg,rate=autoWarp?r.rate:1;
+    const r=leg,pace=ride.theme.mode==='play'?(1+midiBoost)*wand.tempo():1;
+    const rate=(r.ordinary||autoWarp?r.seconds/ride.duration:1)*pace;
     const scale=held?0:rate/r.seconds;
     const lens=realitySelected?2:cameraView==="cockpit"?1:0;
-    if(now<nextDisplay && r.scale===scale && r.zoom===cameraZoom && r.lens===lens &&
+    if(now<nextDisplay && now<r.nextBeat && r.scale===scale && r.zoom===cameraZoom && r.lens===lens &&
        (1-r.u)>.2*scale)return true;
     r.scale=scale;r.zoom=cameraZoom;r.lens=lens;
     const state=glLayer.legState(scale,cameraZoom,lens);
     if(!state){
+      if(r.ordinary){finishConnection(r.stop);return true}
       // The native scene may have been released while Android was suspended.
       // Resume the same geographic path from the last instrument position.
       const route=routeTo(r.stop);
-      leg={...route,i:r.i};
+      leg={...route,i:r.i,phrase:startMusic(r.stop)};
       glLayer.beginLeg(flyover.id,r.stop.id,latitude,longitude,altitude,
-        (r.stop.latitude-r.stop.radius/111195)*radians,r.stop.altitude,nativePosition().heading,bank,cameraYaw);
+        (r.stop.latitude-r.stop.radius/111195)*radians,r.stop.altitude,nativePosition().heading,bank,cameraYaw,leg.phrase);
       return true;
     }
     const fields=state.split("|");
     const [u,p,lat,lon,height,heading]=fields.slice(0,6).map(Number);
     r.u=u;
+    if(u<1){
+      const next=ride.update(u,held,r.ordinary||loopScore,scale*ride.duration,true,wand.expression());
+      r.nextBeat=scale?now+1000*(next-u)/scale:Infinity;
+    }
+    if(u>=1 && r.ordinary){finishConnection(r.stop);return true}
     if(u>=1){enterStop(r.i,r.stop,true);return false}
     latitude=lat;longitude=lon;altitude=height;
     outward.copy(globePoint(latitude,longitude));
@@ -4062,8 +4159,8 @@ async function start() {
         earthTarget:r.stop,chart:"path"+flyover.id+r.stop.id,stamp:now};
       const km=(1-p)*r.distance/1000;
       flightReadout("Approach held",km.toFixed(1)+" km to "+r.stop.name+" · Close to resume");
-      atlas?.update("En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate});
-      reality.instruments({phase:held?"Holding":"Flight",navigation:r.stop.name,speed:held?0:6*u*(1-u)*r.distance/r.seconds,height:altitude,heading});
+      atlas?.update(r.ordinary?"En route": "En route · "+(r.i+1)+" / "+propertyCount,false,{...r.stop,info:km.toFixed(km<10?2:0)+" km remaining · ×"+rate.toFixed(1)});
+      reality.instruments({phase:held?"Holding":"Flight",navigation:r.stop.name,speed:held?0:6*u*(1-u)*r.distance*pace/r.seconds,height:altitude,heading});
       $("latitude").value=(latitude/radians).toFixed(5);
       $("longitude").value=(longitude/radians).toFixed(5);
     }
@@ -4072,7 +4169,7 @@ async function start() {
   const rateButton=heritageButton("Warp","Toggle automatic warp and real time",()=>{
     autoWarp=!autoWarp;rateButton.textContent=autoWarp?"Warp":"1×";
   });
-  const prevButton=heritageButton("‹","Previous property",()=>propertyAt(heritageIndex-1));
+  const prevButton=heritageButton("‹","Previous property",()=>propertyAt(neighbor(heritageIndex,-1)));
   const pauseButton=heritageButton("Pause","Pause or resume",()=>{
     orbitStamp=0;
     heritagePause=!heritagePause;
@@ -4085,19 +4182,11 @@ async function start() {
     circleButton.textContent=circling?"Continue":"Circle";
     if(circling){heritagePause=false;pauseButton.textContent="Pause"}
   });
-  const nextButton=heritageButton("›","Next property",()=>propertyAt(heritageIndex+1));
-  const musicButton=heritageButton("♫ Off","Toggle Bach prelude",toggleScore);
+  const nextButton=heritageButton("›","Next property",()=>propertyAt(neighbor(heritageIndex,1)));
+  const musicButton=heritageButton("♫ On","Toggle destination music",toggleScore);
   heritageButton("×","End tour",()=>{if(!transit.active)$("dockEarth").click()});
   if(propertyCount){
     $("world").append(tripControls);
-    musicPlayer=createMissionMusic($("missionAudio"),$("missionMusicStatus"),$("stopMissionMusic"));
-    const status=$("missionMusicStatus");
-    new MutationObserver(()=>{
-      if(loopScore && status.textContent==="Soundtrack finished.")musicPlayer.play(score);
-      if(/^(Could not play|Soundtrack stopped)/.test(status.textContent)){
-        loopScore=false;musicButton.textContent="♫ Off";
-      }
-    }).observe(status,{childList:true});
     // Only stage the packaged terrain. Imagery, audio and route changes
     // wait for activation, and a running survey owns its own prefetch.
     navigationDrawer.addEventListener("focusin",event=>{
@@ -4106,11 +4195,47 @@ async function start() {
       const i=Number(match[1]);
       if(i<propertyCount)glLayer.prepareSurvey?.(i);
     });
+    document.addEventListener("heritage-directory",()=>{
+      if(leg || transit.active)return;
+      const sites=JSON.parse(glLayer.heritageDirectory());
+      if(sites.length!==propertyCount)return;
+      const dialog=document.createElement("dialog");
+      dialog.style.cssText="width:min(70vw,42rem);background:#061725;color:#c6ebff;border:1px solid #72adc9;border-radius:18px;padding:1.5rem";
+      dialog.innerHTML=`<h2>Choose a UNESCO destination</h2>
+        <label>Country or territory<select></select></label>
+        <label>Destination<select></select></label>
+        <button type="button"></button> <button type="button">Cancel</button>`;
+      const [country,site]=dialog.querySelectorAll("select");
+      const [go,cancel]=dialog.querySelectorAll("button");
+      for(const select of [country,site])select.style.cssText="display:block;width:100%;margin:.4rem 0 1rem;padding:.5rem";
+      const groups=new Map();
+      sites.forEach((item,index)=>{
+        const key=item.country||"Other";
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(index);
+      });
+      for(const key of [...groups.keys()].sort((a,b)=>a.localeCompare(b)))country.add(new Option(key,key));
+      site.onchange=()=>{
+        go.textContent=visitMode(sites[site.value])==="guided"?"Start adult-led visit":"Fly here";
+      };
+      country.onchange=()=>{
+        const indices=groups.get(country.value);
+        indices.sort((a,b)=>sites[a].name.localeCompare(sites[b].name));
+        site.replaceChildren(...indices.map(i=>new Option(sites[i].name,i)));
+        site.onchange();
+      };
+      country.onchange();
+      cancel.onclick=()=>dialog.close();
+      go.onclick=()=>{dialog.close();propertyAt(Number(site.value))};
+      dialog.onclose=()=>dialog.remove();
+      dialog.addEventListener("keydown",event=>event.stopPropagation());
+      document.body.append(dialog);
+      dialog.showModal();
+    });
     document.addEventListener("heritage-tour",e=>{
-      propertyAt(Math.max(0,Math.min(propertyCount-1,Number(e.detail)||0)));
-      // Opening the Android audio device can block the first drawer close.
-      // Start the existing score once the requested flight has a buffer.
-      if(!loopScore && flyover?.heritage)scoreLaunch=flyover;
+      const requested=Math.max(0,Math.min(propertyCount-1,Number(e.detail)||0));
+      const playable=neighbor(requested-1,1);
+      propertyAt(playable<propertyCount?playable:neighbor(requested,-1));
     });
   }
   function advanceHeritage(now){
@@ -4118,30 +4243,54 @@ async function start() {
     const visible=blocked?"none":"flex";
     if(tripControls.style.display!==visible)tripControls.style.display=visible;
     // Chrome 83 invalidates button styles even on repeated disabled writes.
-    const prevDisabled=!!leg||heritageIndex===0,nextDisabled=!!leg||heritageIndex===propertyCount-1;
+    const following=neighbor(heritageIndex,1);
+    const prevDisabled=!!leg||neighbor(heritageIndex,-1)<0,nextDisabled=!!leg||following>=propertyCount;
     if(circleButton.disabled!==!!leg)circleButton.disabled=!!leg;
     if(prevButton.disabled!==prevDisabled)prevButton.disabled=prevDisabled;
     if(nextButton.disabled!==nextDisabled)nextButton.disabled=nextDisabled;
     const elapsed=!blocked&&!heritagePause&&heritageStart?clamp(now-heritageStart,0,200):0;
     if(leg){heritageStart=now;return flyLeg(now,blocked||heritagePause)}
     const before=heritageElapsed;
-    heritageElapsed+=elapsed;
-    if(before<7000 && heritageElapsed>=7000 && !circling && prepared===heritageIndex+1){
+    const tempo=openingScore?wand.tempo():1;
+    heritageElapsed+=elapsed*tempo;
+    const dwell=openingScore?ride.duration*1000:12000;
+    if(openingScore){
+      if(heritageElapsed<dwell)ride.update(heritageElapsed/dwell,blocked||heritagePause,loopScore,tempo,false,wand.expression());
+      else {ride.stop();openingScore=false;}
+    }
+    if(before<7000 && heritageElapsed>=7000 && !circling && prepared===following){
       glLayer.stageNext(flyover.id,readStop(prepared).id);
     }
-    if(heritageElapsed>900&&prepared<0&&heritageIndex+1<propertyCount){
-      prepared=heritageIndex+1;prepareRoute(readStop(prepared));
+    if(heritageElapsed>900&&prepared<0&&following<propertyCount){
+      prepared=following;prepareRoute(readStop(prepared));
     }
     heritageStart=now;
-    if(!blocked&&!heritagePause&&!circling&&heritageElapsed>=12000){
-      if(heritageIndex+1<propertyCount){
-        propertyAt(heritageIndex+1);
+    if(!blocked&&!heritagePause&&!circling&&heritageElapsed>=dwell){
+      if(following<propertyCount){
+        propertyAt(neighbor(heritageIndex,1));
         if(leg)return flyLeg(now,false);
       }
-      else {heritagePause=true;pauseButton.textContent="Finished";localStorage.removeItem("atlas.heritage.position");}
+      else {heritagePause=true;pauseButton.textContent="Finished";if(!route.has("unescoIndex"))localStorage.removeItem("atlas.heritage.position");}
     }
   }
+  function finishConnection(stop){
+    endRide();
+    transit.go(stop.name,()=>startTerrainTour(stop));
+  }
   function startTerrainTour(stop) {
+    if(leg?.ordinary)endRide();
+    if(transit.available && flyover && !flyover.heritage && !stop.heritage &&
+       !flyover.island && flyover.id!==stop.id && terrainTour.includes(stop) && glLayer?.connectTerrain){
+      const phrase=startMusic(stop);
+      if(glLayer.connectTerrain(flyover.id,stop.id,flyover.latitude*radians,flyover.longitude*radians,
+          latitude,longitude,lastHeight||altitude,stop.latitude*radians,stop.longitude*radians,
+          stop.altitude,nativePosition().heading,bank,cameraYaw,stop.heading*radians,phrase)){
+        leg={...routeTo({...stop,radius:0}),ordinary:true,phrase};
+        navigationDrawer.open=flightDrawer.open=false;
+        nextDisplay=0;
+        return;
+      }
+    }
     // Native UNESCO already waits for terrain before its first draw. A
     // second web readiness hold would publish zero speed until the next UI tick.
     if (!(nativeTerrain && stop.heritage) && transit.available) return transit.go(stop.name,()=>startTerrainTour(stop));
@@ -4494,7 +4643,7 @@ async function start() {
     const fullSpeed = driving ? maxDriveSpeed : medium === "surface" ? surfaceSpeed : medium === "water" ? 24 : 175;
     const speedRatio = domain === "earth" ? speed / fullSpeed : spaceSpeed / spaceCruiseSpeed(galactic);
     needles.speed.rotation.z = Math.PI * (0.75 - 1.5 * clamp(speedRatio, 0, 1));
-    needles.throttle.rotation.z = Math.PI * (0.75 - 1.5 * $("power").valueAsNumber / 100);
+    needles.throttle.rotation.z = Math.PI * (0.75 - 1.5 * enginePower());
     for (const button of dashboardButtons) {
       const enabled = dashboardActions[button.userData.dashboardAction].enabled();
       button.material.color.copy(button.userData.activeColor).multiplyScalar(enabled ? 1 : 0.33);
@@ -4574,7 +4723,8 @@ async function start() {
         navigationDrawer.open=false;
         return transit.go(item.name,()=>visit(item));
       }
-      if(flyover?.heritage){leg=null;tripControls.style.display="none";}
+      if(flyover?.heritage){endRide();tripControls.style.display="none";}
+      if(leg?.ordinary)endRide();
       flyover=null;
       tourReadyAt = tourDeadline = 0;
       $("terrainTourTitle").hidden = true;
@@ -4590,16 +4740,15 @@ async function start() {
       running = following = orbitAscent = driving = isFlying = false;
       speed = vertical = spaceSpeed = 0;
       reality.hide();
+      selectDestinationDimension(dimension,item)
       nublarView = item.id === "isla-nublar";
       if (nublarTerrain) nublarTerrain.visible = nublarView;
       if (nublarView) {
         const url = new URL(location.href);
-        url.searchParams.set("dimension", "fae");
         url.searchParams.set("atlas", "isla-nublar");
         history.replaceState(history.state, "", url);
       } else if (new URL(location.href).searchParams.get("atlas") === "isla-nublar") {
         const url = new URL(location.href);
-        url.searchParams.delete("dimension");
         url.searchParams.set("atlas", item.name === "Moon" ? "moon" : "earth");
         history.replaceState(history.state, "", url);
       }
@@ -4630,9 +4779,9 @@ async function start() {
         }
         const landmark = landmarks.find((l) => l.id === item.landmark);
         if ((landmark == null ? void 0 : landmark.interior) || (landmark == null ? void 0 : landmark.id) === "atlantis") {
-          dimension.select(!landmark.interior && item.dimension === "fae" ? "fae" : "reality");
+          // Interior visits start outside and cross through their entrance.
           $("landmarkChoice").value = landmark.id;
-          return inspectLandmark(landmark);
+          return inspectLandmark(landmark,undefined,item.dimension==="fae");
         }
         const approach = landmark ? Math.max(180, (landmark.height || 80) * 1.7) : item.model ? 23 : 80;
         activateEarth(((landmark == null ? void 0 : landmark.latitude) ?? item.latitude) - approach / 111195, (landmark == null ? void 0 : landmark.longitude) ?? item.longitude, 0);
@@ -4743,7 +4892,11 @@ async function start() {
     actions,
     vehicle: {
       cabin,updateGimbals,lens:()=>artLens,
+      conductTempo:()=>wand.tempo(),
+      conductLevel:()=>wand.expression(),
       enterArt(work){
+        ride.stop();artPlaying=false;
+        wand.setScore(artPulse[parseInt(work.image.split('/').pop(),10)]||{});
         previousLens=lenses.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.lens||'follow';
         artLens='follow';markLens(artLens);artProgress=-1;
         $('sceneDock').hidden=false;
@@ -4755,10 +4908,11 @@ async function start() {
         heldDrawer=false;
       },
       progress(t,playing){
+        artPlaying=playing;
         const state=(playing?'Art flight':'Art')+' · '+Math.round(t*100)+'%';
         if(artProgress!==state){$('sceneState').textContent=state;artProgress=state;}
       },
-      exitArt(){markLens(previousLens);},
+      exitArt(){artPlaying=false;wand.reset();markLens(previousLens);},
       ship,
       boarding,
       updateLandingGear,
@@ -4779,7 +4933,35 @@ async function start() {
   let queuedPass=null,queuedAt=0,queuedHold=false
   let orbitUpload=0, orbitOffset=0, orbitActive=false, orbitLast=-Infinity, orbitMask=-1;
   const orbitVP=new THREE.Matrix4(),orbitMatrix=new THREE.Matrix4(),orbitPose=new Float32Array(49);
-  const orbitEye=new THREE.Vector3();
+  const orbitVPPrevious=new THREE.Matrix4();
+  const orbitLines=[{},{}];
+  function orbitLayers(body,payload,other){
+    let mask=0;
+    for(const group of body.children){
+      if(!group.visible || group===payload || group===other)continue;
+      if(!group.isGroup || group.children.length!==1 || !group.matrix.equals(identityOrbit))return -1;
+      const line=group.children[0];
+      if(!line.visible)continue;
+      if(!line.isLineSegments || !line.matrix.equals(identityOrbit) || line.geometry.index)return -1;
+      const color=line.material.color.getHex();
+      const layer=color===0xfff5b1?0:color===0xff7652?1:-1;
+      if(layer<0 || (mask&(8<<layer)))return -1;
+      const data=line.geometry.attributes.position.array;
+      const state=orbitLines[layer];
+      if(state.data!==data){state.data=data;state.offset=0;}
+      if(state.offset<data.byteLength){
+        const length=Math.min(24576,data.byteLength-state.offset);
+        const bytes=new Uint8Array(data.buffer,data.byteOffset+state.offset,length);
+        if(!glLayer.orbitData(6+layer,state.offset,data.byteLength,btoa(String.fromCharCode(...bytes))))return -1;
+        state.offset+=length;
+        // Keep the globe and completed layers on GLES during the chunked upload.
+        if(state.offset<data.byteLength)continue;
+      }
+      mask|=8<<layer;
+    }
+    return mask;
+  }
+  const identityOrbit=new THREE.Matrix4();
   let navigationMeasured=false;
   function prepareNavigation(){
     if(navigationDrawer.open || !orbitActive || !glVisible || document.hidden ||
@@ -4797,16 +4979,26 @@ async function start() {
       panel.hidden=true;
     }
   }
+  function paintStation(preview,source){
+    const ctx=preview.getContext("2d");
+    const scale=Math.min(preview.width/source.width,preview.height/source.height);
+    const w=source.width*scale,h=source.height*scale;
+    ctx.clearRect(0,0,preview.width,preview.height);
+    ctx.drawImage(source,(preview.width-w)/2,(preview.height-h)/2,w,h);
+  }
+  let stationRequest=0;
   function drawEarthOrbit(now){
     if(!glLayer?.earthOrbit || orbitUpload<0 || atlasTarget?.name!=="Earth" || !realitySelected ||
        viewScene!==solarSystem || dimension.fae || transit.active || bodyActive || projectionMode ||
-       cameraZoom<.1 || cameraZoom>2 || !$("atlasSatellite").checked)return false;
+       cameraZoom<.1 || cameraZoom>2)return false;
     const body=atlasTarget.body;
-    if(!body.material.isMeshBasicMaterial || !body.material.map)return false;
+    const plain=!$("atlasSatellite").checked;
+    if(!body.material.isMeshBasicMaterial || (plain ? body.material.map || body.material.color.getHex()!==0x23415b : !body.material.map))return false;
     const stars=solarSystem.getObjectByName("Gaia DR3 starfield");
     const payload=body.getObjectByName("Satellite payloads"),other=body.getObjectByName("Other orbital objects");
-    if(!stars || !payload?.userData.orbitClock || !other ||
-       body.children.some(c=>c.visible && c!==payload && c!==other))return false;
+    if(!stars || !payload?.userData.orbitClock || !other)return false;
+    const layers=orbitLayers(body,payload,other);
+    if(layers<0)return false;
     if(orbitUpload<6){
       const attrs=[stars,payload,other][orbitUpload>>1].geometry.attributes;
       const data=(orbitUpload%2?(orbitUpload===1?attrs.color:attrs.elements):attrs.position).array;
@@ -4818,12 +5010,11 @@ async function start() {
       if(orbitOffset===data.byteLength){orbitUpload++;orbitOffset=0}
       return false;
     }
-    const mask=(payload.visible?1:0)|(other.visible?2:0);
-    if(!mask)return false;
-    if(orbitActive && glVisible && orbitEye.equals(camera.position) && orbitMask===mask &&
-       now-orbitLast<250)return true;
-    orbitEye.copy(camera.position);orbitMask=mask;orbitLast=now;
+    const mask=(payload.visible?1:0)|(other.visible?2:0)|(plain?4:0)|layers;
     orbitVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if(orbitActive && glVisible && orbitVPPrevious.equals(orbitVP) && orbitMask===mask &&
+       now-orbitLast<250)return true;
+    orbitVPPrevious.copy(orbitVP);orbitMask=mask;orbitLast=now;
     body.updateMatrixWorld(true);stars.updateMatrixWorld(true);
     for(const [mesh,index] of [[body,0],[payload,16],[stars,32]]){
       orbitMatrix.multiplyMatrices(orbitVP,mesh.matrixWorld);
@@ -4952,6 +5143,7 @@ async function start() {
     const elapsed = stamp - sampleStart;
     if (elapsed < 1e3) return;
     renderStats.textContent = canvas.width + "\xD7" + canvas.height + " \xB7 " + (drawn * 1e3 / elapsed).toFixed(1) + " FPS";
+    adaptProjector(paintings.active,drawn*1000/elapsed)
     drawn = 0;
     sampleStart = stamp;
   }
@@ -5090,6 +5282,10 @@ async function start() {
     // the display. Leave that buffer intact until the overlay has cleared.
     if(coveredSurvey===flyover && transit.active){heritageStart=now;return}
     coveredSurvey=null;
+    if(leg?.ordinary){
+      flyLeg(now,document.hidden||surveyHeld());
+      return;
+    }
     // Keep the native surface displaying the held pose while the remote
     // interacts with LCARS. Avoid resubmitting identical poses and HUD text.
     const hold=flyover.heritage && !transit.active && surveyHeld();
@@ -5172,13 +5368,6 @@ async function start() {
         renderer.setSize(1,1,false);
         renderer.clear();
       }
-      if(scoreLaunch===flyover){
-        const site=scoreLaunch;
-        scoreLaunch=null;
-        setTimeout(()=>{
-          if(flyover===site && !loopScore && !document.hidden)toggleScore();
-        },0);
-      }
       if(flyover.heritage && transit.active){
         coveredSurvey=flyover;
         glLayer.holdSurvey();
@@ -5208,8 +5397,9 @@ async function start() {
       if(paintings.active)$('paintingHelm')?.querySelector('button')?.click()
       for(const d of displays)d.open=false
       endLandmarkInspection();reality.hide();stopTheme()
-      if(loopScore)toggleScore()
-      if(flyover?.heritage){leg=null;tripControls.style.display="none"}
+      ride.stop()
+      if(flyover?.heritage){endRide();tripControls.style.display="none"}
+      if(leg?.ordinary)endRide();
       flyover=null;heldDrawer=false;orbitActive=false;restoreWebBuffer()
       if(glVisible||glSent){glLayer.submit('');glSent=false;syncProjector('')}
     },
@@ -5224,6 +5414,11 @@ async function start() {
     leave(){last=performance.now();nextDisplay=0;sync()}
   })
   if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
+  if(propertyCount && route.has("unescoIndex")){
+    const index=Number(route.get("unescoIndex"));
+    if(Number.isInteger(index) && index>=0 && index<propertyCount)
+      setTimeout(()=>document.dispatchEvent(new CustomEvent("heritage-tour",{detail:index})),0);
+  }
   function runFrame(now) {
     if(planetTour.active){
       last=now
@@ -5276,11 +5471,24 @@ async function start() {
     const approachDt = clamp((now - last) / 1e3, 0, 0.5);
     const dt = clamp((now - last) / 1e3, 0, 0.08);
     last = now;
+    if (artMode !== paintings.active) adaptProjector(paintings.active,30)
     if (paintings.active) {
       last = now;
-      paintings.step(dt);
+      paintings.step(dt, Math.min(approachDt, .2));
       recordFrame();
       return;
+    }
+    if(!midiEngine && (realitySelected || isFlying || driving || running || bodyActive))
+      midiEngine=bindBeatEngine(()=>
+      !insideCastillo && !paintings.active && !transit.active && !(leg && !leg.ordinary && heritagePause) && !(flyover?.heritage && (leg?ride.theme?.mode!=='play':visitMode(flyover)!=='play')) &&
+      !displays.some(d=>d.open) && !document.querySelector('dialog[open]') &&
+      (bodyActive ? bodyMode?.flying : domain==='space' ? running :
+        isFlying || driving || medium==='surface'))
+    const boost=midiEngine?.power()||0
+    if(boost!==midiBoost){
+      const previous=Math.round(enginePower()*100)
+      midiBoost=boost
+      if(previous!==Math.round(enginePower()*100))updateThrottleReadout()
     }
     pollHotas();
     if(terrainPass){
@@ -5301,11 +5509,11 @@ async function start() {
       const turn = demand("right", "left"), climb = demand("up", "down");
       if (bodyMode.flying) updateGimbals(dt, -turn, climb);
       else updateGimbals(dt);
-      bodyMode.step(dt, $("power").valueAsNumber / 100, turn, climb, now, Number($("rewindRate").value));
+      bodyMode.step(dt, enginePower(), turn, climb, now, Number($("rewindRate").value));
       const scene = bodyMode.draw(camera, cameraView, cameraYaw, cameraPitch, cameraZoom);
       sealHatch();
       cabin.getObjectByName("Interior boarding hatch cover").visible = !stairs.visible;
-      updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? $("power").valueAsNumber / 100 : 0);
+      updatePropellers(bodyMode.submarine, dt, bodyMode.flying ? enginePower() : 0);
       const dashboardVisible = cabin.visible && scene === cabin.parent;
       const fittedHull = bodyMode.digestive && dashboardVisible && ship.parent === scene;
       setCockpitHull(fittedHull);
@@ -5439,7 +5647,7 @@ async function start() {
         running,
         speed,
         spaceSpeed,
-        throttle: $("power").valueAsNumber,
+        throttle: $('power').valueAsNumber,
         forward: forward.toArray(),
         galactic: galactic.toArray(),
         galacticYaw,
@@ -5665,12 +5873,17 @@ async function start() {
         webMap.hidden = true;
         if (now - lastStationImage > 180) {
           lastStationImage = now;
-          if(orbitDraw && glVisible)renderer.render(viewScene,displayCamera);
-          const ctx = preview.getContext("2d");
-          const scale = Math.min(preview.width / canvas.width, preview.height / canvas.height);
-          const w = canvas.width * scale, h = canvas.height * scale;
-          ctx.clearRect(0, 0, preview.width, preview.height);
-          ctx.drawImage(canvas, (preview.width - w) / 2, (preview.height - h) / 2, w, h);
+          const request=++stationRequest;
+          if(orbitDraw && glVisible){
+            const jpeg=glLayer.orbitPreview?.();
+            if(jpeg){
+              const image=new Image();
+              image.onload=()=>{
+                if(request===stationRequest && orbitActive && glVisible && !preview.hidden)paintStation(preview,image);
+              };
+              image.src="data:image/jpeg;base64,"+jpeg;
+            }
+          }else paintStation(preview,canvas);
         }
       }
     } else if ($("stationScene")) {

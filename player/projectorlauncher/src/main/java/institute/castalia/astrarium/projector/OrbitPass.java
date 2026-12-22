@@ -7,9 +7,9 @@ import java.nio.ByteOrder;
 /** Reality View's Earth orbit draw pass. Matrices and attributes come from Three. */
 final class OrbitPass {
     static final class Catalog {
-        final ByteBuffer[] buffers=new ByteBuffer[6];
+        final ByteBuffer[] buffers=new ByteBuffer[8];
         synchronized boolean append(int slot,int offset,int size,String chunk){
-            if(slot<0 || slot>=6 || size<12 || size>1024000 || chunk==null || chunk.length()>65536)return false;
+            if(slot<0 || slot>=8 || size<12 || size>(slot<6?1024000:3145728) || (slot>=6 && size%24!=0) || chunk==null || chunk.length()>65536)return false;
             if(offset==0)buffers[slot]=ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());
             ByteBuffer buffer=buffers[slot];
             if(buffer==null || buffer.position()!=offset || buffer.capacity()!=size)return false;
@@ -19,6 +19,10 @@ final class OrbitPass {
                 buffer.put(data);
                 return true;
             }catch(IllegalArgumentException e){return false;}
+        }
+        synchronized ByteBuffer lines(int layer){
+            ByteBuffer b=buffers[6+layer];
+            return b!=null && !b.hasRemaining()?b:null;
         }
         synchronized boolean complete(){
             for(int i=0;i<6;i+=2){
@@ -30,8 +34,13 @@ final class OrbitPass {
         }
     }
     record Frame(float[] matrices,float seconds,long stamp,int mask){}
-    private final int[] vao=new int[4],counts=new int[4];
-    private final int globe,stars,satellites;
+    private final int[] vao=new int[6],counts=new int[6];
+    private final int globe,stars,satellites,lines;
+    private final int globeVP,plainLocation,starsVP,starRatio,lineVP,lineTint;
+    private final int satelliteVP,satelliteTime,satelliteRatio,satelliteTint;
+    private final Catalog catalog;
+    private final int[] lineBuffers=new int[2];
+    private final ByteBuffer[] uploaded=new ByteBuffer[2];
     private static final String POINT_FRAGMENT="""
         #version 300 es
         precision mediump float;
@@ -75,9 +84,10 @@ final class OrbitPass {
             #version 300 es
             precision highp float;
             uniform sampler2D chart;
+            uniform bool plain;
             in vec2 coord;
             out vec4 result;
-            void main(){result=texture(chart,coord);}
+            void main(){result=plain?vec4(35.,65.,91.,255.)/255.:texture(chart,coord);}
             """);
         stars=program("""
             #version 300 es
@@ -118,7 +128,36 @@ final class OrbitPass {
                 color=tint;
             }
             """,POINT_FRAGMENT);
-        glGenVertexArrays(4,vao,0);
+        this.catalog=catalog;
+        lines=program("""
+            #version 300 es
+            uniform mat4 vp;
+            layout(location=0) in vec3 position;
+            void main(){
+                gl_Position=vp*vec4(position,1.);
+                gl_Position.z=gl_Position.w-.01;
+            }
+            ""","""
+            #version 300 es
+            precision mediump float;
+            uniform vec3 tint;
+            out vec4 result;
+            void main(){result=vec4(tint,1.);}
+            """);
+        globeVP=glGetUniformLocation(globe,"vp");
+        plainLocation=glGetUniformLocation(globe,"plain");
+        glUseProgram(globe);
+        glUniform1i(glGetUniformLocation(globe,"chart"),14);
+        starsVP=glGetUniformLocation(stars,"vp");
+        starRatio=glGetUniformLocation(stars,"ratio");
+        lineVP=glGetUniformLocation(lines,"vp");
+        lineTint=glGetUniformLocation(lines,"tint");
+        satelliteVP=glGetUniformLocation(satellites,"vp");
+        satelliteTime=glGetUniformLocation(satellites,"seconds");
+        satelliteRatio=glGetUniformLocation(satellites,"ratio");
+        satelliteTint=glGetUniformLocation(satellites,"tint");
+        glGenBuffers(2,lineBuffers,0);
+        glGenVertexArrays(6,vao,0);
         for(int i=0;i<3;i++){
             glBindVertexArray(vao[i]);
             counts[i]=catalog.buffers[i*2].capacity()/12;
@@ -140,27 +179,50 @@ final class OrbitPass {
         attribute(0,3,xyz);attribute(1,2,uv);
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
     }
-    private void use(int program,int mesh,float[] matrices,int offset){
+    private void use(int program,int vp,int mesh,float[] matrices,int offset){
         glUseProgram(program);glBindVertexArray(vao[mesh]);
-        glUniformMatrix4fv(glGetUniformLocation(program,"vp"),1,false,matrices,offset);
+        glUniformMatrix4fv(vp,1,false,matrices,offset);
     }
     void draw(Frame frame,float seconds){
         float[] m=frame.matrices();
         glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);
         glDepthMask(true);glClearColor(2/255f,5/255f,13/255f,1);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-        use(stars,0,m,32);
-        glUniform1f(glGetUniformLocation(stars,"ratio"),m[48]);
+        use(stars,starsVP,0,m,32);
+        glUniform1f(starRatio,m[48]);
         glDrawArrays(GL_POINTS,0,counts[0]);
         glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);
-        use(globe,3,m,0);glUniform1i(glGetUniformLocation(globe,"chart"),14);
+        use(globe,globeVP,3,m,0);
+        glUniform1i(plainLocation,(frame.mask()&4)!=0?1:0);
+        // The latitude strips wind clockwise on the outside. Only the
+        // near hemisphere can contribute while the camera is in orbit.
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT);
         glDrawArrays(GL_TRIANGLE_STRIP,0,counts[3]);
+        glCullFace(GL_BACK);
+        glDisable(GL_CULL_FACE);
+        // Atlas line segments use the globe's own transform and depth convention.
+        for(int i=0;i<2;i++)if((frame.mask()&(8<<i))!=0){
+            ByteBuffer data=catalog.lines(i);
+            if(data==null)continue;
+            use(lines,lineVP,4+i,m,0);
+            if(uploaded[i]!=data){
+                glBindBuffer(GL_ARRAY_BUFFER,lineBuffers[i]);
+                glBufferData(GL_ARRAY_BUFFER,data.capacity(),data.duplicate().rewind(),GL_STATIC_DRAW);
+                glEnableVertexAttribArray(0);
+                glVertexAttribPointer(0,3,GL_FLOAT,false,0,0);
+                glBindBuffer(GL_ARRAY_BUFFER,0);
+                uploaded[i]=data;
+            }
+            glUniform3f(lineTint,1f,(i==0?245:118)/255f,(i==0?177:82)/255f);
+            glDrawArrays(GL_LINES,0,data.capacity()/12);
+        }
         glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(false);
         for(int i=1;i<=2;i++)if((frame.mask()&i)!=0){
-            use(satellites,i,m,16);
-            glUniform1f(glGetUniformLocation(satellites,"seconds"),seconds);
-            glUniform1f(glGetUniformLocation(satellites,"ratio"),m[48]);
-            int tint=glGetUniformLocation(satellites,"tint");
+            use(satellites,satelliteVP,i,m,16);
+            glUniform1f(satelliteTime,seconds);
+            glUniform1f(satelliteRatio,m[48]);
+            int tint=satelliteTint;
             if(i==1)glUniform4f(tint,177/255f,1,239/255f,.52f);
             else glUniform4f(tint,1,178/255f,123/255f,.34f);
             glDrawArrays(GL_POINTS,0,counts[i]);

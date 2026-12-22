@@ -1,9 +1,14 @@
 <!doctype html><meta charset="utf-8"><title>Nautilus Reality View</title>
 <script>
-const url=new URL("/lcars/saucer-world.html",location.href)
+const url=new URL("./saucer-world.html",location.href)
 const params=new URLSearchParams(location.search)
 url.searchParams.set("camera","reality")
 url.searchParams.set("atlas",params.get("q")||params.get("site")||params.get("view")||"earth")
+if(params.has('year'))url.searchParams.set('year',params.get('year'))
+if(params.has('dimension'))url.searchParams.set('dimension',params.get('dimension'))
+if(params.get('site')==='atlantis'){
+  url.searchParams.set('atlas',params.get('dimension')==='reality'?'great-meteor':'atlantis')
+}
 location.replace(url)
 </script>
-<a href="/lcars/saucer-world.html?camera=reality&amp;atlas=earth">Open Nautilus Reality View</a>
+<a href="./saucer-world.html?camera=reality&amp;atlas=earth">Open Nautilus Reality View</a>
