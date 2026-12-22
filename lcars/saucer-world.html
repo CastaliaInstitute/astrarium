@@ -456,6 +456,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
     </summary>
     <section class="display-panel" aria-label="Navigation">
 
+<button type="button" id="openRail">World Rail Atlas · Train mode</button>
 <div id="atlasDock" hidden>
   <div role="group" aria-labelledby="landmarkViewName" id="landmarkView" hidden>
     <span id="landmarkViewName"></span>
@@ -1027,5 +1028,32 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
   });
 })();
 </script>
-<script type="module" src="./saucer-world.js?v=frame42"></script>
+<style>
+#railDialog,#trainBar{background:#081b28ed;color:#dffafa;border:1px solid #61bfbd;border-radius:14px;padding:12px;font:15px system-ui}
+#railDialog{margin:auto;width:min(86vw,128vh,960px);max-height:92vh;overflow:auto}
+#railDialog::backdrop{background:#020911bf}
+#railMap{width:100%;height:auto;cursor:crosshair;display:block;margin:10px 0}
+#trainBar{position:fixed;top:8%;left:50%;transform:translateX(-50%);z-index:9999;width:max-content;max-width:95vw;text-align:center;pointer-events:auto}
+#trainBar button,#railDialog button{background:#174354;color:white;border:1px solid #6abbbb;border-radius:8px;padding:8px;cursor:pointer}
+#railDialog [aria-pressed=true]{background:#256c68;border-color:#95ffe3}
+#railSearch{font:inherit;padding:8px;border-radius:6px;max-width:90%}
+#railResults,#railItinerary{max-height:20vh;overflow:auto}
+#railDialog a{color:#94e2df}
+#railDialog button:disabled{opacity:.45}
+</style>
+<dialog id="railDialog" aria-label="World Rail Atlas">
+<form method="dialog"><button style="float:right">Close</button></form>
+<strong>World Rail Atlas</strong> · Natural Earth 1:10m · Generalized routes
+<div><button id="railFrom" aria-pressed="true">From</button> <button id="railTo" aria-pressed="false" disabled>Choose destination</button>
+<input type="search" id="railSearch" aria-label="Station search" placeholder="Find departure station" disabled></div>
+<div id="railResults"></div>
+<canvas id="railMap" width="1440" height="720"></canvas>
+<p id="railInfo"></p>
+<button id="railWorld">World</button> <button id="railZoom">+</button> <button id="railOut">−</button> <button id="railFit" disabled>Show route</button> <button id="railRide" disabled>Ride with Nautilus</button>
+<details id="railCalls" hidden><summary id="railSummary"></summary><ol id="railItinerary"></ol></details>
+<small>Station locations from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), matched to tracks within 1 km. Simulated journeys.</small>
+</dialog>
+<div id="trainBar" hidden><span id="trainStatus"></span>
+<button id="railReverse">Reverse</button> <button id="railExit">Exit train</button></div>
+<script type="module" src="./saucer-world.js?v=frame42rail2"></script>
 </body></html>
