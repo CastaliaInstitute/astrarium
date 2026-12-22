@@ -90,7 +90,6 @@ export function createEuropeanRelief(art,id,ship){
     pos.setXYZ(i,(2*u-1)*ratio*k*d,2*(center-v)*k*d,-d)
   }
   ink.anisotropy=4
-  geometry.computeVertexNormals()
   const surface=new T.Mesh(geometry,new T.MeshBasicMaterial({map:ink,
     side:T.DoubleSide,toneMapped:false}))
   scene.add(surface)

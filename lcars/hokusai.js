@@ -13,11 +13,17 @@ export function hokusai(art,id,ship){
   paper.colorSpace=T.SRGBColorSpace
   paper.anisotropy=4
   paper.needsUpdate=true
-  const water=wave?swell():null, moving=[], meshes=[]
+  const water=wave?swell():null, meshes=[]
+  // Send the simulated grid once per solver tick. All moving sections sample
+  // the same cell values without streaming the entire mesh every frame.
+  const field=water?new T.DataTexture(new Float32Array(96*48*2),96,48,T.RGFormat,T.FloatType):null
+  let sampledTime=-1
+  if(field)field.needsUpdate=true
   const lens=Math.tan(Math.PI*29/180)
   function section(nx,ny,sample){
     const geo=new T.PlaneGeometry(1,1,nx,ny)
     const {position,uv}=geo.attributes, tint=[]
+    let cells=null
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
       const n=j*(nx+1)+i
       const [u,v,d,s=u,r=v,light=1,flow=0]=sample(i/nx,j/ny)
@@ -25,10 +31,22 @@ export function hokusai(art,id,ship){
       position.setXYZ(n,x,y,-d)
       uv.setXY(n,s,1-r)
       tint.push(light,light,light)
-      if(flow)moving.push({position,n,x,y,d,flow,cell:(j%48)*96+i%96})
+      if(flow && field){
+        cells??=new Float32Array(position.count*3)
+        cells.set([(i%96+.5)/96,(j%48+.5)/48,flow],3*n)
+      }
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
     const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:paper,vertexColors:true,side:T.DoubleSide,toneMapped:false}))
+    if(cells){
+      geo.setAttribute('waterCell',new T.BufferAttribute(cells,3))
+      mesh.material.onBeforeCompile=shader=>{
+        shader.uniforms.swellGrid={value:field}
+        shader.vertexShader='attribute vec3 waterCell; uniform sampler2D swellGrid;\n'+
+          shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+            transformed.xy += texture2D(swellGrid,waterCell.xy).rg * vec2(.12,1.) * waterCell.z;`)
+      }
+    }
     meshes.push(mesh)
     scene.add(mesh)
     return mesh
@@ -131,7 +149,6 @@ export function hokusai(art,id,ship){
       renderer.getSize(size)
       const w=Math.min(size.x,size.y*ratio),h=w/ratio
       renderer.setScissorTest(false)
-      renderer.clear()
       renderer.setScissor((size.x-w)/2,(size.y-h)/2,w,h)
       renderer.setScissorTest(true)
     }
@@ -143,14 +160,20 @@ export function hokusai(art,id,ship){
       const now=performance.now()
       water.advance((now-last)/1000)
       last=now
-      for(const {position,n,x,y,d,flow,cell} of moving){
-        position.setXYZ(n,x+flow*water.east[cell]*.12,y+flow*water.level[cell],-d)
+      if(water.time!==sampledTime){
+        sampledTime=water.time
+        const data=field.image.data
+        for(let k=0;k<water.level.length;k++){
+          data[2*k]=water.east[k]
+          data[2*k+1]=water.level[k]
+        }
+        field.needsUpdate=true
       }
-      for(const mesh of meshes)mesh.geometry.attributes.position.needsUpdate=true
     }
   }
   function dispose(){
     for(const mesh of meshes){mesh.geometry.dispose();mesh.material.dispose()}
+    field?.dispose()
     paper.dispose()
   }
   return {nativePrint:true,scene,focus,draw,beforeRender,opening,reach:5,dispose}
