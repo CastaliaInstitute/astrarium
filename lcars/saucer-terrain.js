@@ -1,6 +1,6 @@
 import { insideDriveway, roofs, addDrivewayStructure, addDrivewayWoodland, drivewayDetail, drivewaySurface } from './monument-scenery.js?v=437';
 import * as THREE from './vendor/three.module.js';
-import './vendor/geotiff.js';
+import {decodeTerrain,gridSampler} from './terrain-decode.js';
 
 export const defaultSite = { latitude: 40.3356, longitude: -105.585 };
 // Model axes are east and south in metres. Preserve the DEM origin.
@@ -103,17 +103,13 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
     throw new DOMException('Landing terrain superseded', 'AbortError');
   }
   checkRequest();
-  const bytes = await demBlob.arrayBuffer();
+  let grid;
+  try{grid=await decodeTerrain(demBlob,signal,{site:{latitude:site.latitude,longitude:site.longitude},planetRadius,compactGpu,localTerrain:!!localTerrain,isDefault});}
+  catch(error){aerial?.close();cover?.close();throw error;}
   checkRequest();
-  const image = await (await globalThis.GeoTIFF.fromArrayBuffer(bytes)).getImage();
-  checkRequest();
-  const [west, south, east, north] = image.getBoundingBox();
-  const width = image.getWidth(), height = image.getHeight();
-  const samples = (await image.readRasters())[0];
-  checkRequest();
-  if (![west, south, east, north].every(Number.isFinite) ||
-      !(west < site.longitude && site.longitude < east && south < site.latitude && site.latitude < north) ||
-      width < 2 || height < 2) throw new Error('Terrain grid does not cover the selected coordinates.');
+  const {bounds:[west,south,east,north],extent,parameters}=grid;
+  const {minX,maxX,minZ,maxZ}=extent;
+  const {ground,elevation}=gridSampler(grid,extent,planetRadius);
   const metresPerDegree = degrees * planetRadius;
   const longitudeScale = metresPerDegree * Math.cos(site.latitude * degrees);
   // +X is east and +Z is south. The elevation scene is in metres from this origin.
@@ -121,54 +117,16 @@ export async function loadLandingTerrain(site, signal, localTerrain, compactGpu 
   const photoBounds=urls.aerialBounds ?? {west,south,east,north};
   const photoU=x=>(x/longitudeScale+(site.longitude-photoBounds.west))/(photoBounds.east-photoBounds.west);
   const photoV=z=>(z/metresPerDegree+(photoBounds.north-site.latitude))/(photoBounds.north-photoBounds.south);
-  const minX = (west - site.longitude) * longitudeScale, maxX = (east - site.longitude) * longitudeScale;
-  const minZ = (site.latitude - north) * metresPerDegree, maxZ = (site.latitude - south) * metresPerDegree;
-  function sample(x, z) {
-    if (x < minX || x > maxX || z < minZ || z > maxZ) return NaN;
-    const u = THREE.MathUtils.clamp((x - minX) / (maxX - minX) * width - .5, 0, width - 1);
-    const v = THREE.MathUtils.clamp((z - minZ) / (maxZ - minZ) * height - .5, 0, height - 1);
-    const row = Math.floor(v), column = Math.floor(u);
-    const i = row * width + column;
-    const nextColumn = Math.min(column + 1, width - 1) - column;
-    const nextRow = (Math.min(row + 1, height - 1) - row) * width;
-    const values = [samples[i], samples[i + nextColumn], samples[i + nextRow], samples[i + nextRow + nextColumn]];
-    if (!values.every(value => Number.isFinite(value) && value > -1000 && value < 9000)) return NaN;
-    const [a,b,c,d] = values;
-    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u-column), THREE.MathUtils.lerp(c,d,u-column), v-row);
-  }
-  const elevation = sample(0, 0);
-  if (!Number.isFinite(elevation)) throw new Error('The terrain grid has no elevation at this location.');
-  function ground(x, z) {
-    const value = sample(x, z);
-    return Number.isFinite(value) ? value - elevation - (x * x + z * z) / (2 * planetRadius) : NaN;
-  }
-
-  // Preserve the outer 3/4 at its original spacing. Use one vertex per
-  // source cell in the central quarter with no seams between resolutions.
-  const size = !compactGpu && Math.min(width, height) >= 1024 ? 448 : 256;
-  const segments=size!==448 && !localTerrain && !isDefault ? (compactGpu ? 320 : 384) : size;
-  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, segments, segments);
-  geometry.rotateX(-Math.PI / 2);
-  geometry.translate((maxX + minX) / 2, 0, (maxZ + minZ) / 2);
-  const vertices = geometry.attributes.position;
-  if (size === 448) {
-    const uv = geometry.attributes.uv;
-    const fraction = i => i <= 96 ? i / 256 : i >= 352 ? 1 - (448 - i) / 256 : .375 + (i - 96) / 1024;
+  const geometry=new THREE.BufferGeometry();
+  geometry.parameters=parameters;
+  geometry.setIndex(new THREE.BufferAttribute(grid.indices,1));
+  const vertices=new THREE.BufferAttribute(grid.positions,3);
+  geometry.setAttribute('position',vertices);
+  geometry.setAttribute('normal',new THREE.BufferAttribute(grid.normals,3));
+  geometry.setAttribute('uv',new THREE.BufferAttribute(grid.uv,2));
+  if(parameters.widthSegments===448){
     geometry.userData.cellAt = t => t <= .375 ? t * 256 : t >= .625 ? 448 - (1 - t) * 256 : 96 + (t - .375) * 1024;
-    for (let i = 0; i < vertices.count; i++) {
-      const u = fraction(i % (size + 1)), v = fraction(Math.floor(i / (size + 1)));
-      vertices.setX(i, THREE.MathUtils.lerp(minX, maxX, u));
-      vertices.setZ(i, THREE.MathUtils.lerp(minZ, maxZ, v));
-      uv.setXY(i, u, 1 - v);
-    }
   }
-  for (let index = 0; index < vertices.count; index++) {
-    const value = ground(THREE.MathUtils.clamp(vertices.getX(index), minX, maxX),
-      THREE.MathUtils.clamp(vertices.getZ(index), minZ, maxZ));
-    vertices.setY(index, Number.isFinite(value) ? value : -1);
-  }
-  geometry.computeVertexNormals();
-
   const meshHeight = createTerrainHeightSampler(geometry, minX, maxX, minZ, maxZ);
   let contactHeight = meshHeight, apronDetail;
 
