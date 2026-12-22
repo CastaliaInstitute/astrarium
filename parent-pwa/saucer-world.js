@@ -1,3 +1,5 @@
+import {moveTrain,trainLabel} from './rail-network.js';
+import {installRailAtlas,createTrack} from './rail-atlas.js?v=2';
 import {advancePilot,createPilot,pilotPose,selectPilotForm,toggleJetpack} from './models/nautilus-pilot.js?v=6';
 import {installTransformDial} from './transform-dial.js?v=3';
 import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=35';
@@ -345,10 +347,12 @@ async function start() {
     cameraYaw = cameraPitch = 0;
     cameraZoom = 1;
   }
+  let train=null;
   const chooseCamera = bindCameraViews($('cameraView'), initialCamera, view => {
     endLandmarkInspection();
     scienceView = false;
     $('scienceView').textContent = 'Science station';
+    if(view!=='reality' && train)leaveTrain();
     if (view !== 'reality') reality.hide();
     realitySelected = view === 'reality';
     freeAnchor=null
@@ -1980,8 +1984,66 @@ async function start() {
     $('locationStatus').textContent = '';
   }
 
-  function activateEarth(lat, lon, bearing = 180) {
-    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing));
+  const track=createTrack(earth);
+  function leaveTrain(){
+    if(!train)return;
+    train=null;
+    track(null);
+    $('trainBar').hidden=true;
+    driving=false;
+    speed=0;
+    $('power').value=0;
+    setUnderway(false);
+  }
+  installRailAtlas(route=>{
+    navigationDrawer.open=false;
+    chooseCamera('reality');
+    dimension.select('reality');
+    domain='earth';
+    updateViewScene();
+    const [lon,lat]=route.point(route.d);
+    activateEarth(lat,lon,180,route);
+  });
+  if(route.get('rail')==='1')$('openRail').click();
+  $('railReverse').onclick=()=>{
+    train.dir*=-1;
+    train.dwell=0;
+    speed=0;
+    if(!$('power').valueAsNumber)$('power').value=55;
+    updateThrottleReadout();
+  };
+  $('railExit').onclick=()=>{leaveTrain();updateViewScene();sync()};
+  function advanceTrain(dt){
+    speed=mix(speed,$('power').valueAsNumber*.55,1-Math.exp(-dt));
+    const old=train.d;
+    if(moveTrain(train,speed*dt/1000,dt))speed=0;
+    courseDistance+=1000*Math.abs(train.d-old);
+    if(train.d===(train.dir>0?train.length:0)){
+      speed=0;
+      $('power').value=0;
+      updateThrottleReadout();
+    }
+    const [lon,lat]=train.point(train.d);
+    latitude=lat*radians;longitude=lon*radians;
+    outward.copy(globePoint(latitude,longitude));
+    const normal=d=>{
+      const [x,y]=train.point(d);
+      return globePoint(y*radians,x*radians);
+    };
+    forward.subVectors(normal(train.d+.015),normal(train.d-.015))
+      .projectOnPlane(outward).normalize().multiplyScalar(train.dir);
+    altitude=Math.max(0,surfaceElevation(latitude,longitude))+landingClearance;
+    if(anchor.distanceTo(outward)*earthRadius>14000)rebase();
+  }
+  function railPosition(lon,lat){
+    const normal=globePoint(lat*radians,lon*radians);
+    const x=normal.dot(east)*earthRadius,z=normal.dot(south)*earthRadius;
+    return V(x,Math.max(cameraFloor(x,z),(normal.dot(anchor)-1)*earthRadius),z);
+  }
+
+  function activateEarth(lat, lon, bearing = 180, railway=null) {
+    leaveTrain();
+    if (transit.available) return transit.go(lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',()=>activateEarth(lat,lon,bearing,railway));
     $('scienceReadout').site=null
     endLandmarkInspection();
     nextWeatherPosition = 0;
@@ -1991,7 +2053,7 @@ async function start() {
     launchLift=0;
     launchClearance=false;
     const parking = monumentDriveway.parking(lat,lon,earthRadius*radians);
-    if(parking){lat=parking.latitude;lon=parking.longitude;}
+    if(parking && !railway){lat=parking.latitude;lon=parking.longitude;}
     latitude = clamp(lat * radians, -Math.PI / 2, Math.PI / 2);
     longitude = wrap(lon + 180, 360) * radians - Math.PI;
     homeSite = { type: 'earth', name: 'Launch site', latitude: latitude / radians, longitude: longitude / radians };
@@ -2013,6 +2075,17 @@ async function start() {
     updateLandingGear(medium === 'air' && floor >= 0);
     rebase();
     sync();
+    if(railway){
+      train=railway;
+      medium='air';driving=true;
+      $('power').value=55;
+      cameraYaw=cameraPitch=0;cameraZoom=1;
+      reality.chase();
+      setUnderway(true);
+      $('trainBar').hidden=false;
+      advanceTrain(0);
+      updateViewScene();sync();
+    }
     return transit.track(loadDetail(latitude, longitude));
   }
 
@@ -2400,6 +2473,7 @@ async function start() {
     });
   };
   $('drive').onclick = () => {
+    if(train)return $('railExit').click();
     reality.resetRoad();
     endLandmarkInspection();
     cancelLocationRequest();
@@ -3128,7 +3202,8 @@ async function start() {
   }
 
   function advanceEarth(dt) {
-    if($('roadPlanner').open)return;
+    if($('roadPlanner').open || $('railDialog').open)return;
+    if(train)return advanceTrain(dt);
     if (diveTransit || trenchGuide || driving || (!isFlying && medium === 'air')) updateGimbals(dt);
     if (diveTransit) {
       const steering = demand('up', 'down') || demand('right', 'left') || $('power').valueAsNumber > 0;
@@ -4691,6 +4766,7 @@ async function start() {
         $('terrainImageryCredit').hidden = streamed.photos === 0;
       }
     }
+    if(train && (!driving || domain!=='earth'))leaveTrain();
     const awaitingTerrain = !historic && tourReadyAt && transit.active &&
       transit.terrain(streamed.tiles >= 12 && Number.isFinite(streamed.sample(latitude,longitude)));
     const tourWarmingUp = awaitingTerrain || (!historic && tourReadyAt && now < tourDeadline && (now < tourReadyAt || streamed.tiles < 12));
@@ -4706,6 +4782,11 @@ async function start() {
         if (domain === 'earth') advanceEarth(step);
         else advanceSpace(step);
         remaining -= step;
+      }
+      if(train){
+        track(train,railPosition,now);
+        const label=trainLabel(train,speed);
+        if($('trainStatus').textContent!==label)$('trainStatus').textContent=label;
       }
       if (diveTransit && anchor.distanceTo(outward) * earthRadius > 110000) rebase();
       publishFlight(now, () => ({
