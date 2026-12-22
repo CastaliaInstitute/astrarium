@@ -127,7 +127,6 @@ export function createPaintedValley(art,id,ship){
     pos.setXYZ(n,(2*u-1)*ratio*lens*d,(center-v)*2*lens*d,-d)
     uv.setXY(n,reflect(u),1-reflect(v))
   }
-  mesh.computeVertexNormals()
   const land=new T.Mesh(mesh,new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}))
   scene.add(land)
   const skyMat=new T.ShaderMaterial({

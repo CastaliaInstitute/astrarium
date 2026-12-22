@@ -2,6 +2,54 @@ import {pigmentWeight} from './painted-projection.js?v=continuity1';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
+// Retain the original grid and normals for collision and shading. Each patch
+// shares the vertex buffers and indexes the same triangles as the full DEM.
+function partitionOxbow(scene,surface,forest,n){
+  const {geometry,material}=surface;
+  const stride=n-1, cells=6, size=stride/cells;
+  const parts=[], stands=[];
+  const source=geometry.index.array;
+  for(let z=0;z<stride;z+=size)for(let x=0;x<stride;x+=size){
+    const patch=new THREE.BufferGeometry();
+    for(const [name,attr] of Object.entries(geometry.attributes))patch.setAttribute(name,attr);
+    const indices=new Uint32Array(size*size*6);
+    // Keep neighboring rows in the vertex cache on tile-based GPUs.
+    let cursor=0;
+    for(let col=0;col<size;col+=8)for(let row=0;row<size;row++){
+      const start=((z+row)*stride+x+col)*6;
+      indices.set(source.subarray(start,start+48),cursor);
+      cursor+=48;
+    }
+    patch.setIndex(new THREE.BufferAttribute(indices,1));
+    // BufferGeometry.computeBoundingSphere would include all shared vertices.
+    const box=new THREE.Box3(),v=new THREE.Vector3();
+    for(let j=z;j<=z+size;j++)for(let i=x;i<=x+size;i++){
+      box.expandByPoint(v.fromBufferAttribute(geometry.attributes.position,j*n+i));
+    }
+    patch.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+    parts.push(patch);
+    scene.add(new THREE.Mesh(patch,material));
+  }
+  scene.remove(forest);
+  const buckets=new Map(),matrix=new THREE.Matrix4(),color=new THREE.Color();
+  for(let i=0;i<forest.count;i++){
+    forest.getMatrixAt(i,matrix);
+    const key=Math.floor((matrix.elements[12]+16)/6)+8*Math.floor((matrix.elements[14]+16)/6);
+    if(!buckets.has(key))buckets.set(key,[]);
+    buckets.get(key).push(i);
+  }
+  for(const ids of buckets.values()){
+    const stand=new THREE.InstancedMesh(forest.geometry,forest.material,ids.length);
+    ids.forEach((id,i)=>{
+      forest.getMatrixAt(id,matrix);stand.setMatrixAt(i,matrix);
+      forest.getColorAt(id,color);stand.setColorAt(i,color);
+    });
+    stands.push(stand);
+    scene.add(stand);
+  }
+  return ()=>{for(const part of parts)part.dispose();for(const stand of stands)stand.dispose();};
+}
+
 // Grid side, elevation datum, vertical range, rendered height, opening lens
 // offset, sky crop, and samples of lowland, hillside and summit brushwork.
 // Coordinates for samples use the original reproduction, top to bottom.
@@ -87,7 +135,7 @@ export function createMountain(art,id,{samples,sky}) {
     }
     geometry.setAttribute('waterMask',new THREE.BufferAttribute(wet,1));
     // Scatter irregular stands on dry banks and on the wooded Holyoke
-    // slopes. All trees share one instanced geometry and one draw call.
+    // slopes. All trees share one crown geometry in spatial batches.
     const crowns=new THREE.IcosahedronGeometry(1,1);
     const vertices=crowns.attributes.position;
     for(let i=0;i<vertices.count;i++){
@@ -486,7 +534,9 @@ export function createMountain(art,id,{samples,sky}) {
     defines:{WORK:id,...(measured?{STUDY:1}:{}),...(sky?{SKY:1}:{}),...(Object.hasOwn(west,id)?{WEST:1}:{})},toneMapped:false,side:THREE.DoubleSide});
   const surface=new THREE.Mesh(geometry,makeMaterial(false));
   const shell=new THREE.Mesh(new THREE.SphereGeometry(95,40,24),makeMaterial(true));
-  scene.add(surface,shell);
+  const releasePatches=id===7?partitionOxbow(scene,surface,woodland,n):null;
+  if(!releasePatches)scene.add(surface);
+  scene.add(shell);
   const reach=falls?1.65:measured&&ratio<1?2.35:3.1;
 
   function constrain(pos,margin=.45) {
@@ -573,11 +623,11 @@ export function createMountain(art,id,{samples,sky}) {
     const w=lerp(Math.min(viewport.x,viewport.y*ratio*scale),viewport.x,reveal);
     const h=lerp(Math.min(viewport.y,viewport.y*scale),viewport.y,reveal);
     renderer.setScissorTest(false);
-    renderer.clear();
     renderer.setScissor((viewport.x-w)/2,(viewport.y-h)/2,w,h);
     renderer.setScissorTest(true);
   }
   function dispose(){
+    releasePatches?.();
     for(const obj of [surface,shell]){obj.geometry.dispose();obj.material.dispose();}
     if(woodland){
       woodland.geometry.dispose();

@@ -14,7 +14,7 @@ import {dreamWarp} from './dream-warp.js?v=dream1';
 import {castilloPose,castilloSpeed,templeEnd,lakeStart,length as passageLength} from './castillo-path.js?v=journey1';
 import {flight,hullFactor,createNautilus,hullLengthScale,hullMetresPerUnit as standardMetres,wheelClearance} from './nautilus-engine.js';
 import {installSizeDial} from './warp-size.js';
-import { installPaintingFlight } from './painting-flight.js?v=oxbow40';
+import { installPaintingFlight } from './painting-flight.js?v=frame41';
 import {islandWeather} from './atlantis-weather.js'
 import {cityWalk} from './atlantis-walk.js'
 import {installHorizon} from './warp-horizon.js'
@@ -4410,7 +4410,26 @@ async function start() {
   renderStats.style.cssText='position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);background:#061525da;color:#a8efdf;border-radius:7px;padding:4px 8px;font:600 clamp(10px,1vw,15px)/1.3 monospace;pointer-events:none;white-space:nowrap'
   $('world').append(renderStats)
   let sampleStart=0,drawn=0
-  document.addEventListener('visibilitychange',()=>{sampleStart=drawn=0})
+  // Adjust only the WebGL drawing buffer. The CSS viewport, lens, flight
+  // clock, native surfaces and dashboard keep their original coordinates.
+  const renderScales=[1,.85,.72]
+  let pressure=0, headroom=0, scaleIndex=0
+  function sampleGraphics(fps){
+    if(document.hidden || glVisible || document.getElementById('artFilm')?.open){
+      pressure=headroom=0
+      return
+    }
+    pressure=fps<28?pressure+1:0
+    headroom=fps>44?headroom+1:0
+    if(pressure>=2){
+      scaleIndex=Math.min(renderScales.length-1,scaleIndex+1)
+      pressure=0
+    }else if(headroom>=4){
+      scaleIndex=Math.max(0,scaleIndex-1)
+      headroom=0
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{sampleStart=drawn=pressure=headroom=0})
   function recordFrame(){
     transit.frame();
     const stamp=performance.now()
@@ -4423,6 +4442,7 @@ async function start() {
     const elapsed=stamp-sampleStart
     if(elapsed<1000)return
     renderStats.textContent=canvas.width+'×'+canvas.height+' · '+(drawn*1000/elapsed).toFixed(1)+' FPS'
+    sampleGraphics(drawn*1000/elapsed)
     drawn=0
     sampleStart=stamp
   }
@@ -4439,6 +4459,11 @@ async function start() {
   })
   if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
   renderer.setAnimationLoop(now => {
+    // Changing the ratio clears the drawing buffer. Do it before drawing.
+    const nextRatio=sceneRatio*renderScales[scaleIndex]
+    if(!graphicsPaused && !glVisible && renderer.getPixelRatio()!==nextRatio){
+      renderer.setPixelRatio(nextRatio)
+    }
     if (transforming && planetTour.active) toggleTransform(false);
     if(planetTour.active){
       last=now

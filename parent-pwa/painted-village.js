@@ -693,10 +693,6 @@ export function createVillage(art,id,study,panorama) {
   function draw(camera,t,_x,_y,renderer) {
     flow.value=reduced.matches?0:(performance.now()-epoch)*.001;
     renderer.getSize(rendererSize);
-    const previous=renderer.getClearColor(new THREE.Color()), alpha=renderer.getClearAlpha();
-    renderer.setClearColor(0x080a11);
-    renderer.clear();
-    renderer.setClearColor(previous,alpha);
     // Climb above the eaves before the crossing, banking past the
     // main landmark and looking down the far side of its roof.
     const u=smoothstep(t,0,1)
@@ -714,6 +710,7 @@ export function createVillage(art,id,study,panorama) {
     camera.far=240
   }
   function dispose(){
+    for(const batch of batches)batch.dispose();
     for(const set of [maps,materials,geometries])for(const item of set)item.dispose();
   }
   // Sweep the hull and the follow boom against actual transformed roof
@@ -724,6 +721,31 @@ export function createVillage(art,id,study,panorama) {
     for(const part of group.children)if(part.material!==shade)box.expandByObject(part);
     return box;
   });
+  // Keep individual house collision bounds, then draw repeated walls and
+  // trim together. The order of the six face materials matters for walls.
+  const batches=[];
+  if(swirl){
+    const groups=new Map();
+    for(const house of buildings)for(const part of house.children){
+      if(part.geometry!==box)continue;
+      const faces=[].concat(part.material);
+      if(faces.some(m=>m.transparent))continue;
+      const key=faces.map(m=>m.id).join(',');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(part);
+    }
+    for(const parts of groups.values()){
+      if(parts.length<3)continue;
+      const batch=new THREE.InstancedMesh(box,parts[0].material,parts.length);
+      const local=new THREE.Matrix4();
+      parts.forEach((part,i)=>{
+        batch.setMatrixAt(i,local.multiplyMatrices(part.parent.matrix,part.matrix));
+        part.removeFromParent();
+      });
+      root.add(batch);
+      batches.push(batch);
+    }
+  }
   const flightReach=clamp(baseDepth*.14,1.3,2.6)
   const cruiseHeight=bounds.reduce((y,b)=>b.min.z<0&&b.max.z>focus.z-4&&
     b.min.x<Math.max(0,focus.x)+3&&b.max.x>Math.min(0,focus.x)-3?

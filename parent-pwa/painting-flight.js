@@ -1,15 +1,15 @@
 import {createStudy,hasStudy} from './painted-scenes.js?v=oxbow40';
-import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=oxbow40';
+import {createPaintedValley,hasPaintedValley} from './painted-valleys.js?v=frame41';
 import {createFuchun} from './painted-fuchun.js?v=oxbow40';
-import {createEuropeanRelief} from './painted-europe.js?v=oxbow40';
+import {createEuropeanRelief} from './painted-europe.js?v=frame41';
 import {installFilm} from './art-flight/film.js?v=oxbow40';
 import {installArtScore} from './painted-score.js?v=regional1';
-import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=oxbow40';
+import {createMountain,hasMountain,loadMountain} from './painted-mountains.js?v=frame41';
 import { createPaintingLaunch } from './painting-launch.js?v=continuity1';
 import { artKey, requested, copyButton, remember } from './mission-links.js?v=gallery39';
 import { makeLandscape,studies } from './painted-terrain.js?v=continuity1';
 import {createImmersivePrint} from './painted-immersive.js?v=continuity1';
-import { createVillage } from './painted-village.js?v=oxbow40';
+import { createVillage } from './painted-village.js?v=frame41';
 import * as THREE from './vendor/three.module.js';
 
 const {clamp, lerp, smoothstep} = THREE.MathUtils;
@@ -243,7 +243,7 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       credit.hidden=study || !mountain && id!==9;
       const [art,environment]=await Promise.all([
         image(path),
-        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=oxbow40') : id===9 ? import("./niagara.js?v=oxbow40").then(async m=>({module:m,dem:await m.loadNiagara()})) :
+        id===1 || study || valley || european || immersive ? null : (id===15||id===18) ? import('./hokusai.js?v=frame41') : id===9 ? import("./niagara.js?v=oxbow40").then(async m=>({module:m,dem:await m.loadNiagara()})) :
         mountain ? loadMountain(id,image).catch(error=>{
           if(id===7 || (id>=16 && id<=33))throw error;
           console.warn('Elevation unavailable, using relief preview',error);
@@ -374,7 +374,6 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       const w=frameSize.x*Math.min(1,ratio/(half*camera.aspect));
       const h=frameSize.y*Math.min(1,1/half);
       renderer.setScissorTest(false);
-      renderer.clear();
       renderer.setScissor((frameSize.x-w)/2,(frameSize.y-h)/2,w,h);
       renderer.setScissorTest(true);
       camera.updateProjectionMatrix();
@@ -423,6 +422,13 @@ export function installPaintingFlight({renderer,camera,hotas,demand,actions,vehi
       camera.projectionMatrix.premultiply(crop);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       renderer.setScissorTest(false);
+    }
+    // A full-frame render already clears the target. Clear the outer bars
+    // only if the final camera really retains a restricted viewport.
+    if(renderer.getScissorTest()){
+      renderer.setScissorTest(false);
+      renderer.clear();
+      renderer.setScissorTest(true);
     }
     world.artFlight.focus=current.center;
     artFootprint(world.artFlight,camera,vehicle.ship,env,performance.now());

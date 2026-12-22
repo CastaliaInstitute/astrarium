@@ -294,7 +294,7 @@ export function createImmersivePrint(art,id){
     if(u<1){
       renderer.getSize(frame)
       const w=lerp(Math.min(frame.x,frame.y*ratio),frame.x,u),h=lerp(Math.min(frame.y,frame.x/ratio),frame.y,u)
-      renderer.setScissorTest(false);renderer.clear()
+      renderer.setScissorTest(false)
       renderer.setScissor((frame.x-w)/2,(frame.y-h)/2,w,h);renderer.setScissorTest(true)
     }
   }
