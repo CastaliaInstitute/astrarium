@@ -1,0 +1,172 @@
+{
+  "title": "Analytic ADM null-energy audit for a compact-profile bubble",
+  "scope": "Single unit-lapse, flat-slice compact-profile patch. The ADM calculation includes the time derivative of extrinsic curvature when a center acceleration is supplied. It is not the full joined two-bubble source.",
+  "metric": "ds^2=-dt^2+delta_ij(dx^i-beta^i dt)(dx^j-beta^j dt), beta=V(t)(F(r/R)-1) in the isolated comoving chart",
+  "coordinate_relation_to_source_ansatz": "The source's isolated inertial-chart profile is beta_lab=V(t)F(|x-r(t)|/R) in ds^2=-dt^2+delta_ij(dx^i-beta_lab^i dt)(dx^j-beta_lab^j dt). The time-dependent translation y=x-r(t) gives beta_com=V(t)(F(|y|/R)-1), used here. It does not define how the outgoing and returning bubbles are joined.",
+  "profile": "F(s)=exp(1-1/(1-s^2)) for 0<=s<1 and zero for s>=1",
+  "units_and_normalization": "c=1 in coordinates; R_ab k^a k^b is reported in units R_support^-2 for k=n_Eulerian+s, |s|=1. For null k, G_ab k^a k^b=R_ab k^a k^b.",
+  "parameters": {
+    "shift_parameter_over_c": 670757208.4230216,
+    "support_radius_m": 1000.0,
+    "sampled_radius_over_support": 0.816496580927726,
+    "position_polar_samples": 17,
+    "position_azimuth_samples": 24,
+    "null_directions_per_position": 96,
+    "finite_difference_crosscheck_step_over_support": 0.001,
+    "shift_vector_over_c_native_frame": [
+      -8.581022736397882e-08,
+      0.0,
+      -670757208.4230216
+    ],
+    "acceleration_vector_R_a_over_c2": [
+      4.404381538860479e-14,
+      0.0,
+      0.0
+    ]
+  },
+  "candidate_context": {
+    "case": "return-bubble unit-lapse profile sample in the 300-second calibrated scenario",
+    "profile_fraction": 0.5,
+    "transverse_sidestep_fraction": 0.7713702417141511,
+    "return_unit_lapse_duration_years": 2.933189754788011e-06,
+    "transverse_sidestep_duration_years": 1.901285268841737e-06,
+    "return_shift_vector_over_c_native_frame": [
+      -8.581022736397882e-08,
+      0.0,
+      -670757208.4230216
+    ],
+    "return_acceleration_vector_R_a_over_c2": [
+      4.404381538860479e-14,
+      0.0,
+      0.0
+    ],
+    "peak_shift_parameter_over_c": 670757208.4230216,
+    "center_acceleration_vanishes_at_sample": false,
+    "longitudinal_acceleration_vanishes_at_sample": true,
+    "transverse_acceleration_m_s2": 3.95846071718369,
+    "support_radius_km": 1.0,
+    "sidestep_duration_years": 1.901285268841737e-06,
+    "sidestep_amplitude_km": 2.01,
+    "frame_speed_U": 0.9,
+    "alpha": 1490571572.2733812,
+    "omega": 0.999,
+    "support_fade_margin_factor": 100.0,
+    "target_description": "6 BCE Earth-center placeholder; the source trajectory is a modeled collision",
+    "second_bubble_and_lapse_transition_included": false,
+    "why_instantaneous_ADM_data_apply": "The ADM evolution includes the center-acceleration contribution. Longitudinal acceleration vanishes at its profile midpoint; the independent transverse sidestep is at approximately 77 percent of its 60-second ramp and its nonzero acceleration is included."
+  },
+  "analytic_ADM_scan": {
+    "sample_count": 39168,
+    "minimum_G_ab_k_a_k_b_dimensionless": -1.837609032480695e+18,
+    "minimum_location_cos_polar_angle_to_shift_axis": 0.0,
+    "minimum_null_direction_in_local_Eulerian_frame": [
+      -0.5055949226249129,
+      0.8627081008495655,
+      -0.01041666666666674
+    ],
+    "maximum_G_ab_k_a_k_b_dimensionless": 1.0629816089900287e+18,
+    "maximum_location_cos_polar_angle_to_shift_axis": -1.0,
+    "maximum_null_direction_in_local_Eulerian_frame": [
+      0.9555609097627037,
+      -0.2946096413714757,
+      0.01041666666666663
+    ]
+  },
+  "low_shift_full_metric_crosscheck": null,
+  "accelerated_ADM_full_metric_crosscheck": {
+    "scope": "Independent finite-difference Ricci/Einstein calculation from the time-dependent four-metric at low shift and nonzero, nonparallel acceleration.",
+    "shift_over_c": [
+      0.035,
+      -0.02,
+      0.08
+    ],
+    "acceleration_R_a_over_c2": [
+      0.012,
+      0.007,
+      -0.009
+    ],
+    "position_over_support": [
+      0.2449489742783178,
+      -0.32659863237109044,
+      0.7071067811865475
+    ],
+    "null_direction_count": 4,
+    "refinements": [
+      {
+        "step_over_support": 0.004,
+        "maximum_absolute_difference": 0.00025558701791576766,
+        "maximum_relative_difference_to_sampled_full_metric": 0.0027621383382353984,
+        "finite_difference_null_contractions": [
+          -0.09253230165113682,
+          0.25279158183267436,
+          -0.3468590041950722,
+          0.3243858410345671
+        ],
+        "analytic_ADM_null_contractions": [
+          -0.09278788866905259,
+          0.25271642478302403,
+          -0.3469577581312737,
+          0.3242895224118761
+        ],
+        "ricci_symmetry_max_residual": 2.4894735069789023e-06
+      },
+      {
+        "step_over_support": 0.002,
+        "maximum_absolute_difference": 6.395171909774622e-05,
+        "maximum_relative_difference_to_sampled_full_metric": 0.0006897002133576616,
+        "finite_difference_null_contractions": [
+          -0.09272393694995484,
+          0.25273521643647084,
+          -0.3469330783759288,
+          0.32431362466422753
+        ],
+        "analytic_ADM_null_contractions": [
+          -0.09278788866905259,
+          0.25271642478302403,
+          -0.3469577581312737,
+          0.3242895224118761
+        ],
+        "ricci_symmetry_max_residual": 6.227847731601205e-07
+      },
+      {
+        "step_over_support": 0.001,
+        "maximum_absolute_difference": 1.5991370292192664e-05,
+        "maximum_relative_difference_to_sampled_full_metric": 0.00017237300042160868,
+        "finite_difference_null_contractions": [
+          -0.0927718972987604,
+          0.2527211228560842,
+          -0.3469515887193978,
+          0.324295549394153
+        ],
+        "analytic_ADM_null_contractions": [
+          -0.09278788866905259,
+          0.25271642478302403,
+          -0.3469577581312737,
+          0.3242895224118761
+        ],
+        "ricci_symmetry_max_residual": 1.5572221008335052e-07
+      }
+    ],
+    "interpretation": "Agreement under step refinement validates the ADM partial_t K_ij sign and projection for this local dynamic metric; it does not validate the high-shift calculation by finite differences or the globally joined two-bubble route."
+  },
+  "sampled_null_contraction_signs": {
+    "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -8.848921557735394e+54,
+    "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 5.118738920525488e+54,
+    "minimum_is_negative": true,
+    "maximum_is_positive": true,
+    "interpretation": "Analytic ADM projections of the stated isolated patch require a negative null contraction for at least one sampled direction and give a positive contraction for another. This is a finite directional/position scan, not a proof over the continuum or the combined two-bubble source."
+  },
+  "method": "Analytic spatial derivatives of the compact profile form the dimensionless Einstein projections G_nn, G_ni, and G_ij from the ADM constraints and evolution equation; the optional R*a/c^2 input supplies partial_t K_ij. Evaluate G_nn+2G_ni s^i+G_ij s^i s^j for a unit Eulerian spatial direction s, then convert to T_ab with c^4/(8 pi G). Centered finite differences of the full four-metric independently check both a low-shift static case and a moderate-shift accelerated case.",
+  "causal_structure": {
+    "inverse_metric_time_component_g^{tt}": -1.0,
+    "global_time_function_in_model_domain": true,
+    "closed_causal_curves_in_this_metric": false,
+    "interpretation": "The gradient of t is timelike everywhere, so t is a global time function. This NEC-violating steady bubble is not a time machine."
+  },
+  "limitations": [
+    "The isolated-patch metric keeps unit lapse and a flat spatial slice for arbitrary prescribed center motion; the Astrarium route's joined metric, lapse transitions, second bubble, and global chronology are not solved.",
+    "The scan samples positions at one radial shell and a finite set of polar angles and null directions; it does not establish the NEC sign everywhere.",
+    "The scan samples a single time slice; an optional time sweep follows the isolated return bubble but does not join it to the outgoing bubble or lapse transitions.",
+    "Einstein-required T_ab is not a matter theory. Negative NEC does not establish a realizable source, chronology violation, formation, or control."
+  ]
+}

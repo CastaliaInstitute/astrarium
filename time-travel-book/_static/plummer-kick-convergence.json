@@ -1,0 +1,282 @@
+{
+  "purpose": "finite-N time response and projected lens-mass profile at multiple impact radii for a 1% isotropic velocity kick",
+  "projection": "line of sight along z; projected radius b=sqrt(x^2+y^2)",
+  "impact_radii_over_a": [
+    0.1,
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    5.0
+  ],
+  "analytic_plummer_projected_mass_fraction": "M_2D(<b)/M=(b/a)^2/[1+(b/a)^2]",
+  "cases": [
+    {
+      "case": "512 particles, baseline resolution",
+      "particles": 512,
+      "seed": 20261019,
+      "kick_fraction": 0.01,
+      "softening_over_a": 0.02,
+      "dt_over_tdyn": 0.005,
+      "duration_over_tdyn": 5.0,
+      "max_half_mass_radius_ratio": 1.0400391561458389,
+      "max_inner_r10_fractional_change": 0.056799339261626614,
+      "max_outer_r90_fractional_change": 0.008586586959977716,
+      "max_relative_energy_drift": 1.7090568594441987e-06,
+      "projected_profile": {
+        "0.1": {
+          "analytic_enclosed_mass_fraction": 0.009900990099009903,
+          "expected_particle_count": 5.06930693069307,
+          "initial_control_enclosed_mass_fraction": 0.005859375,
+          "final_kicked_enclosed_mass_fraction": 0.005859375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.009765625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.9863281249999998
+        },
+        "0.25": {
+          "analytic_enclosed_mass_fraction": 0.058823529411764705,
+          "expected_particle_count": 30.11764705882353,
+          "initial_control_enclosed_mass_fraction": 0.05859375,
+          "final_kicked_enclosed_mass_fraction": 0.05859375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.013671875,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.232421875
+        },
+        "0.5": {
+          "analytic_enclosed_mass_fraction": 0.2,
+          "expected_particle_count": 102.4,
+          "initial_control_enclosed_mass_fraction": 0.19140625,
+          "final_kicked_enclosed_mass_fraction": 0.216796875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.017578125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.087890625
+        },
+        "1.0": {
+          "analytic_enclosed_mass_fraction": 0.5,
+          "expected_particle_count": 256.0,
+          "initial_control_enclosed_mass_fraction": 0.5078125,
+          "final_kicked_enclosed_mass_fraction": 0.474609375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.017578125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.03515625
+        },
+        "2.0": {
+          "analytic_enclosed_mass_fraction": 0.8,
+          "expected_particle_count": 409.6,
+          "initial_control_enclosed_mass_fraction": 0.791015625,
+          "final_kicked_enclosed_mass_fraction": 0.78515625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.009765625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.01220703125
+        },
+        "5.0": {
+          "analytic_enclosed_mass_fraction": 0.9615384615384616,
+          "expected_particle_count": 492.3076923076923,
+          "initial_control_enclosed_mass_fraction": 0.939453125,
+          "final_kicked_enclosed_mass_fraction": 0.9296875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.001953125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.00203125
+        }
+      }
+    },
+    {
+      "case": "256 particles, baseline resolution",
+      "particles": 256,
+      "seed": 20261019,
+      "kick_fraction": 0.01,
+      "softening_over_a": 0.02,
+      "dt_over_tdyn": 0.005,
+      "duration_over_tdyn": 5.0,
+      "max_half_mass_radius_ratio": 1.0343264780306598,
+      "max_inner_r10_fractional_change": 0.08081112278437619,
+      "max_outer_r90_fractional_change": 0.005715366780197018,
+      "max_relative_energy_drift": 1.3856761226736732e-06,
+      "projected_profile": {
+        "0.1": {
+          "analytic_enclosed_mass_fraction": 0.009900990099009903,
+          "expected_particle_count": 2.534653465346535,
+          "initial_control_enclosed_mass_fraction": 0.00390625,
+          "final_kicked_enclosed_mass_fraction": 0.0078125,
+          "max_control_kick_difference_fraction_of_total_mass": 0.01171875,
+          "max_difference_relative_to_analytic_enclosed_mass": 1.1835937499999998
+        },
+        "0.25": {
+          "analytic_enclosed_mass_fraction": 0.058823529411764705,
+          "expected_particle_count": 15.058823529411764,
+          "initial_control_enclosed_mass_fraction": 0.04296875,
+          "final_kicked_enclosed_mass_fraction": 0.06640625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.0234375,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.3984375
+        },
+        "0.5": {
+          "analytic_enclosed_mass_fraction": 0.2,
+          "expected_particle_count": 51.2,
+          "initial_control_enclosed_mass_fraction": 0.21484375,
+          "final_kicked_enclosed_mass_fraction": 0.22265625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.02734375,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.13671875
+        },
+        "1.0": {
+          "analytic_enclosed_mass_fraction": 0.5,
+          "expected_particle_count": 128.0,
+          "initial_control_enclosed_mass_fraction": 0.4765625,
+          "final_kicked_enclosed_mass_fraction": 0.515625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.015625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.03125
+        },
+        "2.0": {
+          "analytic_enclosed_mass_fraction": 0.8,
+          "expected_particle_count": 204.8,
+          "initial_control_enclosed_mass_fraction": 0.77734375,
+          "final_kicked_enclosed_mass_fraction": 0.78125,
+          "max_control_kick_difference_fraction_of_total_mass": 0.01953125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.0244140625
+        },
+        "5.0": {
+          "analytic_enclosed_mass_fraction": 0.9615384615384616,
+          "expected_particle_count": 246.15384615384616,
+          "initial_control_enclosed_mass_fraction": 0.9296875,
+          "final_kicked_enclosed_mass_fraction": 0.9375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.00390625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.0040625
+        }
+      }
+    },
+    {
+      "case": "512 particles, half timestep",
+      "particles": 512,
+      "seed": 20261019,
+      "kick_fraction": 0.01,
+      "softening_over_a": 0.02,
+      "dt_over_tdyn": 0.0025,
+      "duration_over_tdyn": 5.0,
+      "max_half_mass_radius_ratio": 1.0399474039632963,
+      "max_inner_r10_fractional_change": 0.06793238140378532,
+      "max_outer_r90_fractional_change": 0.008586582981904956,
+      "max_relative_energy_drift": 4.300461342324168e-07,
+      "projected_profile": {
+        "0.1": {
+          "analytic_enclosed_mass_fraction": 0.009900990099009903,
+          "expected_particle_count": 5.06930693069307,
+          "initial_control_enclosed_mass_fraction": 0.005859375,
+          "final_kicked_enclosed_mass_fraction": 0.005859375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.009765625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.9863281249999998
+        },
+        "0.25": {
+          "analytic_enclosed_mass_fraction": 0.058823529411764705,
+          "expected_particle_count": 30.11764705882353,
+          "initial_control_enclosed_mass_fraction": 0.05859375,
+          "final_kicked_enclosed_mass_fraction": 0.056640625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.013671875,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.232421875
+        },
+        "0.5": {
+          "analytic_enclosed_mass_fraction": 0.2,
+          "expected_particle_count": 102.4,
+          "initial_control_enclosed_mass_fraction": 0.19140625,
+          "final_kicked_enclosed_mass_fraction": 0.216796875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.021484375,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.107421875
+        },
+        "1.0": {
+          "analytic_enclosed_mass_fraction": 0.5,
+          "expected_particle_count": 256.0,
+          "initial_control_enclosed_mass_fraction": 0.5078125,
+          "final_kicked_enclosed_mass_fraction": 0.474609375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.01953125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.0390625
+        },
+        "2.0": {
+          "analytic_enclosed_mass_fraction": 0.8,
+          "expected_particle_count": 409.6,
+          "initial_control_enclosed_mass_fraction": 0.791015625,
+          "final_kicked_enclosed_mass_fraction": 0.78515625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.01171875,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.0146484375
+        },
+        "5.0": {
+          "analytic_enclosed_mass_fraction": 0.9615384615384616,
+          "expected_particle_count": 492.3076923076923,
+          "initial_control_enclosed_mass_fraction": 0.939453125,
+          "final_kicked_enclosed_mass_fraction": 0.9296875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.001953125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.00203125
+        }
+      }
+    },
+    {
+      "case": "512 particles, half softening",
+      "particles": 512,
+      "seed": 20261019,
+      "kick_fraction": 0.01,
+      "softening_over_a": 0.01,
+      "dt_over_tdyn": 0.005,
+      "duration_over_tdyn": 5.0,
+      "max_half_mass_radius_ratio": 1.035271590455153,
+      "max_inner_r10_fractional_change": 0.07357364660259558,
+      "max_outer_r90_fractional_change": 0.008594503935652753,
+      "max_relative_energy_drift": 3.4965838638592867e-06,
+      "projected_profile": {
+        "0.1": {
+          "analytic_enclosed_mass_fraction": 0.009900990099009903,
+          "expected_particle_count": 5.06930693069307,
+          "initial_control_enclosed_mass_fraction": 0.005859375,
+          "final_kicked_enclosed_mass_fraction": 0.001953125,
+          "max_control_kick_difference_fraction_of_total_mass": 0.0078125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.7890624999999999
+        },
+        "0.25": {
+          "analytic_enclosed_mass_fraction": 0.058823529411764705,
+          "expected_particle_count": 30.11764705882353,
+          "initial_control_enclosed_mass_fraction": 0.05859375,
+          "final_kicked_enclosed_mass_fraction": 0.06640625,
+          "max_control_kick_difference_fraction_of_total_mass": 0.01171875,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.19921875
+        },
+        "0.5": {
+          "analytic_enclosed_mass_fraction": 0.2,
+          "expected_particle_count": 102.4,
+          "initial_control_enclosed_mass_fraction": 0.19140625,
+          "final_kicked_enclosed_mass_fraction": 0.21484375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.021484375,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.107421875
+        },
+        "1.0": {
+          "analytic_enclosed_mass_fraction": 0.5,
+          "expected_particle_count": 256.0,
+          "initial_control_enclosed_mass_fraction": 0.5078125,
+          "final_kicked_enclosed_mass_fraction": 0.46875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.033203125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.06640625
+        },
+        "2.0": {
+          "analytic_enclosed_mass_fraction": 0.8,
+          "expected_particle_count": 409.6,
+          "initial_control_enclosed_mass_fraction": 0.791015625,
+          "final_kicked_enclosed_mass_fraction": 0.787109375,
+          "max_control_kick_difference_fraction_of_total_mass": 0.009765625,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.01220703125
+        },
+        "5.0": {
+          "analytic_enclosed_mass_fraction": 0.9615384615384616,
+          "expected_particle_count": 492.3076923076923,
+          "initial_control_enclosed_mass_fraction": 0.939453125,
+          "final_kicked_enclosed_mass_fraction": 0.9296875,
+          "max_control_kick_difference_fraction_of_total_mass": 0.001953125,
+          "max_difference_relative_to_analytic_enclosed_mass": 0.00203125
+        }
+      }
+    }
+  ],
+  "interpretation": "At b=a, the matched kicked-control change reaches 3.1\u20136.6% of the analytic enclosed Plummer lens mass across these cases. At b=0.1a, N=512 represents only about five expected particles; the initial sample has three in the baseline case, so the central profile is not resolved. The plotted curve is a finite-N sensitivity diagnostic, not evidence that a physical lens preserves its light-bending profile. Same seed and projection axis; finite N; softened force; no continuum or perturbation-stability proof.",
+  "reproduction_commands": [
+    "python3 scripts/simulate_plummer_velocity_kick.py --particles 512 --seed 20261019 --softening-over-a 0.02 --dt-over-tdyn 0.005 --duration-over-tdyn 5",
+    "python3 scripts/simulate_plummer_velocity_kick.py --particles 256 --seed 20261019 --softening-over-a 0.02 --dt-over-tdyn 0.005 --duration-over-tdyn 5",
+    "python3 scripts/simulate_plummer_velocity_kick.py --particles 512 --seed 20261019 --softening-over-a 0.02 --dt-over-tdyn 0.0025 --duration-over-tdyn 5",
+    "python3 scripts/simulate_plummer_velocity_kick.py --particles 512 --seed 20261019 --softening-over-a 0.01 --dt-over-tdyn 0.005 --duration-over-tdyn 5"
+  ],
+  "status": {
+    "projected_mass_profile_tracked_over_time": true,
+    "Einstein_radius_mass_response_computed": true,
+    "inner_lensing_profile_resolved": false,
+    "continuum_limit_established": false,
+    "perturbation_stability_proven": false,
+    "chronology_or_sighting_solution": false
+  }
+}

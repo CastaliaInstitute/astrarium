@@ -1,0 +1,1085 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Playing the missions with instruments &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'instrument-activities';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/instrument-activities.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/instrument-activities.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Playing the missions with instruments</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#set-up-one-encounter">Set up one encounter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#six-room-pilots">Six room pilots</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#walking-with-elephants">Walking with Elephants</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spanish-garden">The Spanish Garden</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shadow-theatre">The Shadow Theatre</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inside-the-orchestra">Inside the Orchestra</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#journey-to-the-moon">Journey to the Moon</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-24-destination-storyboards">The 24 destination storyboards</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#places">Places</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-listening">Music and listening</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#animals">Animals</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#space">Space</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physics">Physics</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plants-and-weather">Plants and weather</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#return-visits-and-shared-stories">Return visits and shared stories</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-movement-shelf">Music and movement shelf</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#astrarium-science-missions">Astrarium science missions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saucer-world-starters">Saucer World starters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#carry-an-activity-to-another-site">Carry an activity to another site</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guitar-skies">Guitar skies</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="playing-the-missions-with-instruments">
+<h1>Playing the missions with instruments<a class="headerlink" href="#playing-the-missions-with-instruments" title="Link to this heading">#</a></h1>
+<p>An adult field guide for <a class="reference internal" href="wordless-missions.html"><span class="std std-doc">First Flights</span></a>, Astrarium and Saucer World. These are proposed interactions. A partner can act out the response today while we check which signals the devices send. Start with the <a class="reference internal" href="first-flights-pilots.html"><span class="std std-doc">six pilots</span></a>. Everything else is a choice for a later visit.</p>
+<section id="set-up-one-encounter">
+<h2>Set up one encounter<a class="headerlink" href="#set-up-one-encounter" title="Link to this heading">#</a></h2>
+<p>Choose a scene the child already finds interesting. Show the object at rest. Demonstrate one action once, take your hands away and wait. Let a look or gesture direct a partner. The last column of each table offers a second visit. Stop after the first effect if that feels complete.</p>
+<p>Keep names, controls and setup on the adult side. Leave the projection wordless. Use the family’s language between demonstrations or keep quiet. Preserve the child’s changes through pauses. Let a ripple finish or a puppet settle. Replay on invitation. Leave out scoring, countdowns and required sequences.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Device</p></th>
+<th class="head"><p>First signal to check</p></th>
+<th class="head"><p>Substitute at any site</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Drum pad</p></td>
+<td><p>One strike gives one event. Check for double triggers before using strength.</p></td>
+<td><p>Tap a tabletop or touch the scene once.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dance pad</p></td>
+<td><p>Check separate contacts and releases. Start with one panel.</p></td>
+<td><p>Offer a hand switch or two seated palm positions.</p></td>
+</tr>
+<tr class="row-even"><td><p>Keyboard</p></td>
+<td><p>Check key identity and release. Start with one reachable key.</p></td>
+<td><p>Point to an object or hold a large touch area.</p></td>
+</tr>
+<tr class="row-odd"><td><p>NeoUke</p></td>
+<td><p>Check for a pluck event. Treat a sweep as one gesture where specified. Test string identity separately.</p></td>
+<td><p>Draw a finger along a ribbon. A partner follows its path.</p></td>
+</tr>
+<tr class="row-even"><td><p>Digital flute</p></td>
+<td><p>Check for note onset. Use breath pressure only if available.</p></td>
+<td><p>Wave a scarf or tap once for a short breeze. No sustained breath needed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use silent controls for visual experiments. Where listening matters, keep the real source audible and the room quiet. If a hold is unavailable, one touch advances one small interval. If two choices are unavailable, present each in turn. A partner can handle every second role.</p>
+</section>
+<section id="six-room-pilots">
+<h2>Six room pilots<a class="headerlink" href="#six-room-pilots" title="Link to this heading">#</a></h2>
+<section id="rabbit-and-the-drum">
+<h3>Rabbit and the Drum<a class="headerlink" href="#rabbit-and-the-drum" title="Link to this heading">#</a></h3>
+<p>Keep the real drum and cloth Rabbit. Tap once and raise an ear. Lower it as the sound dies away. Offer a drum pad beside the puppet so a child can cue the adult’s next strike. Let the child quiet the real drum with a palm. The puppeteer follows the sound by ear.</p>
+<p><strong>Return</strong> — Have the child operate the ear. Does it fall sooner when the adult damps the drum early? A pad strike alone cannot tell us when the drum stopped ringing.</p>
+</section>
+<section id="walking-with-elephants">
+<h3>Walking with Elephants<a class="headerlink" href="#walking-with-elephants" title="Link to this heading">#</a></h3>
+<p>Walk a cloth elephant alongside the dance pad. Each contact leaves one broad print beside the elephant’s trail. Let the puppet match the child’s pace. Stop moving it when the child rests. Use audible contact feedback only if it lands with the step.</p>
+<p><strong>Return</strong> — Let the elephant lead for a few steps, then move it quietly. Does the child keep walking, stop to watch or take the lead? Try alternating palms on a cushion.</p>
+</section>
+<section id="the-spanish-garden">
+<h3>The Spanish Garden<a class="headerlink" href="#the-spanish-garden" title="Link to this heading">#</a></h3>
+<p>Mouse reaches toward an empty jug and asks “¿Me pasas el agua?” Let the child pass it, point or ask a partner. At a dry pretend station, touching one keyboard key tips Mouse’s jug and darkens a patch of soil. Mouse says “Gracias.” Leave the patch dark.</p>
+<p><strong>Return</strong> — Put the electronics away and care for a real plant that needs water. Does the exchange carry over when Mouse asks without pointing?</p>
+</section>
+<section id="the-shadow-theatre">
+<h3>The Shadow Theatre<a class="headerlink" href="#the-shadow-theatre" title="Link to this heading">#</a></h3>
+<p>Make a shelter with cloth and a lamp. One NeoUke pluck sends a single projected raindrop down the outside of the shelter. A visitor approaches. Lift the cloth and wait for the child to decide whether the visitor joins, leaves or brings something along.</p>
+<p><strong>Return</strong> — Let one child make rain and another operate the shelter. Who changes the story when the rain stops? Try again against a plain wall.</p>
+</section>
+<section id="inside-the-orchestra">
+<h3>Inside the Orchestra<a class="headerlink" href="#inside-the-orchestra" title="Link to this heading">#</a></h3>
+<p>Keep a wide view of a percussionist and a bowed string player. Two silent keyboard keys bring the corresponding hands closer in place. Release to restore the wide view. Keep the sound unchanged through every view. A partner can hold a cloth frame around either live player.</p>
+<p><strong>Return</strong> — Offer a view of a resting player as well. Does the child revisit the moment a hand leaves the drum or a bow meets a string? Use the live demonstration if picture and sound drift apart.</p>
+</section>
+<section id="journey-to-the-moon">
+<h3>Journey to the Moon<a class="headerlink" href="#journey-to-the-moon" title="Link to this heading">#</a></h3>
+<p>Look through a cloth window beside the Earth globe, then carry it to the Moon globe and look back. In the projected orbital view, hold one dance panel to travel slowly until Earth clears the rim. Release to pause. Keep the horizon level. Offer two stills for a motion-free visit.</p>
+<p><strong>Return</strong> — Let the child signal when a partner should pause. Where do they put the cloth window to see home again? Explain that the window travels in lunar orbit and the journey is sped up.</p>
+</section>
+</section>
+<section id="the-24-destination-storyboards">
+<h2>The 24 destination storyboards<a class="headerlink" href="#the-24-destination-storyboards" title="Link to this heading">#</a></h2>
+<section id="places">
+<h3>Places<a class="headerlink" href="#places" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Venice at Water Level</p></td>
+<td><p>A short flute breath nudges a floating leaf beneath the bridge. Its bright edge disappears in shade. Let it coast into daylight.</p></td>
+<td><p>Float a second leaf. A partner stretches a cloth arch over its path and moves the shade.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Great Wall Hideaway</p></td>
+<td><p>Hold a keyboard key to lift the viewpoint gently above a ridge. Release as soon as another stretch of wall appears.</p></td>
+<td><p>Hide a ribbon behind a cushion. Let the child find a seat from which both ends are visible.</p></td>
+</tr>
+<tr class="row-even"><td><p>Grand Canyon Bend</p></td>
+<td><p>Each dance pad contact moves a raft one boat length around a bend. Its wake lingers when the cliff hides it.</p></td>
+<td><p>Trace the wake with a finger. Let a partner point to where the bow might reappear before moving again.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Iceland Steam</p></td>
+<td><p>Tap the drum pad to start a close replay of a pool swelling and erupting. Let the droplets settle before offering another replay.</p></td>
+<td><p>Show a second plume. Raise a scarf when the surface first bulges. The tap operates the replay.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="music-and-listening">
+<h3>Music and listening<a class="headerlink" href="#music-and-listening" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Dancing Drum</p></td>
+<td><p>Tap the drum pad. Projected grains hop once on a close view of a drumhead. Let them settle.</p></td>
+<td><p>If velocity is reliable, compare two touches at fixed playback volume. Otherwise let an adult demonstrate two real strikes.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Long Ring</p></td>
+<td><p>A partner strikes a real cymbal. Press one silent keyboard key to ask them to damp it. Watch the edge settle.</p></td>
+<td><p>Hover above the key and let the ring fade freely. Trade the listening and damping roles.</p></td>
+</tr>
+<tr class="row-even"><td><p>Inside the Piano</p></td>
+<td><p>Touch one keyboard key to see its hammer rise, strike and rebound. Keep the key down while watching the hammer return.</p></td>
+<td><p>Try a neighbor. A partner follows the second hammer with a finger while the first key stays down.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bow and Pluck</p></td>
+<td><p>Pluck the NeoUke and watch its string settle. A partner then draws a bow across a cello string in a live or recorded close view.</p></td>
+<td><p>Trace each vibration’s duration with a scarf. Compare a pluck and bow on the same cello string.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="animals">
+<h3>Animals<a class="headerlink" href="#animals" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Reef Peekaboo</p></td>
+<td><p>A NeoUke pluck stirs one cluster of tentacles. Wait for a clownfish nose to peek through.</p></td>
+<td><p>If strings are distinguishable, let a second string stir a neighboring cluster where a smaller fish hides.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Elephant Shower</p></td>
+<td><p>A flute onset cues a calf to curl its wet trunk and send a small spray onto its forehead. Wait for the last drop.</p></td>
+<td><p>An adult mimes the large elephant. Let the calf lead and the adult copy its spray.</p></td>
+</tr>
+<tr class="row-even"><td><p>The Walking Shell</p></td>
+<td><p>Touch one of two keyboard keys. Legs unfold beneath the corresponding shell and the crab walks a little way.</p></td>
+<td><p>Bring both out together or in succession. Trace the widening gap between their trails.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Penguin Window</p></td>
+<td><p>A dance pad contact advances a shadow across the ice above a fixed underwater window. At the opening it dives past.</p></td>
+<td><p>Let a seated partner sweep a scarf below the window when the shadow disappears. Watch the bubbles rise.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="space">
+<h3>Space<a class="headerlink" href="#space" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Saturn Sideways</p></td>
+<td><p>Hold a keyboard key to glide from above the rings toward their plane. Pause where the rings look thinnest.</p></td>
+<td><p>Continue below. Tilt a cardboard hoop beside the view to recover the same narrow shape.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Earthrise</p></td>
+<td><p>Each dance pad press advances a still sequence from lunar orbit. Stop with a tiny blue sliver above the rim.</p></td>
+<td><p>Cover a blue ball with grey cloth. Move the viewing window until the same amount of blue shows.</p></td>
+</tr>
+<tr class="row-even"><td><p>Jupiter Hideaway</p></td>
+<td><p>A NeoUke pluck advances an orbital time lapse one interval. Keep the moons moving through the hidden part of their paths.</p></td>
+<td><p>A partner carries a bead behind a large cardboard disk. Compare where the bead and moon reappear.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Crater Dawn</p></td>
+<td><p>One flute onset advances sunrise a little in a fixed crater view. Leave the newly lit rim visible in silence.</p></td>
+<td><p>Choose a boulder and revisit the instant its tip catches light. Trace how its shadow changes afterward.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="physics">
+<h3>Physics<a class="headerlink" href="#physics" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Runaway Marble</p></td>
+<td><p>Tap the drum pad to open a gate. The marble rolls freely through a valley until it rests. Further taps leave the moving marble alone.</p></td>
+<td><p>Start higher on the same slope. A partner marks each turning point with a fingertip.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Giant Rabbit</p></td>
+<td><p>One dance panel slides a toy toward a fixed lamp, the other toward the screen. Stop when the ears fill the wall.</p></td>
+<td><p>Try to fit just one ear inside a cloth frame. Swap the frame holder and the mover.</p></td>
+</tr>
+<tr class="row-even"><td><p>Feather Fall</p></td>
+<td><p>A keyboard key releases a feather and pebble together in an air-filled model chamber. Keep both landing places visible.</p></td>
+<td><p>Show the chamber being emptied of air. Use the same release and compare the landing times.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Puddle Mirror</p></td>
+<td><p>A drum tap drops one bead of water beside a reflected duck. Its beak breaks into ripples while the duck above stays clear.</p></td>
+<td><p>Tap again while the first rings are visible. Watch which part of the reflection becomes clear first.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="plants-and-weather">
+<h3>Plants and weather<a class="headerlink" href="#plants-and-weather" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Show once and hand over</p></th>
+<th class="head"><p>On another visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Bean Underground</p></td>
+<td><p>Each NeoUke pluck advances a cutaway time lapse. Follow the first root down before the shoot reaches daylight.</p></td>
+<td><p>Cover the soil with brown cloth. Let a partner trace what might be happening underneath, then uncover it.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dandelion Flight</p></td>
+<td><p>A brief flute breath bends the grass and lifts one tuft. Let it drift down without further input.</p></td>
+<td><p>Send a second breeze while it is still aloft. Follow one bent strand until it catches in moss.</p></td>
+</tr>
+<tr class="row-even"><td><p>Window Race</p></td>
+<td><p>Tap the drum pad to add a bead just above a droplet on glass. Watch the two touch, merge and slide.</p></td>
+<td><p>Add the next bead on a neighboring pane. Trace which tiny beads the growing drop collects.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sleeping Fern</p></td>
+<td><p>Hold a keyboard key to unroll a fern in time lapse. Release to inspect a curl along its side.</p></td>
+<td><p>Uncurl a hand beside the close view. Let a partner decide when to reveal the next leaflet.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="return-visits-and-shared-stories">
+<h2>Return visits and shared stories<a class="headerlink" href="#return-visits-and-shared-stories" title="Link to this heading">#</a></h2>
+<p>Use the same small stage across sites. Let the child recognize a familiar object before changing the setting. The <a class="reference internal" href="first-flights-pilots.html#later-invitations"><span class="std std-ref">pilot guide</span></a> gives the full setups for Bird and the pond.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Invitation</p></th>
+<th class="head"><p>First turn</p></th>
+<th class="head"><p>Change hands or change one thing</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The Singing Bird</p></td>
+<td><p>Touch either of two distant keyboard keys. A partner lifts Bird toward a branch or lowers it to the ground with the pitch.</p></td>
+<td><p>Bring the keys closer together. Let the child move Bird while the adult plays.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Moon in the Pond</p></td>
+<td><p>Pluck the NeoUke to wrinkle a projected moon reflection as Rabbit reaches for it. Wait for the circle to return.</p></td>
+<td><p>Ripple a blue cloth beneath a pale disk. Let Rabbit try to pick up the moon again.</p></td>
+</tr>
+<tr class="row-even"><td><p>A place to land</p></td>
+<td><p>A flute onset sends the tuft with the bent strand toward a moss patch. A partner holds cloth beneath it.</p></td>
+<td><p>Move the cloth instead of adding wind. Let the tuft miss and follow where it rests.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Wind and the Nest</p></td>
+<td><p>A flute puff lifts the loose end of Bird’s wool over a branch. A puppeteer walks Bird around it to make a loop.</p></td>
+<td><p>Swap jobs. Use a scarf to show which way the wind should carry the next strand.</p></td>
+</tr>
+<tr class="row-even"><td><p>The Long Way Round</p></td>
+<td><p>Each dance pad contact turns the duckling a little farther around a puddle. Let it stop to look at its reflection.</p></td>
+<td><p>Offer a drum tap for the plunge. Let the child decide whether to go around again.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A Boat for Two</p></td>
+<td><p>Two keyboard keys move a second mouse toward either end of a leaf boat. Let the boat tip toward the heavier end.</p></td>
+<td><p>Put two soft mice in a cloth hammock. Find another arrangement that steadies the boat.</p></td>
+</tr>
+<tr class="row-even"><td><p>The Smallest Voice</p></td>
+<td><p>A low or high keyboard key turns Bird toward roots or canopy. A partner rustles a leaf there.</p></td>
+<td><p>Hide the chick at either height. Let the child choose the hiding place and direct the search.</p></td>
+</tr>
+<tr class="row-odd"><td><p>First duet</p></td>
+<td><p>One child lifts Rabbit’s ear. Another taps a drum pad. Either may begin and either may wait.</p></td>
+<td><p>Exchange jobs or let a solo player rest the ear between taps.</p></td>
+</tr>
+<tr class="row-even"><td><p>Rabbit makes room</p></td>
+<td><p>A dance panel slides Rabbit along a bench. A partner brings Mouse close and waits.</p></td>
+<td><p>Let Mouse decide whether to sit. Make room for a different visitor with a wider coat.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Water a plant</p></td>
+<td><p>At a dry station, a keyboard touch tips a pretend watering can. A small patch of soil changes color.</p></td>
+<td><p>Put devices away and check a real pot together. Leave damp soil alone.</p></td>
+</tr>
+<tr class="row-even"><td><p>Hang wet things to dry</p></td>
+<td><p>A NeoUke pluck makes a projected clothesline tremble where a partner hangs a cloth.</p></td>
+<td><p>Try a second cloth at the other end. Follow the sag with a finger.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="music-and-movement-shelf">
+<h3>Music and movement shelf<a class="headerlink" href="#music-and-movement-shelf" title="Link to this heading">#</a></h3>
+<p>Use <a class="reference internal" href="#walking-with-elephants"><span class="xref myst">Walking with Elephants</span></a> for the walking invitation and <a class="reference internal" href="#return-visits-and-shared-stories"><span class="xref myst">The Singing Bird</span></a> for <strong>High and low</strong> without the puppet.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Invitation</p></th>
+<th class="head"><p>First turn</p></th>
+<th class="head"><p>Next variation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Still hands</p></td>
+<td><p>Pluck a NeoUke string and feel it settle under a resting hand.</p></td>
+<td><p>Quiet it sooner. Let a partner mirror the moment of stillness.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Find the same sound</p></td>
+<td><p>A silent keyboard key cues a partner to shake one sealed cylinder. Compare another cylinder by hand.</p></td>
+<td><p>Put a possible pair together. Repeat each shake with the same motion and listen again.</p></td>
+</tr>
+<tr class="row-even"><td><p>A quiet crossing</p></td>
+<td><p>Tap a dance panel to open a projected path. Carry a bell along the clear floor beside it.</p></td>
+<td><p>Curve the path or pass the bell midway. Leave the bell as the only sound.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The long bow</p></td>
+<td><p>Hold a silent keyboard key to cue a live bow stroke. A partner carries a scarf through the air until the sound ends.</p></td>
+<td><p>Let the scarf lead and the bow follow.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="astrarium-science-missions">
+<h2>Astrarium science missions<a class="headerlink" href="#astrarium-science-missions" title="Link to this heading">#</a></h2>
+<p>These extend the <a class="reference download internal" download="" href="_downloads/88a2215a246311de98039251339eb859/astrarium_science_missions.js"><span class="xref download myst">science prompts</span></a>. Start with a visible comparison. Save the scientific interpretation for interested visitors. Time controls advance a model or replay. For the probability activities, prepare repeated trials in advance so the player’s timing cannot select an outcome.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>Sensor activity</p></th>
+<th class="head"><p>What to investigate together</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Stars have stories</p></td>
+<td><p>Two keyboard keys bring up two identical model stars at different distances, with exposure fixed.</p></td>
+<td><p>Swap their distances. Does the brighter point stay on the same side?</p></td>
+</tr>
+<tr class="row-odd"><td><p>A magnet pulls</p></td>
+<td><p>Hold a dance panel to slide a model magnet toward a suspended steel washer. Release to stop.</p></td>
+<td><p>Follow the washer’s tilt. Repeat with a wooden ring of similar size.</p></td>
+</tr>
+<tr class="row-even"><td><p>Space and time bend</p></td>
+<td><p>Pluck the NeoUke to uncover successive positions on a prepared orbital path around Earth.</p></td>
+<td><p>Trace the initial direction with a straight ribbon. Where does the orbit leave that line?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Give it a push</p></td>
+<td><p>A drum tap gives a drifting puck one sideways push on a frictionless surface. Leave a trail.</p></td>
+<td><p>Let it coast and choose when to tap again. Compare the straight stretches between pushes.</p></td>
+</tr>
+<tr class="row-even"><td><p>Inside an atom</p></td>
+<td><p>Three keyboard positions move through a model of the Sun, its core and a magnified nucleus.</p></td>
+<td><p>Move outward again. Let a partner point to where fusion releases energy. Explain each jump in scale.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Light can bounce</p></td>
+<td><p>Two dance panels turn a model mirror in small opposite steps. A reflected spot moves across a wall.</p></td>
+<td><p>Keep the incoming beam fixed. Can the spot return to a chosen patch?</p></td>
+</tr>
+<tr class="row-even"><td><p>Carbon makes connections</p></td>
+<td><p>Each NeoUke pluck reveals another link in a six-carbon skeleton. A final gesture closes the ring in a second model.</p></td>
+<td><p>Lay a cord along each shape. Count the carbon positions before and after closing the loop.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A pair shares a state</p></td>
+<td><p>A drum tap uncovers one row of paired results from a simulated entangled pair measured in the same basis.</p></td>
+<td><p>Cover one column, then reveal it. Discuss the relationship across pairs and why matching alone cannot establish entanglement.</p></td>
+</tr>
+<tr class="row-even"><td><p>A quantum clue</p></td>
+<td><p>Use one keyboard key to reveal a simulated qubit measurement in a fixed basis. Prepare a fresh identical state for each repeat.</p></td>
+<td><p>Let a partner collect the two kinds of result in separate bowls. Can one result describe the preparation?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tiny things have chances</p></td>
+<td><p>A drum tap reveals the next dot in a simulated particle detection experiment. Keep earlier dots visible.</p></td>
+<td><p>Switch to batches. Compare the shape of the growing cloud with the uncertainty of a single landing.</p></td>
+</tr>
+<tr class="row-even"><td><p>Push down to go up</p></td>
+<td><p>A flute onset releases a short downward puff from a model craft in free space. The craft drifts upward.</p></td>
+<td><p>Turn the model around and repeat. Trace the two directions with your hands.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Many wiggles make warmth</p></td>
+<td><p>Two keyboard keys select cooler and warmer samples of the same model gas at fixed volume.</p></td>
+<td><p>Follow one particle, then the whole crowd. Compare average speeds over several moments.</p></td>
+</tr>
+<tr class="row-even"><td><p>Earth is warming</p></td>
+<td><p>A dance panel advances two illustrative climate simulations by equal decades, one with rising greenhouse gases and one with levels held steady.</p></td>
+<td><p>Keep sunlight and the color scale fixed. Compare the long trends across several pauses.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Families change over time</p></td>
+<td><p>A NeoUke pluck reveals the next generation of a model beetle population with inherited shell colors.</p></td>
+<td><p>Keep the earlier groups visible. Trace one family, then compare color proportions across the whole population.</p></td>
+</tr>
+<tr class="row-even"><td><p>Tiny things can make us sick</p></td>
+<td><p>One keyboard key advances a handwashing illustration. Follow visible pretend specks through lathering and rinsing.</p></td>
+<td><p>Trace where the specks go. Discuss why looking clean cannot tell us which microbes remain.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Illness can travel far</p></td>
+<td><p>Step through a fictional travel diary one day at a time on the dance pad. Show journeys and reported illness with distinct symbols.</p></td>
+<td><p>Follow a route with no reported illness. What else would we need to know before linking two reports?</p></td>
+</tr>
+<tr class="row-even"><td><p>A clue changes our guess</p></td>
+<td><p>A drum tap opens a narrow strip of a hidden landscape. Let a partner point to a possible location.</p></td>
+<td><p>Reveal a coastline or crater. Which guesses still fit both glimpses?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Records link together</p></td>
+<td><p>Each NeoUke pluck adds a travel card carrying a copy of the previous card’s identifying pattern.</p></td>
+<td><p>Change an earlier card and compare its new pattern with the copy on the next card.</p></td>
+</tr>
+<tr class="row-even"><td><p>Practice changes the answers</p></td>
+<td><p>A keyboard key adds a labeled example to a small shape classifier. Watch its guesses for a separate set of shapes.</p></td>
+<td><p>Include a round blue example after showing only round red ones. Which guesses depended on color?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Three squares fit a corner</p></td>
+<td><p>A dance pad press slides tiles from squares on the short sides of a 3–4–5 right triangle into the largest square.</p></td>
+<td><p>Move the nine tiles first. Let a partner fill the remaining space with the other sixteen.</p></td>
+</tr>
+<tr class="row-even"><td><p>Quantum paths can combine</p></td>
+<td><p>Two keyboard keys select different relative phases in a simulated two-path experiment. Reveal output distributions side by side.</p></td>
+<td><p>Compare which exit becomes more likely. Use overlapping wave drawings to illustrate reinforcement and cancellation.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A robot can sense and act</p></td>
+<td><p>A drum tap puts a virtual obstacle ahead of a rolling robot. Watch its sensor indicator change before it turns.</p></td>
+<td><p>Place the obstacle beside the path. Let a partner act out the robot’s response when the sensor sees nothing ahead.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="saucer-world-starters">
+<h2>Saucer World starters<a class="headerlink" href="#saucer-world-starters" title="Link to this heading">#</a></h2>
+<p>These use the four <a class="reference download internal" download="" href="_downloads/90a7a97620132687e0683b9a0f16e3a5/saucer-missions.js"><span class="xref download myst">built-in mission destinations</span></a>. Each activity works independently of the soundtrack and any saved personal missions.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mission</p></th>
+<th class="head"><p>At the destination</p></th>
+<th class="head"><p>Return visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Dragon Kite</p></td>
+<td><p>At Badaling, a flute puff lifts a kite above a watchtower. Let its tail settle against the ridge.</p></td>
+<td><p>A partner traces the wall while the kite is high. Which stretch disappears first as it drops?</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Legend of the Golden Pyramid</p></td>
+<td><p>At Giza, hold a keyboard key to advance a model sun across the sky. Pause when the pyramid’s shadow reaches a chosen stone.</p></td>
+<td><p>Use a folded paper pyramid and movable lamp. Find a second way to shorten the shadow.</p></td>
+</tr>
+<tr class="row-even"><td><p>A Galactic Goodnight</p></td>
+<td><p>On Mars, each drum tap moves a rover’s evening camera to the next still in a sunset sequence.</p></td>
+<td><p>Look back at the first frame. Choose a rock whose silhouette is still recognizable at dusk.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Ring Around the Planet</p></td>
+<td><p>At Saturn, pluck the NeoUke to move a small icy particle one interval along its orbit. Keep another particle visible farther out.</p></td>
+<td><p>Start them side by side and trace the changing gap. Which travels farther around the planet in the same time?</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="carry-an-activity-to-another-site">
+<h2>Carry an activity to another site<a class="headerlink" href="#carry-an-activity-to-another-site" title="Link to this heading">#</a></h2>
+<p>Keep the gesture and change the scene. For example, practice a short breeze with <strong>Dandelion Flight</strong>, revisit it above the canal in <strong>Venice at Water Level</strong>, then let a partner take the cloth in <strong>A place to land</strong>. Watch whether the child waits for the drift before sending another breeze. If a site has only one switch, use it for the same short puff at all three stops.</p>
+<p>After a visit, use the <a class="reference internal" href="first-flights-pilots.html#room-trial-record"><span class="std std-ref">room trial record</span></a>. Note the scene, actual signal, visible response and one change to try. Compare with a partner-operated version. Keep anonymous observations only.</p>
+</section>
+<section id="guitar-skies">
+<h2>Guitar skies<a class="headerlink" href="#guitar-skies" title="Link to this heading">#</a></h2>
+<p>Open <strong>Guitar skies</strong> in Astrarium’s saucer links. For a second display choose <strong>Open projector window</strong>, move the window to the projector and double-click the sky there. Keep the controls visible on the Mac. On one display choose <strong>Project</strong> and use Escape to return. These activities are silent.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Activity</p></th>
+<th class="head"><p>Show once</p></th>
+<th class="head"><p>Try together</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Orbit garden</p></td>
+<td><p>Strum once and point out Mercury.</p></td>
+<td><p>Strum back. Which planet moved furthest around the Sun? A strum represents 16 days at approximate mean orbital rates. Frets move one planet by an eighth of a turn for play. The initial positions, sizes and spacing are illustrative.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Trace Orion</p></td>
+<td><p>Press W, up, S to trace the belt.</p></td>
+<td><p>Choose two other stars and let a partner connect them. Down undoes one step. These are apparent positions in the sky. Stars that look close together can be far apart in depth.</p></td>
+</tr>
+<tr class="row-even"><td><p>Meteor shower</p></td>
+<td><p>Press one fret and watch its trail fade.</p></td>
+<td><p>Try another color. Hold the whammy control farther over and compare trail lengths. Strum either way to send six together. Colors and paths are artistic choices.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use Q W E and A S D for the two fret rows. Up and down stand in for the strum bar. On a gamepad, open <strong>Controller</strong>, select the device and assign each action if needed. The initial button order is provisional. Seeing the receiver in the device list only establishes USB recognition. Confirm that each physical control changes the scene. Use the on-screen controls while the radio link is unavailable.</p>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#set-up-one-encounter">Set up one encounter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#six-room-pilots">Six room pilots</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#walking-with-elephants">Walking with Elephants</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spanish-garden">The Spanish Garden</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shadow-theatre">The Shadow Theatre</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inside-the-orchestra">Inside the Orchestra</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#journey-to-the-moon">Journey to the Moon</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-24-destination-storyboards">The 24 destination storyboards</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#places">Places</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-listening">Music and listening</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#animals">Animals</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#space">Space</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physics">Physics</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plants-and-weather">Plants and weather</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#return-visits-and-shared-stories">Return visits and shared stories</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-movement-shelf">Music and movement shelf</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#astrarium-science-missions">Astrarium science missions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saucer-world-starters">Saucer World starters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#carry-an-activity-to-another-site">Carry an activity to another site</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#guitar-skies">Guitar skies</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,530 @@
+{
+  "scenario": "conditional Phoenix Lights pilot-account timing illustration",
+  "control_event_utc": "2026-10-18T03:15:00+00:00",
+  "control_event_target_frame_coordinate_label": "2026-10-18T03:09:58.590901+00:00",
+  "nominal_witness_event_utc": "1997-03-14T03:15:00+00:00",
+  "target_emission_event_utc": "1997-03-14T03:14:59.999967+00:00",
+  "mouth_history_start_reference_mouth_clock_label": "1772-07-12T13:19:33.724072+00:00",
+  "target_mouth_exit_target_frame_coordinate_label": "1997-03-14T03:14:59.999967+00:00",
+  "event_label_convention": "In --earth-worldline mode, historical labels are target-endpoint-rest-frame coordinate labels anchored to the target emission UTC label; the distant control event is Lorentz-synchronized, not assigned its raw UTC label. They are not independent UTC predictions.",
+  "wormhole_formation_constraint": {
+    "model": "finite-formation, synchronized zero-offset mouths at or before the prescribed mouth-history start; no throat-formation dynamics are solved",
+    "scope": "the formation-date bound applies to the standard equal-clock mouth map; a pre-shifted initial map would assume, not generate, the chronology-violating offset. Earth-worldline dates use the reference-mouth coordinate label anchored at the target event.",
+    "latest_pair_formation_event_reference_mouth_coordinate_label": "1772-07-12T13:19:33.724072+00:00",
+    "anchor_mouth_clock_age_at_target_exit_years_since_profile_start": 224.6641482963183,
+    "target_exit_occurs_after_profile_start": true,
+    "required_historical_presence": "the anchor mouth and its supporting spacetime must exist on a propagated worldtube through the target event; a throat formed after that event cannot produce this exit under the equal-clock map",
+    "unmodeled": "pair formation, pre-history, target-mouth trajectory to the event, and its gravitational/optical/environmental footprint",
+    "assumed_pair_formation_utc_label": null,
+    "formation_time_gate_status": "not evaluated; supply --wormhole-formation-utc to compare an assumed formation event with the mouth-history start",
+    "formation_margin_years_before_profile_start": null
+  },
+  "flat_model_target_exit_vs_emitter_epoch_residual_seconds": 0.0,
+  "elapsed_time_convention": "POSIX seconds derived from UTC labels; leap seconds are omitted; calendar consistency only, not TAI/TDB propagation",
+  "return_signal_mouth_intercept_target_frame_coordinate_label": "1998-10-12T23:30:10.653028+00:00",
+  "assumed_emitter_to_witness_range_km": 10.0,
+  "coordinate_gap_control_to_emission_seconds": 933983698.5909349,
+  "coordinate_gap_frame": "target endpoint instantaneous rest frame; Lorentz-transformed event interval",
+  "reference_worldline_velocity_beta_icrf": [
+    0.0003772510935907721,
+    -0.0003964149299445907,
+    0.000596758268610094
+  ],
+  "assumed_initial_and_final_mouth_gap_m": 1000.0,
+  "assumed_peak_transverse_mouth_excursion_light_years": 0.0,
+  "endpoint_anchor": {
+    "model": "DE441 Earth-Sun geocenter states plus Horizons geodetic site states or explicit ICRF event offsets and constant local solar Galactic velocity/acceleration",
+    "time_tags": "UTC inputs interpreted by Horizons as UT; geometric ICRF vectors; endpoint interval uses UTC elapsed seconds",
+    "target_emission_event_utc": "1997-03-14T03:14:59.999967+00:00",
+    "control_event_utc": "2026-10-18T03:15:00+00:00",
+    "earth_sun_position_at_target_km_icrf": [
+      -147820070.2160945,
+      15135375.59547031,
+      6562237.510985528
+    ],
+    "earth_sun_position_at_control_km_icrf": [
+      135758637.8504862,
+      56491684.12554761,
+      24487451.10300501
+    ],
+    "earth_sun_velocity_at_target_km_s_icrf": [
+      -3.78049503662555,
+      -27.27003380599651,
+      -11.82260739229573
+    ],
+    "earth_sun_velocity_at_control_km_s_icrf": [
+      -12.79749685226506,
+      24.78534877687749,
+      10.74313260455504
+    ],
+    "target_earth_geocenter_offset_km_icrf": [
+      -1690.9582577943802,
+      5052.248052259907,
+      3495.544211165048
+    ],
+    "control_earth_geocenter_offset_km_icrf": [
+      4261.932271212339,
+      -3208.7290452867746,
+      3484.7339601293206
+    ],
+    "target_event_radius_from_earth_center_km": 6372.078118116296,
+    "control_event_radius_from_earth_center_km": 6372.078118113958,
+    "local_solar_velocity_km_s_icrf": [
+      112.79339823785125,
+      -118.88656212965732,
+      178.88438874502728
+    ],
+    "local_solar_acceleration_km_s2_icrf": [
+      -1.1472486267339716e-14,
+      -1.8260932465673242e-13,
+      -1.0115528641683103e-13
+    ],
+    "endpoint_equation": "r_site(target)-r_site(control) = r_ES(target)-r_ES(control)-v_sun*dt+0.5*a_sun*dt^2 + rho_target - rho_control",
+    "target_minus_control_site_vector_km_icrf": [
+      -105630818924.61674,
+      110996719149.11569,
+      -167093126260.62207
+    ],
+    "target_minus_control_site_vector_ly_icrf": [
+      -0.011165186370202302,
+      0.011732362471461128,
+      -0.01766175738172579
+    ],
+    "target_geocenter_velocity_km_s_icrf": [
+      109.01291391634432,
+      -146.15642538146636,
+      167.06187583015057
+    ],
+    "control_geocenter_velocity_km_s_icrf": [
+      99.9959013855862,
+      -94.10121335277984,
+      189.6275213495823
+    ],
+    "target_endpoint_velocity_km_s_icrf": [
+      108.6444873505972,
+      -146.2796626551737,
+      167.061770362254
+    ],
+    "control_endpoint_velocity_km_s_icrf": [
+      100.22989259858139,
+      -93.79109500863007,
+      189.6268989309068
+    ],
+    "target_endpoint_velocity_fraction_of_c_icrf": [
+      0.00036239900121369035,
+      -0.0004879364331946393,
+      0.0005572580827308671
+    ],
+    "target_site_rotational_velocity_offset_km_s_icrf": [
+      -0.3684265657471171,
+      -0.1232372737073213,
+      -0.00010546789654952704
+    ],
+    "control_site_rotational_velocity_offset_km_s_icrf": [
+      0.23399121299519976,
+      0.31011834414976747,
+      -0.0006224186754995031
+    ],
+    "site_state_source": "JPL Horizons geodetic site states with Earth orientation and site rotation at each endpoint",
+    "target_site_longitude_latitude_altitude": [
+      -112.074,
+      33.4484,
+      0.4
+    ],
+    "control_site_longitude_latitude_altitude": [
+      -112.074,
+      33.4484,
+      0.4
+    ],
+    "endpoint_event_separation_in_target_endpoint_rest_frame": {
+      "rest_frame_anchor": "target geodetic site",
+      "target_endpoint_velocity_fraction_of_c_icrf": [
+        0.00036239900121369035,
+        -0.0004879364331946393,
+        0.0005572580827308671
+      ],
+      "target_endpoint_gamma": 1.0000003399759583,
+      "transform": "Lorentz transform using the target endpoint's instantaneous ICRF velocity; local solar acceleration advances the geocenter state",
+      "target_to_control_coordinate_time_s": 933983698.5909349,
+      "target_to_control_spatial_vector_km": [
+        4158605175.1207733,
+        25626146475.445206,
+        11060104383.836853
+      ],
+      "target_to_control_spatial_vector_lightyears": [
+        0.0004395649138481739,
+        0.002708685819738254,
+        0.001169053955811486
+      ],
+      "target_to_control_distance_lightyears": 0.0029827643780788206,
+      "control_geocenter_velocity_fraction_of_c_in_target_endpoint_rest_frame": [
+        -2.884859547014514e-05,
+        0.0001740486352123622,
+        7.527124978570052e-05
+      ],
+      "control_endpoint_velocity_fraction_of_c": [
+        -2.8068084608180372e-05,
+        0.00017508307897284487,
+        7.52691735409477e-05
+      ],
+      "target_endpoint_velocity_km_s_icrf": [
+        108.6444873505972,
+        -146.2796626551737,
+        167.061770362254
+      ],
+      "site_rotational_velocity": "included at endpoints only when Horizons geodetic site states are requested; continuous site worldline not yet evaluated",
+      "not_a_return_path": "this is an endpoint event separation and four-velocity diagnostic, not a mouth trajectory, Earth worldline, or collision-clearance route"
+    },
+    "route_axis_target_to_control_unit_icrf": [
+      0.4659254806389936,
+      -0.489593853814674,
+      0.7370287001184
+    ],
+    "mean_reference_worldline_velocity_beta_icrf": [
+      0.0003772510935907721,
+      -0.0003964149299445907,
+      0.000596758268610094
+    ],
+    "mean_reference_worldline_speed_fraction_of_c": 0.0008096811813627172,
+    "mean_velocity_interval_years": 29.596167008899062,
+    "endpoint_displacement_light_years": 0.02396345946757367,
+    "site_and_emitter_offset_bound_km": 22756.273999999998,
+    "site_and_emitter_offset_bound_light_years": 2.405340059729267e-09,
+    "reference_earth_radii_km": {
+      "polar": 6356.7523142,
+      "equatorial": 6378.137,
+      "model": "WGS84 reference ellipsoid radii; no terrain or geoid model"
+    },
+    "limits": "Horizons Earth orientation and site rotation are evaluated only at the two endpoint events; no continuous Earth/site or witness worldline is propagated. A.R.G.O. location and Galactic potential are not solved. The endpoint Lorentz transform is special-relativistic in the local approximation, not curved-spacetime frame transport."
+  },
+  "earth_clearance_screen": {
+    "target_event": "hull envelope clears the reference ellipsoid by 396.234 m at the endpoint; local terrain/structure clearance unknown",
+    "control_event": "hull envelope clears the reference ellipsoid by 396.234 m at the endpoint; local terrain/structure clearance unknown",
+    "target_offset_radius_km": 6372.078118116296,
+    "control_offset_radius_km": 6372.078118113958,
+    "target_hull_center_clearance_from_reference_ellipsoid_m": 396.234,
+    "control_hull_center_clearance_from_reference_ellipsoid_m": 396.234,
+    "site_coordinates": {
+      "target": [
+        -112.074,
+        33.4484,
+        0.4
+      ],
+      "control": [
+        -112.074,
+        33.4484,
+        0.4
+      ]
+    },
+    "status": "geodetic endpoint screen passed; terrain and full-loop hazard clearance are separate gates"
+  },
+  "earth_endpoint_frame_match": {
+    "status": "endpoint_position_and_velocity_boundary_conditions_imposed; material_return_earth_clearance=conditionally_clear_of_idealized_earth_envelope_on_material_return",
+    "target_to_control_site_event_separation_lightyears_in_target_endpoint_rest_frame": 0.0029827643780788206,
+    "prescribed_profile_relative_displacement_lightyears": 0.0029827643779731204,
+    "initial_gap_along_endpoint_chord_lightyears": 1.0570008340246155e-13,
+    "prescribed_moving_mouth_absolute_endpoint_position_lightyears": 0.0029827643780788206,
+    "endpoint_position_residual_magnitude_lightyears": 0.0,
+    "control_endpoint_velocity_fraction_of_c_in_target_rest_frame": [
+      -2.8068084608180372e-05,
+      0.00017508307897284487,
+      7.52691735409477e-05
+    ],
+    "control_endpoint_speed_fraction_of_c_in_target_rest_frame": 0.0001926326825897431,
+    "prescribed_moving_mouth_endpoint_velocity_in_route_plane_fraction_of_c": [
+      0.00018435952809992774,
+      5.5847245236382575e-05
+    ],
+    "prescribed_moving_mouth_endpoint_speed_fraction_of_c": 0.00019263268258974306,
+    "endpoint_speed_residual_fraction_of_c": 2.710505431213761e-20,
+    "endpoint_velocity_match": "endpoint terminal velocity imposed after Lorentz transformation; 2D route plane spans the endpoint vector and terminal velocity",
+    "mouth_gap_direction": "assumed aligned with the target-to-control endpoint chord so the initial gap plus profile displacement reaches the control endpoint",
+    "site_rotation": "JPL Horizons geodetic site states with Earth orientation and site rotation at each endpoint",
+    "interpretation": "endpoint position and velocity are imposed; the separate material-return Earth screen covers only the modeled exterior leg under its declared bounds"
+  },
+  "ordinary_light_flight_time_seconds": 3.3356409519815205e-05,
+  "assumed_throat_transit_seconds": 300.0,
+  "required_mouth_clock_offset_years": 29.596166964247434,
+  "required_mouth_clock_offset_definition": "proper time accumulated by comoving reference mouth A minus proper time accumulated by moving mouth B; finite throat crossing allowance is added in A-mouth clock time",
+  "mouth_history_frame": {
+    "model": "local inertial frame comoving with target endpoint/reference mouth A",
+    "reference_mouth_at_rest": true,
+    "earth_endpoint_chord_use": "for --earth-worldline, endpoint event separation and terminal velocity are Lorentz-transformed to the target endpoint rest frame and imposed as mouth boundary conditions",
+    "worldline_representation": "planar route chart spans transformed endpoint displacement and terminal endpoint velocity; site rotation enters endpoint states when Horizons geodetic sites are supplied, but continuous Earth/site motion and full 3D clearance are not represented",
+    "lorentz_boost_applied_to_worldline_samples": false
+  },
+  "crew_viewpoint_map": {
+    "requested_remote_view_span_years": 5000.0,
+    "crew_proper_time_minutes": 5.0,
+    "required_mean_remote_to_crew_time_ratio": 525960000.00000006,
+    "equal_clock_wormhole_remote_span_years": 9.506426344208684e-06,
+    "required_time_stretch_beyond_equal_clock_map": 525960000.00000006,
+    "status": "not supplied by standard equal-clock mouth identification"
+  },
+  "preliminary_chronology_closure": {
+    "model": "flat 2D spatial null-reachability and quintic timelike-return screens against the same smooth planar mouth worldline",
+    "return_curve_type": "null (light ray)",
+    "material_traveler_ctc_status": "a C2 timelike exterior return candidate is certified in the prescribed flat 2D model; its Earth-ellipsoid clearance is conditional on the reported acceleration and axis-rate bounds, while the throat map, full 3D hazards, and field-state closure remain unsolved",
+    "timelike_route_requirement": "the null ray is a causal reachability screen; a material traveler needs a subluminal return curve that intersects the entry-mouth worldline with matching four-velocity",
+    "timelike_exterior_return_candidate": {
+      "status": "certified_timelike_flat_exterior_candidate",
+      "coordinate_duration_years": 29.59615745782108,
+      "start_position_light_years": [
+        0.0,
+        0.0
+      ],
+      "end_position_light_years": [
+        0.0029827643780788206,
+        0.0
+      ],
+      "start_velocity_over_c": [
+        0.0,
+        0.0
+      ],
+      "end_velocity_over_c_matched_to_entry_mouth": [
+        0.00018435952809992774,
+        5.5847245236382575e-05
+      ],
+      "end_acceleration_light_years_per_year2_matched_to_entry_mouth": [
+        3.557904116672669e-33,
+        0.0
+      ],
+      "sampled_peak_speed_fraction_of_c": 0.00019263268258974306,
+      "certified_full_curve_speed_upper_bound_fraction_of_c": 0.00019263268258974306,
+      "exterior_return_proper_time_years_simpson_20000_intervals": 29.59615723542345,
+      "sampled_peak_coordinate_acceleration_m_s2": 9.317445491023624e-05,
+      "sampled_peak_proper_acceleration_m_s2": 9.317445582502176e-05,
+      "continuous_hazard_clearance": {
+        "status": "unknown_no_return_hazards_supplied",
+        "model": "continuous-clearance bounds against user-supplied constant-velocity circles in the flat return plane",
+        "hull_envelope_radius_m": 3.766,
+        "hazards": [],
+        "unmodeled": "absence of supplied hazards is not clearance; 3D shape, Earth rotation/orbit, terrain, other bodies, throat, and unlisted hazards are not covered"
+      },
+      "earth_collision_clearance": {
+        "status": "conditionally_clear_of_idealized_earth_envelope_on_material_return",
+        "model": "3D C2 material return versus DE441 Earth centerline transformed into the target endpoint rest frame",
+        "earth_shape": "WGS84 oblate ellipsoid oriented from interpolated Horizons geodetic endpoint spin axes",
+        "earth_orientation_source": "spin axis inferred from Horizons geodetic endpoint position/velocity, interpolated between endpoint axes; interior-axis departure bounded by the declared angular-rate allowance",
+        "endpoint_sample_geometry": [
+          {
+            "event_utc": "2026-10-18T03:14:59+00:00",
+            "hull_center_radius_from_earth_center_km": 6372.079781806073,
+            "ellipsoid_radial_boundary_m": 6371678.088418641,
+            "hull_radius_m": 3.766,
+            "clearance_m": 397.92738743202386,
+            "radial_axis_cosine": 0.5486104202787991
+          },
+          {
+            "event_utc": "1997-03-14T03:15:00+00:00",
+            "hull_center_radius_from_earth_center_km": 6372.077323321211,
+            "ellipsoid_radial_boundary_m": 6371678.089837128,
+            "hull_radius_m": 3.766,
+            "clearance_m": 395.46748408285526,
+            "radial_axis_cosine": 0.5486103599450596
+          },
+          {
+            "event_utc": "1997-03-14T03:15:01+00:00",
+            "hull_center_radius_from_earth_center_km": 6372.077336308723,
+            "ellipsoid_radial_boundary_m": 6371678.089863111,
+            "hull_radius_m": 3.766,
+            "clearance_m": 395.48044561111925,
+            "radial_axis_cosine": 0.54861035883988
+          },
+          {
+            "event_utc": "2026-10-18T03:14:59+00:00",
+            "hull_center_radius_from_earth_center_km": 6372.079781806073,
+            "ellipsoid_radial_boundary_m": 6371678.088418641,
+            "hull_radius_m": 3.766,
+            "clearance_m": 397.92738743202386,
+            "radial_axis_cosine": 0.5486104202787991
+          },
+          {
+            "event_utc": "1997-03-14T03:14:59.999967+00:00",
+            "clearance_m": 396.234,
+            "clearance_source": "declared geodetic hull-center altitude minus hull radius"
+          },
+          {
+            "event_utc": "2026-10-18T03:15:00+00:00",
+            "clearance_m": 396.234,
+            "clearance_source": "declared geodetic hull-center altitude minus hull radius"
+          }
+        ],
+        "sample_count": 12180,
+        "ephemeris_step": "1 d baseline with endpoint-refined intervals",
+        "minimum_sampled_clearance_m": 395.46748408285526,
+        "minimum_sample_time_years_after_target_exit": 9.269239790655446e-13,
+        "continuous_clearance_lower_bound_m": 394.46594289566127,
+        "maximum_sample_interval_seconds": 86399.97585761547,
+        "maximum_sampled_earth_speed_fraction_of_c": 0.00019930781296283894,
+        "earth_center_acceleration_bound_m_s2": 0.02,
+        "earth_spin_axis_rate_allowance_rad_s": 1e-08,
+        "interpolated_earth_axis_rate_rad_s": 3.096700189421742e-12,
+        "endpoint_inferred_earth_axis_rate_rad_s": 3.096700189421742e-12,
+        "certified_return_speed_upper_bound_fraction_of_c": 0.00019263268258974306,
+        "return_acceleration_upper_bound_beta_per_year": 2.3700884018922826e-05,
+        "lowest_sampled_interval_bounds": [
+          {
+            "start_years_after_target_exit": 9.269239790655446e-13,
+            "end_years_after_target_exit": 3.1689003957060473e-08,
+            "start_clearance_m": 395.46748408285526,
+            "end_clearance_m": 395.48044561111925,
+            "sampled_relative_speed_m_s": 388.49702754687746,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.53227213776717,
+            "relative_path_interpolation_error_bound_m": 0.0025281426343416137,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158565,
+            "continuous_clearance_lower_bound_m": 394.46594289566127
+          },
+          {
+            "start_years_after_target_exit": 3.1689003957060473e-08,
+            "end_years_after_target_exit": 6.337708099014164e-08,
+            "start_clearance_m": 395.48044561111925,
+            "end_clearance_m": 395.5192088836953,
+            "sampled_relative_speed_m_s": 388.50251183928043,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.54520330111507,
+            "relative_path_interpolation_error_bound_m": 0.0025281426343415755,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158516,
+            "continuous_clearance_lower_bound_m": 394.4788740590092
+          },
+          {
+            "start_years_after_target_exit": 6.337708099014164e-08,
+            "end_years_after_target_exit": 9.506515802322256e-08,
+            "start_clearance_m": 395.5192088836953,
+            "end_clearance_m": 395.5838050076887,
+            "sampled_relative_speed_m_s": 388.5079961476453,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.5838757649985,
+            "relative_path_interpolation_error_bound_m": 0.002528142634341535,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158466,
+            "continuous_clearance_lower_bound_m": 394.5175465228926
+          },
+          {
+            "start_years_after_target_exit": 0.0,
+            "end_years_after_target_exit": 9.269239790655446e-13,
+            "start_clearance_m": 396.234,
+            "end_clearance_m": 395.46748408285526,
+            "sampled_relative_speed_m_s": 388.49154327046296,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.5322721462361,
+            "relative_path_interpolation_error_bound_m": 2.1632067870432386e-12,
+            "earth_axis_orientation_error_bound_m": 1.866278251255817e-06,
+            "continuous_clearance_lower_bound_m": 394.5322702799557
+          },
+          {
+            "start_years_after_target_exit": 9.506515802322256e-08,
+            "end_years_after_target_exit": 1.267532350563032e-07,
+            "start_clearance_m": 395.5838050076887,
+            "end_clearance_m": 395.67422958911953,
+            "sampled_relative_speed_m_s": 388.51348047197155,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.6483205622729,
+            "relative_path_interpolation_error_bound_m": 0.002528142634341495,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158415,
+            "continuous_clearance_lower_bound_m": 394.581991320167
+          },
+          {
+            "start_years_after_target_exit": 1.267532350563032e-07,
+            "end_years_after_target_exit": 1.5844131208938366e-07,
+            "start_clearance_m": 395.67422958911953,
+            "end_clearance_m": 395.79048997612296,
+            "sampled_relative_speed_m_s": 388.5189648122894,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.7385333116964,
+            "relative_path_interpolation_error_bound_m": 0.002528142634341461,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158372,
+            "continuous_clearance_lower_bound_m": 394.6722040695905
+          },
+          {
+            "start_years_after_target_exit": 1.5844131208938366e-07,
+            "end_years_after_target_exit": 1.9012938912246387e-07,
+            "start_clearance_m": 395.79048997612296,
+            "end_clearance_m": 395.93255211675165,
+            "sampled_relative_speed_m_s": 388.52444916858775,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.85452134168645,
+            "relative_path_interpolation_error_bound_m": 0.0025281426343414207,
+            "earth_axis_orientation_error_bound_m": 0.06380109947158322,
+            "continuous_clearance_lower_bound_m": 394.78819209958056
+          },
+          {
+            "start_years_after_target_exit": 1.9012938912246387e-07,
+            "end_years_after_target_exit": 2.2181746615554381e-07,
+            "start_clearance_m": 395.93255211675165,
+            "end_clearance_m": 396.1004550902322,
+            "sampled_relative_speed_m_s": 388.52993354080417,
+            "linear_chord_ellipsoid_clearance_lower_m": 394.99625068068093,
+            "relative_path_interpolation_error_bound_m": 0.0025281426343413804,
+            "earth_axis_orientation_error_bound_m": 0.0638010994715827,
+            "continuous_clearance_lower_bound_m": 394.92992143857504
+          }
+        ],
+        "bound_basis": "minimum endpoint-chord distance in scaled WGS84 ellipsoid coordinates, reduced by the A*dt^2/8 relative-curve deviation bound and a*axis-angle Earth-orientation allowance",
+        "relative_acceleration_bound_m_s2": 0.020225154836768507,
+        "scope_limits": "conditional on the stated Earth-center acceleration and interior Earth-axis-rate bounds; only the material exterior return and ideal Earth envelope are screened; earlier mouth history, terrain, structures, Moon, satellites, other planets, throat, and ephemeris/model uncertainties are not covered"
+      },
+      "conditional_closed_loop_hull_proper_time_years_including_throat": 29.596166741849796,
+      "curve": "quintic Bezier matching position, velocity, and acceleration at both endpoints; speed bound from recursive subdivision of the quartic velocity control polygon",
+      "scope": "flat 2D material curve embedded in a 3D Earth-centered inertial chart; entry approach, throat event/tangent map, other 3D hazards, attitude, and field-state closure are not solved"
+    },
+    "target_exit_coordinate_years_from_mouth_start": 224.6641482963183,
+    "return_signal_intersects_entry_mouth_at_years_from_start": 226.24619859967032,
+    "return_light_travel_time_years": 1.5820503033520197,
+    "control_event_coordinate_years_from_mouth_start": 254.26030575413938,
+    "remaining_wait_on_entry_mouth_worldline_years": 28.01410715446906,
+    "preliminary_loop_margin_years": 28.01410715446906,
+    "status": "null return intersects before or at control event; requires full geometry and state matching"
+  },
+  "mission_viability": {
+    "status": "not_demonstrated",
+    "scope": "status for this prescribed synchronized-mouth candidate only; it is not a verdict on every possible chronology-violating spacetime",
+    "gates": {
+      "formation_time": "not evaluated; supply --wormhole-formation-utc to compare an assumed formation event with the mouth-history start",
+      "mouth_history": "prescribed flat-exterior kinematics; no dynamical wormhole solution",
+      "throat_source_and_stability": "not solved",
+      "target_site_intercept": "geodetic endpoint screen passed; terrain and full-loop hazard clearance are separate gates",
+      "earth_endpoint_frame_match": "endpoint_position_and_velocity_boundary_conditions_imposed; material_return_earth_clearance=conditionally_clear_of_idealized_earth_envelope_on_material_return",
+      "material_return_earth_clearance": "conditionally_clear_of_idealized_earth_envelope_on_material_return",
+      "declared_2d_timelike_return_hazards": "unknown_no_return_hazards_supplied",
+      "witness_optical_prediction": "range is an input; source field and full witness geometry are not solved",
+      "null_return_screen": "null return intersects before or at control event; requires full geometry and state matching",
+      "material_traveler_loop": "a C2 timelike exterior return candidate is certified in the prescribed flat 2D model; its Earth-ellipsoid clearance is conditional on the reported acceleration and axis-rate bounds, while the throat map, full 3D hazards, and field-state closure remain unsolved"
+    }
+  },
+  "mouth_history_kinematics": {
+    "model": "flat-exterior smooth planar twin-mouth kinematics",
+    "lookback_clock_offset_years": 29.596166964247434,
+    "endpoint_displacement_light_years": 0.0029827643779731204,
+    "terminal_velocity_fraction_of_c": [
+      0.00018435952809992774,
+      5.5847245236382575e-05
+    ],
+    "transverse_excursion_amplitude_light_years": 0.0,
+    "maximum_speed_fraction_of_c": 0.7999439582912559,
+    "profile_amplitude_parameter_fraction_of_c": 0.8,
+    "velocity_profile": "c2",
+    "clock_lag_fraction_of_exterior_duration": 0.11640105157769247,
+    "exterior_duration_years": 254.26030575413938,
+    "moving_mouth_proper_time_years": 224.66413878989195,
+    "reference_mouth_proper_time_years": 254.26030575413938,
+    "stationary_mouth_proper_time_years": 254.26030575413938,
+    "maximum_displacement_from_initial_site_light_years": 43.15881337396383,
+    "maximum_relative_excursion_from_reference_mouth_light_years": 43.15881337396383,
+    "total_path_length_light_years": 86.3154171850901,
+    "maximum_coordinate_acceleration_m_s2": 0.21688043010440927,
+    "maximum_proper_acceleration_m_s2": 0.4129326845427872,
+    "maximum_lorentz_factor": 1.6664591508154865,
+    "maximum_specific_kinetic_energy_j_kg": 5.9898361321196024e+16,
+    "ideal_positive_work_per_kg_without_regeneration_j_kg": 1.1979184558721816e+17,
+    "profile_smoothness": "relative velocity and acceleration vanish at both endpoints; the moving mouth joins the reference mouth with matching tangent",
+    "profile": "c2 x velocity; y=b*sin(pi*u)^4; total speed from both components",
+    "duration_solver": "1% geometric scan, then bisection; 4,000-interval Simpson proper-time integration"
+  },
+  "interpretation": "The result is a conditional continuous mouth worldline plus target-side emission timing. It is not a reconstructed Phoenix Lights trajectory or a material A.R.G.O. arrival.",
+  "limits": [
+    "NUFORC 8345 date/time is a retrospective single-witness report; 8:15 p.m. March 13 is approximate.",
+    "The 10 km range is an illustrative input, not a measured sighting distance.",
+    "Flat exterior and prescribed local solar Galactic acceleration; the --earth-worldline option anchors Earth geocenter but not the topocentric site, witness, or a full Galactic orbit.",
+    "No solved wormhole throat geometry, stress-energy, optical source, or collision analysis.",
+    "The prescribed mouth history assumes a synchronized traversable pair exists by its reference-mouth clock label; the target exit must lie on the anchor mouth's post-formation worldtube. No formation mechanism or historical footprint is modeled.",
+    "The moving-mouth history only creates a clock offset; its equal-clock transfer map does not create the requested fast viewpoint scan.",
+    "The null-return margin is a flat-space causal screen. A separate quintic timelike return candidate is reported, but the throat map, entry approach, Earth placement, hazard clearance, attitude, and field-state matching are not integrated into one physical CTC.",
+    "UTC dates are differenced as POSIX timestamps, so leap seconds are omitted; high-precision event matching requires explicit UTC-to-TAI/TT/TDB conversions.",
+    "The target-side mouth is placed at the Earth geocenter plus the user-supplied event offset; the scalar emitter range does not supply emitter/witness coordinates or a direction.",
+    "With --earth-worldline and default zero site offsets, the target and control mouths are placed at Earth geocenters and definitively intersect Earth; these defaults are endpoint-scale diagnostics, not a viable material-hull mission. Supply site/emitter ICRF offsets for endpoint placement, then separately solve Earth orientation and continuous world-tube clearance."
+  ]
+}

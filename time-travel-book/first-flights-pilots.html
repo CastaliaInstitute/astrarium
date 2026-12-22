@@ -1,0 +1,710 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>First flights • Six room trials &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'first-flights-pilots';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/first-flights-pilots.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/first-flights-pilots.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>First flights • Six room trials</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-an-entry-point">Choosing an entry point</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#walking-with-elephants">Walking with Elephants</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spanish-garden">The Spanish Garden</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shadow-theatre">The Shadow Theatre</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inside-the-orchestra">Inside the Orchestra</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#journey-to-the-moon">Journey to the Moon</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#room-trial-record">Room trial record</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#later-invitations">Later invitations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-singing-bird">The Singing Bird</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moon-in-the-pond">Moon in the Pond</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="first-flights-six-room-trials">
+<h1>First flights • Six room trials<a class="headerlink" href="#first-flights-six-room-trials" title="Link to this heading">#</a></h1>
+<p><a class="reference internal" href="wordless-missions.html"><span class="std std-doc">Return to the catalog</span></a>. These are plans for adults. Keep writing and symbols off the projection. Use a familiar voice, a home language or silence. Let the child answer with movement, sound or words. Each visit can end after the first encounter. The observations below are questions for the adult about the activity. Never score a child.</p>
+<section id="choosing-an-entry-point">
+<h2>Choosing an entry point<a class="headerlink" href="#choosing-an-entry-point" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Approximate age</p></th>
+<th class="head"><p>Offer first</p></th>
+<th class="head"><p>Leave open</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Under 18 months</p></td>
+<td><p>A familiar adult’s face, voice and slow gesture</p></td>
+<td><p>Watching or turning away, with no device needed</p></td>
+</tr>
+<tr class="row-odd"><td><p>18–36 months</p></td>
+<td><p>One tangible action with an immediate effect</p></td>
+<td><p>Repeating just that action</p></td>
+</tr>
+<tr class="row-even"><td><p>3–4 years</p></td>
+<td><p>An invitation to imitate, compare or pretend</p></td>
+<td><p>Changing the action or taking a role</p></td>
+</tr>
+<tr class="row-odd"><td><p>5–6 years</p></td>
+<td><p>A partner, a prediction or a way to vary one property</p></td>
+<td><p>Leading a story or inventing a new experiment</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Follow interest and access needs over age. Start with one material. Where a second role is suggested, a single child can try both in succession.</p>
+</section>
+<section id="rabbit-and-the-drum">
+<h2>Rabbit and the Drum<a class="headerlink" href="#rabbit-and-the-drum" title="Link to this heading">#</a></h2>
+<p><strong>Explore sound duration.</strong> Start when the child shows interest in a sound fading. Set out a hand drum, soft rabbit and cloth.</p>
+<p><strong>Present.</strong> Rabbit settles down. Tap once and let one ear rise until the sound fades. Repeat, resting a palm on the drumhead sooner. Rabbit’s ear falls sooner too. The full <a class="reference internal" href="wordless-missions.html#rabbit-and-the-drum"><span class="std std-ref">puppet scene</span></a> is optional.</p>
+<p><strong>Hand over.</strong> Let the child decide when to quiet the drum, then swap roles. The drumhead feels still under the hand. A seated child can keep a hand on the rim while a partner taps. Try “¿Otra vez?” and wait.</p>
+<p><strong>Return.</strong> Listen for the last sound as a doorbell fades. Does the child experiment with when to touch the drum? Keep the cloth stage and switch only the background meadow on or off. Keep the real drum in both.</p>
+</section>
+<section id="walking-with-elephants">
+<h2>Walking with Elephants<a class="headerlink" href="#walking-with-elephants" title="Link to this heading">#</a></h2>
+<p><strong>Explore pulse.</strong> Begin with a child interested in repeated movement. Use a clear patch of floor and a cloth elephant.</p>
+<p><strong>Present.</strong> Walk the puppet slowly, making each footfall audible. Shift weight alongside it. Leave a stretch of quiet movement before the feet become audible again.</p>
+<p><strong>Hand over.</strong> Follow the child’s pace with the puppet. Then offer to lead. Two sets of footfalls can blend or separate. Seated players can alternate palms on their knees. Say “Vamos juntos” before starting and leave the walking quiet.</p>
+<p><strong>Return.</strong> Try the same exchange on a walk. Does the child carry the movement through the quiet stretch? Keep the puppet in both trials. Try a dance pad for audible steps only if the sound follows contact closely. Reserve Kinect for mirroring, never beat judgment.</p>
+</section>
+<section id="the-spanish-garden">
+<h2>The Spanish Garden<a class="headerlink" href="#the-spanish-garden" title="Link to this heading">#</a></h2>
+<p><strong>Explore a recurring spoken phrase through care.</strong> Begin when the child wants to help. Set out a plant that needs watering, a small jug with a measured amount of water, a cloth and Mouse.</p>
+<p><strong>Present.</strong> Mouse asks “¿Me pasas el agua?” A partner passes the jug. Mouse says “Gracias.” Water the soil together, put the jug back and wipe the sill.</p>
+<p><strong>Hand over.</strong> A look, reach or spoken reply can continue the exchange. Support the jug together or place it on a reachable tray. The receiver gets the water and the soil darkens. Repeat the exchange with an empty jug in pretend play.</p>
+<p><strong>Return.</strong> Have the same Mouse use the phrase at lunch or while washing a brush. Does the child respond in a new setting without the adult pointing? Keep the same plant and surroundings across visits. Keep the Spanish voice consistent and offer the family’s language for the partner.</p>
+</section>
+<section id="the-shadow-theatre">
+<h2>The Shadow Theatre<a class="headerlink" href="#the-shadow-theatre" title="Link to this heading">#</a></h2>
+<p><strong>Explore making and sharing a story.</strong> Start with curiosity about shadows. Prepare a cloth screen, cool lamp and two soft figures. Leave room for seated puppeteers.</p>
+<p><strong>Present.</strong> One figure shelters from rain. A second arrives. Lift the shelter and say “Hay sitio.” Pause to let the visitor decide what happens.</p>
+<p><strong>Hand over.</strong> A child can move either figure, make rain sounds or direct a partner by gaze or gesture. The silhouette shows exactly when a newcomer fits under the shelter. Leave the ending open, including a visitor who walks away.</p>
+<p><strong>Return.</strong> Try the story with hands and daylight on a wall. Does the child introduce a character, change the ending or invite a partner? Compare a plain screen with a faint projected rain backdrop. Keep the lamp and figures unchanged.</p>
+</section>
+<section id="inside-the-orchestra">
+<h2>Inside the Orchestra<a class="headerlink" href="#inside-the-orchestra" title="Link to this heading">#</a></h2>
+<p><strong>Listen for the source of a sound.</strong> Start with interest in a sound across the room. Set out a real hand drum and a cloth for Bear. Prepare a continuous wide view of a rehearsal with a percussionist and a bowed string player, plus synchronized close views of their hands. Use a live demonstration or cleared footage with matching audio. A live pair can rehearse the activity before media is ready.</p>
+<p><strong>At the door.</strong> Bear peeks around the cloth, hears the room and sits near the exit. Let a child choose to listen from there. Put Bear aside. Begin with a single visible player sounding their instrument, then the other. Leave speech out of the listening interval.</p>
+<p><strong>Inside.</strong> Keep the wide view stable. A child can lean toward a section, point or ask a partner to bring it closer. Enlarge the chosen player in place. Keep the sound mix unchanged so choosing a player does not reveal who is sounding. Show the bow touching the string or a hand leaving the drumhead at a scale the back row can see. Return to the whole room on request. Once the pair is familiar, revisit them within the wider ensemble.</p>
+<p><strong>Hand over.</strong> A child can follow the sounding player, follow someone resting or move like the bow. A seated partner can direct the view by gaze. Offer “¿Otra vez?” between visits. With sound off, explore contact and release as a movement activity. If synchronization fails, return to the live drum.</p>
+<p><strong>Return.</strong> Let a partner play the real drum while the child chooses where Bear sits. Compare the same rehearsal with and without the optional close view, keeping audio and seat position fixed. Did anyone use the closer view to investigate how a sound began or ended?</p>
+</section>
+<section id="journey-to-the-moon">
+<h2>Journey to the Moon<a class="headerlink" href="#journey-to-the-moon" title="Link to this heading">#</a></h2>
+<p><strong>Explore viewpoint.</strong> Begin when a child notices the Moon outdoors or in a reflection. Set out two distinct globes or balls, one with recognizable oceans, and a cloth window. Use the <a class="reference internal" href="first-flights-world.html#three-linked-tellings"><span class="std std-ref">garden stories</span></a> for an optional departure.</p>
+<p><strong>From home.</strong> Look through the cloth at the Moon from beside the Earth globe. Let a child or seated partner move the window to the Moon ball and look back. Tell them the models are close together so both fit in the room.</p>
+<p><strong>From lunar orbit.</strong> Set the puppets down. Start with a steady view of a grey lunar horizon. Tell the child the window is aboard a moving craft and the trip is sped up. Advance along a prepared orbital view until Earth emerges above the rim. Keep the horizon level. A held pad advances the view, release pauses it. A partner can operate the view on a spoken or gestured cue. Offer two still views for anyone who prefers no motion. Keep the view free of readouts, orbit lines and labels.</p>
+<p><strong>Hand over.</strong> Let the child revisit either position. The changing foreground reveals Earth. Keep this sequence in orbit, avoiding the impression of a daily Earthrise from a fixed lunar base. Mouse can say “¡La Tierra!” after the reveal. With no projection, rehearse the viewpoint exchange with the models.</p>
+<p><strong>Return.</strong> Offer the same cloth window beside the models. Where does the child place it to see home? Compare the same orbital sequence with adult-operated and child-operated pauses, keeping the frames, narration and speed fixed. Observe whether a child revisits the horizon. Check the rendered camera path and Earth visibility before using the sequence for observation.</p>
+</section>
+<section id="room-trial-record">
+<h2>Room trial record<a class="headerlink" href="#room-trial-record" title="Link to this heading">#</a></h2>
+<p>Run Rabbit first for the physical interaction and the Moon first for the immersive view. Each trial asks one question. Keep the same materials, words, seating and adult role except for the property under review. Offer versions on different visits and vary which comes first. Record differences in setup or familiarity. A single visit can inform a design change but cannot establish learning gains.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Trial</p></th>
+<th class="head"><p>Change only</p></th>
+<th class="head"><p>Observe</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rabbit</p></td>
+<td><p>Still meadow behind the same puppet on or off</p></td>
+<td><p>Does the child return to the fading sound?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Elephants</p></td>
+<td><p>Audible step feedback on the same pad on or off</p></td>
+<td><p>Does the child initiate or sustain a shared pace?</p></td>
+</tr>
+<tr class="row-even"><td><p>Garden</p></td>
+<td><p>Adult pointing gesture present or absent during the same request</p></td>
+<td><p>What helps the exchange continue?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Shadows</p></td>
+<td><p>Faint rain backdrop on or off with the same lamp</p></td>
+<td><p>Who invents the next action?</p></td>
+</tr>
+<tr class="row-even"><td><p>Orchestra</p></td>
+<td><p>Close view available or unavailable</p></td>
+<td><p>What does the child choose to inspect?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Moon</p></td>
+<td><p>Who controls the pause</p></td>
+<td><p>Which viewpoint does the child revisit?</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>After play, note the activity, version and any change in setup. Use anonymous observations only. Leave unanswered questions open. Keep no recordings or child profiles.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Lens</p></th>
+<th class="head"><p>Adult note</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Understanding</p></td>
+<td><p>What relationship did the child appear to anticipate? What other cue could explain it?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Agency</p></td>
+<td><p>What did the child start, change, refuse or stop?</p></td>
+</tr>
+<tr class="row-even"><td><p>Concentration</p></td>
+<td><p>What held attention or interrupted it?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Transfer</p></td>
+<td><p>Did anything recur later in a different setting? “Not observed” is fine.</p></td>
+</tr>
+<tr class="row-even"><td><p>Imagination</p></td>
+<td><p>What did the child add that the plan never suggested?</p></td>
+</tr>
+<tr class="row-odd"><td><p>Access and comfort</p></td>
+<td><p>Note help needed, frustration, competing turns, sensory discomfort or tracking loss. Stop or simplify immediately if needed.</p></td>
+</tr>
+<tr class="row-even"><td><p>Decision</p></td>
+<td><p>Keep, change or remove one feature. Give a concrete reason and one question for next time.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="later-invitations">
+<h2>Later invitations<a class="headerlink" href="#later-invitations" title="Link to this heading">#</a></h2>
+<section id="the-singing-bird">
+<h3>The Singing Bird<a class="headerlink" href="#the-singing-bird" title="Link to this heading">#</a></h3>
+<p><strong>Explore pitch direction.</strong> Start with interest in vocal play. Bring a bird puppet and a keyboard with a consistent sound.</p>
+<p><strong>Present.</strong> Let the child hear two isolated keys far apart, one at a time. Lift Bird toward a branch for the higher sound and lower it toward the ground for the other. Keep each touch similar in strength.</p>
+<p><strong>Hand over.</strong> One person chooses a key. The other moves Bird or hums back the single sound. Repeat either key freely. A child can point while a partner plays. Offer “arriba” or “abajo” after listening. A hand moving high or low offers a visual way into the game without assuming pitch recognition.</p>
+<p><strong>Return.</strong> Try a smaller distance between keys or listen for contrasting voices outdoors. Does the child revisit the contrast when the puppet rests? Compare a real branch with a projected tree. Avoid lighting up the answer.</p>
+</section>
+<section id="moon-in-the-pond">
+<h3>Moon in the Pond<a class="headerlink" href="#moon-in-the-pond" title="Link to this heading">#</a></h3>
+<p><strong>Explore reflection.</strong> Start when the child notices a reflection. Use a shallow tray of water on a stable surface with an adult attending throughout. Reflect a pale round object against a dark background. Check the view from the child’s seat.</p>
+<p><strong>Present.</strong> Tell how Rabbit tried to lift the moon. Ripple the water with a fingertip and wait. Let the story end when the reflection returns. In a separate observation, show the real object above the water.</p>
+<p><strong>Hand over.</strong> Try a touch, then a broad sweep. The reflection fragments and reforms. A partner can ripple the water on request. “Ahí está” can mark its return. A blue cloth works for pretend play without water.</p>
+<p><strong>Return.</strong> Look into a puddle together. Does the child pause to see the image settle? Compare real water alone with a projected night sky behind it. Keep the projector and electronics away from the water.</p>
+</section>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-an-entry-point">Choosing an entry point</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#walking-with-elephants">Walking with Elephants</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spanish-garden">The Spanish Garden</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shadow-theatre">The Shadow Theatre</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inside-the-orchestra">Inside the Orchestra</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#journey-to-the-moon">Journey to the Moon</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#room-trial-record">Room trial record</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#later-invitations">Later invitations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-singing-bird">The Singing Bird</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moon-in-the-pond">Moon in the Pond</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

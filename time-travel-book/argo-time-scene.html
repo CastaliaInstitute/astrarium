@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Appendix C. Interactive two-bubble traveler trajectory &#8212; Astrarium</title>
+    <title>Appendix C. Interactive two-bubble test-model centerline &#8212; Astrarium</title>
   
   
   
@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
@@ -55,7 +55,7 @@
     <script>let toggleOpenOnPrint = 'true';</script>
     <script src="_static/togglebutton.js?v=b8b12719"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
     <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
@@ -68,7 +68,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Can a mathematical route loop back to an earlier date?" href="notebooks/two-bubble-kinematics.html" />
-    <link rel="prev" title="Appendix B. A.R.G.O. hull-transit and temporal-drive candidates" href="temporal-drive-candidate.html" />
+    <link rel="prev" title="Appendix B. Photon guidance, endoscope transit, and full-hull comparisons" href="temporal-drive-candidate.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
@@ -155,6 +155,10 @@
     </div>
   
 
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
   
 </div>
 
@@ -371,7 +375,9 @@
 <button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
-
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
 </div></div>
       
     </div>
@@ -382,11 +388,19 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Appendix C. Interactive two-bubble traveler trajectory</h1>
+    <h1>Appendix C. Interactive two-bubble test-model centerline</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
             
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#clock-time-calibration-what-five-minutes-costs">Clock-time calibration: what five minutes costs</a></li>
+</ul>
+            </nav>
         </div>
     </div>
 </div>
@@ -396,22 +410,48 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="appendix-c-interactive-two-bubble-traveler-trajectory">
-<h1>Appendix C. Interactive two-bubble traveler trajectory<a class="headerlink" href="#appendix-c-interactive-two-bubble-traveler-trajectory" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="appendix-c-interactive-two-bubble-test-model-centerline">
+<h1>Appendix C. Interactive two-bubble test-model centerline<a class="headerlink" href="#appendix-c-interactive-two-bubble-test-model-centerline" title="Link to this heading">#</a></h1>
 <iframe
   src="_static/argo-time-scene.html"
-  title="Interactive three-dimensional solar system and A.R.G.O. route"
+  title="Interactive two-bubble test model and independent planetary context"
   width="100%"
   height="760"
   loading="lazy"
   style="border: 0; width: 100%; max-width: 100%;">
 </iframe>
-<p>Drag the scene to turn it, use the mouse wheel or trackpad to zoom, and scrub <strong>crew proper time</strong> through the calculated loop. The marker advances along one sampled worldline while the displayed <span class="math notranslate nohighlight">\(T_S\)</span> coordinate can run forward or backward. Switch to <strong>Planetary context</strong> for an independent sky-date slider that shows the planets at selected dates. The two views are deliberately separate because the route model and planetary visualization do not yet share a complete, self-consistent ephemeris frame.</p>
-<p>The route view is generated from the book’s explicit symmetric two-bubble closed-timelike-geodesic calculation, using <span class="math notranslate nohighlight">\(U=0.75\)</span>, <span class="math notranslate nohighlight">\(\alpha=10\)</span>, and <span class="math notranslate nohighlight">\(\omega=0.95\)</span>. Its 7,198 samples include the published 1+1 centerline and the source profile’s small transverse sidestep; the route is colored by segment. The event marker follows the samples using traveler proper time <span class="math notranslate nohighlight">\(\tau\)</span>, which increases continuously. The plot uses the same linear scale for time and distance (<span class="math notranslate nohighlight">\(c=1\)</span>), so the 2 km sidestep is far too small to see beside a tens-of-thousands-of-light-years excursion. The date label reports model-frame coordinate time <span class="math notranslate nohighlight">\(T_S\)</span> relative to departure; it is not a direct civil-calendar date. Only the selected target event is labeled as the <strong>6 BCE test scenario</strong>.</p>
-<p>This is a computed path within a published mathematical model, not a physically validated navigation trajectory. The plotted sidestep is not independently solved as part of a 3+1 geodesic. The model loop starts and closes at Earth’s center, and its selected ancient target is also Earth’s center: those are collisions. The target does not specify a Bethlehem observer or a light ray. The long excursion reaches tens of thousands of light-years, and the current scene has no common-frame, all-hazards clearance check. Do not read the picture as a safe route.</p>
+<p>Drag the scene to turn it, use the mouse wheel or trackpad to zoom, and scrub <strong>traveler proper time</strong> through this mathematical test loop. The marker advances along one sampled model centerline while the displayed <span class="math notranslate nohighlight">\(T_S\)</span> coordinate can run forward or backward. Switch to <strong>Planetary context</strong> for an independent sky-date slider that shows the planets at selected dates. The two views are deliberately separate because the test model and planetary visualization do not share a complete, self-consistent ephemeris frame.</p>
+<p>The route view is generated from the book’s explicit symmetric two-bubble closed-timelike-geodesic calculation, using <span class="math notranslate nohighlight">\(U=0.75\)</span>, <span class="math notranslate nohighlight">\(\alpha=10\)</span>, and <span class="math notranslate nohighlight">\(\omega=0.95\)</span>. Its 7,201 samples combine the source’s analytic 1+1 centerline with an Astrarium candidate 3D offset of <span class="math notranslate nohighlight">\(2.01r_2\)</span> and an early support fade of <span class="math notranslate nohighlight">\(100r_2/c\)</span> for <span class="math notranslate nohighlight">\(r_2=1\)</span> km. The exact target event is inserted as a return-path waypoint, so scrubbing to its traveler proper time lands on the modeled event rather than interpolating across a sparse chord. Both rest-frame handoffs also retain a shared endpoint in each rendered segment, and their sampled coordinates are snapped to the exact analytic join events; this keeps the outbound, return, and closure polylines connected. The outbound sample clock is normalized to the solver’s lapse integral so <span class="math notranslate nohighlight">\(\tau\)</span> is continuous at the leg transition. A separate centerline check evaluates <span class="math notranslate nohighlight">\(g(u,u)=-(u^t)^2+(u^z-\beta u^t)^2\)</span> in each leg’s native frame at 1,792 points across the two unit-lapse profiles, both lapse transitions, both flat coasts, and the closure. For this parameter set the largest sampled <span class="math notranslate nohighlight">\(|g(u,u)+1|\)</span> is <span class="math notranslate nohighlight">\(6.7\times10^{-16}\)</span>; this verifies timelike normalization of the prescribed 1+1 centerline, not the geodesic equation for the 3D offset or any physical source. The 0.8-year transverse ramps fit inside the modeled initial unit-lapse intervals (11,068.7 years outbound and 10,746.4 years in the return frame), as the generator now enforces. The source’s general 3D ansatz permits a smooth center path in those initial segments, but this scene does not build or integrate the full 3D metric; the offset and fade are support-separation margins, not a verified 3+1 geodesic or complete source solution. The route is colored by segment. The event marker follows the samples using traveler proper time <span class="math notranslate nohighlight">\(\tau\)</span>, which increases continuously. The plot uses the same linear scale for time and distance (<span class="math notranslate nohighlight">\(c=1\)</span>), so the 2.01 km sidestep is far too small to see beside a tens-of-thousands-of-light-years excursion. The date label reports model-frame coordinate time <span class="math notranslate nohighlight">\(T_S\)</span> relative to departure; it is not a direct civil-calendar date. Only the selected target event is labeled as the <strong>6 BCE test scenario</strong>.</p>
+<p>The candidate transverse centerline is checked separately with the source paper’s general path ansatz: along the center, the shift follows the prescribed smooth path and its spatial gradient vanishes; with <span class="math notranslate nohighlight">\(N=1\)</span> in these initial windows, the Eulerian acceleration identity gives zero centerline four-acceleration. For the <span class="math notranslate nohighlight">\(2.01\)</span> km, <span class="math notranslate nohighlight">\(0.8\)</span> year ramps, the checked peak center speed is <span class="math notranslate nohighlight">\(1.74\times10^{-4}\)</span> m/s and peak acceleration is <span class="math notranslate nohighlight">\(2.37\times10^{-11}\)</span> m/s<span class="math notranslate nohighlight">\(^2\)</span>. Both ramps fit inside their initial unit-lapse windows. This is a local check on each isolated ramp, not a solved Einstein source or a proof that the two-bubble metric remains geodesic through the subsequent lapse transitions and support handoffs; the scene’s full 3D traveler geodesic is still unverified.</p>
+<p>The transverse addition now also has a local <strong>source-side estimate</strong>. For the isolated, compact-support shift in an initial <span class="math notranslate nohighlight">\(N=1\)</span> window, the ADM Hamiltonian constraint gives the Eulerian energy density</p>
+<div class="math notranslate nohighlight">
+\[
+\rho_E=\frac{c^4}{32\pi G}\left[(\mathbf v\cdot\nabla F)^2-|\mathbf v|^2|\nabla F|^2\right],
+\]</div>
+<p>where <span class="math notranslate nohighlight">\(\mathbf v=\dot{\mathbf r}/c\)</span> is the dimensionless center shift and <span class="math notranslate nohighlight">\(F\)</span> is the compact profile used by the route. For the radial profile and a constant instantaneous center velocity, this simplifies to <span class="math notranslate nohighlight">\(\rho_E=-(c^4/32\pi G)|\mathbf v|^2|\nabla F|^2\sin^2\theta\)</span>: it is nonpositive, with negative density away from the shift axis wherever the profile changes. Integrating over that slice gives</p>
+<div class="math notranslate nohighlight">
+\[
+E_{\mathrm{slice}}=-\frac{c^4|\mathbf v|^2R}{12G}\int_0^1s^2[F\prime(s)]^2\,ds.
+\]</div>
+<p>With the current 2.01 km sidestep, 1 km support radius, and 0.8-year ramp, the maximum over the profile and sampled ramp is about <span class="math notranslate nohighlight">\(-1.91\times10^{12}\)</span> J/m<span class="math notranslate nohighlight">\(^3\)</span> and the peak-magnitude slice integral about <span class="math notranslate nohighlight">\(-2.37\times10^{21}\)</span> J, outbound and return. These are Einstein-required local Eulerian density and its slice integral <strong>for this isolated prescribed metric</strong>. The integral is not an ADM mass or a total energy budget; neither number establishes a realizable source. The calculation excludes the other bubble, lapse transitions, the rest of the metric, backreaction, and any physical material or field that could supply the required stress-energy. This makes the gap visible: the path’s centerline can be timelike in the 1+1 model while the added 3D geometry still lacks a complete source solution. The density equation is Eq. 3.33 of Shoshany and Snodgrass, <a class="reference external" href="https://arxiv.org/abs/2309.10072"><em>Warp Drives and Closed Timelike Curves</em></a>; reproduce it with <a class="reference download internal" download="" href="_downloads/c9143b4372d4d18976517e0cd5d09d4b/estimate_two_bubble_sidestep_adm_source.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">estimate_two_bubble_sidestep_adm_source.py</span></code></span></a>.</p>
+<p>At the selected event, the status readout shows the flat-background Minkowski interval between the target and departure events, carried through from the DE441-anchored Earth-state calculation. It is positive, <span class="math notranslate nohighlight">\(s^2\approx4.1248165\times10^6\,\mathrm{ly}^2\)</span>, so the target is in the departure event’s past timelike cone in that screen. This is <strong>not</strong> an interval computed along the separate two-bubble warp metric. The scene’s test traveler reaches the target only after <span class="math notranslate nohighlight">\(\tau\approx21{,}976.6\)</span> years of traveler proper time—not minutes—and the plotted transverse extension is not a full <span class="math notranslate nohighlight">\(3+1\)</span> geodesic. The flat screen identifies only the ordinary causal ordering; it does not make the center-to-center segment a usable signal route because it crosses Earth. Nor does it establish the added future-directed route from A.R.G.O. to the target; under that added route the loop is closed. The interval’s agreement between the Galactic and departure-rest coordinate calculations checks the Lorentz transformation, not the accuracy of the approximate Galactic orbit.</p>
+<section id="clock-time-calibration-what-five-minutes-costs">
+<h2>Clock-time calibration: what five minutes costs<a class="headerlink" href="#clock-time-calibration-what-five-minutes-costs" title="Link to this heading">#</a></h2>
+<p>The 21,976-year result above uses the source paper’s illustrative <span class="math notranslate nohighlight">\(U=0.75\)</span>, <span class="math notranslate nohighlight">\(\alpha=10\)</span>, and <span class="math notranslate nohighlight">\(\omega=0.95\)</span>. The same one-dimensional construction can be rescaled to put the target crossing near a 300-second traveler-clock reading, but the required profile is extreme. Holding the 6 BCE Earth-center placeholder and 1 km support radius fixed, one conditional fit uses <span class="math notranslate nohighlight">\(U=0.9\)</span>, <span class="math notranslate nohighlight">\(\omega=0.999\)</span>, <span class="math notranslate nohighlight">\(\alpha\approx1.49\times10^9\)</span>, and a 60-second transverse sidestep. Its centerline reaches the target after about 300 s of proper time, with a first-leg separation of about 2,257 light-years. The source model’s average bubble-speed parameter is <span class="math notranslate nohighlight">\(V/c\approx3.35\times10^8\)</span>; this is a coordinate speed parameter of the warp construction, not the traveler’s local speed. At this setting the full mathematical loop, including its unwarped closure segment, takes about 2,031 traveler-years. So the 300-second value is one-way proper time to the selected event, not the duration to complete the loop.</p>
+<p>The slider samples <span class="math notranslate nohighlight">\(\alpha\)</span> while holding the other calibrated inputs fixed. The profile equation contains <span class="math notranslate nohighlight">\(V=U[1+\omega(\alpha-1)/4]\)</span>, so increasing <span class="math notranslate nohighlight">\(\alpha\)</span> raises the model’s coordinate bubble-speed scale as it shortens target proper time. The chart also shows the first-leg distance and the unchanged long closure time. At the calibrated parameters, a separate isolated-patch calculation using the ADM Hamiltonian constraint reports peak Eulerian densities of about <span class="math notranslate nohighlight">\(-1.04\times10^{54}\)</span> J/m<span class="math notranslate nohighlight">\(^3\)</span> outbound and <span class="math notranslate nohighlight">\(-2.55\times10^{54}\)</span> J/m<span class="math notranslate nohighlight">\(^3\)</span> on return, with peak-magnitude slice integrals of <span class="math notranslate nohighlight">\(-1.29\times10^{63}\)</span> J and <span class="math notranslate nohighlight">\(-3.15\times10^{63}\)</span> J. These are for the prescribed unit-lapse compact-support shift on one patch; the slice integral is not an ADM mass or total energy budget, and the other bubble, lapse transition, full joined metric, and physical source are absent. The reported negative Eulerian density is an observer-frame result, not a null-energy-condition test; the complete <span class="math notranslate nohighlight">\(T_{\mu\nu}k^\mu k^\nu\)</span> has not been evaluated. The fit supplies no stress-energy source, formation mechanism, full 3+1 geodesic, or physical energy budget. The fitted event is Earth’s center and remains a collision, not a historical witness intercept. Reproduce the kinematic sweep with <a class="reference download internal" download="" href="_downloads/e37e8d2c09bea06c0569b8df415dea4e/build_two_bubble_clock_sweep.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">build_two_bubble_clock_sweep.py</span></code></span></a>; inspect the <a class="reference download internal" download="" href="_downloads/0466d4b4c50b047e353d6a04f940b79c/two-bubble-300s-source-audit.json"><span class="xref download myst">isolated-patch source audit</span></a>, which is generated by <a class="reference download internal" download="" href="_downloads/c9143b4372d4d18976517e0cd5d09d4b/estimate_two_bubble_sidestep_adm_source.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">estimate_two_bubble_sidestep_adm_source.py</span></code></span></a>.</p>
+<p><strong>Numerical precision note.</strong> At the five-minute parameter scale, direct binary64 subtraction in the boosted return coordinates produced an apparent endpoint residual of about 16,600 km. The encounter root and its scale now use an 80-digit decimal refinement; the resulting residual in the prescribed 1+1 formula is below the displayed numerical precision. The sweep records this arithmetic residual and uses the refined root. This corrects cancellation in the calculation; it does not reduce the much larger physical uncertainties in the Galactic reconstruction, Earth/site state, target date, or missing 3+1 geometry.</p>
+<p>For the symmetric construction, the source paper’s closure test is</p>
+<div class="math notranslate nohighlight">
+\[
+U &gt; \frac{2V}{1+V^2},
+\]</div>
+<p>where <span class="math notranslate nohighlight">\(U\)</span> is the relative-frame speed parameter and <span class="math notranslate nohighlight">\(V\)</span> is the average bubble speed in the model’s asymptotic chart (with <span class="math notranslate nohighlight">\(c=1\)</span>). The comparison table now reports the signed margin <span class="math notranslate nohighlight">\(U-2V/(1+V^2)\)</span>; positive values show that the chosen parameters meet this kinematic CTC criterion. This is a check on the imposed two-bubble geometry, not a proof that the geometry can be formed from regular initial data or sourced by a physical stress-energy tensor. The criterion is from Shoshany and Snodgrass, <a class="reference external" href="https://arxiv.org/abs/2309.10072"><em>Warp Drives and Closed Timelike Curves</em></a>, Eq. 3.11.</p>
+<iframe src="_static/two-bubble-clock-sweep.html" title="Interactive conditional sweep of two-bubble traveler proper time, bubble-speed parameter, and path separation" loading="lazy" width="100%" height="1250" style="border:1px solid #28435d;border-radius:8px" allowfullscreen></iframe>
+<p>This is a sampled path within a published mathematical model, not a physically validated navigation trajectory. The documented support margins address the identified support-boundary contacts only; the full <span class="math notranslate nohighlight">\(3+1\)</span> metric, later transition, Einstein source, and global finite-hull hazard clearance still have not been computed for this plotted route. The model loop starts and closes at Earth’s center, and its selected ancient target is also Earth’s center: those are collisions. The target does not specify a Bethlehem observer or a light ray. The long excursion reaches tens of thousands of light-years, and the current scene has no common-frame, all-hazards clearance check. The interactive keeps this limitation visible during playback. Do not read the picture as a safe route or as the dark-matter endoscope mission.</p>
 <p>In <strong>Planetary context</strong>, orbital distances are compressed for display and the Moon and planets are drawn larger. The renderer uses NASA/JPL long-range approximate planetary elements over its stated date range; this view shows order and motion, not flight-distance scale. It is not synchronized to points along the calculated CTC. The Moon marker uses a low-order visual orbit and is not an ephemeris-grade lunar position.</p>
 <p>The trajectory data are reproducible with <a class="reference download internal" download="" href="_downloads/5665877435a1fffa1185eba1438be0b6/build_argo_interactive_trajectory.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">build_argo_interactive_trajectory.py</span></code></span></a>, which calls <a class="reference download internal" download="" href="_downloads/aedf5edb88a370b1b85aab02df2833de/solve_two_bubble_encounter.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">solve_two_bubble_encounter.py</span></code></span></a> and the frozen-state estimator <a class="reference download internal" download="" href="_downloads/52bbc573b338089df907aaea12a4ad1b/estimate_earth_target_state_3d.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">estimate_earth_target_state_3d.py</span></code></span></a>. These scripts and the page state the model boundary and collision result explicitly.</p>
 <p><strong>Source:</strong> NASA/JPL, <a class="reference external" href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Approximate Positions of the Planets</a>. The Moon marker uses a low-order visual orbit and is not an ephemeris-grade lunar position.</p>
+</section>
 </section>
 
     <script type="text/x-thebe-config">
@@ -450,7 +490,7 @@
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Appendix B. A.R.G.O. hull-transit and temporal-drive candidates</p>
+        <p class="prev-next-title">Appendix B. Photon guidance, endoscope transit, and full-hull comparisons</p>
       </div>
     </a>
     <a class="right-next"
@@ -468,6 +508,23 @@
             </div>
             
             
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#clock-time-calibration-what-five-minutes-costs">Clock-time calibration: what five minutes costs</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
               
             
           </div>

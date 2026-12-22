@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compact bubble source profile study</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1421;--text:#edf4fb;--muted:#b3c2d2;--line:#536d87;--grid:#243950;--cyan:#68dced;--gold:#ffd17b;--violet:#c8a9ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px}.wrap{max-width:1100px;margin:auto}h1{font-size:1.35rem;margin:.2rem 0 1rem}.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.control{border-bottom:1px solid #2a4059;padding:8px 0 12px}.control label{display:block;font-weight:650}.value{color:var(--cyan);font-variant-numeric:tabular-nums}input{width:100%;accent-color:var(--cyan);margin:12px 0 2px}.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.plot h2{font-size:1rem;margin:.5rem 0}.plot svg{display:block;width:100%;height:auto}.axis{stroke:var(--line);stroke-width:1}.grid{stroke:var(--grid);stroke-width:1}.curve{fill:none;stroke:var(--cyan);stroke-width:3}.selected{stroke:var(--violet);stroke-width:2;stroke-dasharray:5 5}.mark{fill:var(--gold);stroke:#0b1421;stroke-width:2}.label{fill:var(--muted);font-size:12px}.note{color:var(--muted);font-size:.92rem;margin:.5rem 0}.readout{color:var(--text);font-variant-numeric:tabular-nums;margin:.5rem 0}@media(max-width:720px){body{padding:12px}.controls,.plots{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<h1>Compact bubble source profile tradeoff</h1>
+<div class="controls">
+<div class="control"><label for="inner">Passenger-flat inner radius: <span class="value" id="innerOut">5.0 m</span></label><input id="inner" type="range" min="3.8" max="50" step="0.1" value="5"></div>
+<div class="control"><label for="outer">Outer support radius: <span class="value" id="outerOut">1,000 m</span></label><input id="outer" type="range" min="6" max="1000" step="1" value="1000"></div>
+<div class="control"><label for="speed">Bubble-center shift speed: <span class="value" id="speedOut">4.50 c</span></label><input id="speed" type="range" min="0.5" max="5" step="0.01" value="4.5"></div>
+</div>
+<p class="readout" id="selected" aria-live="polite"></p>
+<div class="plots">
+<section class="plot"><h2>Integrated Eulerian-density magnitude · joules</h2><svg id="energyPlot" viewBox="0 0 520 300" role="img" aria-label="Integrated Eulerian density magnitude versus outer support radius, with the selected radius and analytic minimum marked"></svg></section>
+<section class="plot"><h2>Peak Eulerian-density magnitude · joules per cubic metre</h2><svg id="densityPlot" viewBox="0 0 520 300" role="img" aria-label="Peak Eulerian density magnitude versus outer support radius, with the selected radius marked"></svg></section>
+</div>
+<p class="note">Both curves are for one constant-speed, unit-lapse, flat-spatial-slice bubble. They omit acceleration, the lapse transition, the second bubble, and full source dynamics; neither is the total CTC energy.</p>
+</main>
+<script>
+const C=299792458,G=6.67430e-11,J0=1.6317016317016317,J1=.8158508158508159,J2=.43512043512043513,qMax=35/16;
+const inner=document.getElementById('inner'),outer=document.getElementById('outer'),speed=document.getElementById('speed');
+function values(a,R,b){const w=R-a,I=J0*a*a/w+2*J1*a+J2*w,E=C**4*b*b/(12*G)*I,rho=C**4*b*b/(32*Math.PI*G)*(qMax/w)**2,Ropt=a+a*Math.sqrt(J0/J2);return{w,I,E,rho,Ropt}}
+function fmt(n){return Number(n).toLocaleString(undefined,{maximumSignificantDigits:4})}
+function svg(tag,attrs={}){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n}
+function label(s,x,y,anchor='middle'){const n=svg('text',{x,y,class:'label','text-anchor':anchor});n.textContent=s;return n}
+function draw(id,metric,a,R,b){const s=document.getElementById(id),W=520,H=300,x0=70,x1=495,y0=28,y1=234,maxR=1000,minR=a+1,xMin=Math.log10(minR),xMax=Math.log10(maxR),samples=260,data=[];for(let i=0;i<=samples;i++){const x=xMin+(xMax-xMin)*i/samples,rad=10**x;data.push({r:rad,v:values(a,rad,b)[metric]})}const minV=Math.min(...data.map(d=>d.v)),maxV=Math.max(...data.map(d=>d.v)),lo=Math.log10(minV)-.25,hi=Math.log10(maxV)+.25,X=r=>x0+(Math.log10(r)-xMin)/(xMax-xMin)*(x1-x0),Y=v=>y1-(Math.log10(v)-lo)/(hi-lo)*(y1-y0);s.replaceChildren();for(let i=0;i<=4;i++){const f=i/4,y=y0+(y1-y0)*f,v=10**(hi-(hi-lo)*f),x=x0+(x1-x0)*f,r=10**(xMin+(xMax-xMin)*f);s.append(svg('line',{x1:x0,y1:y,x2:x1,y2:y,class:'grid'}),svg('line',{x1:x,y1:y0,x2:x,y2:y1,class:'grid'}),label(v.toExponential(1),x0-8,y+4,'end'),label(fmt(r)+' m',x,y1+22))}s.append(svg('line',{x1:x0,y1:y0,x2:x0,y2:y1,class:'axis'}),svg('line',{x1:x0,y1:y1,x2:x1,y2:y1,class:'axis'}));let pts=data.map(d=>`${X(d.r)},${Y(d.v)}`).join(' ');s.append(svg('polyline',{points:pts,class:'curve'}));const selected=values(a,R,b),sel=selected[metric],sx=X(R),sy=Y(sel);s.append(svg('line',{x1:sx,y1:y0,x2:sx,y2:y1,class:'selected'}),svg('circle',{cx:sx,cy:sy,r:6,class:'mark'}));if(metric==='E'){const min=values(a,selected.Ropt,b),mx=X(selected.Ropt),my=Y(min.E);s.append(svg('circle',{cx:mx,cy:my,r:5,fill:'#68dced',stroke:'#0b1421','stroke-width':2}),label('minimum',mx,my-11))}const yTitle=label(metric==='E'?'|∫ ε dV| (J)':'|ε|max (J/m³)',16,(y0+y1)/2);yTitle.setAttribute('transform',`rotate(-90 16 ${(y0+y1)/2})`);s.append(yTitle,label('outer support radius R (log scale)',(x0+x1)/2,H-12));}
+function update(){const a=Number(inner.value);outer.min=Math.ceil(a+1);if(Number(outer.value)<a+1)outer.value=Math.ceil(a+1);const R=Number(outer.value),b=Number(speed.value),v=values(a,R,b);document.getElementById('innerOut').textContent=fmt(a)+' m';document.getElementById('outerOut').textContent=fmt(R)+' m';document.getElementById('speedOut').textContent=b.toFixed(2)+' c';document.getElementById('selected').textContent=`Wall ${fmt(v.w)} m · |∫εdV| ${v.E.toExponential(3)} J · peak |ε| ${v.rho.toExponential(3)} J/m³ · integral minimum near R = ${v.Ropt.toFixed(2)} m`;draw('energyPlot', 'E', a,R,b);draw('densityPlot','rho',a,R,b)}
+[inner,outer,speed].forEach(el=>el.addEventListener('input',update));update();
+</script></body></html>

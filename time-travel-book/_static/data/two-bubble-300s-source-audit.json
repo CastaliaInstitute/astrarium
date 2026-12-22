@@ -1,0 +1,54 @@
+{
+  "model": "isolated 3+1 unit-lapse compact-support shift along the candidate transverse path",
+  "metric": "ds^2=-(c dt)^2+delta_ij(dx^i-beta^i c dt)(dx^j-beta^j c dt), beta^i=(rdot^i/c) F(|x-r|/R)",
+  "source_equation": "rho_E=c^4/(16 pi G)[(partial_i beta_i)^2-partial_(i beta_j) partial_(i beta_j)] at N=1 and flat spatial metric; here beta_i=(rdot_i/c)F(r/R)",
+  "profile": "F(s)=exp(1-1/(1-s^2)) for 0<=s<1; zero for s>=1",
+  "parameters": {
+    "frame_speed_U": 0.9,
+    "alpha": 1490571572.2733812,
+    "omega": 0.999,
+    "support_radius_km": 1.0,
+    "sidestep_amplitude_km": 2.01,
+    "sidestep_duration_years": 1.901285268841737e-06,
+    "shape_integral_int_s2_Fprime2_ds": 0.6951541415175383,
+    "max_dimensionless_Fprime_squared": 4.710449879493077
+  },
+  "outbound": {
+    "direction": "outbound",
+    "time_samples": 2001,
+    "peak_shift_magnitude_fraction_c": 429275015.4598279,
+    "peak_eulerian_density_J_m3": -1.0449869074567236e+54,
+    "integrated_eulerian_energy_J": -1.291957363611013e+63,
+    "eulerian_density_sign": "nonpositive for the selected Eulerian observers; negative away from the shift axis inside the compact support",
+    "null_energy_condition_status": "not evaluated; Eulerian density alone does not determine T_munu k^mu k^nu for null k",
+    "peak_location_dimensionless_radius": 0.816496580927726,
+    "outbound_or_return_unit_lapse_window_years": 6.729199638926841e-06,
+    "ramp_fits_unit_lapse_window": true
+  },
+  "return": {
+    "direction": "return",
+    "time_samples": 2001,
+    "peak_shift_magnitude_fraction_c": 670757208.4230027,
+    "peak_eulerian_density_J_m3": -2.55135165182585e+54,
+    "integrated_eulerian_energy_J": -3.1543338296552164e+63,
+    "eulerian_density_sign": "nonpositive for the selected Eulerian observers; negative away from the shift axis inside the compact support",
+    "null_energy_condition_status": "not evaluated; Eulerian density alone does not determine T_munu k^mu k^nu for null k",
+    "peak_location_dimensionless_radius": 0.816496580927726,
+    "outbound_or_return_unit_lapse_window_years": 2.933189754788011e-06,
+    "ramp_fits_unit_lapse_window": true
+  },
+  "limitations": [
+    "This uses the ADM Hamiltonian constraint for the isolated compact-support shift in its N=1 initial segment; it excludes the lapse transition and the other bubble.",
+    "It computes the Eulerian energy density required by the chosen metric, not a physical matter/field source or the complete stress-energy tensor.",
+    "It does not include the full coupled two-bubble shift, finite-hull stresses, backreaction, or an energy-conserving control system.",
+    "The integrated slice density is not an ADM mass and is not a total drive-energy budget."
+  ],
+  "source": "Shoshany and Snodgrass (2024), Eq. 3.33 for Eulerian density; Sec. 2.2 for the arbitrary center-path ansatz",
+  "calibration_context": {
+    "target_proper_time_seconds": 300.0,
+    "first_leg_separation_lightyears": 2256.829583884019,
+    "bubble_speed_parameter_over_c": 335043225.8329743,
+    "full_loop_proper_time_years": 2031.1466271498666,
+    "target_description": "6 BCE October 17 Earth-center placeholder in the departure-rest frame; computational target only and a material collision"
+  }
+}

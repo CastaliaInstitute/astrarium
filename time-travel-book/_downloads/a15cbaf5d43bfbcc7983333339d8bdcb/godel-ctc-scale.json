@@ -1,0 +1,39 @@
+{
+  "model": "homogeneous G\u00f6del rotating-dust solution; scale conversion only",
+  "equations": {
+    "rotation_rate": "Omega^2 = 4 pi G rho",
+    "critical_radius": "r_c = sqrt(2) asinh(1) c / Omega",
+    "cosmological_constant": "Lambda = -Omega^2/c^2 = -4 pi G rho/c^2"
+  },
+  "examples": {
+    "illustrative_local_halo_density_not_a_Godel_source": {
+      "dust_density_kg_m3": 7.13e-22,
+      "rotation_rate_rad_s": 7.733080992080751e-16,
+      "critical_radius_m": 4.832180778155982e+23,
+      "critical_radius_km": 4.832180778155982e+20,
+      "critical_radius_au": 3230113340213.4595,
+      "required_cosmological_constant_m_minus2": -6.653707599674594e-48
+    },
+    "illustrative_Plummer_central_density_not_a_Godel_source": {
+      "dust_density_kg_m3": 3.233510052e+21,
+      "rotation_rate_rad_s": 1646815.331476945,
+      "critical_radius_m": 226.9085343791575,
+      "critical_radius_km": 0.22690853437915748,
+      "critical_radius_au": 1.516789866843723e-09,
+      "required_cosmological_constant_m_minus2": -3.0175077709139692e-05
+    },
+    "homogeneous_Godel_density_for_5m_critical_radius": {
+      "dust_density_kg_m3": 6.6594117499569e+24,
+      "rotation_rate_rad_s": 74735290.651712,
+      "critical_radius_m": 5.0,
+      "critical_radius_km": 0.005,
+      "critical_radius_au": 3.342293561134223e-11,
+      "required_cosmological_constant_m_minus2": -0.0621455519916557
+    }
+  },
+  "limitations": [
+    "The G\u00f6del solution is globally homogeneous and rotating, with a negative cosmological constant fixed by the dust density.",
+    "A local halo or inhomogeneous Plummer density does not inherit this critical-radius law.",
+    "This calculation does not model a lens, a formation process, an A.R.G.O. metric, or any beacon photon path."
+  ]
+}

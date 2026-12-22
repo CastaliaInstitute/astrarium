@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
@@ -55,7 +55,7 @@
     <script>let toggleOpenOnPrint = 'true';</script>
     <script src="_static/togglebutton.js?v=b8b12719"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
     <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
@@ -399,6 +399,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-you-can-do-here">What you can do here</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zoom-is-a-window-into-time">Zoom is a window into time</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#space-time-navigation-and-collision-screening">Space-time navigation and collision screening</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physics-boundary">Physics boundary</a></li>
 </ul>
@@ -460,6 +461,54 @@ Interplanetary route departure controls use the same astronomical year conventio
 with separate month, day, and UT-like time fields, so route screening can begin at a
 BCE instant as well as at a modern date. “Use shared sky date” copies the current
 clock instant into those route fields.</p>
+</section>
+<section id="zoom-is-a-window-into-time">
+<h2>Zoom is a window into time<a class="headerlink" href="#zoom-is-a-window-into-time" title="Link to this heading">#</a></h2>
+<p>Think of <strong>Zoom</strong> as turning a map-globe until one place fills the window. The
+picture grows closer, and the date becomes part of the address: <em>where</em> are we
+looking, and <em>when</em> did that scene happen? Astrarium can let you move that
+window across its model of the sky. In the book’s imagined A.R.G.O. mode, the
+crew uses the same gesture to choose a place and time for a journey. The
+gesture is a navigation idea; it does not itself move a ship or information.</p>
+<p>When you zoom out from Earth and point farther into space, you are also looking
+farther into the past. Light needs time to cross space. If a source is a
+distance <span class="math notranslate nohighlight">\(D\)</span> away in a simple, nearly static scene, the light we receive now
+left it about</p>
+<div class="math notranslate nohighlight">
+\[
+t_{\rm lookback}\simeq \frac{D}{c}.
+\]</div>
+<p>So the Moon appears about 1.3 seconds old, and a star four light-years away
+appears as it was about four years ago. A distant galaxy is a much older
+postcard: its light began its journey long before Earth existed. Astronomers
+really do study cosmic history this way; NASA describes the idea as looking
+back in time because light takes time to reach us (<a class="reference external" href="https://science.nasa.gov/mission/webb/science-explainers/how-does-webb-see-back-in-time/">NASA Webb explainer</a>).</p>
+<p>But a camera’s <strong>zoom</strong> is not itself a time machine. Turning up magnification
+can enlarge detail already present in the arriving light; it does not make the
+light older, send the camera to the source, or change the source’s date. The
+time connection comes from choosing a more distant source, not from the zoom
+ring. In an expanding universe, astronomers use redshift and a cosmological
+model to infer a source’s lookback time, rather than simply treating every
+measured distance as <span class="math notranslate nohighlight">\(ct\)</span>.</p>
+<p>For this book, “zoom through space and time” is both a real observing idea and
+a science-fiction invitation. The real part is the past light cone: every
+image is assembled from light emitted at earlier events along paths that end
+at the observer. The navigation metaphor adds a second kind of address:
+<strong>choose a destination event, then ask what continuous path could reach it</strong>.
+That imagined journey is not the same as focusing a telescope, and a drawing
+of a path is not proof that a physical route exists. Astrarium’s sky controls
+let us explore changing views; A.R.G.O.’s fictional drive asks what geometry,
+energy, clocks, and collision clearances a journey would require.</p>
+<p>Quantum entanglement gives the story evocative language for distant
+correlations, but known entanglement cannot send a chosen message faster than
+light (<a class="reference external" href="https://www.nist.gov/blogs/taking-measure/quantum-leap-forward-how-tiny-particles-can-bring-us-exciting-new-tech">NIST explanation</a>).
+So A.R.G.O.’s imagined viewfinder needs an explicitly fictional ingredient:
+either a chronal channel that supplies a view, or a time-shifted spacetime
+route that carries the hull. Those are different mechanisms. A view channel
+does not make the ship visible in the past; a hull route must carry the ship
+and crew continuously and still allow any emitted light to reach witnesses.
+This distinction lets the metaphor stay vivid while the navigation remains
+clear about what has actually moved.</p>
 <p>For the Moon, the app requests geocentric vectors from JPL Horizons for the
 selected UTC day, stores the 25 hourly states in its private cache, and
 interpolates between them. Until that day is loaded or when the request fails,
@@ -950,6 +999,7 @@ limit reliable conclusions from many witness reports.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-you-can-do-here">What you can do here</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zoom-is-a-window-into-time">Zoom is a window into time</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#space-time-navigation-and-collision-screening">Space-time navigation and collision screening</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physics-boundary">Physics boundary</a></li>
 </ul>

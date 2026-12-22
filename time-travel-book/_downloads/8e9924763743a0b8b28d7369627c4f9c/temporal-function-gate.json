@@ -1,0 +1,22 @@
+{
+  "model": "Minkowski plus static weak-field point-mass Shapiro-delay scale screen",
+  "distance_m": 9460730472580800.0,
+  "requested_past_years": 1.0,
+  "emission_coordinate_time_s": 0.0,
+  "requested_target_coordinate_time_s": -31557600.0,
+  "flat_null_flight_time_s": 31557600.0,
+  "static_lens_shapiro_delay_s": 2.2760010388406698e-20,
+  "weak_field_parameter_GM_over_bc2": 7.426160269118665e-20,
+  "weak_field_screen_valid": true,
+  "point_mass_deflection_rad_weak_field": 2.970464107647466e-19,
+  "earliest_control_model_arrival_after_emission_s": 31557600.0,
+  "causal_order": "earlier exterior-date request",
+  "earliest_arrival_later_than_requested_target": true,
+  "control_model_result": "REJECT: requested endpoint is not in the causal future of the emission event in these control metrics; no future-directed null geodesic reaches it.",
+  "mission_gate": "NOT EVALUATED: require a specified global metric, time orientation, source, and boundary-value geodesic solution; a past date label or lens delay is not a chronology-changing path.",
+  "assumptions": [
+    "The weak-field delay is a point-mass scale estimate, not an exact lens solution.",
+    "Only the static weak-field regime is screened; strong-field and chronology-violating metrics are outside the calculation.",
+    "A positive delay or lensing solution cannot be extrapolated into a time machine."
+  ]
+}

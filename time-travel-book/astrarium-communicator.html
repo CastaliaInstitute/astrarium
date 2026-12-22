@@ -1,0 +1,604 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Astrarium communicator &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'astrarium-communicator';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/astrarium-communicator.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/astrarium-communicator.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Astrarium communicator</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#board-integration-plan">Board integration plan</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-ride-home-picture-story">A ride home · picture story</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unesco-picture-tour">UNESCO picture tour</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#touch-steering">Touch steering</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="astrarium-communicator">
+<h1>Astrarium communicator<a class="headerlink" href="#astrarium-communicator" title="Link to this heading">#</a></h1>
+<p>For a local trial from the repository root, run</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/projector_host.py<span class="w"> </span>--bind<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--catalog<span class="w"> </span>astrarium-stars
+</pre></div>
+</div>
+<p>Open <a class="reference external" href="http://127.0.0.1:8900/ballot.html">http://127.0.0.1:8900/ballot.html</a> as pilot and open voting. Give each visitor the room code or visitor link. For local testing use separate browser profiles. On a trusted isolated LAN bind to the host LAN address and open the pilot page using that address so links work on other devices. Use trusted HTTPS for microphone access outside localhost.</p>
+<p>Visitors open /communicator.html and enter the code. Pick a planet with arrows or Speak, Listen for a fact, and Vote to submit. The latest vote per browser profile per room counts. The pilot sees totals and chooses the course manually. No vote moves the ship. Keep the pilot tab open to retain the private tally key. Each round has a new code, ends after five minutes or on pilot close, and expires from memory after another 30 minutes. Restarting the server clears all rounds.</p>
+<p>For the automated test, start a separate empty relay from the repo root in a second terminal</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts<span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'from projector_host import ProjectorServer; ProjectorServer(("127.0.0.1",18951)).serve_forever()'</span>
+</pre></div>
+</div>
+<p>Run <code class="docutils literal notranslate"><span class="pre">node</span> <span class="pre">scripts/check_communicator.cjs</span></code> with Playwright and Chrome installed. Stop the test relay with Ctrl-C.</p>
+<section id="board-integration-plan">
+<h2>Board integration plan<a class="headerlink" href="#board-integration-plan" title="Link to this heading">#</a></h2>
+<p>Use the sibling Astrolabe project’s astrolabe175c ESP-IDF target as the reference for display, touch, Wi-Fi and audio. Keep its OTA identity and voice credentials separate from this device. Begin with a USB-powered bench unit. Test display rotation, touch coordinates and microphone-to-speaker record/replay before connecting to a session.</p>
+<p>Port the three destination choices to a 466 × 466 round layout. POST JSON to /api/nautilus-ballot using a random identifier retained for the round. Example payload</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"action"</span><span class="p">:</span><span class="s2">"vote"</span><span class="p">,</span><span class="nt">"room"</span><span class="p">:</span><span class="s2">"1234abcd"</span><span class="p">,</span><span class="nt">"device"</span><span class="p">:</span><span class="s2">"random-per-round-id"</span><span class="p">,</span><span class="nt">"choice"</span><span class="p">:</span><span class="s2">"Mars"</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>Expect HTTP 200 with the recorded choice, 409 for closed or 404 for an unknown room. Discard pending sends on disconnect. The current relay has no device authentication. Use an isolated test network until pairing and authenticated TLS are available.</p>
+<p>For native speech, add a paired Astrarium voice endpoint. Capture only during an explicit talk gesture, show a recording indicator, stop on release or timeout, and pause playback while recording. Return a candidate destination for confirmation. Keep raw audio out of logs. Start with cached spoken facts for offline playback. The browser demo uses browser speech services and sends only the selected course to Astrarium.</p>
+<p>The browser ID is self-issued. Clearing storage or changing profiles permits another vote. Before public use, issue a credential to each paired communicator, restrict round creation to the pilot, and replace the fixed planet list with server-provided mission prompts.</p>
+</section>
+<section id="a-ride-home-picture-story">
+<h2>A ride home · picture story<a class="headerlink" href="#a-ride-home-picture-story" title="Link to this heading">#</a></h2>
+<p>On /ballot.html check <strong>Picture story</strong> before opening voting. Open the visitor link on each child’s device, using the same room for the whole story. The plain communicator code form is for planet voting. Read the opening question aloud. Browser speech starts after interaction where supported. The story screen never requests a microphone.</p>
+<p>Swipe sideways or tap an edge to browse. Tap the big picture to choose. A check indicates a recorded vote. Another choice replaces it. A circular arrow means the device needs to reconnect. Each scene accepts votes for five minutes. The pilot chooses <strong>Follow</strong> beside a voted option, including after voting closes. This clears the previous votes and advances every connected screen. The heart marks the ending. Start a new room to play again.</p>
+<p>The story uses POST /api/nautilus-ballot with story=true on open. Visitors poll with action=view and room, then include the returned scene in each vote. Pilot advance requires room, key, scene and choice. This prototype changes the visitor and pilot screens only. The projector and board firmware are separate integration steps.</p>
+</section>
+<section id="unesco-picture-tour">
+<h2>UNESCO picture tour<a class="headerlink" href="#unesco-picture-tour" title="Link to this heading">#</a></h2>
+<p>On /ballot.html select <strong>UNESCO picture tour</strong> and open voting. Open <strong>Shared screen</strong> on the projector. Use the <strong>Open visitor screen</strong> link on each communicator. Keep the pilot tab for the adult. Read the opening question aloud and let children swipe through the four model views. A center tap records one choice. The pilot follows a vote, then the same group chooses a closer look. Read or act out the discovery prompt together. Follow a <strong>Fly again</strong> vote to return to the four sites in the same room.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>UNESCO ID</p></th>
+<th class="head"><p>Things to notice</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pisa</p></td>
+<td><p>395</p></td>
+<td><p>Leaning tower and round roof</p></td>
+</tr>
+<tr class="row-odd"><td><p>Borobudur</p></td>
+<td><p>592</p></td>
+<td><p>Bell-shaped stupas and steps</p></td>
+</tr>
+<tr class="row-even"><td><p>Machu Picchu</p></td>
+<td><p>274</p></td>
+<td><p>Terraces and walls</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tikal</p></td>
+<td><p>64</p></td>
+<td><p>Tall temple and pair of temples</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The shared screen uses local stills from the project’s Astrarium model previews in artifacts/heritage-{pisa,borobudur,machu,tikal}. The optional <strong>Explore in 3D</strong> link opens the hosted viewer in another tab with an internet connection. Return to the shared screen for the next vote. No child identifiers are included in that link.</p>
+<p>For firmware, open with heritage=true. Each view supplies a scene revision, prompt, ordered choices, and pictures keyed by choice. Fetch relative JPEG paths from the same host. The pilot advances with a voted choice and the current scene revision. Repeated visits have distinct revisions so a delayed vote cannot affect a later visit.</p>
+<section id="touch-steering">
+<h3>Touch steering<a class="headerlink" href="#touch-steering" title="Link to this heading">#</a></h3>
+<p>After the pilot follows a site vote, tap the plane/car button below the picture on a visitor screen. Choose the plane or car, then press or drag on the round pad while watching the shared screen. Release to stop. The return arrow goes back to voting. Other visitors can keep voting. The first active pad controls the view. An hourglass means someone else is steering.</p>
+<ul class="simple">
+<li><p>Flight circles the landmark horizontally and changes altitude vertically.</p></li>
+<li><p>Drive follows a low circular track facing the site. Push up or down to travel in opposite directions, left or right to adjust the rate. This is a guided camera ride without terrain collision or free driving.</p></li>
+<li><p>Selecting a site starts Astrarium’s Saucer World terrain renderer. It streams Esri World Imagery and Terrarium elevation online. The story picture stays visible while tiles load or if the network is unavailable. A detail choice resets steering and brings the camera closer. Closing voting alone does not disable steering.</p></li>
+</ul>
+<p>Send action=steer to the ballot endpoint with room, scene, device, mode (fly, drive, stop) and x/y in [-1,1]. Positive y is up. Repeat about every 90 ms during contact. Release sends stop with zero axes. The server integrates only repeated samples, caps each step at 180 ms and forgets controller ownership after 550 ms without a sample. The screen reads pose through view. Run node scripts/check_heritage_helm.cjs against the disposable relay described above.</p>
+<p>The four illustrative GLBs and machu.js come from the Astrarium UNESCO simulator’s nautilus/inspect/surfaces directory. Source builders are scripts/build_pisa.py, build_borobudur.py, build_machu_picchu.py and build_tikal_plaza.py. Mapped outlines © <a class="reference external" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Machu Picchu terrain uses Copernicus DEM GLO-30. Architectural details and heights are approximations.</p>
+</section>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#board-integration-plan">Board integration plan</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-ride-home-picture-story">A ride home · picture story</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unesco-picture-tour">UNESCO picture tour</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#touch-steering">Touch steering</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

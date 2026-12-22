@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conditional Bethlehem wormhole sighting track</title>
+<style>
+:root{color-scheme:dark;--bg:#091521;--panel:#112235;--line:#29435a;--ink:#edf6ff;--muted:#adc0d3;--cyan:#68dced;--gold:#ffd17b;--violet:#c8a9ff;--red:#ffaaa3}*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(ellipse at top,#193450,var(--bg) 72%);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto}h1{font-size:1.3rem;margin:0 0 4px}.note{color:var(--muted);font-size:.85rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px;margin:12px 0}.controls{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}.controls input{grid-column:1/-1;width:100%;accent-color:var(--cyan)}button{padding:8px 12px;background:#17334b;border:1px solid var(--cyan);border-radius:6px;color:var(--ink);font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.metric{background:#0b1b2a;border-radius:6px;padding:9px}.metric b{display:block;color:var(--cyan);font-variant-numeric:tabular-nums}.metric span{font-size:.76rem;color:var(--muted)}svg{width:100%;height:auto;background:#081523;border-radius:6px}.gridline{stroke:#29425a;stroke-width:1}.axis{stroke:#adc0d3;stroke-width:1.2}.track{fill:none;stroke:var(--cyan);stroke-width:3}.text{fill:var(--muted);font:13px system-ui,sans-serif}.marker{fill:var(--gold);stroke:#091521;stroke-width:2}.start{fill:var(--violet)}.error{color:var(--red);min-height:1.5em}@media(max-width:640px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:1fr auto}}
+</style>
+</head>
+<body><main>
+<h1>How the conditional sighting moves across the sky</h1>
+<p class="note">Scrub one computed 30-second route. A.R.G.O. exits 10 km above a Bethlehem site proxy and moves 1 km east. The plot shows the apparent center as seen by a stationary observer directly below. The path assumes the hull emits or reflects enough light to be seen; it does not predict brightness or reconstruct a historical report.</p>
+<section class="panel controls" aria-label="Track time control">
+<label for="time">Time along exterior path: <output id="timeOut">—</output></label>
+<button id="play" type="button" disabled>Play once</button>
+<input id="time" type="range" min="0" max="200" step="1" value="0" aria-label="Time along the 30-second post-exit path">
+</section>
+<section class="panel metrics" aria-live="polite">
+<div class="metric"><b id="angle">—</b><span>apparent offset from zenith</span></div>
+<div class="metric"><b id="range">—</b><span>source-to-witness distance</span></div>
+<div class="metric"><b id="flight">—</b><span>ordinary photon flight time</span></div>
+<div class="metric"><b id="location">—</b><span>hull center in local ENU coordinates</span></div>
+</section>
+<figure class="panel"><svg id="sky" viewBox="0 0 800 430" role="img" aria-label="Scrubbable apparent sky track from zenith toward the east"></svg><figcaption class="note">Local tangent-plane sky coordinates around zenith. East is right; north is up. The blue curve is the computed apparent track; the gold marker follows the time control.</figcaption></figure>
+<p id="status" class="error" role="status" aria-live="polite">Loading computed track…</p>
+<p class="note">Model limits: flat-space null rays, stationary witness, fixed spherical Earth, assumed 10 km exit altitude, and no optical, atmospheric, terrain, or human-vision model. The 6 BCE date and the local trajectory are scenario inputs. The wormhole mouth worldtube and physical throat source remain unresolved.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),slider=$('time'),svg=$('sky');let samples=[],playing=false,timer=0;const NS='http://www.w3.org/2000/svg';
+function node(name,attrs={}){const n=document.createElementNS(NS,name);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n}
+function label(x,y,s,anchor='middle'){const n=node('text',{x,y,class:'text','text-anchor':anchor});n.textContent=s;svg.append(n)}
+function skyPoint(sample){const d=sample.apparent_source_direction_unit_vector_in_witness_rest_frame;return{east:Math.atan2(d[0],d[2])*180/Math.PI,north:Math.atan2(d[1],d[2])*180/Math.PI}}
+function draw(){if(!samples.length)return;svg.replaceChildren();const W=800,H=430,left=72,right=24,top=28,bottom=58,xmin=-1,xmax=7,ymin=-3,ymax=3,X=v=>left+(v-xmin)/(xmax-xmin)*(W-left-right),Y=v=>top+(ymax-v)/(ymax-ymin)*(H-top-bottom);for(let x=-1;x<=7;x++){svg.append(node('line',{x1:X(x),y1:top,x2:X(x),y2:H-bottom,class:'gridline'}));label(X(x),H-bottom+23,`${x}°`)}for(let y=-3;y<=3;y++){svg.append(node('line',{x1:left,y1:Y(y),x2:W-right,y2:Y(y),class:'gridline'}));label(left-10,Y(y)+4,`${y}°`,'end')}svg.append(node('line',{x1:left,y1:Y(0),x2:W-right,y2:Y(0),class:'axis'}),node('line',{x1:X(0),y1:top,x2:X(0),y2:H-bottom,class:'axis'}));label((left+W-right)/2,H-10,'east of zenith');label(18,(top+H-bottom)/2,'north ↑','start');const points=samples.map(s=>{const p=skyPoint(s);return`${X(p.east)},${Y(p.north)}`}).join(' ');svg.append(node('polyline',{points,class:'track'}));const start=skyPoint(samples[0]);svg.append(node('circle',{cx:X(start.east),cy:Y(start.north),r:6,class:'start'}));label(X(start.east)+10,Y(start.north)-11,'start · zenith','start');const s=samples[Number(slider.value)],p=skyPoint(s),d=s.apparent_source_direction_unit_vector_in_witness_rest_frame,offset=Math.acos(Math.max(-1,Math.min(1,d[2])))*180/Math.PI;svg.append(node('circle',{cx:X(p.east),cy:Y(p.north),r:8,class:'marker'}));$('timeOut').textContent=`${Number(s.emission_coordinate_time_from_throat_exit_s).toFixed(2)} s`;$('angle').textContent=`${offset.toFixed(4)}°`;$('range').textContent=`${Number(s.photon_path_length_km).toFixed(4)} km`;$('flight').textContent=`${(Number(s.photon_flight_time_s)*1e6).toFixed(3)} μs`;$('location').textContent=`E ${Number(s.position_km[0]).toFixed(3)} · N ${Number(s.position_km[1]).toFixed(3)} · U ${Number(s.position_km[2]).toFixed(3)} km`}
+slider.addEventListener('input',draw);$('play').addEventListener('click',()=>{if(playing){clearInterval(timer);playing=false;$('play').textContent='Play once';return}playing=true;$('play').textContent='Pause';if(Number(slider.value)>=samples.length-1)slider.value='0';timer=setInterval(()=>{if(Number(slider.value)>=samples.length-1){clearInterval(timer);playing=false;$('play').textContent='Play once';return}slider.value=String(Number(slider.value)+1);draw()},150)});
+fetch('./bethlehem-wormhole-track.json').then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(data=>{samples=data.destination_intercept.apparent_track_at_witness.samples;if(!Array.isArray(samples)||samples.length<2)throw new Error('The report has no multi-event apparent track.');slider.max=String(samples.length-1);$('play').disabled=false;draw();$('status').textContent=`Loaded ${samples.length} retarded-ray samples. The report marks the full wormhole mission “${data.mission_viability.status}”; this panel visualizes only its conditional local path.`}).catch(e=>{$('status').textContent=`Could not load the computed track: ${e.message}`});
+</script>
+</body></html>

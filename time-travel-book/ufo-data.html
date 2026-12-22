@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
@@ -55,7 +55,7 @@
     <script>let toggleOpenOnPrint = 'true';</script>
     <script src="_static/togglebutton.js?v=b8b12719"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
     <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
@@ -417,6 +417,17 @@
 an array of observation records. It does not download or scrape sighting
 websites. The bundled Colorado pair is synthetic, supplied only to exercise
 the observation and triangulation display.</p>
+<p><code class="docutils literal notranslate"><span class="pre">observedAtUtc</span></code> means the witness’s reported <strong>reception/observation event</strong>
+time. It is not the emission time of a distant light source or the event time
+of a traveling probe tip. For a proposed source position and a locally flat
+segment, infer its emission event from
+<code class="docutils literal notranslate"><span class="pre">t_emit</span> <span class="pre">=</span> <span class="pre">t_observed</span> <span class="pre">-</span> <span class="pre">distance(source,witness)/c</span></code>; moving endpoints require
+solving the retarded-time equation with both worldlines, and curved spacetime
+requires a future-directed null geodesic. Preserve the raw source timestamp
+and its precision: do not shift it by an assumed range during import. Store
+range and range uncertainty separately when the source actually reports them.
+If only a city-level observer location or a rounded time is available, retain
+that uncertainty rather than manufacturing a point observer event.</p>
 <section id="import-a-redistributable-csv">
 <h2>Import a redistributable CSV<a class="headerlink" href="#import-a-redistributable-csv" title="Link to this heading">#</a></h2>
 <p>Use <a class="reference download internal" download="" href="_downloads/199607a3d16a64505b3ff14d22d28c90/import_ufo_sightings.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">scripts/import_ufo_sightings.py</span></code></span></a> with
@@ -510,13 +521,17 @@ when their reported time-uncertainty intervals overlap, the directions each
 have reported angular uncertainty, and their span is no more than ten minutes.
 Astrarium displays its altitude and ray miss residual as a derived estimate.
 Missing precision stays missing and prevents triangulation.</p>
-<p>The current propagation treats a solved point as stationary during the
-observation interval. It uses WGS-84 Earth-fixed coordinates and does not estimate a moving
-trajectory, velocity, object size, or probability distribution. The displayed
-RMS miss distance is a geometric consistency measure, not a confidence
-interval. A serious trajectory reconstruction needs synchronized observations,
-calibrated angular errors, observer elevation, Earth orientation, and a motion
-model fitted to multiple timed observations.</p>
+<p>The current triangulation treats reports as rays to one common stationary point
+and tags its derived position with the midpoint of the overlapping witness
+reception-time interval. It does not solve the different retarded emission
+times for observers at different ranges; that approximation is only defensible
+when source motion over the light-time differences is negligible. It uses
+WGS-84 Earth-fixed coordinates and does not estimate a moving trajectory,
+velocity, object size, or probability distribution. The displayed RMS miss
+distance is a geometric consistency measure, not a confidence interval. A
+serious trajectory reconstruction needs synchronized observations, calibrated
+angular errors, observer elevation, Earth orientation, per-observer light-time
+corrections, and a motion model fitted to multiple timed observations.</p>
 </section>
 </section>
 

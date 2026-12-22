@@ -1,0 +1,17 @@
+{
+  "model": "static transparent Plummer lens; first-order weak-field straight-ray propagation",
+  "mass_kg": 3.0199517204020193e+18,
+  "scale_radius_m": 891250.9381337459,
+  "impact_parameter_m": 891250.9381337459,
+  "endpoint_distance_each_side_m": 149597870700.0,
+  "straight_ray_bending_rad": 5.032622019487977e-15,
+  "straight_ray_bending_arcsec": 1.0380528057645584e-09,
+  "finite_endpoint_shapiro_excess_s": 3.703679064904549e-16,
+  "direct_dark_matter_absorption_probability": 0.0,
+  "direct_dark_matter_scattering_probability": 0.0,
+  "weak_field_parameter_GM_over_ac2": 2.516311009743989e-15,
+  "requested_historical_lookback_years": 2030.964437489177,
+  "required_chronology_shift_s": 64092363332.50845,
+  "lookback_to_shapiro_excess_ratio": 1.7305053221224566e+26,
+  "interpretation": "The ray is bent and delayed while remaining future-directed; this lens does not connect to a past-dated event."
+}

@@ -1,0 +1,243 @@
+{
+  "title": "Time-sampled ADM null-energy audit for the calibrated return bubble",
+  "scope": "A finite time/position/direction scan of the isolated unit-lapse, flat-slice return bubble. It includes the center-acceleration term in the ADM evolution equation. The other bubble, lapse transition, global join, and matter source are not defined by this candidate metric and are excluded.",
+  "coordinate_relation_to_source_ansatz": "The source's isolated inertial-chart profile beta_lab=V(t)F(|x-r(t)|/R) transforms under y=x-r(t) to beta_com=V(t)(F(|y|/R)-1). This applies to each isolated patch only; no global two-bubble join is defined.",
+  "spatial_shell_radius_over_support": 0.816496580927726,
+  "position_polar_samples": 17,
+  "position_azimuth_samples": 24,
+  "null_directions_per_position": 96,
+  "candidate_context": {
+    "case": "return-bubble unit-lapse profile sample in the 300-second calibrated scenario",
+    "profile_fraction": 0.5,
+    "transverse_sidestep_fraction": 0.7713702417141511,
+    "return_unit_lapse_duration_years": 2.933189754788011e-06,
+    "transverse_sidestep_duration_years": 1.901285268841737e-06,
+    "return_shift_vector_over_c_native_frame": [
+      -8.581022736397882e-08,
+      0.0,
+      -670757208.4230216
+    ],
+    "return_acceleration_vector_R_a_over_c2": [
+      4.404381538860479e-14,
+      0.0,
+      0.0
+    ],
+    "peak_shift_parameter_over_c": 670757208.4230216,
+    "center_acceleration_vanishes_at_sample": false,
+    "longitudinal_acceleration_vanishes_at_sample": true,
+    "transverse_acceleration_m_s2": 3.95846071718369,
+    "support_radius_km": 1.0,
+    "sidestep_duration_years": 1.901285268841737e-06,
+    "sidestep_amplitude_km": 2.01,
+    "frame_speed_U": 0.9,
+    "alpha": 1490571572.2733812,
+    "omega": 0.999,
+    "support_fade_margin_factor": 100.0,
+    "target_description": "6 BCE Earth-center placeholder; the source trajectory is a modeled collision",
+    "second_bubble_and_lapse_transition_included": false
+  },
+  "time_samples": [
+    {
+      "profile_fraction": 0.0,
+      "shift_vector_over_c": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": 0.0,
+      "maximum_G_ab_k_a_k_b_over_R2": 0.0,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": 0.0,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 0.0,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 0.0
+    },
+    {
+      "profile_fraction": 0.1,
+      "shift_vector_over_c": [
+        -3.4747194103699394e-08,
+        0.0,
+        -22365728.357657235
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        -3.071202726259521e-14,
+        0.0,
+        -27.72161313518416
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -2043094766050157.5,
+      "maximum_G_ab_k_a_k_b_over_R2": 1181846696729616.5,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -9.83842863211847e+51,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 5.6911282692766884e+51,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 2.7042309009881545e-14
+    },
+    {
+      "profile_fraction": 0.2,
+      "shift_vector_over_c": [
+        -1.5191710801848214e-07,
+        0.0,
+        -194380072.9433242
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        -4.5473755403677954e-14,
+        0.0,
+        -93.5604443312465
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -1.5432130997325894e+17,
+      "maximum_G_ab_k_a_k_b_over_R2": 8.926856121059541e+16,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -7.431271519148256e+53,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 4.298686400436802e+53,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 1.24415740141961e-15
+    },
+    {
+      "profile_fraction": 0.30000000000000004,
+      "shift_vector_over_c": [
+        -2.404079550495335e-07,
+        0.0,
+        -476377135.4796976
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        -1.1991685467494055e-14,
+        0.0,
+        -93.56044433124647
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -9.26881548972664e+17,
+      "maximum_G_ab_k_a_k_b_over_R2": 5.361630373357481e+17,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -4.463355357531715e+54,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 2.5818683820553277e+54,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 2.0714621001228122e-16
+    },
+    {
+      "profile_fraction": 0.4,
+      "shift_vector_over_c": [
+        -2.0638579079004146e-07,
+        0.0,
+        -648391480.0653628
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        3.411609511319021e-14,
+        0.0,
+        -27.72161313518414
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -1.7171056560886646e+18,
+      "maximum_G_ab_k_a_k_b_over_R2": 9.93275338146426e+17,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -8.268643105525216e+54,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 4.783071587662736e+54,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 0.0
+    },
+    {
+      "profile_fraction": 0.5,
+      "shift_vector_over_c": [
+        -8.581022736397882e-08,
+        0.0,
+        -670757208.4230216
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        4.404381538860479e-14,
+        0.0,
+        0.0
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -1.837609032480695e+18,
+      "maximum_G_ab_k_a_k_b_over_R2": 1.0629816089900287e+18,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -8.848921557735394e+54,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 5.118738920525488e+54,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 0.0
+    },
+    {
+      "profile_fraction": 0.6000000000000001,
+      "shift_vector_over_c": [
+        -5.100673127534503e-09,
+        0.0,
+        -648391480.0953739
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        1.0521923763492189e-14,
+        0.0,
+        27.721613097988268
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -1.717105656247618e+18,
+      "maximum_G_ab_k_a_k_b_over_R2": 9.932753382383749e+17,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -8.268643106290649e+54,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 4.7830715881055115e+54,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 0.0
+    },
+    {
+      "profile_fraction": 0.7000000000000001,
+      "shift_vector_over_c": [
+        0.0,
+        0.0,
+        -476377135.74050987
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        0.0,
+        0.0,
+        93.56044420571021
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -9.268815499875831e+17,
+      "maximum_G_ab_k_a_k_b_over_R2": 5.361630379228373e+17,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -4.4633553624190104e+54,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 2.5818683848824286e+54,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 2.0714620978545975e-16
+    },
+    {
+      "profile_fraction": 0.8,
+      "shift_vector_over_c": [
+        0.0,
+        0.0,
+        -194380073.58251172
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        0.0,
+        0.0,
+        93.56044420571011
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -1.5432131098818038e+17,
+      "maximum_G_ab_k_a_k_b_over_R2": 8.926856179768598e+16,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -7.431271568021329e+53,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 4.2986864287078775e+53,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 1.3478371760069543e-15
+    },
+    {
+      "profile_fraction": 0.9,
+      "shift_vector_over_c": [
+        0.0,
+        0.0,
+        -22365729.227646112
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        0.0,
+        0.0,
+        27.72161309798823
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -2043094924995999.0,
+      "maximum_G_ab_k_a_k_b_over_R2": 1181846788673280.0,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -9.83842939751484e+51,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 5.69112871202716e+51,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 2.7042306906081804e-14
+    },
+    {
+      "profile_fraction": 1.0,
+      "shift_vector_over_c": [
+        0.0,
+        0.0,
+        -0.8999999761581421
+      ],
+      "acceleration_vector_R_a_over_c2": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_G_ab_k_a_k_b_over_R2": -7.545844605743039,
+      "maximum_G_ab_k_a_k_b_over_R2": 5.088190213865707,
+      "minimum_T_ab_k_a_k_b_J_m3_at_support_radius": -3.633666673532874e+37,
+      "maximum_T_ab_k_a_k_b_J_m3_at_support_radius": 2.4501945341742617e+37,
+      "acceleration_term_change_fraction_of_steady_snapshot_extremum": 0.0
+    }
+  ],
+  "minimum_sampled_null_contraction_is_negative": true,
+  "maximum_sampled_null_contraction_is_positive": true,
+  "maximum_acceleration_term_change_fraction": 2.7042309009881545e-14,
+  "caution": "This time sweep is not the joined two-bubble CTG metric. Its lapse is unity everywhere, so t remains a global time function and no closed causal curve exists in this isolated patch."
+}

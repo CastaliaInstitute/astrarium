@@ -1,0 +1,41 @@
+{
+  "title": "First-order affine-boost screen for the annual Earth quotient",
+  "input": "earth-quotient-worldtube-scan.json",
+  "approximation": "At low relative speed, a Lorentz boost contributes an approximately linear spatial drift on the paired reference time slices. We compare that screen with the fixed-translation residuals.",
+  "paired_interval_days": [
+    -181.99999999953434,
+    183.00000000046566
+  ],
+  "sample_count": 366,
+  "center_event_relative_drift_km_s": [
+    -0.04714269567418981,
+    -0.0346299969708478,
+    -0.1564867146809896
+  ],
+  "center_event_relative_drift_over_c": 5.572593526067047e-07,
+  "least_squares_drift_km_s": [
+    -0.01987061427377386,
+    -0.0009120197004849094,
+    -0.043018913287649105
+  ],
+  "least_squares_drift_over_c": 1.580931944143598e-07,
+  "difference_between_tangent_and_best_fit_drift_km_s": 0.12147267333912672,
+  "fixed_translation_position_residual": {
+    "max_km": 1265293.3103639476,
+    "rms_km": 809346.8273453008
+  },
+  "center_tangent_matched_linear_boost_position_residual": {
+    "max_km": 2901782.905809543,
+    "rms_km": 1303753.088724646
+  },
+  "best_fit_linear_drift_position_residual": {
+    "max_km": 999157.439269337,
+    "rms_km": 476829.2337508876
+  },
+  "conclusion": "A single constant translation fails; a first-order constant boost correction cannot both match the center-event tangent and close the full annual Earth worldline. This is not an exact no-go for every affine Lorentz quotient because event-time remapping and the full 4D isometry have not been solved.",
+  "limitations": [
+    "The input pairs equal target-time offsets with the corresponding deck-image offsets from the translation scan.",
+    "The fit is a low-velocity linearized screen, not an exact Lorentz transformation or optimized spacetime event correspondence.",
+    "Earth orientation, finite mass distribution, other bodies, metric sourcing, and witness illumination are outside this calculation."
+  ]
+}

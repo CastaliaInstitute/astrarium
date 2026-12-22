@@ -1,0 +1,69 @@
+{
+  "model": "isolated Newtonian isotropic Plummer sphere",
+  "purpose": "verify a positive stationary collisionless distribution reproduces the selected optical lens profile",
+  "inputs": {
+    "mass_kg": 1.66876404e+24,
+    "scale_radius_m": 4.9759656
+  },
+  "plummer": {
+    "central_density_kg_m3": 3.233510052001969e+21,
+    "central_density_over_local_smooth_halo": 4.534665286096568e+42,
+    "central_relative_potential_m2_s2": 22383257296175.836,
+    "df": "f(E)=24*sqrt(2)/(7*pi^3) * a^2/(G^5 M^4) * E^(7/2), E=Psi-v^2/2>0",
+    "df_coefficient_f0_si": 3.7698578215449215e-46,
+    "global_1d_rms_velocity_m_s": 1482386.9759305865,
+    "global_1d_rms_velocity_over_c": 0.004944710703598108,
+    "dynamical_time_sqrt_a3_over_GM_s": 1.0517577620648951e-06,
+    "schwarzschild_radius_over_scale_radius": 0.0004980946497050522
+  },
+  "homologous_velocity_kick_screen": {
+    "velocity_scale_change_fraction": 0.01,
+    "equilibrium_kinetic_energy_j": 5.500591242096444e+36,
+    "equilibrium_gravitational_energy_j": -1.100118248419289e+37,
+    "equilibrium_total_energy_j": -5.500591242096444e+36,
+    "total_energy_after_kick_j": -5.390029358130306e+36,
+    "post_kick_energy_over_equilibrium_magnitude": -0.9799000000000001,
+    "energy_becomes_nonnegative_at_uniform_speed_increase_fraction": 0.41421356237309515,
+    "post_kick_total_energy_remains_negative": true
+  },
+  "density_reconstruction": {
+    "method": "composite Simpson integration of 4*pi*f(E)*v^2 over bound speeds",
+    "intervals": 8192,
+    "r_over_a": [
+      0.0,
+      0.1,
+      0.5,
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+      100.0
+    ],
+    "rho_recovered_over_analytic": [
+      0.9999999999999999,
+      0.9999999999999999,
+      0.9999999999999999,
+      0.9999999999999994,
+      0.9999999999999999,
+      1.0000000000000002,
+      0.9999999999999997,
+      0.9999999999999997
+    ],
+    "maximum_relative_error": 5.551115123125783e-16
+  },
+  "status": {
+    "df_nonnegative_for_bound_particles": true,
+    "stationary_newtonian_vlasov_solution": true,
+    "density_reconstruction_pass": true,
+    "formation_solved": false,
+    "perturbation_stability_proven": false,
+    "actuator_or_control_solved": false,
+    "general_relativistic_metric_solved": false,
+    "chronology_change_or_past_witness_ray_solved": false
+  },
+  "limits": [
+    "The ideal isotropic Plummer model is an exact Newtonian collisionless equilibrium; this is not evidence that such a compact halo forms in nature.",
+    "The velocity-kick calculation is an energy screen, not a time evolution or stability proof; it does not integrate capture, baryons, a mediator, or an actuator.",
+    "The calculation does not source a chronology-changing metric or connect any photon to a past event."
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "model": "direct sampled common-chart screen of equal spherical supports on the early folded return branch",
+  "parameters": {
+    "U": 0.9,
+    "alpha": 1490571572.2733812,
+    "omega": 0.999,
+    "support_radius_km": 1.0,
+    "sidestep_factor": 2.01,
+    "fade_factor_r_over_c": 100.0,
+    "sidestep_duration_seconds": 60.0,
+    "target_time_years": -2030.964437489177,
+    "target_z_lightyears": 0.20242229139339074,
+    "first_leg_scale_years": 6.7359355745013425e-06,
+    "outgoing_support_end_seconds": 212.56962003455172
+  },
+  "sampling": {
+    "common_time_samples": 82,
+    "return_longitudinal_offset_samples": 402,
+    "late_return_center_time_samples": 100001,
+    "early_return_time_map_samples": 100001,
+    "root_bracket_seconds": 1.0,
+    "bracketed_event_samples": 32964,
+    "unbracketed_samples_skipped": 0
+  },
+  "early_fold_window": {
+    "sampled_return_center_dtS_dhat_min": -10024.02651920092,
+    "sampled_return_center_dtS_dhat_max": 2.2941573387056176,
+    "sampled_dtS_dhat_sign_changes_in_root_bracket": 1,
+    "sampled_early_time_map_max_seconds_after_departure": 212.79305002295789,
+    "sampled_early_time_map_max_at_return_elapsed_seconds": 0.12159,
+    "early_rising_branch_stays_after_outgoing_support_end_sampled": true,
+    "minimum_sampled_distance_from_return_support_to_outgoing_center_km": 26435.53264003759,
+    "outgoing_support_radius_km": 1.0,
+    "minimum_sampled_clearance_after_outgoing_radius_km": 26434.53264003759,
+    "minimizing_sample": {
+      "common_time_seconds_after_departure": 212.56962003455172,
+      "return_frame_elapsed_seconds": 0.181919370027732,
+      "return_frame_longitudinal_offset_km": -1.0,
+      "common_chart_center_z_separation_km": -26435.53264003759,
+      "return_minus_outgoing_center_x_km": -5.902161553683349e-09,
+      "return_frame_center_elapsed_seconds": 0.181919370027732
+    }
+  },
+  "late_return_after_sidestep": {
+    "return_native_elapsed_start_seconds": 60.0,
+    "return_native_elapsed_end_seconds": 92.65675741660561,
+    "sampled_center_time_range_S_seconds": [
+      -64098112495.85058,
+      -50510163538.12385
+    ],
+    "sampled_max_center_time_fraction_of_return_duration": 0.6475488805565327,
+    "support_time_tilt_half_width_seconds": 6.887236652347858e-06,
+    "latest_sampled_return_support_event_S_seconds": -50510163538.12385,
+    "sampled_return_support_is_entirely_before_outgoing_active_interval": true,
+    "transverse_center_separation_if_outgoing_time_is_after_both_ramps_km": 2.01,
+    "spherical_support_clearance_if_outgoing_time_is_after_both_ramps_km": 0.01
+  },
+  "global_closed_supports_disjoint_proven": false,
+  "limitations": [
+    "The early branch is root-solved at sampled common times and support offsets; root bracketing does not certify all roots between samples.",
+    "The later active return interval is sampled uniformly in return-frame time; an unsampled extremum could change its maximum common-chart event time.",
+    "The common-time and support-offset grids are finite; this is not interval arithmetic or a proof of global disjointness.",
+    "Spherical supports are idealized; the finite A.R.G.O. hull, field tails, lapse/source tensors, and environmental hazards are excluded.",
+    "The prescribed transverse paths are not substituted into a fully joined metric, and the traveler proper time is still the 1+1 centerline result."
+  ]
+}

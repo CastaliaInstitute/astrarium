@@ -1,0 +1,1397 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>First flights &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'wordless-missions';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/wordless-missions.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/wordless-missions.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>First flights</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-the-experience-first">Choose the experience first</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-familiar-rhythm-room-to-choose">A familiar rhythm, room to choose</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#one-story-through-a-week-of-rain">One story through a week of rain</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#follow-the-local-year">Follow the local year</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-child-experiences">What the child experiences</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#voices-on-the-journey">Voices on the journey</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-visitor-and-a-host">A visitor and a host</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-prepared-environment">The prepared environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#growing-musicianship">Growing musicianship</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-movement-shelf">Music and movement shelf</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#places">Places</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-listening">Music and listening</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#animals">Animals</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#space">Space</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#physics">Physics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plants-and-weather">Plants and weather</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#playing-together">Playing together</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-the-ideas-come-from">Where the ideas come from</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#first-shared-journey-a-place-to-land">First shared journey — A place to land</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-storyboard-to-activity">From storyboard to activity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-little-puppet-theatre">A little puppet theatre</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#two-voices-for-rabbit">Two voices for Rabbit</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#more-stories-for-the-same-little-stage">More stories for the same little stage</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kinect-as-a-puppet-stage">Kinect as a puppet stage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-duet">First duet</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#room-and-prototype-checks">Room and prototype checks</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="first-flights">
+<h1>First flights<a class="headerlink" href="#first-flights" title="Link to this heading">#</a></h1>
+<p>A mission catalog for Atlas Projector explorers under seven. All names and descriptions belong on the adult side. These are storyboards for production.</p>
+<p>See <a class="reference internal" href="instrument-activities.html"><span class="std std-doc">Playing the missions with instruments</span></a> for sensor activities, partner roles and return visits.</p>
+<section id="choose-the-experience-first">
+<h2>Choose the experience first<a class="headerlink" href="#choose-the-experience-first" title="Link to this heading">#</a></h2>
+<p>Start with the <a class="reference internal" href="first-flights-pilots.html"><span class="std std-doc">six pilot plans and room trial record</span></a>. The 24 destination and subject scenes below are a reserve of storyboards. Develop the pilots before adding more scenes. All hardware interactions are proposals.</p>
+<p>Use the <a class="reference internal" href="first-flights-world.html"><span class="std std-doc">recurring story world, movement curriculum and theme routes</span></a> to plan a return visit. A collection describes what the adult prepares. A mode describes how the room feels. The child can discover, imagine, create, connect or simply wonder in any mode.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mode</p></th>
+<th class="head"><p>How the child recognizes it</p></th>
+<th class="head"><p>First pilot</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Discovery</p></td>
+<td><p>One material within reach and a quiet demonstration</p></td>
+<td><p>Rabbit and the Drum</p></td>
+</tr>
+<tr class="row-odd"><td><p>Story</p></td>
+<td><p>A puppet emerges from the folded cloth</p></td>
+<td><p>The Spanish Garden</p></td>
+</tr>
+<tr class="row-even"><td><p>Studio</p></td>
+<td><p>Props are laid out for the child to direct</p></td>
+<td><p>The Shadow Theatre</p></td>
+</tr>
+<tr class="row-odd"><td><p>Expedition</p></td>
+<td><p>A view opens beyond the room at a new scale</p></td>
+<td><p>Inside the Orchestra or Journey to the Moon</p></td>
+</tr>
+<tr class="row-even"><td><p>Rest</p></td>
+<td><p>The scene settles and the adult withdraws</p></td>
+<td><p>Let the last footfall of Walking with Elephants fade</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For a shared movement studio, start with Walking with Elephants. Leave rest available at any time. No child needs to complete a sequence to reach another mode.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Collection</p></th>
+<th class="head"><p>Primary purpose</p></th>
+<th class="head"><p>First invitation</p></th>
+<th class="head"><p>Return visit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The Listening Room</p></td>
+<td><p>Hear a difference</p></td>
+<td><p>Rabbit and the Drum</p></td>
+<td><p>Find the same sound</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Music Garden</p></td>
+<td><p>Relate sound to its source</p></td>
+<td><p>Inside the Orchestra</p></td>
+<td><p>The Singing Bird</p></td>
+</tr>
+<tr class="row-even"><td><p>The Moving World</p></td>
+<td><p>Coordinate movement</p></td>
+<td><p>Walking with Elephants</p></td>
+<td><p>Penguin Window</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Puppet Theatre</p></td>
+<td><p>Imagine another point of view</p></td>
+<td><p>Rabbit makes room</p></td>
+<td><p>The Shadow Theatre</p></td>
+</tr>
+<tr class="row-even"><td><p>The World Around Us</p></td>
+<td><p>Share everyday language and place</p></td>
+<td><p>The Spanish Garden</p></td>
+<td><p>Venice at Water Level</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Living Earth</p></td>
+<td><p>Notice living things change</p></td>
+<td><p>Bean Underground</p></td>
+<td><p>Sleeping Fern</p></td>
+</tr>
+<tr class="row-even"><td><p>The Night Sky</p></td>
+<td><p>Notice changes in viewpoint</p></td>
+<td><p>Journey to the Moon</p></td>
+<td><p>Earthrise</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Discovery Workshop</p></td>
+<td><p>Change one thing and observe</p></td>
+<td><p>Moon in the Pond</p></td>
+<td><p>Giant Rabbit</p></td>
+</tr>
+<tr class="row-even"><td><p>The Quiet Place</p></td>
+<td><p>Rest and listen</p></td>
+<td><p>Still hands</p></td>
+<td><p>Crater Dawn</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Makers’ Studio</p></td>
+<td><p>Build and revise</p></td>
+<td><p>A Boat for Two</p></td>
+<td><p>The Wind and the Nest</p></td>
+</tr>
+<tr class="row-even"><td><p>Everyday Life</p></td>
+<td><p>Care for the room</p></td>
+<td><p>Water a plant</p></td>
+<td><p>Hang wet things to dry</p></td>
+</tr>
+<tr class="row-odd"><td><p>Together</p></td>
+<td><p>Take turns leading</p></td>
+<td><p>First duet</p></td>
+<td><p>A place to land</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Keep the kind of experience clear.</strong> Bring out a puppet to begin make-believe and put it away before observing the real phenomenon. In observation, preserve the natural sequence and tell the child when time is compressed. In an experiment, change one thing and leave the result visible. In free play, let the child decide what an object becomes.</p>
+</section>
+<section id="a-familiar-rhythm-room-to-choose">
+<h2>A familiar rhythm, room to choose<a class="headerlink" href="#a-familiar-rhythm-room-to-choose" title="Link to this heading">#</a></h2>
+<p>This is a Montessori- and Waldorf-inspired design. The <a class="reference external" href="https://iaswece.org/waldorf-education/what-is-waldorf-education/">International Association for Steiner/Waldorf Early Childhood Education</a> emphasizes imitation, imaginative play, meaningful household work, recurring rhythms and direct experience. Our use of projection and motion tracking departs from that preference for physical experience. Give each projected effect a specific purpose and a connection to physical experience. A model can introduce an expedition even when it cannot reproduce the view.</p>
+<p><strong>Adults tend the rhythm. Children decide how to participate.</strong> Return to a familiar sequence without a clock. Invite a group story when work naturally settles. A child absorbed in an activity can carry on. Keep the shared space quiet enough for that choice to be real.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Moment</p></th>
+<th class="head"><p>What the adult does</p></th>
+<th class="head"><p>What the child might do</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Prepare together</p></td>
+<td><p>Shake out the cloth, smooth it and set down a basket of puppets.</p></td>
+<td><p>Copy the sweeping motion, help arrange the room or watch.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Move together</p></td>
+<td><p>Walk like Rabbit through wet grass, stopping to listen. Leave gaps between footsteps.</p></td>
+<td><p>Join with feet, palms or a movement of their own.</p></td>
+</tr>
+<tr class="row-even"><td><p>Gather for a tale</p></td>
+<td><p>Tell a short story from memory. Repeat a familiar line in the same voice each visit.</p></td>
+<td><p>Anticipate the line, speak it in a home language or listen quietly.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Leave space for play</p></td>
+<td><p>Put the puppet within reach, switch off the backdrop and take up a quiet task nearby.</p></td>
+<td><p>Retell the tale, turn the cloth into a boat or choose an instrument.</p></td>
+</tr>
+<tr class="row-even"><td><p>Care for the room</p></td>
+<td><p>Fold the cloth and settle the puppets when everyone has finished.</p></td>
+<td><p>Tuck Rabbit in, help a friend or return a material.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Keep listening exercises and pretend play distinct. When presenting a sound match, use a consistent motion so the difference is audible. When the child turns the same sound into rain for Rabbit, follow the story. Save the comparison for another invitation.</p>
+<section id="one-story-through-a-week-of-rain">
+<h3>One story through a week of rain<a class="headerlink" href="#one-story-through-a-week-of-rain" title="Link to this heading">#</a></h3>
+<p>Look outside first. Choose a change children can notice where they live. Repeat the story across visits while interest lasts. Keep its opening and closing familiar and allow the middle to change.</p>
+<p><strong>Rabbit makes room.</strong> Rain patters on a broad leaf. Rabbit slips underneath. A wet little foot pokes in. Rabbit lifts the leaf. “There’s room.” Mouse squeezes beside Rabbit. Another drop lands, this time on Rabbit’s nose. Mouse lifts the leaf a little higher. “There’s room.” They listen together until the only sound left is water dripping from the trees.</p>
+<ul class="simple">
+<li><p><strong>First telling.</strong> Use a cloth and two hand puppets. Make the rain with fingertips on the cloth. Let the last drops fade into silence. End there, without a question or a lesson.</p></li>
+<li><p><strong>On returning.</strong> Let a child hold the shelter or make the rain on a drum. A Spanish-speaking Mouse might say “Hay sitio.” Keep the pause before the line. Welcome an unexpected guest or a different ending.</p></li>
+<li><p><strong>In daily life.</strong> Hang wet coats to dry, wipe the bench and make room for the next person. Later, leave a large cloth available for shelter building. Children can carry the story into their own play.</p></li>
+<li><p><strong>Optional projection.</strong> If the group wants to see rain, show it on distant leaves behind the real puppets. Keep the sound live. Fade the image before free play. Leave Kinect for a separate movement invitation.</p></li>
+</ul>
+<p>For the youngest participants, the repeated act of lifting and lowering the cloth can be the entire encounter. Children ready for longer stories can take over a character or invent what happens when the sun comes out.</p>
+</section>
+<section id="follow-the-local-year">
+<h3>Follow the local year<a class="headerlink" href="#follow-the-local-year" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>What children notice</p></th>
+<th class="head"><p>Story to revisit</p></th>
+<th class="head"><p>Work to share</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>First shoots</p></td>
+<td><p>A place to land</p></td>
+<td><p>Water the plants and wipe the sill.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Hot, bright afternoons</p></td>
+<td><p>Giant Rabbit</p></td>
+<td><p>Arrange a shady resting place and carry water to the garden.</p></td>
+</tr>
+<tr class="row-even"><td><p>Wind and falling leaves</p></td>
+<td><p>The Wind and the Nest</p></td>
+<td><p>Sweep a path together and listen to the leaves.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rain returning</p></td>
+<td><p>Rabbit makes room</p></td>
+<td><p>Lay out a drying cloth and hang up wet things.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use local weather and family traditions to choose the order. When visiting another country, let a family or storyteller from that place describe what the season feels like there.</p>
+</section>
+</section>
+<section id="what-the-child-experiences">
+<h2>What the child experiences<a class="headerlink" href="#what-the-child-experiences" title="Link to this heading">#</a></h2>
+<p>When using the projector, open straight into a living scene. Keep the saucer behind the camera. Welcome conversation, narration and puppet voices. Keep the projection free of letters in every script, captions, numerals, logos, icons, pointers, maps, instrument panels, musical notation and reward graphics. Check scenery for signs and markings too. A fish can turn toward a cave. It never becomes a button.</p>
+</section>
+<section id="voices-on-the-journey">
+<h2>Voices on the journey<a class="headerlink" href="#voices-on-the-journey" title="Link to this heading">#</a></h2>
+<p>Keep all scripts, translations and language selectors on the adult side. A child can answer with a gesture, a sound, any language or silence. Follow the child’s conversation. Never require repetition to move the story forward.</p>
+<p>Choose a familiar language for the storyteller and a language used at the destination for a local character. Let each character keep their voice. For immersion, tell the whole story in the destination language. For quiet visits, switch voices off. Leave space around a drumbeat, birdsong or a child’s reply.</p>
+<section id="a-visitor-and-a-host">
+<h3>A visitor and a host<a class="headerlink" href="#a-visitor-and-a-host" title="Link to this heading">#</a></h3>
+<p>Let a local puppet say something useful just when the child can see what it means. On a return visit, reuse the phrase in a slightly different situation. These are draft lines for performers. Confirm pronunciation, phrasing and local context with speakers from the setting before recording.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Visit</p></th>
+<th class="head"><p>Voice</p></th>
+<th class="head"><p>First encounter</p></th>
+<th class="head"><p>Return</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Venice</p></td>
+<td><p>Italian-speaking boatkeeper</p></td>
+<td><p>“Sotto il ponte!” as the boat glides under the bridge.</p></td>
+<td><p>“Un altro ponte!” as another bridge appears.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Great Wall at Badaling</p></td>
+<td><p>Mandarin-speaking walking companion</p></td>
+<td><p>“看，长城！” as the wall comes into view.</p></td>
+<td><p>“又看见了！” when it appears again beyond the ridge.</p></td>
+</tr>
+<tr class="row-even"><td><p>Grand Canyon</p></td>
+<td><p>English-speaking river guide</p></td>
+<td><p>“Around the bend…” as the raft slips out of sight.</p></td>
+<td><p>“There it is!” as the raft emerges.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Iceland</p></td>
+<td><p>Icelandic-speaking companion</p></td>
+<td><p>“Sjáðu!” as the pool begins to swell.</p></td>
+<td><p>“Aftur!” as it bubbles again.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Adult meanings in order are “Under the bridge!” and “Another bridge!”, “Look, the Great Wall!” and “We can see it again!”, and for Iceland, “Look!” and “Again!”</p>
+<p>Choose voices by place, community and speaker. A country can have many languages. For a Grand Canyon visit with a Native community, develop the story and language together with a speaker from that community.</p>
+</section>
+</section>
+<section id="the-prepared-environment">
+<h2>The prepared environment<a class="headerlink" href="#the-prepared-environment" title="Link to this heading">#</a></h2>
+<p>Treat each mission as an activity a child can return to. The <a class="reference external" href="https://amshq.org/about-montessori/press-kit/what-is-montessori/">American Montessori Society</a> describes hands-on discovery, self-directed work and uninterrupted time as core features. Use these principles for independent work within the shared rhythm below.</p>
+<ul class="simple">
+<li><p><strong>Prepare.</strong> Offer a small selection in stable places within reach. For example, set out a real drum on a mat and a lamp with a toy rabbit on a tray. Keep other devices quiet. The objects themselves invite a choice. No matching cards or projected menu.</p></li>
+<li><p><strong>Present.</strong> When the child shows interest, show one slow action. Let the child hear the action before naming it. Leave the material ready and move aside. A child may watch, join, decline or return later.</p></li>
+<li><p><strong>Protect concentration.</strong> Stay with the chosen activity through pauses. Never advance on a timer, replay a hint, raise difficulty automatically or interrupt for praise. Keep the same action available as often as the child wants.</p></li>
+<li><p><strong>Let the material answer.</strong> A hand stops a vibration, a shadow comes back into view, a footstep lands before or after an elephant’s. Leave room for the child to notice and adjust. No performance tracking or hidden scores.</p></li>
+<li><p><strong>Restore.</strong> Show how to quiet the instrument, put the material back and leave the space ready for someone else. When another child wants to join, let the first child finish or invite them in.</p></li>
+</ul>
+<p>Read the three columns below as possibilities for an adult presentation. The reveal is a natural consequence the child can revisit. Keep the horizon steady and the subject large. Even when muted, the scene should remain understandable. For listening work, let the real instrument be heard clearly without background audio.</p>
+</section>
+<section id="growing-musicianship">
+<h2>Growing musicianship<a class="headerlink" href="#growing-musicianship" title="Link to this heading">#</a></h2>
+<p>Choose one thread to revisit across stories, movement and everyday life. Let a child linger or move between threads. Use singing and the body before adding equipment when the child enjoys them.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Thread</p></th>
+<th class="head"><p>Begin</p></th>
+<th class="head"><p>Return</p></th>
+<th class="head"><p>Extend</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Listening</p></td>
+<td><p>Wait for a sound to fade</p></td>
+<td><p>Match hidden sound sources</p></td>
+<td><p>Follow one sound among several</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pulse</p></td>
+<td><p>Sway together</p></td>
+<td><p>Walk with footfalls</p></td>
+<td><p>Carry the pulse through silence</p></td>
+</tr>
+<tr class="row-even"><td><p>Rhythm</p></td>
+<td><p>Copy a gesture</p></td>
+<td><p>Echo a partner’s taps</p></td>
+<td><p>Exchange leader and follower roles</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pitch</p></td>
+<td><p>Contrast high and low</p></td>
+<td><p>Match one sound by humming</p></td>
+<td><p>Compare closer pitches</p></td>
+</tr>
+<tr class="row-even"><td><p>Dynamics</p></td>
+<td><p>Explore gentle and firm taps</p></td>
+<td><p>Vary force gradually</p></td>
+<td><p>Choose a sound that lets a partner be heard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Timbre</p></td>
+<td><p>Hear wood and metal</p></td>
+<td><p>Recognize the same source out of view</p></td>
+<td><p>Change one synth filter while holding pitch steady</p></td>
+</tr>
+<tr class="row-even"><td><p>Melody</p></td>
+<td><p>Listen to a familiar family song</p></td>
+<td><p>Trace its rises and falls by hand</p></td>
+<td><p>Sing it from memory</p></td>
+</tr>
+<tr class="row-odd"><td><p>Harmony</p></td>
+<td><p>Hear two voices together</p></td>
+<td><p>Hold one pitch while a partner changes theirs</p></td>
+<td><p>Notice when the voices meet again</p></td>
+</tr>
+<tr class="row-even"><td><p>Expression</p></td>
+<td><p>Move freely while listening</p></td>
+<td><p>Try the same motion with different weight</p></td>
+<td><p>Choose a gesture for a character’s mood</p></td>
+</tr>
+<tr class="row-odd"><td><p>Ensemble</p></td>
+<td><p>Take turns</p></td>
+<td><p>Begin and end together</p></td>
+<td><p>Trade leadership without speaking</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="music-and-movement-shelf">
+<h2>Music and movement shelf<a class="headerlink" href="#music-and-movement-shelf" title="Link to this heading">#</a></h2>
+<p>Offer these independently in any order. Choose materials the child can handle comfortably. Keep the projection still whenever it competes with listening.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Activity</p></th>
+<th class="head"><p>First demonstration</p></th>
+<th class="head"><p>What the child can notice</p></th>
+<th class="head"><p>Later variation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Still hands</p></td>
+<td><p>Tap a drum once, listen until the sound fades, then rest a palm on the head. Repeat with the palm arriving sooner.</p></td>
+<td><p>The hand feels the vibration stop as the sound ends.</p></td>
+<td><p>Try the same gesture on a plucked string.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Find the same sound</p></td>
+<td><p>Place two identical-looking pairs of sealed sound cylinders on a mat. Shake one beside the ear, then compare it with another using the same motion. Set a matching pair together.</p></td>
+<td><p>Alternating the pair lets the child hear the match again.</p></td>
+<td><p>Introduce a third pair after the first contrasts are familiar.</p></td>
+</tr>
+<tr class="row-even"><td><p>High and low</p></td>
+<td><p>Play two widely separated keys with the same instrument sound and touch. Let a hand rise with the higher sound and lower with the other.</p></td>
+<td><p>The ear can guide a whole-arm movement.</p></td>
+<td><p>Let one child play either sound while another moves, then exchange roles.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Walking with elephants</p></td>
+<td><p>Watch one elephant walk in profile. Shift weight slowly with its footfalls, then step aside.</p></td>
+<td><p>The child can hear their own footfalls alongside the elephant’s and feel when they coincide.</p></td>
+<td><p>Try seated alternating palm taps or walk away from the projection while listening.</p></td>
+</tr>
+<tr class="row-even"><td><p>A quiet crossing</p></td>
+<td><p>Carry a small bell across an open mat. Set it down gently and listen.</p></td>
+<td><p>The bell makes changes in steadiness audible.</p></td>
+<td><p>Try a curved path or pass the bell to a willing partner.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The long bow</p></td>
+<td><p>Draw a scarf through the air for as long as a bowed sound lasts. Let the scarf settle when the sound ends.</p></td>
+<td><p>The child can feel how far a movement travels during one sound.</p></td>
+<td><p>Let a partner control the bow slider while the mover chooses the gesture.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="places">
+<h2>Places<a class="headerlink" href="#places" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Venice at Water Level</p></td>
+<td><p>A boat slips under a stone bridge and emerges in sunlight.</p></td>
+<td><p>Follow another boat into the shade.</p></td>
+<td><p>A whole lagoon opens beyond the arch.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Great Wall Hideaway</p></td>
+<td><p>Follow the wall over a ridge to a watchtower.</p></td>
+<td><p>The next stretch disappears behind a hill.</p></td>
+<td><p>Rise gently until the wall reappears on the far slope.</p></td>
+</tr>
+<tr class="row-even"><td><p>Grand Canyon Bend</p></td>
+<td><p>Drift above a raft rounding a red cliff.</p></td>
+<td><p>A second cliff hides the raft but its wake remains.</p></td>
+<td><p>The raft floats out into a broad sunlit pool.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Iceland Steam</p></td>
+<td><p>A pool bubbles, swells and sends up a plume.</p></td>
+<td><p>Return to still water and watch the surface bulge again.</p></td>
+<td><p>A taller plume sheds droplets into the pool.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="music-and-listening">
+<h2>Music and listening<a class="headerlink" href="#music-and-listening" title="Link to this heading">#</a></h2>
+<p>Use close views of real instruments and isolated sounds recorded with the visible actions. Let each sound decay fully.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Dancing Drum</p></td>
+<td><p>A tap lifts a few grains of rice on a drumhead.</p></td>
+<td><p>A hand lifts higher above the same drum.</p></td>
+<td><p>A stronger tap sends the grains higher.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Long Ring</p></td>
+<td><p>A struck cymbal shimmers until a hand stills it.</p></td>
+<td><p>Strike again and bring the hand close.</p></td>
+<td><p>The hand hovers, letting the edge quiver and ring on.</p></td>
+</tr>
+<tr class="row-even"><td><p>Inside the Piano</p></td>
+<td><p>A finger depresses a key and a hammer jumps toward the strings.</p></td>
+<td><p>Widen the view as a neighboring key begins to move.</p></td>
+<td><p>A different hammer rises while the first stays down.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bow and Pluck</p></td>
+<td><p>A plucked cello string vibrates and settles.</p></td>
+<td><p>A bow comes to rest on that string.</p></td>
+<td><p>The string keeps moving for the whole sweep of the bow.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="animals">
+<h2>Animals<a class="headerlink" href="#animals" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Reef Peekaboo</p></td>
+<td><p>A clownfish ducks into an anemone and peeks out.</p></td>
+<td><p>It vanishes again. A few tentacles stir farther along.</p></td>
+<td><p>Its nose emerges there, followed by a smaller companion.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Elephant Shower</p></td>
+<td><p>An elephant dips its trunk and sprays its back.</p></td>
+<td><p>A calf dips its trunk and curls it up.</p></td>
+<td><p>A little spray lands on its forehead.</p></td>
+</tr>
+<tr class="row-even"><td><p>The Walking Shell</p></td>
+<td><p>A hermit crab crosses the sand and tucks inside.</p></td>
+<td><p>Rest beside a second still shell.</p></td>
+<td><p>Legs unfold from both shells and the crabs wander apart.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Penguin Window</p></td>
+<td><p>From below the ice, watch a penguin dive through an opening.</p></td>
+<td><p>Another shadow waddles across the ice and pauses.</p></td>
+<td><p>Flippers sweep past the window in a trail of bubbles.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="space">
+<h2>Space<a class="headerlink" href="#space" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Saturn Sideways</p></td>
+<td><p>From above the rings, see the planet through the gap inside them.</p></td>
+<td><p>Glide toward the ring plane as the broad bands narrow.</p></td>
+<td><p>The rings thin to a hairline and widen again from below.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Earthrise</p></td>
+<td><p>From lunar orbit, watch a crater rim slide beneath the window.</p></td>
+<td><p>A sliver of blue appears above the grey horizon.</p></td>
+<td><p>Earth rises into view, streaked with clouds.</p></td>
+</tr>
+<tr class="row-even"><td><p>Jupiter Hideaway</p></td>
+<td><p>In time lapse a bright moon slips behind Jupiter and comes out again.</p></td>
+<td><p>Another moon approaches the same edge.</p></td>
+<td><p>Hold on the far edge until it emerges.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Crater Dawn</p></td>
+<td><p>Sunrise touches a crater rim while its floor stays dark.</p></td>
+<td><p>Light creeps down the inner wall toward a boulder.</p></td>
+<td><p>The boulder catches sunlight and casts a long shadow.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="physics">
+<h2>Physics<a class="headerlink" href="#physics" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Runaway Marble</p></td>
+<td><p>A marble rolls down a wooden valley and climbs the other side.</p></td>
+<td><p>Hold the wide view as it slows near the top.</p></td>
+<td><p>It rolls back and makes smaller trips until it rests.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Giant Rabbit</p></td>
+<td><p>A toy rabbit casts a shadow on a wall.</p></td>
+<td><p>Move it closer to the lamp with the wall still in view.</p></td>
+<td><p>Its ears grow beyond the frame and shrink as it moves back.</p></td>
+</tr>
+<tr class="row-even"><td><p>Feather Fall</p></td>
+<td><p>A pebble lands while a feather drifts in an air-filled chamber.</p></td>
+<td><p>Show air being drawn out through a hose, then lift both together.</p></td>
+<td><p>Released in vacuum, they land together.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Puddle Mirror</p></td>
+<td><p>A duck and its reflection glide together.</p></td>
+<td><p>A drop hangs above the reflected beak.</p></td>
+<td><p>Ripples break up the reflection and it slowly comes back together.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="plants-and-weather">
+<h2>Plants and weather<a class="headerlink" href="#plants-and-weather" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adult title</p></th>
+<th class="head"><p>Show</p></th>
+<th class="head"><p>Leave room to anticipate</p></th>
+<th class="head"><p>Reveal</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Bean Underground</p></td>
+<td><p>In time lapse a bean splits and a root curls downward.</p></td>
+<td><p>A pale loop pushes up against the soil.</p></td>
+<td><p>The shoot breaks through and unfolds green leaves.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dandelion Flight</p></td>
+<td><p>A breeze bends grass and carries off one tuft.</p></td>
+<td><p>Watch another ripple travel through the grass.</p></td>
+<td><p>A cloud of tufts lifts away and one catches in moss.</p></td>
+</tr>
+<tr class="row-even"><td><p>Window Race</p></td>
+<td><p>A fat raindrop slides down glass past smaller beads.</p></td>
+<td><p>Two beads touch and swell into one.</p></td>
+<td><p>The new drop slides down, gathering others on its way.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sleeping Fern</p></td>
+<td><p>A curled fern tip slowly unrolls in time lapse.</p></td>
+<td><p>Move close to a smaller curl along its side.</p></td>
+<td><p>Tiny leaflets open in turn until the whole frond fills the view.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="playing-together">
+<h2>Playing together<a class="headerlink" href="#playing-together" title="Link to this heading">#</a></h2>
+<p>The entries below are design proposals. No controller is required. Keep printed legends, displays and status lights outside the child’s view. Use plain surfaces and unmarked keys. Introduce one active control at a time. An adult can select the device offscreen. Let a seated child use a hand pad for any foot press.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instrument</p></th>
+<th class="head"><p>First encounter</p></th>
+<th class="head"><p>What changes</p></th>
+<th class="head"><p>What to avoid</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Kinect</p></td>
+<td><p>Rabbit lifts one ear as a child lifts a hand.</p></td>
+<td><p>Mirror gentle movement within comfortable reach.</p></td>
+<td><p>Required poses, visible tracking marks or gesture menus</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dance pad</p></td>
+<td><p>Step alongside an elephant.</p></td>
+<td><p>Each contact makes a soft footfall.</p></td>
+<td><p>Required jumps, balance tests or sudden camera rolls</p></td>
+</tr>
+<tr class="row-even"><td><p>Keyboard</p></td>
+<td><p>Listen to a single key.</p></td>
+<td><p>A higher key produces a higher pitch. Show the corresponding piano hammer if available.</p></td>
+<td><p>Correct notes, key names or memorized sequences</p></td>
+</tr>
+<tr class="row-odd"><td><p>Drum pad</p></td>
+<td><p>A visible surface trembles once. A tap repeats it immediately.</p></td>
+<td><p>Start with contact alone. Use strength only when the hardware senses it.</p></td>
+<td><p>Minimum force, beat tests or louder rewards</p></td>
+</tr>
+<tr class="row-even"><td><p>Synthesizer</p></td>
+<td><p>Hold one sound and turn a filter knob.</p></td>
+<td><p>Hear the tone brighten and soften at a stable level.</p></td>
+<td><p>Volume jumps or changing several properties at once</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Accept input immediately. Preserve the result during pauses. A child can repeat an action from its natural resting state. For longer journeys, an adult can prepare one encounter at a time. Offer shared play only by invitation.</p>
+</section>
+<section id="where-the-ideas-come-from">
+<h2>Where the ideas come from<a class="headerlink" href="#where-the-ideas-come-from" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Little Einsteins</strong> gives the trip a reason. <a class="reference external" href="https://tv.apple.com/us/episode/ring-around-the-planet/umc.cmc.4l9j4eulhfspo5rixuo2f2f2h">Ring Around the Planet</a> starts with something out of place. <a class="reference external" href="https://tv.apple.com/gb/episode/whale-tale/umc.cmc.3vwl1kf9mrwy1eliyiqksr9rc">Whale Tale</a> brings art and music into an underwater adventure. Give each journey a small, visible wish. Let sound or movement help fulfill it.</p></li>
+<li><p><strong>Baby University</strong> takes big scientific subjects seriously even for very young children. The <a class="reference external" href="https://cdn.sourcebooks.com/assets/catalogs/S18-TC-2.23.18.pdf#page=4">publisher’s catalog</a> includes optics and Newtonian physics. Our translation is to keep a familiar object in view while one property changes.</p></li>
+<li><p><strong>Montessori</strong> inspires a silent demonstration and a result the child can judge directly. See the <a class="reference external" href="https://amshq.org/wp-content/uploads/2019/01/culturally-congruent-education-and-the-montessori-model.pdf#page=51">discussion of isolation of difficulty and self-correction</a>. When a shadow grows too large to see its ears, the child can bring them back.</p></li>
+<li><p><strong>Waldorf</strong> inspires imitation and seasonal gestures through <a class="reference external" href="https://store.waldorfearlychildhood.org/products/gesture-games-for-spring-and-summer-hand-gesture-song-and-movement-games-for-children-in-kindergarten-and-the-lower-grades">nature-based gesture games</a>. Let a hand uncurl like a fern. Fade the projection and leave space to keep playing in the room.</p></li>
+</ul>
+<p>These are creative influences. The projected activities do not claim to deliver either educational method.</p>
+</section>
+<section id="first-shared-journey-a-place-to-land">
+<h2>First shared journey — A place to land<a class="headerlink" href="#first-shared-journey-a-place-to-land" title="Link to this heading">#</a></h2>
+<p>A downy seed drifts toward a patch of moss. A breeze carries it past. Keep the same tuft recognizable throughout, with one bent strand catching the light.</p>
+<p>One child makes wind with a folded fan and another holds a broad cloth to catch the drifting tuft. They can exchange jobs or let it sail past. For rain, use fingertips on the cloth. Return another day to look for a real shoot in a planted pot. Show the time-lapse only after looking together.</p>
+</section>
+<section id="from-storyboard-to-activity">
+<h2>From storyboard to activity<a class="headerlink" href="#from-storyboard-to-activity" title="Link to this heading">#</a></h2>
+<p>Choose one collection and one purpose. Use the <a class="reference internal" href="first-flights-pilots.html"><span class="std std-doc">pilot format</span></a> to specify the starting interest, materials, demonstration, independent action, natural feedback, language, access option, repeat visit, everyday extension and an observable question. Keep a controller only when its action makes the relationship easier to perceive.</p>
+<p>For <strong>Feather Fall</strong>, watch both objects drop together from the same height in each trial. Compare the air-filled and evacuated chamber on screen. For <strong>Runaway Marble</strong>, let a child release a large ball on a real curved track. For <strong>Great Wall Hideaway</strong>, leave both hands free to trace the ridge in the air.</p>
+</section>
+<section id="a-little-puppet-theatre">
+<h2>A little puppet theatre<a class="headerlink" href="#a-little-puppet-theatre" title="Link to this heading">#</a></h2>
+<p>Set a low cloth-covered table in front of a still projected landscape. Keep the puppets clear of the beam. A fold in the cloth makes a hill, a pocket makes a burrow and the puppeteer’s hand can stay visible. Start with one soft rabbit with long loose ears. Give it weight by letting its paws land before its body settles. Turn its nose toward a sound, pause, then let the ears follow.</p>
+<p>Offer a short performance and leave the materials available for free play. Keep the same opening gesture each time so a child can anticipate it. The ending belongs to whoever is holding the puppet. These stage directions stay with the adult.</p>
+<section id="rabbit-and-the-drum">
+<h3>Rabbit and the Drum<a class="headerlink" href="#rabbit-and-the-drum" title="Link to this heading">#</a></h3>
+<p><strong>Set out</strong> a cloth rabbit, a folded green cloth and a real hand drum resting on a mat. A still meadow is optional. One adult can work Rabbit with one hand and the drum with the other.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Moment</p></th>
+<th class="head"><p>Puppet action</p></th>
+<th class="head"><p>Sound and movement</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A good place to sleep</p></td>
+<td><p>Rabbit pats the hill flat, tucks in its nose and folds an ear over its eyes.</p></td>
+<td><p>Let the body rise and fall with a slow breath.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A surprise</p></td>
+<td><p>Give the drum a soft tap. One ear lifts. Rabbit looks under the cloth, then behind its own paw.</p></td>
+<td><p>Wait in silence. Let the audience see the drum before Rabbit does.</p></td>
+</tr>
+<tr class="row-even"><td><p>The search</p></td>
+<td><p>Rabbit puts an ear to the hill. Tap again. Rabbit turns toward the drum and creeps close.</p></td>
+<td><p>Stretch the body forward while the back paws stay planted.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A discovery</p></td>
+<td><p>Rest Rabbit’s paw lightly near the rim. Tap the opposite side. Let the paw settle flat against the drumhead on the next tap.</p></td>
+<td><p>Listen to the difference between the ringing and damped sounds.</p></td>
+</tr>
+<tr class="row-even"><td><p>A new pillow</p></td>
+<td><p>Rabbit tries the drumhead with its cheek, turns around once and falls asleep on it.</p></td>
+<td><p>The loose ear slips over its eyes again.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If a child taps first, let Rabbit hear it. If the child keeps tapping, Rabbit can stay awake and investigate. If nobody joins, the story still has an ending. Afterward, put Rabbit beside the drum and withdraw. The child may take either role, change the ending or explore the drum alone.</p>
+</section>
+<section id="two-voices-for-rabbit">
+<h3>Two voices for Rabbit<a class="headerlink" href="#two-voices-for-rabbit" title="Link to this heading">#</a></h3>
+<p>For a Spanish and English performance, Rabbit speaks Spanish and the storyteller speaks English. Reverse the roles or use one language throughout to suit the family. No lines appear on the projection.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Action</p></th>
+<th class="head"><p>Rabbit</p></th>
+<th class="head"><p>Storyteller</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rabbit settles into the cloth.</p></td>
+<td><p>“Tengo sueño.”</p></td>
+<td><p>Wait for the ear to cover Rabbit’s eyes.</p></td>
+</tr>
+<tr class="row-odd"><td><p>A tap lifts one ear.</p></td>
+<td><p>“¿Qué fue eso?”</p></td>
+<td><p>“One ear woke up.”</p></td>
+</tr>
+<tr class="row-even"><td><p>Rabbit looks under the cloth.</p></td>
+<td><p>“¿Aquí?”</p></td>
+<td><p>Pause for a child to point or tap.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rabbit finds the drum.</p></td>
+<td><p>“¡Un tambor!”</p></td>
+<td><p>Let the drum ring, then let the paw quiet it.</p></td>
+</tr>
+<tr class="row-even"><td><p>Rabbit rests its cheek on the drum.</p></td>
+<td><p>“Buenas noches.”</p></td>
+<td><p>“And the other ear went back to sleep.”</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If a child taps again, lift just one ear and whisper “¿Otra vez?” Let the child decide whether the story continues.</p>
+</section>
+<section id="more-stories-for-the-same-little-stage">
+<h3>More stories for the same little stage<a class="headerlink" href="#more-stories-for-the-same-little-stage" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Story</p></th>
+<th class="head"><p>What happens</p></th>
+<th class="head"><p>Invitation to join</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The Wind and the Nest</p></td>
+<td><p>A cloth bird carries a long strand of wool home. The wind lifts the trailing end over a branch. The bird walks around the branch and discovers it has woven the first loop of a nest.</p></td>
+<td><p>Move a scarf like wind, or make a soft wind sound while the puppeteer follows.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Long Way Round</p></td>
+<td><p>A duckling tries to cross a puddle without getting wet. It tiptoes around the whole edge, sees its reflection and jumps straight in.</p></td>
+<td><p>Shift weight slowly on a dance pad to move the reflected view. Make the splash with open palms on a drum.</p></td>
+</tr>
+<tr class="row-even"><td><p>A Boat for Two</p></td>
+<td><p>A leaf boat tips when a mouse climbs aboard. A second mouse climbs onto the same end. Both slide into a heap. One crawls across and the boat settles.</p></td>
+<td><p>Rock a shallow cloth hammock between two hands. Let a partner place the mice.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Smallest Voice</p></td>
+<td><p>A little bird hears a sound from high in a tree. It climbs from branch to branch. At the top it finds a tiny chick tucked beneath a leaf.</p></td>
+<td><p>Sound a high or low keyboard key. The puppeteer turns the bird toward the canopy or the roots. Either direction can hide the chick.</p></td>
+</tr>
+<tr class="row-even"><td><p>Moon in the Pond</p></td>
+<td><p>Rabbit tries to lift the moon out of a pond. Its paw wrinkles the water and the moon disappears. Rabbit waits. The moon returns beside its nose.</p></td>
+<td><p>Ripple a blue cloth carrying a pool of reflected light. Let it settle in its own time.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For a first puppet trial, use only Rabbit and the Drum. Watch whether the ear lift draws attention to the sound and whether the child can take over the story without an explanation. If the backdrop competes with the ear movement, dim it or use plain cloth.</p>
+</section>
+</section>
+<section id="kinect-as-a-puppet-stage">
+<h2>Kinect as a puppet stage<a class="headerlink" href="#kinect-as-a-puppet-stage" title="Link to this heading">#</a></h2>
+<p>Use movement as a direct way to play. An adult selects one activity offscreen. Start with a real rabbit puppet beside the projection. Raise one ear slowly, then lift a hand so the projected rabbit does the same. Put the puppet down and leave the child time to discover the connection.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Visit</p></th>
+<th class="head"><p>Movement</p></th>
+<th class="head"><p>What the child sees or hears</p></th>
+<th class="head"><p>Same idea seated or without tracking</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rabbit and the Drum</p></td>
+<td><p>Raise or lower one hand.</p></td>
+<td><p>One ear follows the hand. A partner can tap the drum and wait for the ear to lift.</p></td>
+<td><p>Lift a wrist from the lap or fold the cloth ear by hand.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The Long Bow</p></td>
+<td><p>Sweep a hand sideways while a partner bows.</p></td>
+<td><p>A projected scarf follows the hand. Listen for when the sound ends and let the scarf settle.</p></td>
+<td><p>Slide a hand along a tabletop or draw a real scarf across it.</p></td>
+</tr>
+<tr class="row-even"><td><p>Penguin Window</p></td>
+<td><p>Sway from side to side.</p></td>
+<td><p>A swimming penguin banks gently while the horizon stays still.</p></td>
+<td><p>Lean slightly in a chair or steer with a pad.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Moon in the Pond</p></td>
+<td><p>Sweep a hand across the water.</p></td>
+<td><p>The reflection breaks into ripples and reforms when the movement stops.</p></td>
+<td><p>Use a short forearm sweep or tap a drum pad.</p></td>
+</tr>
+<tr class="row-even"><td><p>Sleeping Fern</p></td>
+<td><p>Slowly unfold an arm.</p></td>
+<td><p>A curled frond opens with the arm and waits wherever the child pauses.</p></td>
+<td><p>Open an elbow from a supported position or move a slider.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Venice at Water Level</p></td>
+<td><p>Draw a hand back like a paddle.</p></td>
+<td><p>One stroke sends the boat gliding under the bridge. The boatkeeper says “Sotto il ponte!” on arrival.</p></td>
+<td><p>Pull a hand toward the body or press a pad.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="first-duet">
+<h3>First duet<a class="headerlink" href="#first-duet" title="Link to this heading">#</a></h3>
+<p>One child moves Rabbit’s ear. Another plays a real drum. The drummer may wait for the ear or the puppeteer may wait for the sound. Leave the order open. Let them exchange places when they choose. Only the puppeteer needs tracking. A solo child can alternate between listening and moving.</p>
+</section>
+<section id="room-and-prototype-checks">
+<h3>Room and prototype checks<a class="headerlink" href="#room-and-prototype-checks" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Make the camera optional and adult-controlled. Keep live movement processing local. Retain no frames, body traces or child profiles. Keep microphones off for movement play.</p></li>
+<li><p>Set the comfortable reach for the player offscreen. Keep the camera view, body outline, targets and setup prompts off the projection.</p></li>
+<li><p>Use one player at first. If someone crosses or tracking becomes uncertain, ease the puppet to rest. Resume from the current pose without jumping or transferring control to a bystander. Keep the physical puppet available.</p></li>
+<li><p>Test with a seated adult, a standing adult and a second person crossing. Check small movements, long pauses, lost tracking and camera disconnection. Verify the sensor model, host support and room coverage before choosing a tracking implementation.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-the-experience-first">Choose the experience first</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-familiar-rhythm-room-to-choose">A familiar rhythm, room to choose</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#one-story-through-a-week-of-rain">One story through a week of rain</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#follow-the-local-year">Follow the local year</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-child-experiences">What the child experiences</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#voices-on-the-journey">Voices on the journey</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-visitor-and-a-host">A visitor and a host</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-prepared-environment">The prepared environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#growing-musicianship">Growing musicianship</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-movement-shelf">Music and movement shelf</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#places">Places</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#music-and-listening">Music and listening</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#animals">Animals</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#space">Space</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#physics">Physics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plants-and-weather">Plants and weather</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#playing-together">Playing together</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-the-ideas-come-from">Where the ideas come from</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#first-shared-journey-a-place-to-land">First shared journey — A place to land</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-storyboard-to-activity">From storyboard to activity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-little-puppet-theatre">A little puppet theatre</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rabbit-and-the-drum">Rabbit and the Drum</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#two-voices-for-rabbit">Two voices for Rabbit</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#more-stories-for-the-same-little-stage">More stories for the same little stage</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kinect-as-a-puppet-stage">Kinect as a puppet stage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-duet">First duet</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#room-and-prototype-checks">Room and prototype checks</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

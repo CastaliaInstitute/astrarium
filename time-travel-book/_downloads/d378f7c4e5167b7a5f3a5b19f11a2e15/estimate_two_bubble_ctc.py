@@ -15,6 +15,7 @@ AU_M = 149_597_870_700.0
 LY_M = 9.4607304725808e15
 KPC_M = 3.085677581491367e19
 JULIAN_YEAR_S = 365.25 * 24.0 * 60.0 * 60.0
+EARTH_RADIUS_KM = 6371.0
 
 
 def calculate(
@@ -53,8 +54,8 @@ def calculate(
     # In a one-axis Galactic frame, approximate the historical Earth event as
     # sharing the Sun's linear Galactic drift, while A.R.G.O.'s departure speed
     # also includes Earth's orbital speed. Lorentz-transform the event into S.
-    # Orbital phase, site rotation, and Galactic curvature are retained as a
-    # projected offset bound, not represented by a complete ephemeris.
+    # Orbital phase, departure-site velocity (frame sensitivity), endpoint
+    # site positions, and Galactic curvature are conservative projected bounds.
     a = (2.0 * v - u * (1.0 + v * v)) / (v - u)
     b = (v * u - 1.0) / (v - u)
     elapsed_s = lookback_years * JULIAN_YEAR_S
@@ -63,7 +64,8 @@ def calculate(
     galactic_tangent_offset_m = 0.5 * galactic_acceleration_m_s2 * elapsed_s**2
     galactic_curvature_bound_ly = galactic_tangent_offset_m / LY_M
     earth_orbit_phase_bound_ly = earth_orbit_offset_bound_au * AU_M / LY_M
-    earth_rotation_drift_bound_ly = (earth_rotation_speed_bound_km_s / 299_792.458) * lookback_years
+    departure_site_velocity_frame_bound_ly = (earth_rotation_speed_bound_km_s / 299_792.458) * lookback_years
+    earth_site_endpoint_position_bound_ly = 2.0 * EARTH_RADIUS_KM * 1000.0 / LY_M
     beta_sun = solar_speed_km_s / 299_792.458
     beta_earth_orbit = earth_orbital_speed_km_s / 299_792.458
     beta_departure = (beta_sun + beta_earth_orbit) / (1.0 + beta_sun * beta_earth_orbit)
@@ -77,7 +79,8 @@ def calculate(
         target_position_galactic_ly - beta_departure * target_time_galactic_years
     )
     target_offset_bound_ly = (
-        earth_orbit_phase_bound_ly + earth_rotation_drift_bound_ly + galactic_curvature_bound_ly
+        earth_orbit_phase_bound_ly + departure_site_velocity_frame_bound_ly
+        + earth_site_endpoint_position_bound_ly + galactic_curvature_bound_ly
     )
     if target_displacement_ly is None:
         target_displacement_ly = target_position_departure_ly
@@ -111,19 +114,21 @@ def calculate(
         "lookback_over_first_leg_distance_over_c": distance_ratio,
         "lookback_years_input": lookback_years,
         "reference_frame": "departure-comoving inertial frame S, as in the published construction",
-        "target_displacement_model": "one-axis Lorentz transform from a Galactic frame to the departure-comoving frame, with projected orbit, rotation, and Galactic-curvature bounds; illustrative, not an ephemeris reconstruction",
+        "target_displacement_model": "one-axis Lorentz transform from a Galactic frame to the departure-comoving frame, with projected orbital-phase, departure-site-velocity frame-sensitivity, endpoint-site-position, and Galactic-curvature bounds; illustrative, not an ephemeris reconstruction",
         "solar_galactic_speed_km_s_assumed": solar_speed_km_s,
         "earth_orbital_speed_km_s_assumed": earth_orbital_speed_km_s,
         "earth_rotation_speed_bound_km_s_assumed": earth_rotation_speed_bound_km_s,
         "galactocentric_radius_kpc_assumed": galactocentric_radius_kpc,
         "galactic_acceleration_m_s2_estimate": galactic_acceleration_m_s2,
         "galactic_curvature_offset_bound_ly": galactic_curvature_bound_ly,
+        "departure_site_velocity_frame_bound_ly": departure_site_velocity_frame_bound_ly,
+        "earth_site_endpoint_position_bound_ly_assumed": earth_site_endpoint_position_bound_ly,
         "departure_speed_in_galactic_frame_km_s_collinear_assumption": beta_departure * 299_792.458,
         "departure_gamma": gamma_departure,
         "target_event_time_departure_frame_years": target_time_departure_years,
         "target_event_position_departure_frame_ly_before_bounds": target_position_departure_ly,
         "earth_orbit_offset_bound_au_assumed": earth_orbit_offset_bound_au,
-        "target_offset_bound_ly_from_orbit_rotation_curvature": target_offset_bound_ly,
+        "target_offset_bound_ly_from_projected_terms": target_offset_bound_ly,
         "target_displacement_ly_central_or_override": target_displacement_ly,
         "target_displacement_ly_min_under_projected_bounds": target_min_ly,
         "target_displacement_ly_max_under_projected_bounds": target_max_ly,
@@ -148,7 +153,7 @@ def main() -> None:
     parser.add_argument("--lookback-years", type=float, default=2031.0)
     parser.add_argument("--solar-speed-km-s", type=float, default=230.0, help="assumed projected Galactic speed in the one-axis illustration")
     parser.add_argument("--earth-orbital-speed-km-s", type=float, default=29.78)
-    parser.add_argument("--earth-rotation-speed-bound-km-s", type=float, default=0.465)
+    parser.add_argument("--earth-rotation-speed-bound-km-s", type=float, default=0.465, help="upper bound on current departure-site rotational speed; used for first-order departure-frame coordinate sensitivity, not accumulated site displacement")
     parser.add_argument("--galactocentric-radius-kpc", type=float, default=8.2)
     parser.add_argument("--earth-orbit-offset-bound-au", type=float, default=2.0, help="projected bound on Earth's orbital position difference between epochs")
     parser.add_argument("--target-displacement-ly", type=float, help="override target displacement in the departure-comoving inertial frame")
