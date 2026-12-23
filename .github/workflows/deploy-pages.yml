@@ -36,6 +36,9 @@ jobs:
           path: site
           persist-credentials: false
 
+      - name: Generate complete Montessori site expedition registry
+        run: python3 source/scripts/montessori/build.py
+
       - name: Build published site from main
         run: |
           cp source/index.html site/index.html
