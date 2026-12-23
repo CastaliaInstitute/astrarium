@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrarium · Heritage Discovery</title>
+<style>
+:root{color-scheme:dark;--bg:#090a10;--panel:#171924;--edge:#40445b;--ink:#f5f1e9;--muted:#b5b8c8;--gold:#ffcc66;--purple:#9999cc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;line-height:1.5}
+header{padding:22px clamp(16px,4vw,48px);border-bottom:9px solid var(--purple)}h1{margin:0;font-size:clamp(25px,4vw,40px)}p{margin:.4em 0}small,.muted{color:var(--muted)}
+main{max-width:1280px;margin:auto;padding:22px 16px 80px}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+input,select,button{font:inherit;border:1px solid var(--edge);border-radius:8px;padding:10px 12px;background:var(--panel);color:var(--ink)}
+input{flex:2;min-width:230px}select{flex:1;min-width:160px}button{cursor:pointer}button:hover,a:hover{outline:2px solid var(--gold)}
+a{color:var(--gold)}.stats{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);margin:14px 0}
+#results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+article{border:1px solid var(--edge);background:var(--panel);border-radius:12px;padding:16px;min-width:0}
+article h2{font-size:20px;margin:0 0 8px}.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:12px;background:#303449;padding:3px 7px;border-radius:5px}.hold{background:#5c3338}
+details{border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}summary{cursor:pointer;font-weight:650}
+.activity{padding:10px 0;border-bottom:1px solid #36394b}.activity:last-child{border:0}
+.activity strong{display:block}.activity p{font-size:14px;color:var(--muted)}.pill{font-size:12px;color:var(--gold)}
+#more{display:block;margin:25px auto}#more[hidden]{display:none}
+</style></head>
+<body><header><p class="muted">CASTALIA INSTITUTE · ASTRARIUM</p><h1>Heritage Discovery</h1>
+<p>Montessori and Waldorf investigations across the UNESCO and National Parks atlas.</p>
+<p><small>All generated activities are drafts, not certified lessons. Cultural review holds remain in effect.</small></p>
+<a href="../">Return to LCARS</a></header>
+<main><div class="filters">
+<label for="q" class="muted">Search sites <input id="q" type="search" placeholder="Name, country, feature…" autocomplete="off"></label>
+<label for="origin" class="muted">Collection <select id="origin"><option value="">All destinations</option><option value="unesco">UNESCO</option><option value="nps">National Parks & Monuments</option></select></label>
+<label for="theme" class="muted">Theme <select id="theme"><option value="">All themes</option></select></label>
+<label for="pedagogy" class="muted">Approach <select id="pedagogy"><option value="">Both approaches</option><option>Montessori</option><option>Waldorf</option></select></label>
+</div><div class="stats" id="stats" role="status" aria-live="polite">Loading curriculum…</div>
+<section id="results" aria-label="Heritage destinations"></section>
+<button id="more" hidden>Show more destinations</button></main>
+<script>
+'use strict';
+const state={sites:[],visible:36};
+const $=id=>document.getElementById(id);
+const safe=s=>String(s??'');
+function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=safe(text);if(cls)node.className=cls;return node;}
+function tag(text,hold=false){return el('span',text,'tag'+(hold?' hold':''));}
+function card(site,approach){
+ const article=el('article'),h=el('h2',site.name);article.append(h);
+ const tags=el('div',undefined,'tags');tags.append(tag(site.origin==='unesco'?'UNESCO':'National Park / Monument'),tag(site.theme),tag(site.reviewStatus==='hold'?'REVIEW HOLD':'DRAFT',site.reviewStatus==='hold'));article.append(tags);
+ const country=el('p',(site.countries||[]).join(', '),'muted');article.append(country);
+ if(site.source){const a=el('a','Official UNESCO listing');a.href=site.source;a.target='_blank';a.rel='noopener noreferrer';article.append(a);}
+ const details=el('details'),summary=el('summary','View proposed activities ('+site.activities.filter(a=>!approach||a.pedagogy===approach).length+')');details.append(summary);
+ for(const a of site.activities.filter(a=>!approach||a.pedagogy===approach)){
+  const section=el('div',undefined,'activity');section.append(el('strong',a.title),el('span',a.pedagogy+' · '+a.primitive+' · '+(a.review?.status||'unreviewed'),'pill'));
+  section.append(el('p',a.procedure||a.siteSpecificQuestion||''));
+  section.append(el('p','Materials: '+a.materials));
+  section.append(el('p',a.siteObservation||''));
+  details.append(section);
+ }
+ article.append(details);return article;
+}
+function render(){
+ const query=$('q').value.trim().toLocaleLowerCase(),origin=$('origin').value,theme=$('theme').value,approach=$('pedagogy').value;
+ const sites=state.sites.filter(s=>(!origin||s.origin===origin)&&(!theme||s.theme===theme)&&(!query||[s.name,...(s.countries||[]),s.feature||''].join(' ').toLocaleLowerCase().includes(query)));
+ $('stats').textContent=sites.length+' matching destinations · '+sites.length*4+' '+(approach||'per-approach')+' activity candidates · no automatic A+ awards';
+ const frag=document.createDocumentFragment();for(const s of sites.slice(0,state.visible))frag.append(card(s,approach));
+ $('results').replaceChildren(frag);$('more').hidden=sites.length<=state.visible;
+}
+for(const id of ['q','origin','theme','pedagogy'])$(id).addEventListener(id==='q'?'input':'change',()=>{state.visible=36;render();});
+$('more').addEventListener('click',()=>{state.visible+=36;render();});
+fetch('./montessori-expeditions.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
+ if(data.schemaVersion!==2)throw Error('Expected curriculum schema v2');
+ state.sites=data.sites;const themes=[...new Set(state.sites.map(s=>s.theme))].sort();for(const theme of themes){const option=el('option',theme);option.value=theme;$('theme').append(option);}render();
+}).catch(e=>{$('stats').textContent='Unable to load curriculum: '+e.message;});
+</script></body></html>
