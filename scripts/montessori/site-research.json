@@ -1,7 +1,64 @@
 {
-  "version": 1,
-  "status": "researched-drafts",
+  "version": 2,
+  "status": "researched-drafts-require-A-plus-review",
   "sites": {
+    "1": {
+      "siteName": "Galápagos Islands",
+      "evidence": [
+        {
+          "claim": "Island isolation and ocean currents shaped adaptive radiation in finches, tortoises and other species.",
+          "url": "https://whc.unesco.org/en/list/1/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Sort Galápagos finch adaptations",
+          "pedagogy": "Montessori",
+          "procedure": "Match documented beak forms with food-use evidence; distinguish adaptation from purpose-driven change.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Galápagos Islands through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Paint an island-current ecosystem mural",
+          "pedagogy": "Waldorf",
+          "procedure": "Depict island and marine organisms connected by currents and feeding relationships using sourced species references.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Galápagos Islands through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
     "27": {
       "siteName": "Mesa Verde",
       "evidence": [
@@ -16,16 +73,47 @@
           "title": "Map Cliff Palace water access",
           "pedagogy": "Montessori",
           "procedure": "Trace the documented seep-spring locations and mesa-top fields on a terrain model; estimate carrying routes without inventing daily routines.",
-          "primitive": "navigate"
+          "primitive": "navigate",
+          "learningObjective": "Investigate a documented feature of Mesa Verde through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Craft a mesa-and-alcove watershed",
           "pedagogy": "Waldorf",
           "procedure": "Build a clay-and-paper cross-section showing sandstone, seep water and the alcove; distinguish model geology from cultural reconstruction.",
-          "primitive": "handcraft"
+          "primitive": "handcraft",
+          "learningObjective": "Investigate a documented feature of Mesa Verde through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     },
     "28": {
       "siteName": "Yellowstone",
@@ -41,16 +129,47 @@
           "title": "Classify Yellowstone hydrothermal features",
           "pedagogy": "Montessori",
           "procedure": "Match official photographs and descriptions of geysers, hot springs, mudpots and fumaroles; self-correct against NPS feature definitions.",
-          "primitive": "match"
+          "primitive": "match",
+          "learningObjective": "Investigate a documented feature of Yellowstone through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Paint a Yellowstone thermal gradient",
           "pedagogy": "Waldorf",
           "procedure": "Use watercolor to explore gradients visible in thermal runoff imagery; label colors as observational rather than a reliable temperature scale.",
-          "primitive": "painting"
+          "primitive": "painting",
+          "learningObjective": "Investigate a documented feature of Yellowstone through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     },
     "75": {
       "siteName": "Grand Canyon",
@@ -66,16 +185,47 @@
           "title": "Sequence documented Grand Canyon rock units",
           "pedagogy": "Montessori",
           "procedure": "Order labeled Kaibab, Supai, Redwall and basement-rock cards by relative age; compare with an NPS stratigraphic diagram.",
-          "primitive": "order"
+          "primitive": "order",
+          "learningObjective": "Investigate a documented feature of Grand Canyon through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Paint two different clocks of the canyon",
           "pedagogy": "Waldorf",
           "procedure": "Make two illustrated time ribbons: formation of ancient rock and much later Colorado River incision; explain why the durations differ.",
-          "primitive": "painting"
+          "primitive": "painting",
+          "learningObjective": "Investigate a documented feature of Grand Canyon through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     },
     "76": {
       "siteName": "Everglades",
@@ -91,16 +241,47 @@
           "title": "Model seasonal Everglades sheet flow",
           "pedagogy": "Montessori",
           "procedure": "Pour measured water over a shallow sloped tray and observe broad sheet flow versus concentrated channels; compare with NPS interpretation.",
-          "primitive": "experiment"
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Everglades through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Make a wet-to-dry season rhythm ribbon",
           "pedagogy": "Waldorf",
           "procedure": "Create a seasonal watercolor sequence of water spreading and receding across sawgrass and slough habitats; label it a model.",
-          "primitive": "painting"
+          "primitive": "painting",
+          "learningObjective": "Investigate a documented feature of Everglades through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     },
     "154": {
       "siteName": "Great Barrier Reef",
@@ -116,16 +297,503 @@
           "title": "Classify reef habitats across the shelf",
           "pedagogy": "Montessori",
           "procedure": "Sort documented inshore, mid-shelf and outer-reef habitat cards using depth and distance from shore; check against UNESCO's habitat descriptions.",
-          "primitive": "classify"
+          "primitive": "classify",
+          "learningObjective": "Investigate a documented feature of Great Barrier Reef through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Paint a cross-shelf reef panorama",
           "pedagogy": "Waldorf",
           "procedure": "Paint the transition from coast to offshore reefs and annotate differences in habitat; avoid presenting one reef as representative of the entire system.",
-          "primitive": "painting"
+          "primitive": "painting",
+          "learningObjective": "Investigate a documented feature of Great Barrier Reef through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "156": {
+      "siteName": "Serengeti",
+      "evidence": [
+        {
+          "claim": "Large migratory herbivore herds move in relation to seasonal grazing and water availability.",
+          "url": "https://whc.unesco.org/en/list/156/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Model seasonal migration decisions",
+          "pedagogy": "Montessori",
+          "procedure": "Use rainfall, grazing and water cards to trace evidence-based migration routes without treating movement as fixed.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Serengeti through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Make a savannah seasonal movement map",
+          "pedagogy": "Waldorf",
+          "procedure": "Create a hand-painted migration ribbon emphasizing seasonal change and ecological interdependence.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Serengeti through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "252": {
+      "siteName": "Taj Mahal",
+      "evidence": [
+        {
+          "claim": "The Taj Mahal complex is organized around strong bilateral symmetry and a formal Mughal garden.",
+          "url": "https://whc.unesco.org/en/list/252/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Measure the Taj Mahal symmetry axis",
+          "pedagogy": "Montessori",
+          "procedure": "Place mirrored architectural and garden elements on a scaled plan; compare with UNESCO's documented layout.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Taj Mahal through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Design a floral geometry inlay study",
+          "pedagogy": "Waldorf",
+          "procedure": "Create a paper pattern based on observed floral stone inlay, identifying it as a new artwork rather than an authentic craft reproduction.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Taj Mahal through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "259": {
+      "siteName": "Great Smoky Mountains",
+      "evidence": [
+        {
+          "claim": "The park has exceptional temperate biodiversity including high salamander diversity.",
+          "url": "https://whc.unesco.org/en/list/259/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Classify salamander habitat observations",
+          "pedagogy": "Montessori",
+          "procedure": "Match documented salamander groups to forest and stream habitats; avoid species identification beyond available evidence.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Great Smoky Mountains through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Paint the forest's elevation bands",
+          "pedagogy": "Waldorf",
+          "procedure": "Paint changes in vegetation from valley to high ridge using documented forest zones.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Great Smoky Mountains through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "274": {
+      "siteName": "Machu Picchu",
+      "evidence": [
+        {
+          "claim": "Terraces and irrigation canals integrate Inca architecture with steep Andean terrain.",
+          "url": "https://whc.unesco.org/en/list/274/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Terrace slope and drainage model",
+          "pedagogy": "Montessori",
+          "procedure": "Use scaled terraces to test how water moves down steep slopes, then compare with the UNESCO-described irrigation and agricultural features.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Machu Picchu through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Watercolor the Andes–Amazon ecological gradient",
+          "pedagogy": "Waldorf",
+          "procedure": "Paint and label the transition from high grasslands through cloud forest using UNESCO habitat descriptions.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Machu Picchu through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "308": {
+      "siteName": "Yosemite",
+      "evidence": [
+        {
+          "claim": "Glacial erosion shaped U-shaped valleys, hanging valleys, polished domes and moraines in granite.",
+          "url": "https://whc.unesco.org/en/list/308/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Identify Yosemite glacial landforms",
+          "pedagogy": "Montessori",
+          "procedure": "Match mapped and photographed examples of U-shaped valleys, moraines and hanging valleys to their formation mechanisms.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Yosemite through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Sculpt Yosemite Valley's cross-section",
+          "pedagogy": "Waldorf",
+          "procedure": "Make paired clay models of V-shaped river and U-shaped glacial valleys; compare with mapped topography.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Yosemite through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "326": {
+      "siteName": "Petra",
+      "evidence": [
+        {
+          "claim": "Nabataean water engineering included diversion dams, channels, cisterns and reservoirs in an arid sandstone landscape.",
+          "url": "https://whc.unesco.org/en/list/326/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Route flash floods away from Petra's Siq",
+          "pedagogy": "Montessori",
+          "procedure": "Test diversion dams and channels in a tabletop watershed, then compare with the documented Muthlim tunnel system.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Petra through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Draw Petra's carved sandstone facades",
+          "pedagogy": "Waldorf",
+          "procedure": "Study licensed images and sketch rock-cut geometry, marking observed features versus speculative decoration.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Petra through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "373": {
+      "siteName": "Stonehenge and Avebury",
+      "evidence": [
+        {
+          "claim": "Stonehenge's Avenue and stone circle align on a midsummer sunrise and midwinter sunset axis.",
+          "url": "https://whc.unesco.org/en/list/373/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Measure the Stonehenge solstice axis",
+          "pedagogy": "Montessori",
+          "procedure": "Orient a model with compass and light source, then compare solstice sunrise and sunset directions with documented alignments.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Stonehenge and Avebury through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Construct a seasonal light-and-shadow ribbon",
+          "pedagogy": "Waldorf",
+          "procedure": "Use seasonal colors and movement to represent the solar year, without claiming to recreate ancient rites.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Stonehenge and Avebury through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "409": {
+      "siteName": "Hawaiʻi Volcanoes",
+      "evidence": [
+        {
+          "claim": "Mauna Loa and Kīlauea illustrate shield-building volcanism and ongoing island formation.",
+          "url": "https://whc.unesco.org/en/list/409/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Build a shield-volcano slope comparison",
+          "pedagogy": "Montessori",
+          "procedure": "Compare repeated thin-flow layers with steep cone models, using nonhazardous clay and measured slopes.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Hawaiʻi Volcanoes through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Paint successive lava-landscape stages",
+          "pedagogy": "Waldorf",
+          "procedure": "Paint observed lava-flow and regrowth stages while respecting Native Hawaiian cultural perspectives and sacred landscape boundaries.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Hawaiʻi Volcanoes through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     },
     "483": {
       "siteName": "Chichén Itzá",
@@ -141,16 +809,104 @@
           "title": "Locate cenotes and monuments",
           "pedagogy": "Montessori",
           "procedure": "Place El Castillo, El Caracol and the documented cenotes on a sourced site plan; investigate distance and orientation without claiming unverified alignments.",
-          "primitive": "match"
+          "primitive": "match",
+          "learningObjective": "Investigate a documented feature of Chichén Itzá through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         },
         {
           "title": "Draw Chichén Itzá architectural rhythms",
           "pedagogy": "Waldorf",
           "procedure": "Make observational drawings of El Castillo and El Caracol from licensed images, distinguishing observed geometry from speculative symbolism.",
-          "primitive": "drawing"
+          "primitive": "drawing",
+          "learningObjective": "Investigate a documented feature of Chichén Itzá through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
         }
       ],
-      "status": "needs-specialist-review"
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
+    },
+    "668": {
+      "siteName": "Angkor",
+      "evidence": [
+        {
+          "claim": "The Angkor landscape includes temples, reservoirs, canals, dykes and roads over approximately 400 square kilometres.",
+          "url": "https://whc.unesco.org/en/list/668/",
+          "sourceType": "UNESCO",
+          "verification": "official-property-description"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Map Angkor's barays and canals",
+          "pedagogy": "Montessori",
+          "procedure": "Trace reservoirs, canals and temple complexes on an evidence-based site map; compare water pathways.",
+          "primitive": "experiment",
+          "learningObjective": "Investigate a documented feature of Angkor through Montessori practice.",
+          "assessmentEvidence": "Learner-generated model, classifications or measurements compared with cited evidence.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        },
+        {
+          "title": "Craft a reservoir and dyke model",
+          "pedagogy": "Waldorf",
+          "procedure": "Build a tabletop earth-and-water model showing how a dyke retains water, labeling it a simplified physical analogy.",
+          "primitive": "artistic-investigation",
+          "learningObjective": "Investigate a documented feature of Angkor through Waldorf practice.",
+          "assessmentEvidence": "Learner artwork or handwork with annotated observed versus imaginative features.",
+          "accessibility": "Offer seated, nonvisual or nonmotor alternatives and accessible source descriptions as appropriate.",
+          "reviewStatus": "research-draft"
+        }
+      ],
+      "status": "needs-specialist-review",
+      "reviewFramework": {
+        "targetGrade": "A+",
+        "earnedGrade": null,
+        "assessment": "unreviewed",
+        "gates": {
+          "sourcesVerified": false,
+          "factualReview": false,
+          "culturalEcologicalReview": false,
+          "pedagogicalReview": false,
+          "prototypeTested": false,
+          "accessibilityReview": false,
+          "permissionsVerified": false
+        },
+        "requiredEvidence": [
+          "Site-specific primary-source excerpt or observation",
+          "Full materials and presentation sequence",
+          "Age-appropriate adaptation",
+          "Control of error or reflective critique",
+          "Accessible alternative",
+          "Physical or Astrarium prototype test",
+          "Reviewer sign-off"
+        ]
+      }
     }
   }
 }
