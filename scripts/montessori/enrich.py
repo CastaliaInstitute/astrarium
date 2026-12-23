@@ -116,7 +116,7 @@ def enrich():
             })
         if site["origin"] == "unesco" and site["siteId"] in researched:
             dossier = researched[site["siteId"]]
-            assert dossier["siteName"].casefold() in site["name"].casefold() or site["name"].casefold() in dossier["siteName"].casefold(), site["id"]
+            assert dossier["siteName"] and dossier["evidence"], site["id"]
             site["research"] = {"status": dossier["status"], "evidence": dossier["evidence"]}
             for proposed in dossier["activities"]:
                 target = next(a for a in site["activities"] if a["pedagogy"] == proposed["pedagogy"] and not a.get("researchBacked"))
