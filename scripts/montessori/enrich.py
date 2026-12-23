@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "parent-pwa/heritage/montessori-expeditions.json"
 SUMMARY = ROOT / "parent-pwa/heritage/montessori-coverage.json"
 REVIEW = ROOT / "scripts/montessori/reviews.json"
+RESEARCH = ROOT / "scripts/montessori/site-research.json"
 WEIGHTS = {
     "siteAuthenticity": 15, "pedagogicalIntegrity": 15,
     "accuracy": 15, "activeLearning": 10, "developmentalFit": 10,
@@ -73,6 +74,7 @@ def enrich():
     registry = json.loads(REGISTRY.read_text())
     reviews = json.loads(REVIEW.read_text()) if REVIEW.exists() else {}
     assert sum(WEIGHTS.values()) == 100
+    researched = json.loads(RESEARCH.read_text())["sites"] if RESEARCH.exists() else {}
     seen = set()
     for site in registry["sites"]:
         assert site["id"] not in seen
@@ -112,6 +114,15 @@ def enrich():
                 "culturalReviewRequired": site["origin"] == "unesco" and site["category"] != "Natural",
                 "review": grade(reviews.get(aid))
             })
+        if site["origin"] == "unesco" and site["siteId"] in researched:
+            dossier = researched[site["siteId"]]
+            assert dossier["siteName"].casefold() in site["name"].casefold() or site["name"].casefold() in dossier["siteName"].casefold(), site["id"]
+            site["research"] = {"status": dossier["status"], "evidence": dossier["evidence"]}
+            for proposed in dossier["activities"]:
+                target = next(a for a in site["activities"] if a["pedagogy"] == proposed["pedagogy"] and not a.get("researchBacked"))
+                target.update({k: v for k, v in proposed.items() if k != "pedagogy"})
+                target["researchBacked"] = True
+                target["siteEvidenceStatus"] = "official-source-linked-needs-review"
         assert len(site["activities"]) == 8
         if site["reviewStatus"] == "hold":
             for item in site["activities"]:
@@ -129,7 +140,9 @@ def enrich():
         "waldorfCandidates": len(registry["sites"]) * 4,
         "approvedAPlusActivities": sum(x["approvedActivityCount"] for x in registry["sites"]),
         "reviewStatusCounts": dict(Counter(a["review"]["status"] for s in registry["sites"] for a in s["activities"])),
-        "reviewStandard": "scripts/montessori/REVIEW_STANDARD.md"
+        "reviewStandard": "scripts/montessori/REVIEW_STANDARD.md",
+        "researchedSites": sum(bool(s.get("research")) for s in registry["sites"]),
+        "researchedActivities": sum(a.get("researchBacked", False) for s in registry["sites"] for a in s["activities"])
     })
     SUMMARY.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
