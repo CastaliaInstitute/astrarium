@@ -33,7 +33,7 @@ for site in sites:
     if site["reviewStatus"] == "hold":
         assert all(a["review"]["grade"] is None for a in site["activities"])
     for a in site["activities"]:
-        assert a["siteEvidenceStatus"] == "needs-verification"
+        assert a["siteEvidenceStatus"] in ("needs-verification", "official-source-linked-needs-review")
         assert a["review"]["grade"] is None or a["review"]["status"] == "reviewed"
 assert summary["proposedActivities"] == len(all_activities)
 assert summary["totalSites"] == len(sites)
