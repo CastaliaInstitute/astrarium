@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "status": "researched-drafts",
+  "sites": {
+    "27": {
+      "siteName": "Mesa Verde",
+      "evidence": [
+        {
+          "claim": "Cliff Palace residents farmed on mesa tops and relied on seep springs and water-capture systems.",
+          "url": "https://home.nps.gov/meve/learn/historyculture/cp_cliff_palace_fewkes.htm",
+          "sourceType": "NPS"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Map Cliff Palace water access",
+          "pedagogy": "Montessori",
+          "procedure": "Trace the documented seep-spring locations and mesa-top fields on a terrain model; estimate carrying routes without inventing daily routines.",
+          "primitive": "navigate"
+        },
+        {
+          "title": "Craft a mesa-and-alcove watershed",
+          "pedagogy": "Waldorf",
+          "procedure": "Build a clay-and-paper cross-section showing sandstone, seep water and the alcove; distinguish model geology from cultural reconstruction.",
+          "primitive": "handcraft"
+        }
+      ],
+      "status": "needs-specialist-review"
+    },
+    "28": {
+      "siteName": "Yellowstone",
+      "evidence": [
+        {
+          "claim": "The park contains hot springs, geysers, mudpots and fumaroles; heat-loving microorganisms inhabit hydrothermal features.",
+          "url": "https://www.nps.gov/yell/learn/nature/hydrothermal-features.htm",
+          "sourceType": "NPS"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Classify Yellowstone hydrothermal features",
+          "pedagogy": "Montessori",
+          "procedure": "Match official photographs and descriptions of geysers, hot springs, mudpots and fumaroles; self-correct against NPS feature definitions.",
+          "primitive": "match"
+        },
+        {
+          "title": "Paint a Yellowstone thermal gradient",
+          "pedagogy": "Waldorf",
+          "procedure": "Use watercolor to explore gradients visible in thermal runoff imagery; label colors as observational rather than a reliable temperature scale.",
+          "primitive": "painting"
+        }
+      ],
+      "status": "needs-specialist-review"
+    },
+    "75": {
+      "siteName": "Grand Canyon",
+      "evidence": [
+        {
+          "claim": "The exposed stratigraphic sequence includes rock much older than the canyon; river incision occurred over roughly five to six million years.",
+          "url": "https://www.nps.gov/grca/learn/nature/grca-geology.htm",
+          "sourceType": "NPS"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Sequence documented Grand Canyon rock units",
+          "pedagogy": "Montessori",
+          "procedure": "Order labeled Kaibab, Supai, Redwall and basement-rock cards by relative age; compare with an NPS stratigraphic diagram.",
+          "primitive": "order"
+        },
+        {
+          "title": "Paint two different clocks of the canyon",
+          "pedagogy": "Waldorf",
+          "procedure": "Make two illustrated time ribbons: formation of ancient rock and much later Colorado River incision; explain why the durations differ.",
+          "primitive": "painting"
+        }
+      ],
+      "status": "needs-specialist-review"
+    },
+    "76": {
+      "siteName": "Everglades",
+      "evidence": [
+        {
+          "claim": "Everglades hydrology includes broad seasonal sheet flow and wet/dry-season concentration of water in sloughs.",
+          "url": "https://www.nps.gov/places/meet-everglades-stop-1.htm",
+          "sourceType": "NPS"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Model seasonal Everglades sheet flow",
+          "pedagogy": "Montessori",
+          "procedure": "Pour measured water over a shallow sloped tray and observe broad sheet flow versus concentrated channels; compare with NPS interpretation.",
+          "primitive": "experiment"
+        },
+        {
+          "title": "Make a wet-to-dry season rhythm ribbon",
+          "pedagogy": "Waldorf",
+          "procedure": "Create a seasonal watercolor sequence of water spreading and receding across sawgrass and slough habitats; label it a model.",
+          "primitive": "painting"
+        }
+      ],
+      "status": "needs-specialist-review"
+    },
+    "154": {
+      "siteName": "Great Barrier Reef",
+      "evidence": [
+        {
+          "claim": "The property spans diverse inshore, mid-shelf and outer-reef habitats, with extensive coral, fish and mollusc diversity.",
+          "url": "https://whc.unesco.org/en/list/154/",
+          "sourceType": "UNESCO"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Classify reef habitats across the shelf",
+          "pedagogy": "Montessori",
+          "procedure": "Sort documented inshore, mid-shelf and outer-reef habitat cards using depth and distance from shore; check against UNESCO's habitat descriptions.",
+          "primitive": "classify"
+        },
+        {
+          "title": "Paint a cross-shelf reef panorama",
+          "pedagogy": "Waldorf",
+          "procedure": "Paint the transition from coast to offshore reefs and annotate differences in habitat; avoid presenting one reef as representative of the entire system.",
+          "primitive": "painting"
+        }
+      ],
+      "status": "needs-specialist-review"
+    },
+    "483": {
+      "siteName": "Chichén Itzá",
+      "evidence": [
+        {
+          "claim": "The site developed near cenotes; El Caracol and El Castillo are among its documented monuments.",
+          "url": "https://whc.unesco.org/en/list/483/",
+          "sourceType": "UNESCO"
+        }
+      ],
+      "activities": [
+        {
+          "title": "Locate cenotes and monuments",
+          "pedagogy": "Montessori",
+          "procedure": "Place El Castillo, El Caracol and the documented cenotes on a sourced site plan; investigate distance and orientation without claiming unverified alignments.",
+          "primitive": "match"
+        },
+        {
+          "title": "Draw Chichén Itzá architectural rhythms",
+          "pedagogy": "Waldorf",
+          "procedure": "Make observational drawings of El Castillo and El Caracol from licensed images, distinguishing observed geometry from speculative symbolism.",
+          "primitive": "drawing"
+        }
+      ],
+      "status": "needs-specialist-review"
+    }
+  }
+}
