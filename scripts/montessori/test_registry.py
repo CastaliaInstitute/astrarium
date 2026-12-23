@@ -37,6 +37,12 @@ for site in sites:
         assert a["review"]["grade"] is None or a["review"]["status"] == "reviewed"
 assert summary["proposedActivities"] == len(all_activities)
 assert summary["totalSites"] == len(sites)
+research = json.loads((ROOT / "scripts/montessori/site-research.json").read_text())["sites"]
+assert len(research) >= 16
+assert all(f"unesco:{sid}" in expected for sid in research)
+assert summary["researchedSites"] == len(research)
+assert summary["researchedActivities"] == 2 * len(research)
+assert all(all(a["review"]["grade"] is None for a in site["activities"]) for site in sites if site.get("research"))
 assert grade(None)["grade"] is None
 perfect = {"scores": {k: 5 for k in WEIGHTS}, "gates": {k: True for k in GATES},
            "reviewer": "test", "reviewedAt": "2026-01-01", "evidence": ["test-evidence"]}
