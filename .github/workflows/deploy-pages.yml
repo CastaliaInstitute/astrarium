@@ -37,7 +37,10 @@ jobs:
           persist-credentials: false
 
       - name: Generate complete Montessori site expedition registry
-        run: python3 source/scripts/montessori/build.py
+        run: |
+          python3 source/scripts/montessori/build.py
+          python3 source/scripts/montessori/enrich.py
+          python3 source/scripts/montessori/test_registry.py
 
       - name: Build published site from main
         run: |
