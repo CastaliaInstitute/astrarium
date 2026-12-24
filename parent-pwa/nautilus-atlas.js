@@ -141,6 +141,18 @@ export function installAtlas({hasCourse,starDirection,solarSystem,globe,earth,la
     heritage.visible=toggle.checked
     toggle.onchange=()=>{heritage.visible=toggle.checked}
   })
+  catalog('./heritage/national-parks.json','Parks',rows=>{
+    const sites=[]
+    for(const s of rows) if(s.location?.length===2 && s.location.every(Number.isFinite)){
+      const [latitude,longitude]=s.location
+      sites.push(add({type:'earth',latitude,longitude,catalogId:s.id,name:s.name,landmark:s.landmark,kind:'Parks',
+        info:[s.designation,s.countries.join(', '),'Established '+s.year,s.feature].filter(Boolean).join(' · ')}))
+    }
+    const parks=markers(globe,sites,0x5ad48f,3)
+    const toggle=$('layer-parks')
+    parks.visible=toggle.checked
+    toggle.onchange=()=>{parks.visible=toggle.checked}
+  })
   catalog('./dinosaurs/collections.json','Fossils',data=>{
     const sites=[]
     // The projector packages ordered taxa and classification once. The

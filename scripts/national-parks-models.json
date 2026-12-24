@@ -1,0 +1,394 @@
+{
+ "900001": [
+  {
+   "filename": "zion-angels-landing-1m.glb",
+   "name": "Angels Landing and Zion Canyon",
+   "coverage": "Angels Landing and Zion Canyon",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_WashingtonCo_2016/TIFF/USGS_one_meter_x31y413_UT_WashingtonCo_2016.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_WashingtonCo_2016/TIFF/USGS_one_meter_x31y413_UT_WashingtonCo_2016.tif",
+    "window": [
+     1912,
+     3196,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064332,
+   "sha256": "7688f08248fe2c6bfe2b2435b0550de265295b864c9ef6d83f91db656cc0efa0"
+  }
+ ],
+ "900002": [
+  {
+   "filename": "bryce-amphitheater-1m.glb",
+   "name": "Bryce Amphitheater",
+   "coverage": "Bryce Amphitheater",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_Southern_QL1_2018/TIFF/USGS_one_meter_x39y417_UT_Southern_QL1_2018.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_Southern_QL1_2018/TIFF/USGS_one_meter_x39y417_UT_Southern_QL1_2018.tif",
+    "window": [
+     5766,
+     4304,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064332,
+   "sha256": "8b9281693fc9007f49c9bc858ccfd95e7d685b3dad29e2fb9a94ca10dca8131e"
+  }
+ ],
+ "900003": [
+  {
+   "filename": "arches-delicate-arch-1m.glb",
+   "name": "Delicate Arch and Salt Valley",
+   "coverage": "Delicate Arch and Salt Valley",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_FEMA_FS_FlamingGorge_2020_B20/TIFF/USGS_1M_12_x63y429_UT_FEMA_FS_FlamingGorge_2020_B20.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_FEMA_FS_FlamingGorge_2020_B20/TIFF/USGS_1M_12_x63y429_UT_FEMA_FS_FlamingGorge_2020_B20.tif",
+    "window": [
+     0,
+     11,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064364,
+   "sha256": "aaee1837693d510000299eb112a3f0d9b8baf74eb61b666cfd71ef421110b1ba"
+  }
+ ],
+ "900004": [
+  {
+   "filename": "canyonlands-grand-view-point-1m.glb",
+   "name": "Island in the Sky · Grand View Point",
+   "coverage": "Island in the Sky · Grand View Point",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_Southern_QL1_2018/TIFF/USGS_one_meter_x51y425_UT_Southern_QL1_2018.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_Southern_QL1_2018/TIFF/USGS_one_meter_x51y425_UT_Southern_QL1_2018.tif",
+    "window": [
+     7186,
+     109,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064332,
+   "sha256": "0ed31c2c55d7f87055f3abaecd801730f33ca147b678c0955ac85ae15be5e837"
+  }
+ ],
+ "900005": [
+  {
+   "filename": "death-valley-zabriskie-point-1m.glb",
+   "name": "Zabriskie Point badlands",
+   "coverage": "Zabriskie Point badlands",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_FEMAR9Southeast_D24/TIFF/USGS_1M_11_x51y404_CA_FEMAR9Southeast_D24.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_FEMAR9Southeast_D24/TIFF/USGS_1M_11_x51y404_CA_FEMAR9Southeast_D24.tif",
+    "window": [
+     6089,
+     8812,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064356,
+   "sha256": "a682d97aa57b8993f2db3fb12344f0f890572930dfc6abb5f8106ae2b1667141"
+  }
+ ],
+ "900006": [
+  {
+   "filename": "joshua-tree-hidden-valley-1m.glb",
+   "name": "Hidden Valley",
+   "coverage": "Hidden Valley",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SE_Fault_Zone_2017/TIFF/USGS_one_meter_x57y377_CA_SE_Fault_Zone_2017.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SE_Fault_Zone_2017/TIFF/USGS_one_meter_x57y377_CA_SE_Fault_Zone_2017.tif",
+    "window": [
+     6053,
+     6281,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064340,
+   "sha256": "2345e93066ddecaaa0e8581c796939a4f7063a4f36ccb0da49893a011254ad25"
+  }
+ ],
+ "900007": [
+  {
+   "filename": "rocky-mountain-dream-lake-1m.glb",
+   "name": "Dream Lake and Hallett Peak",
+   "coverage": "Dream Lake and Hallett Peak",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_DRCOG_2020_B20/TIFF/USGS_1M_13_x44y447_CO_DRCOG_2020_B20.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_DRCOG_2020_B20/TIFF/USGS_1M_13_x44y447_CO_DRCOG_2020_B20.tif",
+    "window": [
+     4532,
+     6829,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064340,
+   "sha256": "25f86aeef44e56cbf30b9189b18ae16db59bae332939f041f6aeab00f1fa28c3"
+  }
+ ],
+ "900008": [
+  {
+   "filename": "great-sand-dunes-high-dune-1m.glb",
+   "name": "High Dune and the dune field",
+   "coverage": "High Dune and the dune field",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_SanLuisJuanMiguel_2020_D20/TIFF/USGS_1M_13_x45y419_CO_SanLuisJuanMiguel_2020_D20.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_SanLuisJuanMiguel_2020_D20/TIFF/USGS_1M_13_x45y419_CO_SanLuisJuanMiguel_2020_D20.tif",
+    "window": [
+     3100,
+     8085,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064364,
+   "sha256": "239f2ee97f6cf4be91260562b5493df66663d5f7ebf1657c9eecec012dca5b4a"
+  }
+ ],
+ "900009": [
+  {
+   "filename": "grand-teton-snake-river-overlook-1m.glb",
+   "name": "Snake River Overlook",
+   "coverage": "Snake River Overlook",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WY_North_Converse_2020_D20/TIFF/USGS_1M_12_x53y485_WY_North_Converse_2020_D20.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WY_North_Converse_2020_D20/TIFF/USGS_1M_12_x53y485_WY_North_Converse_2020_D20.tif",
+    "window": [
+     8074,
+     4459,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064356,
+   "sha256": "c702b1f28dc3dbb84e7c1c82aae536ecbf8bf2ec26a003a1133723e0ebb268d7"
+  }
+ ],
+ "900010": [
+  {
+   "filename": "mount-rainier-sunrise-10m.glb",
+   "name": "Sunrise and the Emmons Glacier",
+   "coverage": "Sunrise and the Emmons Glacier",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n47w122/USGS_13_n47w122.tif",
+   "notes": "1200 × 1200 elevation samples on a 10 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n47w122/USGS_13_n47w122.tif",
+    "window": [
+     0,
+     0,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 10,
+    "projectedGrid": {
+     "crs": "EPSG:32610",
+     "west": 597376.4150079011,
+     "north": 5202546.307966212,
+     "width": 1200,
+     "height": 1200
+    },
+    "allowNoData": true
+   },
+   "triangles": 2875202,
+   "bytes": 69064292,
+   "sha256": "4e0c7fffde3bdba683c632b71eff4a1033721ca0dafd895501c2ff40820a9111"
+  }
+ ],
+ "900011": [
+  {
+   "filename": "crater-lake-watchman-overlook-1m.glb",
+   "name": "Watchman Overlook and Wizard Island",
+   "coverage": "Watchman Overlook and Wizard Island",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/OR_SouthEast_D22/TIFF/USGS_1M_10_x56y476_OR_SouthEast_D22.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/OR_SouthEast_D22/TIFF/USGS_1M_10_x56y476_OR_SouthEast_D22.tif",
+    "window": [
+     8633,
+     8812,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064336,
+   "sha256": "f1d9520647ffe4bd4c701bee4948114439bf951496546391f8ed2bcee70aa189"
+  }
+ ],
+ "900012": [
+  {
+   "filename": "acadia-cadillac-mountain-1m.glb",
+   "name": "Cadillac Mountain",
+   "coverage": "Cadillac Mountain",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/ME_MidCoast_2021_B21/TIFF/USGS_1M_19_x56y492_ME_MidCoast_2021_B21.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/ME_MidCoast_2021_B21/TIFF/USGS_1M_19_x56y492_ME_MidCoast_2021_B21.tif",
+    "window": [
+     1199,
+     8093,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064348,
+   "sha256": "6f3b9d266aef3effbf2636c5a6f282b0b98e79ef3aeece34cc7a675a2bbd6a7a"
+  }
+ ],
+ "900013": [
+  {
+   "filename": "sequoia-moro-rock-1m.glb",
+   "name": "Moro Rock and the Giant Forest",
+   "coverage": "Moro Rock and the Giant Forest",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SierraNevada_B22/TIFF/USGS_1M_11_x34y405_CA_SierraNevada_B22.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SierraNevada_B22/TIFF/USGS_1M_11_x34y405_CA_SierraNevada_B22.tif",
+    "window": [
+     1197,
+     3496,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064348,
+   "sha256": "337e88300b405408cdea88eff9eb05f12053ded257acc530ee75cdbd2c4cc942"
+  }
+ ],
+ "900014": [
+  {
+   "filename": "shenandoah-hawksbill-1m.glb",
+   "name": "Hawksbill summit",
+   "coverage": "Hawksbill summit",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_Shenandoah_2014/TIFF/USGS_one_meter_x72y428_VA_Shenandoah_2014.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/VA_Shenandoah_2014/TIFF/USGS_one_meter_x72y428_VA_Shenandoah_2014.tif",
+    "window": [
+     8171,
+     8770,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064324,
+   "sha256": "690f779f46dc4c4bbfb21256959fad5bff83050d26fed1ad5ffeb6a4fa92a4d7"
+  }
+ ],
+ "900015": [
+  {
+   "filename": "devils-tower-tower-trail-1m.glb",
+   "name": "Devils Tower and the Tower Trail",
+   "coverage": "Devils Tower and the Tower Trail",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WY_FEMA_East_2019_D19/TIFF/USGS_1M_13_x52y494_WY_FEMA_East_2019_D19.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WY_FEMA_East_2019_D19/TIFF/USGS_1M_13_x52y494_WY_FEMA_East_2019_D19.tif",
+    "window": [
+     2048,
+     1890,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064348,
+   "sha256": "17f0776f9c61154a61bdf535fb68a291111f17d506d74f770142c4e194977fce"
+  }
+ ],
+ "900016": [
+  {
+   "filename": "muir-woods-bohemian-grove-1m.glb",
+   "name": "Bohemian Grove redwoods",
+   "coverage": "Bohemian Grove redwoods",
+   "credit": "USGS 3D Elevation Program",
+   "license": "Public domain",
+   "source": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_NoCal_Wildfires_B5b_QL1_2018/TIFF/USGS_1m_x53y420_CA_NoCal_Wildfires_B5b_QL1_2018.tif",
+   "notes": "1200 × 1200 elevation samples on a 1 m grid. Bare-earth terrain with true vertical scale.",
+   "terrain": {
+    "raster": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_NoCal_Wildfires_B5b_QL1_2018/TIFF/USGS_1m_x53y420_CA_NoCal_Wildfires_B5b_QL1_2018.tif",
+    "window": [
+     6007,
+     5651,
+     1200,
+     1200
+    ],
+    "resolutionMeters": 1
+   },
+   "triangles": 2875202,
+   "bytes": 69064352,
+   "sha256": "51081cf8d8a92d364e099ffa17125d428f46dafb1be8f4dc7c7b836d4cf05465"
+  }
+ ]
+}

@@ -12,8 +12,11 @@ const sphere=new THREE.SphereGeometry(1,160,96);
 let dirty=true,previous='',published=0,host,canvas,ctx,room,locations=[];
 const send=document.createElement('canvas');send.width=send.height=224;
 fetch('/heritage/catalog.json').then(r=>r.json()).then(rows=>{
- locations=rows.map(r=>r.location||({'1567':[50.851944,2.891111],'868':[45.047,3.883]})[r.id])
- .map(([a,b])=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180),b*Math.PI/180]);dirty=true;
+ fetch('/heritage/national-parks.json').then(r=>r.json()).catch(()=>[]).then(parks=>{
+  locations=(rows.map(r=>r.location||({'1567':[50.851944,2.891111],'868':[45.047,3.883]})[r.id])
+   .concat(parks.map(r=>r.location).filter(Boolean)))
+   .map(([a,b])=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180),b*Math.PI/180]);dirty=true;
+ });
 });
 function planet(name,x,y,r,s){
  let mesh=shapes.get(name);

@@ -313,6 +313,9 @@ sites(moon,'Moon · equipment',gold,Object.entries(equipment).flatMap(([mission,
   Object.entries(parts).map(([part,coords])=>({name:mission+' '+part,coords,info:'Lunar surface hardware'}))))
 load('heritage/catalog.json','UNESCO',rows=>sites(earth,'UNESCO World Heritage',gold,
   rows.map(s=>({name:s.name,coords:s.location,info:[s.countries.join(', '),s.category,s.year,s.criteria].join(' · ')}))))
+load('heritage/national-parks.json','Parks',rows=>sites(earth,'National Parks & Monuments',gold,
+  rows.map(s=>({name:s.name,coords:s.location,
+    info:[s.designation,'Established '+s.year,s.feature].filter(Boolean).join(' · ')}))))
 load('dinosaurs/collections.json','Fossils',data=>sites(earth,'Fossil collection',mint,
   data.collections.map(c=>{
     const taxa=[...new Set(c.occurrences.map(o=>o.taxon))]
