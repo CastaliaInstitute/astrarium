@@ -5,7 +5,7 @@ import {advancePilot,createPilot,pilotPose,selectPilotForm,toggleJetpack,TRAIN} 
 import {installTransformDial} from './transform-dial.js?v=4';
 import {createShore,shorePose,conversionStart} from './models/nautilus-shore.js?v=36';
 import {createTransformation,createArms,axolotlBlend,createXolotl,createSequence} from './models/nautilus-transform.js?v=38';
-import {installPlanets} from './planets/tour.js?v=1';
+import {installPlanets} from './planets/tour.js?v=2';
 import { transit } from './saucer-transit.js?v=1';
 import {restoreSculptures} from './xibalba/sculptures.js?v=pbr3'
 import {createScan,bubbles} from './xibalba/scan.js?v=journey1'
@@ -35,6 +35,8 @@ import { colossalSquid, createColossalSquid, rossSeaRoute, rossSeaSquid } from '
 import { challengerDeep, loadChallengerDeep, trenchDivePose, createTrenchMotes, trenchSurvey } from './saucer-trench.js?v=3';
 import { trenchSpecies } from './saucer-trench-wildlife.js?v=2';
 import { createTrenchMagnifier } from './saucer-trench-magnifier.js?v=2';
+import { createBirdFlocks, drawBirdReadout } from './saucer-birds.js?v=1';
+import { createFlora } from './saucer-flora.js?v=1';
 import { gaiaCatalog, gaiaPoints } from './sky/gaia-starfield.js';
 import { drawBodyMap, drawScienceReadout } from './voyage/body-helm.js?v=3';
 import { createDiveLights } from './saucer-dive-lights.js?v=321';
@@ -46,10 +48,10 @@ import { createSiteWeather } from './saucer-weather.js?v=315';
 import { terrainTour } from './saucer-terrain-tour.js?v=yuc1';
 import { createVehicleCues } from './saucer-cues.js?v=312';
 import { bindPilotVoice, parsePilotSpeech, normalizeSpeech } from './saucer-voice.js?v=pilot1';
-import { landmarks } from './saucer-landmark-catalog.js?v=chan1';
-import { createLandmarkScenery } from './saucer-landmarks.js?v=road1';
+import { landmarks } from './saucer-landmark-catalog.js?v=chan3';
+import { createLandmarkScenery } from './saucer-landmarks.js?v=ritz2';
 import { createFlightFeed } from './saucer-fpv.js?v=309';
-import { bindMissions } from './saucer-missions.js?v=links1';
+import { bindMissions } from './saucer-missions.js?v=dial3';
 import * as THREE from './vendor/three.module.js';
 import { createReality, bindRemoteFlight, selectDestinationDimension } from './saucer-reality.js?v=train37';
 import { createRealityCoaster } from './nautilus-reality-coaster.js';
@@ -128,8 +130,8 @@ async function start() {
   const projectionMode = route.has('projection');
   const cues = !projectionMode && createVehicleCues($('marimbaCues'));
   const flightDrawer = $('flightDrawer'), navigationDrawer = $('navigationDrawer');
-  const scienceDrawer = $('scienceDrawer'), warpDrawer = $('warpDrawer');
-  const displays = [flightDrawer, navigationDrawer, warpDrawer, scienceDrawer];
+  const scienceDrawer = $('scienceDrawer'), warpDrawer = $('warpDrawer'), musicDrawer = $('musicDrawer');
+  const displays = [flightDrawer, navigationDrawer, warpDrawer, scienceDrawer, musicDrawer];
   const compactDisplays = matchMedia('(max-width: 720px), (max-height: 530px)');
   let lastDisplay;
   function openDisplay(display) {
@@ -171,20 +173,89 @@ async function start() {
   const elevation = (lat,lon) => historic ? coastGrid.sample(lat/radians,lon/radians) : modernRelief(lat,lon);
   const surveyOffset = () => historic ? dimension.drop : 0;
   const canvas = $('view');
-  const projectorGPU = /HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent) || route.has('hy320');
+  // HY320F profile: auto UA match or ?hy320f=1. Implies the projector
+  // pipeline (60 fps ladder instead of the 26–38 fps sampler).
+  const hy320f = route.has('hy320f') || /HY320F/i.test(navigator.userAgent);
+  const projectorGPU = hy320f || /HY320|Android.*wv.*Chrome\/83\./i.test(navigator.userAgent) || route.has('hy320');
   const compactGpu=projectorGPU || matchMedia('(pointer: coarse)').matches ||
     (navigator.maxTouchPoints>0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactGpu, logarithmicDepthBuffer: !liveLula });
   // The overlay stays at display resolution. Limit the expensive 3D pass only.
   // Keep text at display resolution. Only resize the 3D drawing buffer.
   const widths = [480, 640, 800, 960, 1280]
+  // HY320F ladder: rungs are PHYSICAL widths (the device reports DPR 2 with a
+  // 960 CSS-wide viewport), so the top rung is exactly the 1920-wide panel.
+  // Climb to native 1920 only after the frame time proves 60 fps headroom.
+  const qualityWidths = hy320f ? [800, 1067, 1366, 1920] : widths
   let quality = 2, artMode = false, fastSamples = 0
-  const projectorRatio = () => Math.min(1,widths[quality]/Math.max(1,canvas.clientWidth))
+  if (hy320f) quality = 1
+  const projectorRatio = () => hy320f
+    ? qualityWidths[quality] / Math.max(1, canvas.clientWidth)
+    : Math.min(1, qualityWidths[quality] / Math.max(1, canvas.clientWidth))
+  // HY320F boot story: precache progress from the service worker, then a
+  // tap-to-enter fullscreen hand-off. The fps badge only speaks when it has
+  // something true to say.
+  let precacheDone = false, firstFrameAt = 0, bootDismissed = false
+  const bootStart = $('bootStart'), bootStatus = $('bootStatus')
+  if (hy320f) {
+    document.body.classList.add('hy320f')
+    $('bootOverlay').hidden = false
+    navigator.serviceWorker?.addEventListener('message', event => {
+      if (event.data?.type !== 'precache') return
+      const { done, total } = event.data
+      if (bootStatus && !bootDismissed) bootStatus.textContent =
+        done >= total ? 'World ready.' : `Caching the world… ${Math.round(done / total * 100)}%`
+      if (done >= total) precacheDone = true
+    })
+    // A service worker that already holds the cache never re-posts progress.
+    setTimeout(() => { precacheDone = true }, 4000)
+    // Never lock the entry door behind the first rendered frame: reveal the
+    // button on a timeout even if the GPU stalls on the heavy first build.
+    setTimeout(() => revealBoot(), 20000)
+    bootStart.onclick = () => {
+      bootDismissed = true
+      $('bootOverlay').hidden = true
+      // Fullscreen wants a user gesture; don't let a hung OEM driver promise
+      // hold the door closed.
+      try { document.documentElement.requestFullscreen?.().catch?.(() => {}) } catch {}
+    }
+    let idleTimer = 0
+    const wake = () => {
+      document.body.classList.remove('controls-idle')
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => document.body.classList.add('controls-idle'), 4500)
+    }
+    for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
+      addEventListener(type, wake, { passive: true })
+    wake()
+  }
+  function revealBoot() {
+    if (bootDismissed || !hy320f || !precacheDone || !bootStart?.hidden) return
+    if (bootStatus) bootStatus.textContent = 'World ready.'
+    bootStart.hidden = false
+  }
+  function bootBadge(fps) {
+    if (performance.now() < bootUntil || fps < 52) return `Warming up… ${fps.toFixed(1)} FPS`
+    if (quality === qualityWidths.length - 1 && fps >= 58) return '1080p60 ✓'
+    return '1080p60 · internal ' + qualityWidths[quality] + 'w · ' + fps.toFixed(1) + ' FPS'
+  }
+  const bootUntil = performance.now() + 9000
   let sceneRatio=projectorGPU ? projectorRatio() : Math.min(devicePixelRatio || 1, projectionMode || compactGpu ? 1 : 1.6);
   function adaptProjector(art, fps) {
     if (!projectorGPU || document.hidden) return
     const previous = quality
-    if (art !== artMode) {
+    if (hy320f) {
+      // 60 fps ladder: guard 52, climb at 58, three clean samples per rung.
+      if (fps < 52) {
+        quality = Math.max(0, quality - 1)
+        fastSamples = 0
+      } else if (fps > 58) {
+        if (++fastSamples >= 3) {
+          quality = Math.min(qualityWidths.length - 1, quality + 1)
+          fastSamples = 0
+        }
+      } else fastSamples = 0
+    } else if (art !== artMode) {
       artMode = art
       quality = art ? 1 : 2
       fastSamples = 0
@@ -193,7 +264,7 @@ async function start() {
       fastSamples = 0
     } else if (fps > 38) {
       if (++fastSamples >= 4) {
-        quality = Math.min(art ? 2 : widths.length-1,quality+1)
+        quality = Math.min(art ? 2 : qualityWidths.length-1,quality+1)
         fastSamples = 0
       }
     } else fastSamples = 0
@@ -1011,6 +1082,11 @@ async function start() {
   }
   trenchToggle.onclick = () => selectTrenchWildlife(trenchSelection < 0 ? 0 : -1);
   trenchNext.onclick = () => selectTrenchWildlife((trenchSelection + 1) % trenchSpecies.length);
+  const birdFlocks = createBirdFlocks();
+  earth.add(birdFlocks.group);
+  const flora = createFlora();
+  earth.add(flora.group);
+  let nextBirdDial = 0;
   const squidSite = globePoint(rossSeaSquid.latitude * radians, rossSeaSquid.longitude * radians);
   let rossSquid, diveTransit, rossApproach = false;
   let diveNavigation;
@@ -1380,6 +1456,9 @@ async function start() {
       lon = monumentDriveway.longitude * radians;
       if (detail?.lat === lat && detail?.lon === lon) return;
     } else if (landmark) {
+      // The Ritz-Carlton model carries its own draped ground, so no landing
+      // patch is built for it and the streamed terrain stays in charge.
+      if (landmark.id === 'ritz-carlton-grand-cayman') return;
       lat = landmark.latitude * radians;
       lon = landmark.longitude * radians;
       if (detail?.lat === lat && detail?.lon === lon) return;
@@ -1389,8 +1468,8 @@ async function start() {
     try {
       const site = { latitude: Number((lat / radians).toFixed(7)), longitude: Number((lon / radians).toFixed(7)) };
       const region=onStrip?'gliht':landmark?.id==='chan-hol'?'chan-hol':null;
-      const localTerrain = region ? {dem:'./terrain-data/yucatan/'+region+'.tif',color:0x648459} : driveway ? monumentDriveway.terrain : landmark && !['el-castillo','chan-hol'].includes(landmark.id) ? {
-        dem: './models/landmarks/' + landmark.id + '-dem.tif', color: landmark.terrainColor,
+      const localTerrain = region ? {dem:'./terrain-data/yucatan/'+region+'.tif',color:0x648459} : driveway ? monumentDriveway.terrain : landmark && !['el-castillo','chan-hol','ritz-carlton-grand-cayman'].includes(landmark.id) ? {
+        dem: './models/landmarks/' + landmark.id + '-dem.tif' + (landmark.demV || ''), color: landmark.terrainColor,
         aerial: landmark.aerial && './models/landmarks/' + landmark.aerial
       } : undefined;
       const next = await loadLandingTerrain(site, request.signal, localTerrain, compactGpu);
@@ -1487,10 +1566,12 @@ async function start() {
         return;
       }
       const siteLift=landmark.id==='chan-hol'?18:landmark.id==='el-castillo'&&inspectedLandmark?.id==='el-castillo'&&chichenGrounds?26:0
-      // The Ritz-Carlton model is built with sea level as its zero plane, so
-      // anchor the origin at sea level and let the terrain meet its shores.
+      // The Ritz-Carlton model carries its own draped ground (the study GLB).
+      // Its internal ground height at the origin is 4.95 m (Terrarium z15),
+      // so sink the origin by that amount below the terrain the app actually
+      // renders here — the model then grounds on whichever terrain is active.
       if (landmark.id === 'ritz-carlton-grand-cayman') {
-        point.set(x, 0, z);
+        point.set(x, Math.max(cameraFloor(x, z), .5) - 4.95, z);
         return;
       }
       point.set(x, Math.max(cameraFloor(x, z), .5)+siteLift, z);
@@ -2006,7 +2087,8 @@ async function start() {
       if(crossing && crossingRequest!==crossing)return;
       chooseCamera(crossing || ['atlantis','port-royal','chan-hol'].includes(landmark.id) ? 'reality' : 'follow');
       domain = 'earth';
-      const approach = Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5) / earthRadius / radians;
+      const approach = (landmark.id === 'ritz-carlton-grand-cayman' ? 120
+        : Math.max(250, (landmark.height ?? landmark.viewHeight) * 1.5)) / earthRadius / radians;
       const terrainReady = activateEarth(landmark.latitude - approach, landmark.longitude, 0);
       configureCourse(landmark);
       model.position.copy(landmarkScenery.place(landmark));
@@ -3866,6 +3948,14 @@ async function start() {
       if (wildlife && (!ground || wildlife.distance < ground.distance) && (!hull || wildlife.distance < hull.distance)) {
         return inspector.open(colossalSquid, wildlife.point, layer);
       }
+      const birdHit = birdFlocks.pick(ray);
+      if (birdHit && (!ground || birdHit.distance < ground.distance) && (!hull || birdHit.distance < hull.distance)) {
+        return inspector.open(birdHit.detail, birdHit.point, layer);
+      }
+      const plantHit = flora.pick(ray);
+      if (plantHit && (!ground || plantHit.distance < ground.distance) && (!hull || plantHit.distance < hull.distance)) {
+        return inspector.open(plantHit.detail, plantHit.point, layer);
+      }
       const hit = building && (!ground || building.distance < ground.distance) ? building : ground;
       if (!hit) {
         if (hull) return inspector.dismiss();
@@ -4007,8 +4097,9 @@ async function start() {
         transformTime:swimming ? 0 : transforming ? Math.max(0,poseTime-7) : null, hullSize:flight.size, chaseScale:flight.chase, driveway, photoDrive: driving && roadPhotos.ready, roadLabel: driving ? roadLabel : '', cockpit: !realitySelected, pitch, bank, throttle: Math.round(100*enginePower()),
         latitude, longitude, sun: earthSun.intensity, bearing, origin: shoreState?.focus ?? ship.position, dt, speed: shoreState ? shoreState.speed : speed, heading: shoreState ? Math.PI/2-shoreState.heading : Math.atan2(sight.x,-sight.z),
         driving, flying: isFlying, landing, height: shoreState ? Math.max(0,shoreState.origin.y) : heightAboveGear, yaw: cameraYaw,
-        tilt: cameraPitch, zoom: cameraZoom, turnRate: driving || isFlying ? turnRate : 0, vertical,
-        navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '' });
+        tilt: cameraPitch, zoom: cameraZoom * birdFlocks.zoomFactor(), turnRate: driving || isFlying ? turnRate : 0, vertical,
+        navigation: course ? $('plottedCourse').textContent.replace(/^Course set · /,'') : '',
+        birding: birdFlocks.hud(), telephoto: birdFlocks.telephoto() });
     } else reality.hide();
   }
 
@@ -4950,8 +5041,7 @@ async function start() {
   renderStats.title='3D render resolution and frames per second'
   renderStats.style.cssText='position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);background:#061525da;color:#a8efdf;border-radius:7px;padding:4px 8px;font:600 clamp(10px,1vw,15px)/1.3 monospace;pointer-events:none;white-space:nowrap'
   $('world').append(renderStats)
-  let sampleStart=0,drawn=0
-  // Adjust only the WebGL drawing buffer. The CSS viewport, lens, flight
+  let sampleStart=0,drawn=0  // Adjust only the WebGL drawing buffer. The CSS viewport, lens, flight
   // clock, native surfaces and dashboard keep their original coordinates.
   const renderScales=[1,.85,.72]
   let pressure=0, headroom=0, scaleIndex=0
@@ -4976,15 +5066,19 @@ async function start() {
     const stamp=performance.now()
     if(!sampleStart){
       sampleStart=stamp
-      renderStats.textContent=canvas.width+'×'+canvas.height+' · — FPS'
+      renderStats.textContent=hy320f?'Warming up…'
+        :canvas.width+'×'+canvas.height+' · — FPS'
       return
     }
     drawn++
     const elapsed=stamp-sampleStart
     if(elapsed<1000)return
-    renderStats.textContent=canvas.width+'×'+canvas.height+' · '+(drawn*1000/elapsed).toFixed(1)+' FPS'
-    if(projectorGPU)adaptProjector(paintings.active,drawn*1000/elapsed)
-    else sampleGraphics(drawn*1000/elapsed)
+    const fps=drawn*1000/elapsed
+    renderStats.textContent=hy320f?bootBadge(fps)
+      :canvas.width+'×'+canvas.height+' · '+fps.toFixed(1)+' FPS'
+    if(hy320f && !firstFrameAt){ firstFrameAt=stamp; revealBoot() }
+    if(projectorGPU)adaptProjector(paintings.active,fps)
+    else sampleGraphics(fps)
     drawn=0
     sampleStart=stamp
   }
@@ -5000,6 +5094,16 @@ async function start() {
     leave(){last=performance.now();nextDisplay=0;sync()}
   })
   if(route.get('tour')==='planets')setTimeout(()=>document.dispatchEvent(new Event('planet-tour')),0)
+  if (hy320f) {
+    // Compile the world's shader programs without blocking the main thread
+    // (KHR_parallel_shader_compile where the driver offers it). Mali stalls
+    // for minutes when the first frame compiles everything at once; this
+    // keeps the boot overlay live and the first frame cheap.
+    if (bootStatus && !bootDismissed) bootStatus.textContent = 'Compiling world shaders…'
+    try { await renderer.compileAsync(viewScene, camera) } catch {}
+    try { await renderer.compileAsync(viewScene, displayCamera) } catch {}
+    if (bootStatus && !bootDismissed) bootStatus.textContent = 'World ready.'
+  }
   renderer.setAnimationLoop(now => {
     // Changing the ratio clears the drawing buffer. Do it before drawing.
     const nextRatio=sceneRatio*renderScales[scaleIndex]
@@ -5237,6 +5341,9 @@ async function start() {
       const terrainLongitude = tajInspection ? inspectedLandmark.longitude * radians : longitude;
       if (!diveTransit && !(projectorGPU && insideCastillo)) streamed.update(now, terrainLatitude, terrainLongitude, Math.max(0, altitude - before), canvas.clientHeight, nearTaj);
       positionDetail();
+      // Keep landmark models glued to the rebased tangent frame; without this
+      // they keep the anchor from when they were first placed.
+      landmarkScenery.update(now);
       updateReef(now);
       updateTrench();
       const floor = Math.max(0, surfaceElevation(latitude, longitude));
@@ -5331,6 +5438,25 @@ async function start() {
       if (islandOverview) earth.fog.density = Math.min(earth.fog.density, .28 / camera.position.distanceTo(cameraAim));
       waterSky.value.copy(earth.background).lerp(waterHaze, .18);
       weather.update(dt, camera.position, ship.position, nearSurface && !localAir);
+      const birdSpot = birdFlocks.update(now, dt, {
+        latitude, longitude, altitude, east, south, outward, camera, surfaceElevation, layer, domain,
+        sunElevation: () => solarPosition(daylight.instant(), latitude / radians, longitude / radians).elevation });
+      if (birdSpot) inspector.open(birdSpot.detail, birdSpot.point, layer);
+      const plantSpot = flora.update(now, dt, {
+        latitude, longitude, altitude, east, south, outward, camera, surfaceElevation, layer, domain });
+      if (plantSpot) inspector.open(plantSpot.detail, plantSpot.point, layer);
+      // The science station doubles as the bird watch dial when nothing else
+      // is under inspection.
+      if (!projectionMode && cabin.visible && $('objectInfo').hidden && now >= nextBirdDial) {
+        nextBirdDial = now + 420;
+        const dial = birdFlocks.dial();
+        if (dial.inView.length || dial.life.species > 0) {
+          drawBirdReadout(scienceDisplay.screen, dial);
+          scienceDisplay.texture.needsUpdate = true;
+          scienceDisplay.screen.hidden = false;
+          $('scienceEmpty').hidden = true;
+        }
+      }
       const atReef = medium === 'water' && Number.isFinite(reef?.elevation(latitude, longitude));
       const reefSurfaceVisible = atReef || (cameraSubmerged && reef?.group.visible);
       reefWater.value = reefSurfaceVisible ? Math.min(1, earthSun.intensity * 1.55) : 0;

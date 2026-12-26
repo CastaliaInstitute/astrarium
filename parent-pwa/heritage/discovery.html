@@ -30,6 +30,7 @@ details{border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}summar
 </div><div class="stats" id="stats" role="status" aria-live="polite">Loading curriculum…</div>
 <section id="results" aria-label="Heritage destinations"></section>
 <button id="more" hidden>Show more destinations</button></main>
+<script src="../telemetry.js"></script>
 <script>
 'use strict';
 const state={sites:[],visible:36};
@@ -43,6 +44,7 @@ function card(site,approach){
  const country=el('p',(site.countries||[]).join(', '),'muted');article.append(country);
  if(site.source){const a=el('a','Official UNESCO listing');a.href=site.source;a.target='_blank';a.rel='noopener noreferrer';article.append(a);}
  const details=el('details'),summary=el('summary','View proposed activities ('+site.activities.filter(a=>!approach||a.pedagogy===approach).length+')');details.append(summary);
+ details.addEventListener('toggle',function(){try{window.telemetry.event('activity_open',{site:site.id||site.name,activity:site.theme,pedagogy:approach||'both'});}catch(e){}});
  for(const a of site.activities.filter(a=>!approach||a.pedagogy===approach)){
   const section=el('div',undefined,'activity');section.append(el('strong',a.title),el('span',a.pedagogy+' · '+a.primitive+' · '+(a.review?.status||'unreviewed'),'pill'));
   section.append(el('p',a.procedure||a.siteSpecificQuestion||''));
@@ -63,6 +65,7 @@ for(const id of ['q','origin','theme','pedagogy'])$(id).addEventListener(id==='q
 $('more').addEventListener('click',()=>{state.visible+=36;render();});
 fetch('./montessori-expeditions.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
  if(data.schemaVersion!==2)throw Error('Expected curriculum schema v2');
+ try{window.telemetry.event('mission_open',{mission:'heritage-discovery',source:'discovery'});}catch(e){}
  state.sites=data.sites;const themes=[...new Set(state.sites.map(s=>s.theme))].sort();for(const theme of themes){const option=el('option',theme);option.value=theme;$('theme').append(option);}render();
 }).catch(e=>{$('stats').textContent='Unable to load curriculum: '+e.message;});
 </script></body></html>

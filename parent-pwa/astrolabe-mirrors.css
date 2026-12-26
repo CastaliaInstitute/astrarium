@@ -12,6 +12,7 @@
 #world .astrolabeMirror[data-station=navigation],#world .astrolabeMirror[data-station=science]{right:calc(var(--display-right) + 12px)}
 #world #shoreControls,#world .astrolabeMirror[data-station=flight],#world .astrolabeMirror[data-station=navigation]{top:calc(var(--display-top) + 50px)}
 #world .astrolabeMirror[data-station=warp],#world .astrolabeMirror[data-station=science]{bottom:calc(env(safe-area-inset-bottom) + 56px)}
+#world .astrolabeMirror[data-station=music]{left:50%;top:calc(var(--display-top) + 96px);transform:translateX(-50%)}
 #world .astrolabeMirror canvas,.astrolabeZoom canvas{
   display:block;aspect-ratio:1;width:100%;height:auto;box-sizing:border-box;
   border-radius:50%;background:#081326;box-shadow:0 0 0 2px #63808e,0 4px 12px #03081199;
@@ -42,6 +43,13 @@
 }
 #world>.astrolabeMirror{cursor:pointer}
 #world>.astrolabeMirror:is(:hover,:focus-visible) canvas{box-shadow:0 0 0 3px #88e9dc,0 0 18px #60d7ff66}
+/* Keep the bottom corner dials clear of the touch thumbsticks and their labels */
+@media (any-pointer:coarse) and (max-height:560px){
+  #world:has(#touchFlight:not([hidden])) .astrolabeMirror[data-station=warp],
+  #world:has(#touchFlight:not([hidden])) .astrolabeMirror[data-station=science]{
+    bottom:calc(105px + env(safe-area-inset-bottom) + 118px);
+  }
+}
 #world .ship-display.dialControlled>.display-handle{display:none}
 #world .ship-display[open]>.dialTools{
   position:fixed;display:flex;align-items:center;gap:5px;
@@ -80,14 +88,16 @@
 #world.cockpitDials>.cockpitMonitor[data-station=flight],#world.cockpitDials>.cockpitMonitor[data-station=navigation]{bottom:calc(var(--rail) + var(--wing)*.5625 + 10px)}
 .cockpitMonitor[data-station=flight],.cockpitMonitor[data-station=warp]{left:10px}
 .cockpitMonitor[data-station=navigation],.cockpitMonitor[data-station=science]{right:10px}
+#world.cockpitDials>.cockpitMonitor[data-station=music]{left:50%;transform:translateX(-50%);bottom:calc(var(--rail) + var(--wing)*.5625 + 10px)}
 #world.cockpitDials>.astrolabeMirror[data-station]{
  --face:var(--dial);top:auto;bottom:var(--rail);right:auto;left:calc(50% + var(--slot)*(var(--dial) + 12px) - var(--dial)*.5);
  border-radius:50%;box-shadow:0 0 0 3px #061522cc,0 0 0 4px #7ac7d677
 }
-.astrolabeMirror[data-station=flight]{--slot:-1.5}
-.astrolabeMirror[data-station=warp]{--slot:-.5}
-.astrolabeMirror[data-station=science]{--slot:.5}
-.astrolabeMirror[data-station=navigation]{--slot:1.5}
+.astrolabeMirror[data-station=flight]{--slot:-2}
+.astrolabeMirror[data-station=warp]{--slot:-1}
+.astrolabeMirror[data-station=music]{--slot:0}
+.astrolabeMirror[data-station=science]{--slot:1}
+.astrolabeMirror[data-station=navigation]{--slot:2}
 #world.cockpitDials>.astrolabeMirror span{display:none}
 #world.cockpitDials>#heritageControls{bottom:calc(var(--rail) + var(--dial) + 12px)!important}
 #world.stationOnly>:not(.ship-display.expanded){visibility:hidden!important}

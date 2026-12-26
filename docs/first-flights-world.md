@@ -1,6 +1,6 @@
 # First flights • The garden by the water
 
-[Catalog](wordless-missions.md) · [Pilot guide](first-flights-pilots.md) · [Printable marionettes](first-flights-marionettes.md)
+[Catalog](wordless-missions.md) · [Pilot guide](first-flights-pilots.md) · [Printable marionettes](first-flights-marionettes.md) · [Storytelling guidelines](waldorf-storytelling.md)
 
 A garden runs down to a pond. From the bench you can see the sky in the water and hear somebody practicing in the hall across the lane. Mouse tends the plants. A cloth on the bench becomes the stage. These familiar places let a child join anywhere, even if this is their first visit.
 

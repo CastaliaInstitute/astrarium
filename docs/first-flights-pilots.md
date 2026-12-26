@@ -23,6 +23,8 @@ Follow interest and access needs over age. Start with one material. Where a seco
 
 **Return.** Listen for the last sound as a doorbell fades. Does the child experiment with when to touch the drum? Keep the cloth stage and switch only the background meadow on or off. Keep the real drum in both.
 
+**Quiet variation.** For children sensitive to sound, lay a folded cloth on the drumhead and tap through it. One ear still lifts for the muffled sound, and a palm on the cloth stills it the same way. The child can move the cloth aside to choose the open head. Record which version each visit used. Add to the [room trial table](#room-trial-record) a row: change only the cloth on the head; observe which loudness the child returns to.
+
 ## Walking with Elephants
 
 **Explore pulse.** Begin with a child interested in repeated movement. Use a clear patch of floor and a cloth elephant.
@@ -89,6 +91,7 @@ Run Rabbit first for the physical interaction and the Moon first for the immersi
 | Shadows | Faint rain backdrop on or off with the same lamp | Who invents the next action? |
 | Orchestra | Close view available or unavailable | What does the child choose to inspect? |
 | Moon | Who controls the pause | Which viewpoint does the child revisit? |
+| Rabbit quiet | Folded cloth on the head, open head | Which loudness does the child return to? |
 
 After play, note the activity, version and any change in setup. Use anonymous observations only. Leave unanswered questions open. Keep no recordings or child profiles.
 
@@ -124,3 +127,4 @@ After play, note the activity, version and any change in setup. Use anonymous ob
 **Hand over.** Try a touch, then a broad sweep. The reflection fragments and reforms. A partner can ripple the water on request. “Ahí está” can mark its return. A blue cloth works for pretend play without water.
 
 **Return.** Look into a puddle together. Does the child pause to see the image settle? Compare real water alone with a projected night sky behind it. Keep the projector and electronics away from the water.
+

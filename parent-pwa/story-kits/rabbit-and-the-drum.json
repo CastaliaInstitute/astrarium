@@ -1,0 +1,112 @@
+{
+  "$schema": "story-kit-v1",
+  "id": "rabbit-and-the-drum",
+  "title": "Rabbit and the Drum",
+  "stage": "under-seven",
+  "collection": "The Listening Room",
+  "purpose": "Hear a difference: the ringing head and the damped head.",
+  "languages": ["es", "en"],
+  "cast": [
+    {
+      "name": "Rabbit",
+      "habit": "Checks under things before looking up. Even checks under the drum for the sound.",
+      "prop": "Soft rabbit puppet with long loose ears",
+      "gestures": [
+        "Pat the hill flat before settling",
+        "One ear lifts on a sound and falls as it fades",
+        "The body rises and falls with a slow breath"
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "name": "Cloth hill",
+      "physical": "Folded green cloth on a mat",
+      "projection": "optional",
+      "projectionNote": "A still meadow behind the live puppet only. Fade before free play. Scenery, never a subject."
+    },
+    {
+      "name": "Real hand drum",
+      "physical": "Hand drum resting on the mat beside the cloth",
+      "projection": "none"
+    }
+  ],
+  "lines": [
+    { "id": "tengo-sueno", "language": "es", "text": "Tengo sueño.", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "que-fue-eso", "language": "es", "text": "¿Qué fue eso?", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "aqui", "language": "es", "text": "¿Aquí?", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "un-tambor", "language": "es", "text": "¡Un tambor!", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "buenas-noches", "language": "es", "text": "Buenas noches.", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "otra-vez", "language": "es", "text": "¿Otra vez?", "spokenBy": "character", "delivery": "live-adult", "status": "needs-speaker-confirmation" },
+    { "id": "one-ear-woke-up", "language": "en", "text": "One ear woke up.", "spokenBy": "storyteller", "delivery": "live-adult", "status": "confirmed" },
+    { "id": "and-the-other-ear", "language": "en", "text": "And the other ear went back to sleep.", "spokenBy": "storyteller", "delivery": "live-adult", "status": "confirmed" }
+  ],
+  "soundtrack": [
+    { "name": "none", "note": "Live drum only. No background audio during listening work." }
+  ],
+  "interactions": [
+    {
+      "id": "tap",
+      "trigger": "Adult or child taps the real drum, once",
+      "effect": "One ear lifts and falls as the sound fades",
+      "accessibilityAlternative": "Cloth-damped quiet variation for sound-sensitive children; a seated child keeps a hand on the rim while a partner taps"
+    },
+    {
+      "id": "damp",
+      "trigger": "A palm rests on the drumhead",
+      "effect": "Vibration and sound stop together; the head feels still",
+      "accessibilityAlternative": "The child decides when to quiet the drum; roles swap by choice"
+    },
+    {
+      "id": "ear-follow",
+      "trigger": "Optional Kinect: a raised hand",
+      "effect": "The projected rabbit's ear mirrors the hand",
+      "accessibilityAlternative": "Lift a wrist from the lap, or fold the cloth ear by hand",
+      "status": "proposal-untested"
+    }
+  ],
+  "beats": [
+    {
+      "id": "settle",
+      "setting": "Cloth hill",
+      "action": "Rabbit pats the hill flat, tucks in its nose and folds an ear over its eyes",
+      "sound": "Let the body rise and fall with a slow breath"
+    },
+    {
+      "id": "surprise",
+      "setting": "Real hand drum",
+      "action": "One soft tap lifts one ear. Rabbit looks under the cloth, then behind its own paw",
+      "sound": "Wait in silence. Let the audience see the drum before Rabbit does"
+    },
+    {
+      "id": "search",
+      "setting": "Cloth hill",
+      "action": "Rabbit puts an ear to the hill, then turns toward the drum and creeps close",
+      "sound": "Tap again between looks; stretch the body forward while the back paws stay planted"
+    },
+    {
+      "id": "discovery",
+      "setting": "Real hand drum",
+      "action": "Rabbit's paw rests near the rim; the opposite side is tapped; the paw settles flat on the next tap",
+      "sound": "Listen to the difference between the ringing and the damped sound"
+    },
+    {
+      "id": "pillow",
+      "setting": "Real hand drum",
+      "action": "Rabbit tries the drumhead with its cheek, turns around once and falls asleep on it",
+      "sound": "The loose ear slips over its eyes again"
+    }
+  ],
+  "seams": [
+    { "id": "opening", "choice": "Keep the settle-and-fold opening every visit; the middle may change" },
+    { "id": "voice", "choice": "Rabbit speaks Spanish and the storyteller English, or one language, or silence. Reverse roles to suit the family" },
+    { "id": "tapper", "choice": "If a child taps first, Rabbit hears it. If the child keeps tapping, Rabbit stays awake and investigates" },
+    { "id": "ending", "choice": "Rabbit sleeps on the drum, the child takes a role, or the telling ends in silence. No answer is required" }
+  ],
+  "review": {
+    "status": "piloted-review-drafted",
+    "record": "docs/review-records/rabbit-and-the-drum.md",
+    "openGates": ["tested-functional-interaction", "accessibility-review", "cultural-review"]
+  },
+  "privacy": "No child data. No identifiers, scores, timers or rewards. Nothing about a visitor is stored."
+}

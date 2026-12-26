@@ -215,8 +215,8 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
 #orbitHelmTelemetry{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dnaInterval,#dnaBases{display:block} #dnaBases{font: .84rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;letter-spacing:.075em}
 </style><link rel="stylesheet" href="./nautilus-atlas.css?v=508">
-<link rel="stylesheet" href="./astrolabe-mirrors.css?v=bridge9">
-<script type="module" src="./astrolabe-mirrors.js?v=planets1"></script>
+<link rel="stylesheet" href="./astrolabe-mirrors.css?v=staff2">
+<script type="module" src="./astrolabe-mirrors.js?v=circ1"></script>
 <link rel="stylesheet" href="./nautilus-console.css?v=511">
 <script type="module" src="./astrolabe-link.js?v=506"></script>
 <link rel="stylesheet" href="./lcars-navigation.css?v=art42">
@@ -323,9 +323,30 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
   #transformStage{white-space:nowrap}
   #transformTime{min-width:0}
 }
+/* HY320F ten-foot profile: boot overlay, honest fps badge behaviour lives in
+   JS; controls fade when idle, transform stays on the dial, card text grows. */
+#bootOverlay{position:fixed;inset:0;z-index:60;display:grid;place-content:center;gap:16px;
+  text-align:center;background:#041523f5;color:#cfeef7;padding:4vh 6vw}
+#bootOverlay strong{font-size:clamp(36px,7vw,86px);letter-spacing:.3em;color:#9deaff;font-weight:600}
+#bootOverlay small{font-size:clamp(17px,2.5vw,27px);color:#8fd8e8;letter-spacing:.08em;min-height:1.4em}
+#bootStart{margin:14px auto 0;padding:18px 46px;border-radius:999px;border:1px solid #75cbbc;
+  background:#104057;color:#96ffec;font:inherit;font-size:clamp(20px,3vw,32px);cursor:pointer}
+#bootStart:hover,#bootStart:focus-visible{background:#0d5068;color:#c4fff0}
+#bootOverlay[hidden]{display:none}
+body.hy320f #shipTools,body.hy320f #shoreControls,body.hy320f #formDial{transition:opacity 1.4s}
+body.hy320f.controls-idle #shoreControls,body.hy320f.controls-idle #formDial{opacity:.15}
+body.hy320f.controls-idle #shipTools{opacity:.22}
+body.hy320f #transformShip{display:none}
+body.hy320f #sceneCopy{font-size:1.28em}
+body.hy320f #sceneCopy span{opacity:.92}
 </style>
 </head><body>
 <main id="world">
+  <section id="bootOverlay" role="dialog" aria-label="Starting the Astrarium" hidden>
+    <strong>ASTRARIUM</strong>
+    <small id="bootStatus">Preparing the world…</small>
+    <button id="bootStart" type="button" hidden>Enter the world</button>
+  </section>
   <div id="shipTools" hidden role="group" aria-label="Nautilus controls">
     <button type="button" id="transformShip">Transform Nautilus</button>
     <button type="button" id="swimForm" hidden>Swim as Axolotl</button>
@@ -615,12 +636,6 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         </div>
         <output id="missionStatus" role="status"></output>
         <div class="row">
-          <label>MIDI sound bank
-            <select id="missionBank">
-              <option value="gm">GeneralUser GS · 30 MiB</option>
-              <option value="basic">Basic · low memory</option>
-            </select>
-          </label>
           <audio id="missionAudio" controls hidden></audio>
           <button id="stopMissionMusic" type="button" hidden>Stop music</button>
           <output id="missionMusicStatus" role="status"></output>
@@ -641,7 +656,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
             </div>
             <label>Soundtrack <select id="missionMusicSource">
               <option value="none">No music</option>
-              <option value="hungarian-dance">Hungarian Dance No. 5 (recording)</option>
+              <option value="hungarian-dance">Hungarian Dance No. 5</option>
               <option value="new-world-largo">New World Symphony · Largo</option>
               <option value="file">Upload audio or MIDI</option>
               <option value="url">Audio or MIDI file link</option>
@@ -817,6 +832,24 @@ details{margin:6px 0}summary{cursor:pointer;color:#bdd5eb}input[type=number]{wid
         <button id="objectPlot" type="button" hidden>Plot course</button>
       </aside>
       </section>
+  </details>
+  <details id="musicDrawer" class="ship-display front port">
+    <summary class="display-handle" aria-label="Music">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+    <span>Music</span>
+    </summary>
+    <section class="display-panel" aria-label="Music station">
+      <output id="musicTime" class="readout"></output>
+      <canvas id="musicStaff" class="display-screen" width="900" height="450" aria-label="Dynamic musical staff"></canvas>
+      <div class="row">
+        <button id="musicPause" type="button" hidden>Pause</button>
+        <button id="musicNext" type="button" hidden>Next movement</button>
+        <button id="musicMissions" type="button">Choose soundtrack</button>
+      </div>
+      <label>Volume <input id="musicVolume" type="range" min="0" max="100" value="100"></label>
+      <output id="musicStatus" role="status"></output>
+      <small>Soundtracks are chosen in Missions. This dial mirrors playback for the ship and any connected Astrolabe.</small>
+    </section>
   </details>
   <dialog id="orbitHelmView" aria-labelledby="orbitHelmTitle">
     <header>
@@ -1080,5 +1113,5 @@ if (new URLSearchParams(location.search).get('site') === 'monument') {
 <div id="trainBar" hidden><span id="trainStatus"></span>
 <button id="railReverse">Reverse</button> <button id="railExit">Exit train</button></div>
 <script defer src="./saucer-spatial.js?v=spatial1"></script>
-<script type="module" src="./saucer-world.js?v=train38"></script>
+<script type="module" src="./saucer-world.js?v=dial1"></script>
 </body></html>

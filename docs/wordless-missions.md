@@ -39,7 +39,7 @@ For a shared movement studio, start with Walking with Elephants. Leave rest avai
 
 ## A familiar rhythm, room to choose
 
-This is a Montessori- and Waldorf-inspired design. The [International Association for Steiner/Waldorf Early Childhood Education](https://iaswece.org/waldorf-education/what-is-waldorf-education/) emphasizes imitation, imaginative play, meaningful household work, recurring rhythms and direct experience. Our use of projection and motion tracking departs from that preference for physical experience. Give each projected effect a specific purpose and a connection to physical experience. A model can introduce an expedition even when it cannot reproduce the view.
+This is a Montessori- and Waldorf-inspired design. The [International Association for Steiner/Waldorf Early Childhood Education](https://iaswece.org/waldorf-education/what-is-waldorf-education/) emphasizes imitation, imaginative play, meaningful household work, recurring rhythms and direct experience. For how to choose, tell and repeat the stories across all missions, see [Waldorf storytelling guidelines](waldorf-storytelling.md). Our use of projection and motion tracking departs from that preference for physical experience. Give each projected effect a specific purpose and a connection to physical experience. A model can introduce an expedition even when it cannot reproduce the view.
 
 **Adults tend the rhythm. Children decide how to participate.** Return to a familiar sequence without a clock. Invite a group story when work naturally settles. A child absorbed in an activity can carry on. Keep the shared space quiet enough for that choice to be real.
 

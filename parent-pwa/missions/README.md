@@ -128,3 +128,21 @@ The original 31 selections use public-domain editions. See [additional edition c
 1. vivaldi-winter-01.mid
 2. vivaldi-winter-02.mid
 3. vivaldi-winter-03.mid
+
+## Bank additions, December 2026 (UNWIRED)
+
+The following 14 files were admitted after source and orchestration review (see
+[CREDITS](CREDITS.md) and the [playlist audit](../../docs/classical-coverage.md)) but are
+**not yet referenced by any playback catalog** (`saucer-classical.js`, episode missions, etc.).
+They cannot be played in a mission until wired, and their wiring choices (which mission, which
+movement, which destination) are design decisions that belong to the pedagogy leads.
+
+- `bach-suite2-bwv1067.mid` (Sarabande) · `bach-brandenburg-5.mid` (complete)
+- `beethoven-9.mid` (Finale) · `mozart-40.mid` (movement IV) · `mozart-pc21.mid` (Andante)
+- `brahms-hungarian-5.mid` · `rimsky-bumblebee.mid` (wind ensemble) · `bizet-carmen-suites.mid` (Habanera)
+- `rossini-william-tell.mid` · `tchaik-swan-scene.mid` · `tchaik-1812.mid` · `schubert-8.mid`
+- `verdi-aida-highlights.mid` · `tchaik-nutcracker-highlights.mid` and `mozart-night.mid` are quarantined in [unverified/](unverified/README.md)
+
+Two files were retired after content verification (see [CREDITS](CREDITS.md)). The
+[transcriptions](transcriptions/README.md) folder holds single-track drafts from the licensed
+listening recordings — also unwired, and additionally pending human review.

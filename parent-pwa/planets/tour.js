@@ -1,5 +1,7 @@
 import {order,titles,makeFlight} from './flight.js'
 import {webPass} from './render.js'
+import {setMusicSource} from '../music-dial.js?v=1'
+import {Midi} from '../vendor/tonejs-midi-2.0.28.js'
 const $=id=>document.getElementById(id)
 const url=name=>new URL(name,import.meta.url).href
 const read=async name=>{
@@ -23,6 +25,16 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
   #planetControls [data-act=play]{background:#ffbb77;color:#111726}
   #planetControls button:hover,#planetControls a:hover,#planetControls :focus{outline:2px solid #77ffe0}
   #world.planetTour #skyLabels,#world.planetTour #sceneDock nav,#world.planetTour #heritageControls,#world.planetTour #realityHud{display:none!important}
+  /* Mobile cleanup: during a tour the center touch pilot (speed pill + warp/blastoff)
+     is redundant — the tour toolbar replaces it, and tapping warp mid-tour would
+     derail the flight. Corner dials duplicate what the song card already shows. */
+  #world.planetTour .touch-pilot{display:none!important}
+  #world.planetTour > .astrolabeMirror{display:none!important}
+  #world.planetTour #planetControls:not([hidden]){bottom:calc(env(safe-area-inset-bottom) + 84px)}
+  @media(max-height:540px){
+    #world.planetTour #planetControls:not([hidden]){bottom:calc(env(safe-area-inset-bottom) + 74px)}
+    #planetControls button,#planetControls a{padding:6px 9px;font-size:12px}
+  }
   #world.planetTour:has(.ship-display[open]) #planetControls{visibility:hidden}
   @media(max-height:540px){#planetControls:not([hidden]){bottom:77px}}
   `
@@ -148,9 +160,25 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(blob)URL.revokeObjectURL(blob)
     blob=null
   }
+  function publishMovement(id,n,seq,a){
+    // Share the movement's score with the Music dial. The downloaded MIDI
+    // matches the rendered audio, so the staff follows the same clock.
+    read(id+'.mid').then(response=>response.arrayBuffer()).then(buffer=>{
+      if(seq!==epoch||audio!==a)return
+      const parsed=new Midi(buffer)
+      setMusicSource({
+        title:titles[n+1]+' · '+id[0].toUpperCase()+id.slice(1),subtitle:'Holst · The Planets',mode:'Holst suite',
+        notes:parsed.tracks.flatMap(part=>part.notes.map(note=>({time:note.time,midi:note.midi,duration:note.duration,velocity:note.velocity,channel:part.channel,program:part.instrument.number}))),
+        position:()=>audio?{elapsed:audio.currentTime,duration:audio.duration||0}:null,
+        playing:()=>Boolean(audio&&playing&&!held&&loaded),
+        toggle:()=>{playing=!playing;updatePlay()},
+      })
+    }).catch(()=>{})
+  }
   function stop(){
     if(!active)return
     epoch++;active=playing=loaded=opening=false;drag=null
+    setMusicSource(null)
     releaseAudio();pass?.dispose();pass=null
     if(gl?.planetFrame){gl.planetFrame('');showNative('')}
     world.classList.remove('planetTour');delete world.planetFlight
@@ -203,6 +231,7 @@ export function installPlanets({renderer,camera,vehicle,markLens,lenses,enter,le
     if(n>0)coast={at:performance.now(),lead:0}
     opening=false
     loaded=true;updatePlay()
+    publishMovement(id,n,seq,a)
   }
   control('play').onclick=()=>{
     if(['Retry','Replay'].includes(control('play').textContent)){start();return}
