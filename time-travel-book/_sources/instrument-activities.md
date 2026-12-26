@@ -1,6 +1,6 @@
 # Playing the missions with instruments
 
-An adult field guide for [First Flights](wordless-missions.md), Astrarium and Saucer World. These are proposed interactions. A partner can act out the response today while we check which signals the devices send. Start with the [six pilots](first-flights-pilots.md). Everything else is a choice for a later visit.
+An adult field guide for [First Flights](wordless-missions.md), Astrarium and Saucer World. These are proposed interactions. A partner can act out the response today while we check which signals the devices send. Start with the [six pilots](first-flights-pilots.md). Everything else is a choice for a later visit. For how to choose and tell the stories behind these missions, see [Waldorf storytelling guidelines](waldorf-storytelling.md).
 
 ## Set up one encounter
 

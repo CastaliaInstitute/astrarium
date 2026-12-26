@@ -1,0 +1,712 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>wAldorf — the teller’s assistant &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'waldorf-agent';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/waldorf-agent.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/waldorf-agent.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>wAldorf — the teller’s assistant</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-waldorf-is">What wAldorf is</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#told-not-read-what-this-demands-of-waldorf">Told, not read — what this demands of wAldorf</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-waldorf-never-does">What wAldorf never does</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture-v0">Architecture (v0)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-balcony-operator-console-adult-side">The balcony (operator console, adult side)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-agent-s-face-the-professor">The agent’s face: the Professor</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gates-waldorf-itself-must-pass">Gates wAldorf itself must pass</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#weighed-against-passive-video">Weighed against passive video</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-order">Build order</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="waldorf-the-teller-s-assistant">
+<h1>wAldorf — the teller’s assistant<a class="headerlink" href="#waldorf-the-teller-s-assistant" title="Link to this heading">#</a></h1>
+<p><a class="reference internal" href="waldorf-storytelling.html#supplanting-the-canned-story"><span class="std std-ref">Waldorf storytelling guidelines</span></a> · <span class="xref myst">Story kits</span> · <a class="reference internal" href="feedback-telemetry.html"><span class="std std-doc">Feedback and telemetry</span></a></p>
+<p>wAldorf is an AI agent that assists a live teller during a mission story. It is not an autonomous storyteller. This document is the v0 design; the <a class="reference internal" href="waldorf-storytelling.html#a-machine-does-not-tell-the-story"><span class="std std-ref">guidelines</span></a> define the exception path it operates under.</p>
+<section id="what-waldorf-is">
+<h2>What wAldorf is<a class="headerlink" href="#what-waldorf-is" title="Link to this heading">#</a></h2>
+<p>A <strong>teller’s assistant</strong>. The kit is the state machine; the agent fills the seams.</p>
+<ul class="simple">
+<li><p>It selects beat order and pacing from the kit’s beats, following operator cues.</p></li>
+<li><p>It speaks lines drawn from the kit’s fixed, reviewed line table — never composing freeform text addressed to a child.</p></li>
+<li><p>It connects beats using a <strong>closed template grammar</strong>: connective sentences whose slots are filled only by kit assets (a character name, a setting, a prop, a habit). The grammar is part of the kit and reviewed with it.</p></li>
+<li><p>It varies middles only from a kit’s <strong>approved variant pool</strong> — passages drafted upstream (an LLM may draft candidates) and confirmed by a human author before the agent ever uses them.</p></li>
+<li><p>It never answers a child’s questions directly. A child’s question is surfaced to the balcony for the adult to answer.</p></li>
+</ul>
+</section>
+<section id="told-not-read-what-this-demands-of-waldorf">
+<h2>Told, not read — what this demands of wAldorf<a class="headerlink" href="#told-not-read-what-this-demands-of-waldorf" title="Link to this heading">#</a></h2>
+<p>Waldorf teachers tell stories by heart, never from a page. The telling is carried in breath and gaze; the eyes stay free for the children; and stories model that humans carry them. A machine speaking fixed lines is therefore neither telling nor reading — it is playback. Three consequences:</p>
+<ul class="simple">
+<li><p><strong>The telling is the teacher’s act.</strong> wAldorf’s voice budget stays minimal: character lines, variant passages, only when the operator cedes a seam. Connective narration — the actual telling — remains live-human by default.</p></li>
+<li><p><strong>The kit never enters the child’s view.</strong> No text, script or reading face on stage, in every script system. The kit lives on the <a class="reference internal" href="#the-balcony-operator-console-adult-side"><span class="xref myst">balcony</span></a>.</p></li>
+<li><p><strong>Rehearsal mode (adult side only).</strong> wAldorf holds the kit and helps a teacher interiorize a story: it offers the beat skeleton, holds the pauses so the teacher practices living inside them, and notes where a rehearsal departed the frame. The teacher never performs with the agent’s voice; they leave rehearsal able to tell it by heart. Rehearsal transcripts are the teacher’s own — used to build skill, never shown to children, never scored.</p></li>
+</ul>
+</section>
+<section id="what-waldorf-never-does">
+<h2>What wAldorf never does<a class="headerlink" href="#what-waldorf-never-does" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Rule</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No freeform generation addressed to a child</p></td>
+<td><p>Unreviewable content; the one gate nothing else can replace</p></td>
+</tr>
+<tr class="row-odd"><td><p>No memory of any child, across visits or within a room</p></td>
+<td><p>The privacy design forbids person profiles; wAldorf adapts to operator cues and the room, never to a child</p></td>
+</tr>
+<tr class="row-even"><td><p>No assessment, scores or progress of any child</p></td>
+<td><p>“Never score a child”</p></td>
+</tr>
+<tr class="row-odd"><td><p>No operation without an adult in the room</p></td>
+<td><p>The operator is the teller’s interface and the safety boundary</p></td>
+</tr>
+<tr class="row-even"><td><p>No unlogged telling</p></td>
+<td><p>Every telling produces a room-level transcript (no child data) for weekly adult review</p></td>
+</tr>
+<tr class="row-odd"><td><p>No deployment where provider terms prohibit it</p></td>
+<td><p>Most LLM providers restrict under-13 use; operator-level consent and age gating are deployment responsibilities</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="architecture-v0">
+<h2>Architecture (v0)<a class="headerlink" href="#architecture-v0" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>operator console ──cues──▶ wAldorf agent ──tool calls──▶ kit loader
+     │                          │                          (kit JSON, variant pool)
+     │                          ▼
+     │                    closed template grammar
+     │                          ▼
+     └────adult voice or──── character TTS (kit voices only)
+          recorded phrases            ▼
+                                 the room
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Inputs the agent receives:</strong> kit id, stage, room language(s), operator cues (“child tapped”, “quieter”, “again”), elapsed time within the telling. Nothing about children — no names, no history, no observations.</p></li>
+<li><p><strong>Tools:</strong> <code class="docutils literal notranslate"><span class="pre">load_kit</span></code>, <code class="docutils literal notranslate"><span class="pre">next_beat</span></code>, <code class="docutils literal notranslate"><span class="pre">speak_line(lineId,</span> <span class="pre">language)</span></code>, <code class="docutils literal notranslate"><span class="pre">choose_variant(variantId)</span></code>, <code class="docutils literal notranslate"><span class="pre">hold(pause)</span></code>, <code class="docutils literal notranslate"><span class="pre">hand_over</span></code>. Tools are the only way output reaches the room.</p></li>
+<li><p><strong>Output constraint:</strong> every utterance is either a kit line, a variant-pool passage, or a template-grammar sentence with kit-asset slots. The agent’s generation layer proposes, a validator disposes: any utterance failing schema validation is dropped and replaced by the kit’s next fixed line. The agent additionally refuses any line whose kit status is <code class="docutils literal notranslate"><span class="pre">needs-speaker-confirmation</span></code> or <code class="docutils literal notranslate"><span class="pre">draft</span></code> — those belong to a confirmed human teller only, never to the agent’s voice.</p></li>
+<li><p><strong>Voices:</strong> characters speak recorded phrases (human-recorded where confirmed; character TTS with a declared voice profile where not). The teller’s own connective narration stays live-human by default; wAldorf may fill only when the operator cedes a seam.</p></li>
+</ul>
+</section>
+<section id="the-balcony-operator-console-adult-side">
+<h2>The balcony (operator console, adult side)<a class="headerlink" href="#the-balcony-operator-console-adult-side" title="Link to this heading">#</a></h2>
+<p>Named for the two old critics who watch the whole show from a box and speak up only when needed. The adults are not inside the story; they sit apart and hold the boundaries.</p>
+<ul class="simple">
+<li><p>Session controls: start/stop telling, cues, pause, <strong>kill switch</strong> (instant stop, kit’s fixed ending line plays, projection fades).</p></li>
+<li><p>Live transcript view (room-level, no child data).</p></li>
+<li><p>Weekly review: transcripts are room-level session notes; they join the <a class="reference download internal" download="" href="_downloads/6fe7885cc57a2a7a37e681f77ea1070f/session-notes.html"><span class="xref download myst">session-notes</span></a> evidence stream and the <a class="reference internal" href="feedback-telemetry.html"><span class="std std-doc">telemetry</span></a> aggregates.</p></li>
+</ul>
+</section>
+<section id="the-agent-s-face-the-professor">
+<h2>The agent’s face: the Professor<a class="headerlink" href="#the-agent-s-face-the-professor" title="Link to this heading">#</a></h2>
+<p>wAldorf is not a disembodied voice. It speaks through a puppet character — a Professor in the <a class="reference internal" href="first-flights-world.html#the-recurring-cast"><span class="std std-ref">recurring cast</span></a> tradition, built on the Einstein puppet.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Friend</p></th>
+<th class="head"><p>A recognizable habit</p></th>
+<th class="head"><p>A change a child might notice later</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The Professor</p></td>
+<td><p>Holds up one finger before speaking, and asks the question the room is already thinking.</p></td>
+<td><p>Waits for a child to answer before finishing his own sentence.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>Attribution.</strong> The agent’s speech is the character’s speech. Recorded phrases where confirmed; a declared character voice otherwise. The puppet is the character; the agent is only its voice.</p></li>
+<li><p><strong>Home ground.</strong> The <a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">science missions</span></a>, especially <em>Space and time bend</em> — the Professor asks for the ribbon, the orbit, the second lamp. He never explains; he asks, then waits.</p></li>
+<li><p><strong>Rights.</strong> Einstein’s likeness as a historical figure needs a permissions check before any shipped character (the estate’s licensors are active). The attached product photo is rights-unverified and stays out of the repository. Use a purchased physical puppet performed live, or add the Professor to the <a class="reference internal" href="first-flights-marionettes.html"><span class="std std-doc">printable marionettes</span></a> so the institute owns its artwork.</p></li>
+</ul>
+</section>
+<section id="gates-waldorf-itself-must-pass">
+<h2>Gates wAldorf itself must pass<a class="headerlink" href="#gates-waldorf-itself-must-pass" title="Link to this heading">#</a></h2>
+<p>wAldorf is a mission component and matures under the <span class="xref myst">same review standard</span>. Its own review record must additionally show:</p>
+<ol class="arabic simple">
+<li><p><strong>Content lock:</strong> every line, variant and template the agent can speak was reviewed before deployment; schema validation demonstrably drops non-conforming output.</p></li>
+<li><p><strong>No-child-data audit:</strong> inputs, memory and logs contain nothing attributable to a child.</p></li>
+<li><p><strong>Telling trial:</strong> an observed telling with the operator present, using the <a class="reference internal" href="first-flights-pilots.html#room-trial-record"><span class="std std-ref">room trial record</span></a>.</p></li>
+<li><p><strong>Voice provenance:</strong> recorded voices credited; TTS voices declared.</p></li>
+<li><p><strong>Human confirmation</strong> of the review record.</p></li>
+</ol>
+</section>
+<section id="weighed-against-passive-video">
+<h2>Weighed against passive video<a class="headerlink" href="#weighed-against-passive-video" title="Link to this heading">#</a></h2>
+<p>The honest comparison is not wAldorf against the ideal telling. It is wAldorf against what rooms actually do today.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Concern</p></th>
+<th class="head"><p>Passive video</p></th>
+<th class="head"><p>wAldorf under guardrails</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Agency</p></td>
+<td><p>Fake contingency: nothing changes when the child acts</p></td>
+<td><p>Real contingency: a tap or gesture changes the scene, visibly</p></td>
+</tr>
+<tr class="row-odd"><td><p>Adult presence</p></td>
+<td><p>Sold on adult absence</p></td>
+<td><p>Structurally requires an operator; creep is the risk to police</p></td>
+</tr>
+<tr class="row-even"><td><p>Child data</p></td>
+<td><p>Adtech profiles, watch histories, engagement optimization</p></td>
+<td><p>No person profiles, no persisted sessions, aggregates only</p></td>
+</tr>
+<tr class="row-odd"><td><p>Content bounds</p></td>
+<td><p>Algorithmic infinite feed</p></td>
+<td><p>Reviewed kits and variant pools; no rabbit hole</p></td>
+</tr>
+<tr class="row-even"><td><p>Standardization</p></td>
+<td><p>Total</p></td>
+<td><p>Seams stay live: order, voice, pace differ by room and visit</p></td>
+</tr>
+<tr class="row-odd"><td><p>Overstimulation</p></td>
+<td><p>Often engineered for arousal</p></td>
+<td><p>Pacing belongs to the room</p></td>
+</tr>
+<tr class="row-even"><td><p>Attachment</p></td>
+<td><p>Engineered parasocial bonds (worse)</p></td>
+<td><p>Bounded by no-memory and the balcony</p></td>
+</tr>
+<tr class="row-odd"><td><p>Evaluation</p></td>
+<td><p>None</p></td>
+<td><p>Room trials and transcripts — slow but real</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>The mode argument.</strong> Waldorf’s objection to TV is not pixels; it is that finished images do the imagining for the child. The ladder runs: live oral telling → puppet and voice over a still scene → video. wAldorf occupies the middle tier, not the bottom one. The <span class="xref myst">kit</span> scenery is still; the voice is a character’s; the imagery stays with the child.</p>
+<p><strong>What does not improve:</strong> the attribution risk (the puppet seems to listen — new, and the first thing trials must watch), real-time failure modes video never has, and the early state of the evidence curve compared with decades of video research. Guardrails are how wAldorf earns a trial; the trial, not the argument, is what settles it.</p>
+</section>
+<section id="build-order">
+<h2>Build order<a class="headerlink" href="#build-order" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Extend the <span class="xref myst">kit schema</span> with <code class="docutils literal notranslate"><span class="pre">connectiveTemplates</span></code> and <code class="docutils literal notranslate"><span class="pre">variants</span></code> (each variant: draft → author-confirmed status).</p></li>
+<li><p>Operator console page: cues, kill switch, transcript view.</p></li>
+<li><p>Agent runtime: tool loop over the kit, schema-validated output, transcript log.</p></li>
+<li><p>Trial with Rabbit and the Drum — the kit already exists and its <a class="reference internal" href="review-records/rabbit-and-the-drum.html"><span class="std std-doc">review record</span></a> is drafted; the agent telling becomes the tested-interaction evidence path.</p></li>
+</ol>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-waldorf-is">What wAldorf is</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#told-not-read-what-this-demands-of-waldorf">Told, not read — what this demands of wAldorf</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-waldorf-never-does">What wAldorf never does</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture-v0">Architecture (v0)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-balcony-operator-console-adult-side">The balcony (operator console, adult side)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-agent-s-face-the-professor">The agent’s face: the Professor</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gates-waldorf-itself-must-pass">Gates wAldorf itself must pass</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#weighed-against-passive-video">Weighed against passive video</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-order">Build order</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

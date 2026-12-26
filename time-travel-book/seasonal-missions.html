@@ -1,0 +1,761 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Seasonal missions &#8212; Astrarium</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=b8b12719"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'seasonal-missions';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://astrarium.castalia.institute/time-travel-book/seasonal-missions.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="interactive-time-travel.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Astrarium</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="interactive-time-travel.html">
+                    Travelling Through Space In Time
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">I. The mission</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="whitepaper-space-time-travel.html">A.R.G.O.'s mission: becoming the Star of Bethlehem</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">II. Navigate the sky</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="time-travel.html">Watch the sky at different dates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trajectory-planning.html">Plan a route and look for hazards</a></li>
+<li class="toctree-l1"><a class="reference internal" href="astrarium-universe-model.html">Where the sky data comes from</a></li>
+<li class="toctree-l1"><a class="reference internal" href="planetary-terrain.html">Terrain maps and spacecraft flight records</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">III. Reports, sources, and checks</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="ufo-data.html">What observation records can tell us</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observation-validation.html">How we check Astrarium's pictures</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Appendices: mathematical comparisons</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="temporal-drive-candidate.html">Appendix B: Hull transit and temporal-drive candidates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="argo-time-scene.html">Appendix C: Interactive two-bubble trajectory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/two-bubble-kinematics.html">Appendix D: Two-bubble route calculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saucer-density.html">Appendix E: Saucer-shaped energy calculation</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/CastaliaInstitute/astrarium" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/seasonal-missions.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Seasonal missions</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-a-seasonal-circle-opens-and-closes">How a seasonal circle opens and closes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-leaves-fall">When leaves fall</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-nights-grow-long">When nights grow long</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-shoots-rise">When shoots rise</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-water-gathers">When water gathers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maturing-the-circles">Maturing the circles</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="seasonal-missions">
+<h1>Seasonal missions<a class="headerlink" href="#seasonal-missions" title="Link to this heading">#</a></h1>
+<p><a class="reference internal" href="waldorf-storytelling.html"><span class="std std-doc">Waldorf storytelling guidelines</span></a> · <a class="reference internal" href="waldorf-storytelling.html#one-mission-a-week-from-age-three"><span class="std std-ref">Weekly plan</span></a> · <a class="reference internal" href="wordless-missions.html"><span class="std std-doc">First flights catalog</span></a></p>
+<p>A season is something children notice, not a date. Leaves fall, nights grow long, shoots rise, water gathers. These missions follow the <a class="reference internal" href="wordless-missions.html#follow-the-local-year"><span class="std std-ref">local year</span></a>. The four circles below are named for what children in a temperate year can observe. In the southern hemisphere the circle inverts. In a monsoon or two-season home, split the circles by the rains: a wet circle and a dry circle, each closing where it opened.</p>
+<p>Every mission below carries a <a class="reference internal" href="waldorf-storytelling.html#grading-the-weekly-missions"><span class="std std-ref">status</span></a> from the readiness ledger. Status measures what exists, never quality. No mission may carry a letter grade until the <span class="xref myst">review standard</span> gates pass.</p>
+<section id="how-a-seasonal-circle-opens-and-closes">
+<h2>How a seasonal circle opens and closes<a class="headerlink" href="#how-a-seasonal-circle-opens-and-closes" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Open outside first.</strong> Look for the change before the telling. Choose a change children can notice where they live.</p></li>
+<li><p><strong>The circle closes where it opened.</strong> The last week of each circle repeats the first mission. The child leads, the adult follows.</p></li>
+<li><p><strong>A season is not a festival.</strong> The mission observes the world. Families celebrate differently; keep every festival, language and tradition on the adult side, offered by invitation and never required.</p></li>
+<li><p><strong>Nature story or make-believe, not both at once.</strong> A seasonal tale about a talking wind stays on the <a class="reference internal" href="wordless-missions.html#a-little-puppet-theatre"><span class="std std-ref">cloth stage</span></a>. The real leaves are a separate observation.</p></li>
+<li><p><strong>Repeat while interest lasts.</strong> Keep the frame; let the middle change with the year’s actual weather.</p></li>
+</ul>
+</section>
+<section id="when-leaves-fall">
+<h2>When leaves fall<a class="headerlink" href="#when-leaves-fall" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Mission</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#more-stories-for-the-same-little-stage"><span class="std std-ref">The Wind and the Nest</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#physics"><span class="std std-ref">Giant Rabbit</span></a>: the low sun stretches every shadow</p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-even"><td><p>Lower school</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#saucer-world-starters"><span class="std std-ref">Dragon Kite</span></a> at the Great Wall: wind that carries</p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-odd"><td><p>Lower school</p></td>
+<td><p>Park week: Great Sand Dunes, the wandering hill</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-even"><td><p>Middle years</p></td>
+<td><p>The <a class="reference internal" href="#../parent-pwa/heritage/story/"><span class="xref myst">Pisa walk</span></a></p></td>
+<td><p>Candidate</p></td>
+</tr>
+<tr class="row-odd"><td><p>Middle years</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#guitar-skies"><span class="std std-ref">Star legends</span></a> as the sky returns</p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-even"><td><p>Upper school</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/f2fb87912da3cd6e2e6cd2cfa963de35/field-notes.html"><span class="xref download myst">Qin dig and field notes</span></a></p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-odd"><td><p>From fourteen</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">A clue changes our guess</span></a> at the Grand Canyon and Sagarmatha</p></td>
+<td><p>Built; site pair Candidate</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="when-nights-grow-long">
+<h2>When nights grow long<a class="headerlink" href="#when-nights-grow-long" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Mission</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#more-stories-for-the-same-little-stage"><span class="std std-ref">Moon in the Pond</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#space"><span class="std std-ref">Crater Dawn</span></a>: the sun arrives late and leaves early</p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-even"><td><p>Lower school</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#saucer-world-starters"><span class="std std-ref">A Galactic Goodnight</span></a> on Mars</p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-odd"><td><p>Lower school</p></td>
+<td><p><a class="reference internal" href="mission-midi.html"><span class="std std-doc">The Nutcracker</span></a></p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-even"><td><p>Lower school</p></td>
+<td><p>Park week: Mount Rainier, the sleeping mountain’s snowpack</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-odd"><td><p>Middle years</p></td>
+<td><p><span class="xref myst">Stonehenge</span> at solstice</p></td>
+<td><p>Held</p></td>
+</tr>
+<tr class="row-even"><td><p>Middle years</p></td>
+<td><p><a class="reference internal" href="whitepaper-space-time-travel.html"><span class="std std-doc">The Bethlehem mission</span></a>, by family choice</p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-odd"><td><p>Upper school</p></td>
+<td><p>A composer’s winter route</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-even"><td><p>From fourteen</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">A magnet pulls</span></a>, then <a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">Space and time bend</span></a>, at Yellowstone, Hawaiʻi and Teide</p></td>
+<td><p>Built; site pairs Candidate</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="when-shoots-rise">
+<h2>When shoots rise<a class="headerlink" href="#when-shoots-rise" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Mission</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#plants-and-weather"><span class="std std-ref">Bean Underground</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#first-shared-journey--a-place-to-land"><span class="std std-ref">A place to land</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#plants-and-weather"><span class="std std-ref">Sleeping Fern</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Lower school</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#saucer-world-starters"><span class="std std-ref">The Legend of the Golden Pyramid</span></a> at Giza: the sun returns</p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-even"><td><p>Lower school</p></td>
+<td><p>Park week: Zion, the river’s work</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-odd"><td><p>Middle years</p></td>
+<td><p><a class="reference external" href="https://whc.unesco.org/en/list/39/">Ngorongoro</a> with Serengeti’s tellers</p></td>
+<td><p>Held</p></td>
+</tr>
+<tr class="row-even"><td><p>Middle years</p></td>
+<td><p>The <a class="reference internal" href="#../parent-pwa/heritage/story/"><span class="xref myst">Machu Picchu walk</span></a></p></td>
+<td><p>Candidate</p></td>
+</tr>
+<tr class="row-odd"><td><p>Upper school</p></td>
+<td><p><a class="reference external" href="https://whc.unesco.org/en/list/252/">Taj Mahal, 252</a></p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-even"><td><p>From fourteen</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">Families change over time</span></a> at Galápagos and Chengjiang</p></td>
+<td><p>Built; site pair Candidate</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="when-water-gathers">
+<h2>When water gathers<a class="headerlink" href="#when-water-gathers" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Mission</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="first-flights-pilots.html#walking-with-elephants"><span class="std std-ref">Walking with Elephants</span></a></p></td>
+<td><p>Piloted</p></td>
+</tr>
+<tr class="row-odd"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#animals"><span class="std std-ref">Elephant Shower</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-even"><td><p>Early childhood</p></td>
+<td><p><a class="reference internal" href="wordless-missions.html#places"><span class="std std-ref">Iceland Steam</span></a></p></td>
+<td><p>Storyboard</p></td>
+</tr>
+<tr class="row-odd"><td><p>Lower school</p></td>
+<td><p>An <a class="reference internal" href="mission-midi.html"><span class="std std-doc">episode listening journey</span></a></p></td>
+<td><p>Built</p></td>
+</tr>
+<tr class="row-even"><td><p>Lower school</p></td>
+<td><p>Park week: Joshua Tree, desert survivors</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-odd"><td><p>Middle years</p></td>
+<td><p><a class="reference external" href="https://whc.unesco.org/en/list/303/">Iguazú, 303</a>: the edge of the falls</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-even"><td><p>Middle years</p></td>
+<td><p>The <a class="reference internal" href="#../parent-pwa/heritage/story/"><span class="xref myst">Tikal walk</span></a></p></td>
+<td><p>Candidate</p></td>
+</tr>
+<tr class="row-odd"><td><p>Middle years</p></td>
+<td><p><a class="reference external" href="https://whc.unesco.org/en/list/421/">Tongariro, 421</a></p></td>
+<td><p>Held</p></td>
+</tr>
+<tr class="row-even"><td><p>Upper school</p></td>
+<td><p><span class="xref myst">Port Royal</span>, the harbor town</p></td>
+<td><p>Candidate</p></td>
+</tr>
+<tr class="row-odd"><td><p>Upper school</p></td>
+<td><p>A biography route chosen with the group</p></td>
+<td><p>Missing</p></td>
+</tr>
+<tr class="row-even"><td><p>From fourteen</p></td>
+<td><p><a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">Carbon makes connections</span></a>, then <a class="reference internal" href="instrument-activities.html#astrarium-science-missions"><span class="std std-ref">Earth is warming</span></a>, at the Everglades and Danube Delta</p></td>
+<td><p>Built; site pairs Candidate</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="maturing-the-circles">
+<h2>Maturing the circles<a class="headerlink" href="#maturing-the-circles" title="Link to this heading">#</a></h2>
+<p>The circles are one more shelf, not a new method. Each seasonal mission matures through the same gates as every other:</p>
+<ol class="arabic simple">
+<li><p>Prototype the <a class="reference internal" href="wordless-missions.html#from-storyboard-to-activity"><span class="std std-ref">storyboard</span></a> scenes until the pilot format is filled.</p></li>
+<li><p>Verify every site claim against <span class="xref myst">UNESCO or NPS sources</span>.</p></li>
+<li><p>Run the seasonal version through the <a class="reference internal" href="waldorf-storytelling.html#a-checklist-for-authors"><span class="std std-ref">author checklist</span></a>.</p></li>
+<li><p>Record learner observations in the <a class="reference internal" href="first-flights-pilots.html#room-trial-record"><span class="std std-ref">room trial record</span></a>. A designed trial is not a recorded one.</p></li>
+<li><p>Write the review record. The first completed example is <a class="reference internal" href="review-records/rabbit-and-the-drum.html"><span class="std std-doc">Rabbit and the Drum</span></a>, which caps at Needs revision until a learner observation and the accessibility sign-off are recorded.</p></li>
+</ol>
+<p>Seasonal missions add one gate of their own: <strong>observed before told.</strong> A review record must show that the circle opened outside, with the real season, at least once before the projected or told version.</p>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-a-seasonal-circle-opens-and-closes">How a seasonal circle opens and closes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-leaves-fall">When leaves fall</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-nights-grow-long">When nights grow long</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-shoots-rise">When shoots rise</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-water-gathers">When water gathers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maturing-the-circles">Maturing the circles</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Astrarium Research
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <p>Interactive conditional models. Equations and plots do not establish a realizable temporal drive.</p>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -2,7 +2,7 @@ import { requested, copyButton, remember } from './mission-links.js?v=1';
 import { attachDocent } from './destination-docents.mjs';
 import { createCoursePicker, resolveCourse } from './saucer-destinations.js?v=311';
 import { landmarks } from './saucer-landmark-catalog.js?v=311';
-import { createMissionMusic } from './saucer-mission-music.js?v=410';
+import { createMissionMusic } from './saucer-mission-music.js?v=spatial1';
 
 import { classical, completeWorks } from './saucer-classical.js?v=410';
 // The Great Wall coordinates are the UNESCO-listed point at Badaling.

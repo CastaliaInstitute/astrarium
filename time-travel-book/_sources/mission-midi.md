@@ -1,9 +1,17 @@
 # Mission MIDI playback
 
-In Saucer World, open Missions and choose the MIDI sound bank before loading a mission.
-GeneralUser GS follows the MIDI file's program changes and drum channel. Basic uses
-triangle waves and saves memory. Recorded audio bypasses both. The status line
+Astrarium always synthesizes music with the high-fidelity MuseScore General
+bank; the bank follows the MIDI file's program changes and drum channel with
+recorded orchestral samples. The old Basic triangle-wave mode remains only as
+an automatic fallback when the bank cannot load, and the status line
 shows the active playback mode and the instruments requested by the MIDI file.
+
+The Music drawer and its astrolabe dial mirror the active soundtrack: a dynamic
+grand staff scrolls with the audio clock, colored by instrument family, with
+play/pause, next movement and volume controls. MIDI sources publish their
+notes to the staff through the `astrolabe-music` window event; the planet tour,
+art cues and site themes publish through the same channel
+(`parent-pwa/music-dial.js`), so the dial follows whatever the ship is playing.
 
 The browser needs HTTPS or localhost for AudioWorklet. The service worker caches
 the bank on first use. The projectorlauncher APK packages it under assets/pwa.
@@ -11,10 +19,12 @@ A missing bank or unsupported worklet triggers Basic playback.
 
 ## Vendor files
 
-The two bank parts under parent-pwa/vendor/gm-1 are consecutive 16 MiB chunks
-of GeneralUser.sf2 from generaluser@1.47.1. See GeneralUser.txt for the author's
-license and sample provenance caveat. Increment the directory version and service
-worker cache version when replacing these assets.
+The six bank parts under parent-pwa/vendor/orchestra are consecutive 16 MiB chunks
+of MuseScore_General_Full.sf3 (MuseScore General SoundFont 0.2.1, Debian package
+musescore-general-soundfont 0.2.1-1). See ATTRIBUTION.txt for the license and
+sample provenance list. The bank carries all 128 GM programs and 38 drum kits;
+scripts/check_mission_bank.py verifies the checksum and coverage. Increment the
+directory version and service worker cache version when replacing these assets.
 
 The browser engine uses spessasynth_lib@4.4.13 with spessasynth_core@4.4.16,
 fflate@0.8.3 and stb-vorbis@0.0.8. Bundle the following entry with esbuild
@@ -38,7 +48,7 @@ python3 scripts/projector_host.py --catalog astrarium-stars --bind 127.0.0.1 --p
 
 Open [the local listening cards](http://127.0.0.1:8900/episode-missions.html#S1E04) in Chrome. Choose an entry, check the named performance, then press Play. Use Full screen to put the choice pictures on the projection. Tap, swipe toward a picture, use the arrow keys or connect MIDI pads. The listening goal appears for four seconds and the demonstration follows for five seconds. A response can be given immediately. Choices stay visible after playback. Route waypoints advance every twelve seconds, with the last held until the end. These are facilitation timings independent of the episode soundtrack. The four site previews are for Pisa, Machu Picchu, the Grand Canyon and the Yucatán. Other stops use reference maps, planet views or the studio.
 
-Listening cards can also be opened directly at [Episode-missions.html](../artifacts/docents/Episode-missions.html) inside this checkout. The file includes Basic MIDI synthesis. Audio recordings and map imagery load from the adjacent project tree. Use the local server for the GeneralUser GS bank. If the browser denies native full screen the stage fills its tab. To connect an Atlas 175C from the input menu, first release the serial port in any other program. Web Serial and the standalone Python USB tour cannot share that port.
+Listening cards can also be opened directly at [Episode-missions.html](../artifacts/docents/Episode-missions.html) inside this checkout. The file includes Basic MIDI synthesis. Audio recordings and map imagery load from the adjacent project tree. Use the local server for the MuseScore General bank. If the browser denies native full screen the stage fills its tab. To connect an Atlas 175C from the input menu, first release the serial port in any other program. Web Serial and the standalone Python USB tour cannot share that port.
 
 In Saucer World, open Missions and pick an episode. Load mission sets its first plotted stop and begins playback. Five studio missions keep the current course. The original four starter routes retain their specific targets. Open listening card offers the longer route and gesture instructions in a separate tab. Stop one player before starting another.
 
